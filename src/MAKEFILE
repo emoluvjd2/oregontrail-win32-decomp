@@ -1,0 +1,79 @@
+# GNU Make. Run make -f MAKEFILE in src or use make -f src/MAKEFILE from the repository root.
+.DEFAULT_GOAL := build
+build_file := $(firstword $(MAKEFILE_LIST))
+repo := $(dir $(build_file))..
+-include $(repo)/a/otwin.local.mk
+
+TARGET ?= win32
+toolchain.win32 := vc4
+toolchain.win16 := bc31
+toolchain.win16-dll := bc5
+toolchain.mac := mpwc
+toolchain.all := auto
+COMPILER ?= $(toolchain.$(TARGET))
+PRESERVE_SYMBOLS ?= 0
+MAC_REQUIRE_COMPLETE ?= 0
+
+PYTHON ?= python
+POWERSHELL ?= pwsh.exe
+OUT ?= a/release
+VC4 ?= a/toolchains/vc4
+RESOURCES ?= a/resources
+BC31_BIN ?= a/toolchains/bc31/BIN
+BC31_INCLUDE ?= a/toolchains/bc31/INCLUDE
+BC31_LIB ?= a/toolchains/bc31/LIB
+BC31_IDE_KIT ?= a/toolchains/bc31/BCPP31.ZIP
+BC5_BIN ?= a/toolchains/bc5/BIN
+BC5_INCLUDE ?= a/toolchains/bc5/INCLUDE
+DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
+MPW_KIT ?= a/mpw-kit
+MPW_LIBS ?=
+MPW_CONTROLS ?=
+
+ifeq ($(toolchain.$(TARGET)),)
+$(error Unknown TARGET '$(TARGET)'. Use win32, win16, win16-dll, mac or all)
+endif
+ifneq ($(MAC_REQUIRE_COMPLETE),0)
+ifneq ($(MAC_REQUIRE_COMPLETE),1)
+$(error MAC_REQUIRE_COMPLETE must be 0 or 1)
+endif
+endif
+ifeq ($(TARGET)/$(COMPILER),win16/bc31ide)
+win16_ide := --ide-kit "$(BC31_IDE_KIT)"
+else ifneq ($(COMPILER),$(toolchain.$(TARGET)))
+$(error COMPILER=$(COMPILER) is unsupported for TARGET=$(TARGET))
+endif
+ifneq ($(PRESERVE_SYMBOLS),0)
+ifneq ($(TARGET)/$(PRESERVE_SYMBOLS),win16/1)
+$(error PRESERVE_SYMBOLS=1 applies only to TARGET=win16)
+endif
+endif
+
+.PHONY: build all help
+all:
+	+@$(MAKE) -f "$(build_file)" TARGET=win32 COMPILER=vc4 build
+	+@$(MAKE) -f "$(build_file)" TARGET=win16 COMPILER=bc31ide build
+	+@$(MAKE) -f "$(build_file)" TARGET=mac COMPILER=mpwc build
+
+ifeq ($(TARGET),all)
+build: all
+else
+build:
+ifeq ($(COMPILER),vc4)
+	@cd "$(repo)" && "$(POWERSHELL)" -NoProfile -ExecutionPolicy Bypass -File tools/otmatch/build-release-win32.ps1 -Python "$(PYTHON)" -VcToolsRoot "$(VC4)" -ResourceRoot "$(RESOURCES)" -OutputDirectory "$(OUT)/win32"
+else ifeq ($(COMPILER),mpwc)
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build-release-mac.py --kit "$(MPW_KIT)" $(if $(strip $(MPW_LIBS)),--runtime-dir "$(MPW_LIBS)") $(if $(strip $(MPW_CONTROLS)),--control-kit "$(MPW_CONTROLS)") --output-dir "$(OUT)/mac" --self-test $(if $(filter 1,$(MAC_REQUIRE_COMPLETE)),--require-complete)
+else
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/win16/build-release-win16.py --bc31-lib "$(BC31_LIB)" --bc5-bin "$(BC5_BIN)" --bc5-include "$(BC5_INCLUDE)" --dosbox "$(DOSBOX)" --output-dir "$(OUT)/win16" $(if $(filter bc5,$(COMPILER)),--dll-only,--bc31-bin "$(BC31_BIN)" --bc31-include "$(BC31_INCLUDE)") $(win16_ide) $(if $(filter 1,$(PRESERVE_SYMBOLS)),--preserve-symbols)
+endif
+endif
+
+help:
+	@echo make -f MAKEFILE all
+	@echo make -f MAKEFILE TARGET=win32       COMPILER=vc4
+	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31  PRESERVE_SYMBOLS=0
+	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31ide BC31_IDE_KIT="$(BC31_IDE_KIT)"
+	@echo make -f MAKEFILE TARGET=win16-dll   COMPILER=bc5
+	@echo make -f MAKEFILE TARGET=mac         COMPILER=mpwc MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
+	@echo Set MAC_REQUIRE_COMPLETE=1 to fail on any missing Mac program bytes.
+	@echo See src/README.MD for tools and local paths.

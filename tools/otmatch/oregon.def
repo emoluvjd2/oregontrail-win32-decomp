@@ -1,0 +1,3 @@
+; The CD image is named OREGON.EXE in its empty export directory.
+NAME OREGON
+DESCRIPTION 'The Oregon Trail'

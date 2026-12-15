@@ -1,0 +1,28 @@
+# GNU Make entry point for the standalone decompilation.
+.DEFAULT_GOAL := build
+.PHONY: build all help resources report
+-include a/otwin.local.mk
+
+CXX ?= g++
+PYTHON ?= python
+RESOURCES ?= a/resources
+CD32 := Sample/Oregon Trail CD/OTWIN32
+DUMPER := a/host/otresdump.exe
+SOURCES := tools/otresdump/main.cpp tools/otresdump/pe_resources.cpp tools/otresdump/raw_resource_dump.cpp
+
+build all help:
+	+@$(MAKE) -f src/MAKEFILE $@
+
+# Preserve physical resource order, including the DLL's original alignment.
+# This command writes only the two .res files needed by the VC4 linker.
+resources: $(DUMPER)
+	@"$(PYTHON)" -c "import pathlib,sys; [pathlib.Path(p).mkdir(parents=True,exist_ok=True) for p in sys.argv[1:]]" "$(RESOURCES)/oregon32_exe" "$(RESOURCES)/oregon32_dll"
+	@"$(DUMPER)" "$(CD32)/Oregon32.exe" --emit-res "$(RESOURCES)/oregon32_exe/oregon32.res" --preserve-resource-order
+	@"$(DUMPER)" "$(CD32)/OREGON32.DLL" --emit-res "$(RESOURCES)/oregon32_dll/oregon32_dll.res" --preserve-resource-order
+
+$(DUMPER): $(SOURCES) tools/otresdump/pe_resources.h tools/otresdump/raw_resource_dump.h
+	@"$(PYTHON)" -c "from pathlib import Path; Path('a/host').mkdir(parents=True,exist_ok=True)"
+	@"$(CXX)" -std=c++20 -O2 $(SOURCES) -o "$@"
+
+report:
+	@"$(PYTHON)" -B tools/otmatch/gen_decomp_dev_report.py

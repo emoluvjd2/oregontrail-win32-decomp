@@ -1,0 +1,10 @@
+        Main::working = TRUE;
+        SetCursor(LoadCursor(0, IDC_WAIT));
+        hDC = BeginPaint(hDlg, &ps);
+        SelectPalette(hDC, Main::hPal, FALSE);
+        UnrealizeObject(Main::hPal);
+        RealizePalette(hDC);
+        EndPaint(hDlg, &ps);
+        Main::working = FALSE;
+        SetCursor(LoadCursor(0, IDC_ARROW));
+        return TRUE;
