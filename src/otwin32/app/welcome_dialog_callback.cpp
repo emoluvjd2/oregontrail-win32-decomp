@@ -9,10 +9,6 @@
 #include "gendlg.h"
 #include "application_messages.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("w", on)
-
 // WELCOME.CPP (Win16 13:0000).
 // Post the next screen to the parent before closing the welcome dialog.
 // OK leads to party setup and Cancel returns to the title.
@@ -50,6 +46,8 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         dlgInfo = (WelcomeDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
+        // Redraw a released button for a full repaint. A selection change
+        // chooses the pressed or released picture as the mouse moves.
         switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
             switch (wParam) {
@@ -109,6 +107,8 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         break;
 
     case WM_COMMAND:
+        // The parent opens the next screen after this modeless dialog
+        // has released its pictures and closed the welcome recording.
         switch (LOWORD(wParam)) {
         case BTN_OK:
             PostMessageA(GetParent(hDlg), OTM_CHOOSE_PARTY, 0, 0);
@@ -143,6 +143,8 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         SetTextColor(hDC, 0);
         return (LONG)Main::hBackBrush;
 
+    // The recording ends either on a playback notification or when
+    // sound is disabled. In both cases the CD version closes the device.
     case MM_MCINOTIFY:
     case OTM_SOUND_OFF:
         if (Main::cdROMversion != 0) {
@@ -151,6 +153,7 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return 1;
 
     case OTM_PAUSE_AUDIO:
+        // A temporary pause stops playback but leaves the device open.
         if (Main::cdROMversion != 0 && Main::soundOn != 0) {
             StopMCI();
         }
@@ -158,5 +161,3 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
     return 0;
 }
-
-#pragma optimize("", on)

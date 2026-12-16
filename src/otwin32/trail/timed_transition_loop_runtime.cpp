@@ -6,12 +6,6 @@
 #error "This product source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "winmm.lib")
-
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Spend two seconds cycling river colors. The loop can hit the same
 // 200 ms boundary more than once before the clock advances.
 int TravelClass::WaitAtRiver(HWND)
@@ -33,6 +27,3 @@ int TravelClass::WaitAtRiver(HWND)
 
     return 0;
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

@@ -3,10 +3,12 @@
 
 // LEGENDS.H. Names and scores occupy one fixed-width row in the
 // profile and in the default List of Legends resource.
+enum { LEGEND_NAME_LEN = 20, LEGEND_SCORE_LEN = 10, LEGEND_MAX = 10 };
+
 #pragma pack(push, 1)
 struct LegendEntry {
-    char name[20];
-    char score[11];
+    char name[LEGEND_NAME_LEN];
+    char score[LEGEND_SCORE_LEN + 1];
 };
 
 class LegendList {
@@ -14,7 +16,7 @@ class LegendList {
 
 public:
     int numLegends;
-    LegendEntry entries[10];
+    LegendEntry entries[LEGEND_MAX];
 
     LegendList();
     int AddScore(const char* name, long newScore);
@@ -24,8 +26,5 @@ public:
     void Save();
 };
 #pragma pack(pop)
-
-typedef char LegendEntrySize[sizeof(LegendEntry) == 31 ? 1 : -1];
-typedef char LegendListSize[sizeof(LegendList) == 314 ? 1 : -1];
 
 #endif

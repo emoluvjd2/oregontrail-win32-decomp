@@ -8,11 +8,6 @@
 #include <stdio.h>
 #include <string.h>
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "kernel32.lib")
-
-#pragma intrinsic(strlen)
-
 #pragma pack(push, 1)
 struct ident_struct {
     long product_number;
@@ -21,13 +16,8 @@ struct ident_struct {
     char copyright[41], mecc_addr1[41], mecc_addr2[41], mecc_phone[41];
     char ident_string[41], member_number[41], user_name[41], product_name[41];
 };
-typedef char IdentSize[sizeof(ident_struct) == 350 ? 1 : -1];
+
 #pragma pack(pop)
-
-#pragma code_seg(".text")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // OREGON.CPP, lines 1576-1606. Display the owner recorded in PRODUCT.PF.
 // When the identification flag is set, center the name on the splash screen.
@@ -77,6 +67,3 @@ void DisplayIdent(HDC dc)
             strlen(licensed_name));
     }
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

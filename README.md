@@ -10,6 +10,8 @@ This project reconstructs the Windows 95, Windows 3.1 and classic Macintosh rele
 
 The Macintosh application stores everything in its 499,083-byte resource fork. The build links the game, runtime and controls, then combines them with the 395 non-program resources from your disc. Both Windows builds also need original resources. The Windows 3.1 build uses a [pre-link conversion](docs/decompilation-metrics.md#borland-debug-records) of compiler debug records.
 
+The [source guide](docs/recovery/source-hygiene.md) explains which names survive on the CD, how to read the hunting scene IDs and where compiler matching still affects the code.
+
 ## Build from your own CD
 
 Read the [build guide](src/README.MD) first. It lists the exact disc layout, compiler kits and local configuration. From the repository root on Windows, use PowerShell and GNU Make.

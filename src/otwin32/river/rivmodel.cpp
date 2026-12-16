@@ -19,9 +19,6 @@ enum { peoplemax = 5 };
 static short safetyfactor, crossingmethod, delaydays;
 short RiverModel::crossinganimation;
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Check the chosen crossing and collect any fare or guide fee. Return the
 // preparation time in days, or -1 to let the player choose again. Depth
 // is in tenths of a foot. A guide chooses a ford below 2.5 feet.
@@ -48,6 +45,8 @@ short __stdcall SetupRiverCrossing(HWND hWnd, short method)
         return 0;
 
     case caulk:
+        // Floating a sealed wagon takes a day to prepare and requires at
+        // least 1.5 feet of water. The ferry needs 2.5 feet.
         if (CLandmark::landmark->GetRiverDepth() < 15) {
             OTMessageBox(hWnd, CUserMessage::usermessage.FillInMessage(0x40a), title, MB_OK);
             return -1;
@@ -60,6 +59,8 @@ short __stdcall SetupRiverCrossing(HWND hWnd, short method)
             return -1;
         }
 
+        // Quote a wait of one to six days. Only collect the five-dollar
+        // fare in cents once the player agrees and can afford it.
         delaydays = static_cast<short>(random(6) + 1);
         CUserMessage::usermessage.SetDelay(delaydays);
 
@@ -76,6 +77,8 @@ short __stdcall SetupRiverCrossing(HWND hWnd, short method)
         return delaydays;
 
     case guide:
+        // A guide asks for two or three sets of clothing. Reuse the quoted
+        // amount for the inventory check and the eventual payment.
         guidewage = static_cast<short>(random(2) + 2);
         LoadStringA(Main::hInstance, 0x387, msg2, 0x27);
         wsprintfA(msg, "%d %s", static_cast<int>(guidewage), msg2);
@@ -93,6 +96,8 @@ short __stdcall SetupRiverCrossing(HWND hWnd, short method)
         CUserGame::usergame->SetClothing(CUserGame::usergame->GetClothing() - guidewage);
         safetyfactor = 5;
 
+        // The guide chooses the actual crossing. A shallow ford starts
+        // immediately, while sealing the wagon takes one day.
         if (CLandmark::landmark->GetRiverDepth() < 25) {
             crossingmethod = ford;
             delaydays = 0;
@@ -196,6 +201,9 @@ short DoFord()
             delaydays = 1;
             outcome = 0x3fe;
         } else {
+            // In deep water the three risks use different starting values.
+            // Subtract 10 for oxen and 25 for people, then divide by safety.
+            // The supplies test uses the full depth in tenths of a foot.
             probability = chanceoftrouble;
             probability -= 10;
             LoseOxen(static_cast<short>(probability / safetyfactor), slist);
@@ -205,6 +213,8 @@ short DoFord()
             probability /= safetyfactor;
             LosePeople(static_cast<short>(probability), slist);
             chanceoftrouble = CLandmark::landmark->GetRiverDepth();
+            // Only a supply loss selects the sinking animation here. Losses of
+            // oxen and travelers have already been recorded separately.
             if (LoseSupplies(static_cast<short>(chanceoftrouble / safetyfactor), slist) != 0) {
                 RiverModel::crossinganimation = fordSink;
                 outcome = 0x3ff;
@@ -213,6 +223,7 @@ short DoFord()
     } else {
         int river_id = CLandmark::landmark->GetLandmarkID();
         switch (river_id) {
+        // At the Big Blue the wagon can stick for a day in shallow water.
         case 2: {
             short chance = static_cast<short>(40 / safetyfactor);
             if (random(100) < chance) {
@@ -224,6 +235,8 @@ short DoFord()
             }
             break;
         }
+        // The Green and Snake share a tipping risk. A second roll decides
+        // whether a tipped wagon also loses supplies.
         case 9:
         case 12: {
             outcome = 0x3fb;
@@ -344,5 +357,3 @@ short __stdcall DoRiverCrossing(HWND hWnd)
     CurrentEvent::currentevent.logsummary = CUserMessage::usermessage.message1stPerson;
     return delaydays;
 }
-
-#pragma optimize("", on)

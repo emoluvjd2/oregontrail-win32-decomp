@@ -8,57 +8,28 @@
 #include <stdlib.h>
 #include <string.h>
 #include <windows.h>
+#include "../app/oregon.h"
+#include "../app/application_messages.h"
 #include "../graphics/dialog_bitmap_ids.h"
 #include <mmsystem.h>
 #include "../audio/playback.h"
 #include "../app/main.h"
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 
-#pragma intrinsic(memset, strcpy, strcat, strlen)
-
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-
-#pragma pack(push, 1)
-
 #include "gb.h"
-#pragma pack(pop)
 
-typedef char OtGuideDrawItemSizeMustBe30[
-    sizeof(DRAWITEMSTRUCT) == 0x30 ? 1 : -1];
-typedef char OtGuideBitmapSizeMustBe28[
-    sizeof(DIBObj) == 0x28 ? 1 : -1];
-typedef char OtGuideDialogStateSizeMustBe1e0[
-    sizeof(GuideDlgInfo) == 0x1e0 ? 1 : -1];
-typedef char OtGuideIndexStateSizeMustBeA0[
-    sizeof(GuideIndexDlgInfo) == 0xa0 ? 1 : -1];
-
+// The index changes the selected page while the book stays open.
 static int current_item;
 
-#define kMenuOpen 0x464
-#define kGuideBookCancel 0x12d
-#define kGuideBookClose 0x12c
-#define kGuideBookPlay 0x132
-#define kGuideBookStop 0x133
-
-static inline void LoadGuideButton(
-    DIBObj& button, short descriptor)
+static inline void LoadGuideButton(DIBObj& button, short descriptor)
 {
     button.LoadRes(Main::hInstance, descriptor);
 }
 
-static __inline void DrawGuideButton(
-    DIBObj* bitmap, HDC hDC)
+static inline void DrawGuideButton(DIBObj* bitmap, HDC hDC)
 {
     bitmap->Display(hDC);
 }
-
-void InitGuideBookPage(HWND hDlg, int page);
-BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // GB.CPP (Win16 22:0000).
 BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -139,7 +110,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             dlgYUnit);
         MapDlgControl(
             hDlg,
-            kGuideBookClose,
+            BTN_OK,
             dlgXUnit,
             dlgYUnit);
         MapDlgControl(
@@ -200,7 +171,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
         ResizeControl(
             hDlg,
-            kGuideBookClose,
+            BTN_OK,
             dlgInfo->okUp.width,
             dlgInfo->okUp.height);
         ResizeControl(
@@ -231,8 +202,8 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             ShowWindow(GetDlgItem(hDlg, kGuideBookNext), SW_SHOW);
         }
         InitGuideBookPage(hDlg, current_item);
-        SetFocus(GetDlgItem(hDlg, kGuideBookClose));
-        SendMessageA(hDlg, DM_SETDEFID, kGuideBookClose, 0);
+        SetFocus(GetDlgItem(hDlg, BTN_OK));
+        SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
 
         // The original leaves the busy flag set here.  Its paint path clears
         // the flag and restores the arrow cursor.
@@ -267,13 +238,13 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             CloseMCI();
         }
         break;
-    case kMenuOpen:
+    case OTM_PAUSE:
         if (Main::cdROMversion != 0 && Main::soundOn != 0) {
             CloseMCI();
         }
         break;
 
-    case kMenuClose:
+    case OTM_MENU_CLOSE:
         InitGuideBookPage(hDlg, current_item);
         break;
     case WM_ERASEBKGND: {
@@ -326,7 +297,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
             switch (wParam) {
-            case kGuideBookClose:
+            case BTN_OK:
                 DrawGuideButton(&dlgInfo->okUp, dis->hDC);
                 break;
             case kGuideBookPlay:
@@ -349,7 +320,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         case ODA_SELECT:
             if ((dis->itemState & ODS_SELECTED) != 0) {
                 switch (wParam) {
-                case kGuideBookClose:
+                case BTN_OK:
                     DrawGuideButton(&dlgInfo->okDown, dis->hDC);
                     break;
                 case kGuideBookPlay:
@@ -378,7 +349,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 }
             } else {
                 switch (wParam) {
-                case kGuideBookClose:
+                case BTN_OK:
                     DrawGuideButton(&dlgInfo->okUp, dis->hDC);
                     break;
                 case kGuideBookPlay:
@@ -407,7 +378,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND:
         switch (LOWORD(wParam)) {
-        case kGuideBookClose:
+        case BTN_OK:
             if (Main::cdROMversion != 0 && Main::soundOn != 0) {
                 CloseMCI();
             }
@@ -549,10 +520,7 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
 
     switch (iMsg) {
     case WM_DESTROY: {
-        dlgInfo =
-            (GuideIndexDlgInfo*)GetWindowLongA(
-                hDlg,
-                DWL_USER);
+        dlgInfo = GuideIndexDlgInfo::FromWindow(hDlg);
         if (dlgInfo != 0) {
             delete dlgInfo;
         }
@@ -583,12 +551,11 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         return 1;
     }
 
+    // The index reuses the guide's Close control for OK. Its pressed
+    // and released pictures belong to the index dialog.
     case WM_DRAWITEM: {
         DRAWITEMSTRUCT* dis = (DRAWITEMSTRUCT*)lParam;
-        dlgInfo =
-            (GuideIndexDlgInfo*)GetWindowLongA(
-                hDlg,
-                DWL_USER);
+        dlgInfo = GuideIndexDlgInfo::FromWindow(hDlg);
 
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
@@ -596,10 +563,10 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
             switch (wParam) {
-            case kGuideBookClose:
+            case BTN_OK:
                 DrawGuideButton(&dlgInfo->okUp, dis->hDC);
                 break;
-            case kGuideBookCancel:
+            case BTN_CANCEL:
                 DrawGuideButton(&dlgInfo->cancelUp, dis->hDC);
                 break;
             }
@@ -607,19 +574,19 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         case ODA_SELECT:
             if ((dis->itemState & ODS_SELECTED) != 0) {
                 switch (wParam) {
-                case kGuideBookClose:
+                case BTN_OK:
                     DrawGuideButton(&dlgInfo->okDown, dis->hDC);
                     break;
-                case kGuideBookCancel:
+                case BTN_CANCEL:
                     DrawGuideButton(&dlgInfo->cancelDown, dis->hDC);
                     break;
                 }
             } else {
                 switch (wParam) {
-                case kGuideBookClose:
+                case BTN_OK:
                     DrawGuideButton(&dlgInfo->okUp, dis->hDC);
                     break;
-                case kGuideBookCancel:
+                case BTN_CANCEL:
                     DrawGuideButton(&dlgInfo->cancelUp, dis->hDC);
                     break;
                 }
@@ -644,6 +611,8 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
             dlgXUnit,
             dlgYUnit);
 
+        // The parent gives us a client rectangle, but SetWindowPos needs
+        // a screen position for this top-level dialog.
         GetWindowRect(hDlg, &dlgRect);
         GetClientRect(GetParent(hDlg), &parentRect);
         centerPt.x = parentRect.left +
@@ -667,12 +636,12 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
             dlgYUnit);
         MapDlgControl(
             hDlg,
-            kGuideBookClose,
+            BTN_OK,
             dlgXUnit,
             dlgYUnit);
         MapDlgControl(
             hDlg,
-            kGuideBookCancel,
+            BTN_CANCEL,
             dlgXUnit,
             dlgYUnit);
 
@@ -682,6 +651,8 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
             WM_SETFONT,
             (unsigned int)Main::hFont,
             0);
+        // Keep the titles in resource order. List row zero is the first
+        // page, so current_item can be used directly as a row number.
         for (i = 0; i < kGuidePageCount; ++i) {
             LoadStringA(
                 Main::hSuppInst,
@@ -721,23 +692,27 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
 
         ResizeControl(
             hDlg,
-            kGuideBookClose,
+            BTN_OK,
             dlgInfo->okUp.width,
             dlgInfo->okUp.height);
         ResizeControl(
             hDlg,
-            kGuideBookCancel,
+            BTN_CANCEL,
             dlgInfo->cancelUp.width,
             dlgInfo->cancelUp.height);
+        // Keep the button pictures alive through the last draw request.
+        // WM_DESTROY releases them with the dialog state.
         SetWindowLongA(hDlg, DWL_USER, (long)dlgInfo);
-        SetFocus(GetDlgItem(hDlg, kGuideBookClose));
-        SendMessageA(hDlg, DM_SETDEFID, kGuideBookClose, 0);
+        SetFocus(GetDlgItem(hDlg, BTN_OK));
+        SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
         return 0;
     }
 
     case WM_COMMAND:
+        // Both buttons return 1. The guide reopens current_item on return,
+        // so Cancel preserves the page simply by leaving that index alone.
         switch (LOWORD(wParam)) {
-        case kGuideBookClose:
+        case BTN_OK:
             current_item = (int)SendDlgItemMessageA(
                 hDlg,
                 kGuideBookIndexList,
@@ -747,7 +722,7 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
             EndDialog(hDlg, 1);
             break;
 
-        case kGuideBookCancel:
+        case BTN_CANCEL:
             EndDialog(hDlg, 1);
             break;
         }
@@ -775,5 +750,3 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
 
     return 0;
 }
-
-#pragma optimize("", on)

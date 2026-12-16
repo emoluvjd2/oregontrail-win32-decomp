@@ -7,17 +7,8 @@
 #include "oregon.h"
 #include "application_runtime_lifecycle.h"
 
-#pragma intrinsic(strcpy)
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "winmm.lib")
-
 char MainWindow::szClassName[14] = "OTMainWindow";
 int MainWindow::registered = 0;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Select the speed preset using thresholds of 4 and 8. Only OK writes
 // the chosen speed to the game settings and the INI file.
@@ -45,6 +36,8 @@ BOOL CALLBACK SimSpeedDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
             dlgRect.bottom - dlgRect.top,
             SWP_NOZORDER);
 
+        // A value between presets selects the lower speed. Values below
+        // the first threshold all select 2.
         if (Main::simSpeed >= 8) {
             CheckDlgButton(hDlg, RBTN_SIMSPEED_8, 1);
             return 0;
@@ -67,6 +60,8 @@ BOOL CALLBACK SimSpeedDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
                 curSimSpeed = (IsDlgButtonChecked(hDlg, RBTN_SIMSPEED_4) == 0) ? 2 : 4;
             }
 
+            // Only the three single-digit presets reach the INI file. The
+            // second character of numStr holds the terminator.
             Main::simSpeed = curSimSpeed;
             _itoa(curSimSpeed, numStr, 10);
             WritePrivateProfileStringA(
@@ -121,6 +116,8 @@ BOOL CALLBACK HuntTimeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
             dlgRect.bottom - dlgRect.top,
             SWP_NOZORDER);
 
+        // Round down to an offered limit, with 20 seconds as the minimum.
+        // Opening the dialog alone leaves a custom value intact.
         if (Main::huntTime >= 120) {
             CheckDlgButton(hDlg, RBTN_HUNTTIME_120, 1);
             return 1;
@@ -142,6 +139,8 @@ BOOL CALLBACK HuntTimeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
     case WM_COMMAND:
         switch (LOWORD(wParam)) {
         case BTN_OK:
+            // Convert the radio selection back to seconds. The shortest limit
+            // also serves as the fallback if no longer duration is checked.
             if (IsDlgButtonChecked(hDlg, RBTN_HUNTTIME_120) != 0) {
                 curHuntTime = 120;
             } else if (IsDlgButtonChecked(hDlg, RBTN_HUNTTIME_60) != 0) {
@@ -193,5 +192,3 @@ void MainWindow::ToggleItem(
     }
     DrawMenuBar(hWnd);
 }
-
-#pragma optimize("", on)

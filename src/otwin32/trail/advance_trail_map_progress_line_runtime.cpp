@@ -2,13 +2,6 @@
 #include <windows.h>
 #include "trail_map_composite.h"
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("a", on)
-
 // MapClass::Update, 0x00406370.
 // Extend the red path by one point per ten miles. curPoint is the last point drawn.
 void MapClass::Update(void* window, int mileMarker)
@@ -36,5 +29,3 @@ void MapClass::Update(void* window, int mileMarker)
     }
     ReleaseDC(window, dc);
 }
-
-#pragma optimize("", on)

@@ -4,9 +4,6 @@
 #include "main.h"
 #include "gendlg.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Allow for the frame, menu and caption around a 640-by-440 play area.
 // Only the saved top-left corner affects the new window's position.
 void MainWindow::CreateMainWindow()
@@ -58,5 +55,3 @@ void MainWindow::CreateMainWindow()
         FatalAppExitA(0, OT_TEXT_MAIN_WINDOW);
     }
 }
-
-#pragma optimize("", on)

@@ -13,9 +13,6 @@ void MapDlgControl(HWND hParent, int childID, int dlgXUnit, int dlgYUnit);
 void ResizeControl(HWND hDlg, int childID, int width, int height);
 int SelectDialogCursor(int busy, HWND hDlg);
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // STRTDATE.CPP (Win16 15:0000).
 BOOL CALLBACK StartDateDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -244,6 +241,8 @@ void InitStartDateDlg(HWND hDlg)
 
     dlgXUnit = LOWORD(GetDialogBaseUnits());
     dlgYUnit = HIWORD(GetDialogBaseUnits());
+    // Map the five template controls and the six departure choices
+    // before adjusting the buttons to their artwork.
     MapDlgControl(hDlg, 0x057a, dlgXUnit, dlgYUnit);
     MapDlgControl(hDlg, 0x057b, dlgXUnit, dlgYUnit);
     MapDlgControl(hDlg, 0x057c, dlgXUnit, dlgYUnit);
@@ -278,6 +277,8 @@ void InitStartDateDlg(HWND hDlg)
         ResizeControl(hDlg, kStop, dlgInfo->stopUp.width, dlgInfo->stopUp.height);
     }
 
+    // The resource DLL supplies both states of each month button.
+    // The common Cancel button comes from the executable.
     dlgInfo->marchUp.LoadRes(Main::hSuppInst, kMarchUp);
     dlgInfo->marchDown.LoadRes(Main::hSuppInst, kMarchDown);
     dlgInfo->aprilUp.LoadRes(Main::hSuppInst, kAprilUp);
@@ -303,5 +304,3 @@ void InitStartDateDlg(HWND hDlg)
     ResizeControl(hDlg, kAugust, dlgInfo->augustUp.width, dlgInfo->augustUp.height);
     ResizeControl(hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
 }
-
-#pragma optimize("", on)

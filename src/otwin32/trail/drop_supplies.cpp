@@ -14,11 +14,6 @@
 
 BOOL CALLBACK DropDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam);
 
-#pragma intrinsic(memset, strcpy, strcat, strlen)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // A canceled drop leaves di.item at -1. Otherwise write the quantity and
 // supply name to the journal using the party's voice, then refresh the view.
 void TravelClass::DoDrop(HWND hDlg)
@@ -32,6 +27,8 @@ void TravelClass::DoDrop(HWND hDlg)
     di.qty = 0;
     ShowModalDialog(Main::hInstance, hDlg, (void*)DropDlgProc, MAKEINTRESOURCE(0xf0), (long)&di);
 
+    // The dialog has already adjusted the inventory. Its item and
+    // quantity describe the journal entry to write here.
     if (di.item != -1) {
         memset(text, 0, sizeof(text));
         memset(numStr, 0, sizeof(numStr));
@@ -53,6 +50,8 @@ void TravelClass::DoDrop(HWND hDlg)
             0x27);
         _strlwr(supply);
 
+        // Labels for wagon parts lose their final plural letter. Clothes,
+        // ammunition and food need a singular unit as well.
         if (di.qty == 1) {
             if (di.item == 2) {
                 strcpy(supply, OT_TEXT_AMMO_UNIT);
@@ -72,6 +71,8 @@ void TravelClass::DoDrop(HWND hDlg)
         UpdateConditions(hDlg);
     }
 
+    // The modal dialog can interrupt the landmark music even on Cancel.
+    // Check whether the wagon is still stopped there before restarting.
     if (Main::musicOn != 0 &&
         simState != simmoving &&
         atLandmark != 0 &&
@@ -79,5 +80,3 @@ void TravelClass::DoDrop(HWND hDlg)
         landmarkDisplay->PlayTune(hDlg);
     }
 }
-
-#pragma optimize("", on)

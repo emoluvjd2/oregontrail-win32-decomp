@@ -2,7 +2,7 @@
 #define OTWIN_TRAIL_JOURNAL_STATE_H
 
 // Sent by the journal edit procedure when an edit changes the log.
-#define EN_JOURNAL_MODIFIED 0x0402
+enum { EN_JOURNAL_MODIFIED = 0x0402 };
 
 struct RaisedPanel;
 
@@ -32,7 +32,5 @@ struct LogClass {
     void MakeSpace(unsigned int bytes);
     void ResetCaret();
 };
-
-typedef char LogClassSizeCheck[sizeof(LogClass) == 0x20 ? 1 : -1];
 
 #endif

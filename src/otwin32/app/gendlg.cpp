@@ -8,19 +8,12 @@
 #include "../graphics/dialog_bitmap_ids.h"
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 
-#pragma intrinsic(strcpy, strcmp, strlen, memset)
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "kernel32.lib")
-
 static char defaultStr[] = "default";
 static int theResult = IDOK;
 static const char* theTitle;
 static const char* theText;
 static unsigned int theStyle;
 static unsigned int theJustify;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Remove nondigits from a numeric field in a single pass. Advancing
 // after each deletion can skip the next character.
@@ -80,6 +73,8 @@ int GetLastDlgLoc(
         return 0;
     }
 
+    // Each space introduces the next coordinate. A missing separator
+    // leaves the remaining fields at their incoming values.
     rect->left = 0;
     rect->left = atoi(coordStr);
 
@@ -111,6 +106,8 @@ int GetLastDlgLoc(
         return 0;
     }
 
+    // The desktop may have changed since this position was saved.
+    // Returning zero lets the caller choose a new position.
     GetWindowRect(GetDesktopWindow(), &screenRect);
 
     if (rect->top > screenRect.top &&
@@ -559,7 +556,6 @@ BOOL CALLBACK OTMsgBoxProc(
     return FALSE;
 }
 
-
 // Stages the dialog state, selects the one-button or two-button resource, and
 // returns the button code written by the shared callback.
 int OTMessageBox(
@@ -590,7 +586,3 @@ int OTMessageBox(
         0);
     return theResult;
 }
-
-#pragma code_seg()
-
-#pragma optimize("", on)

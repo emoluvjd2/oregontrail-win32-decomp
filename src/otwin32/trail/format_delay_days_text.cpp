@@ -3,13 +3,6 @@
 #include <windows.h>
 #include "usermsg.h"
 
-#pragma comment(lib, "user32.lib")
-
-#pragma code_seg(".text")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Formats the short trail-delay caption using the singular/plural day resource
 // selected by the requested delay.
 void CUserMessage::SetDelay(short d)
@@ -27,6 +20,3 @@ void CUserMessage::SetDelay(short d)
         static_cast<int>(d),
         temp);
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

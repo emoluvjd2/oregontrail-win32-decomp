@@ -20,9 +20,6 @@ typedef SoundState Playback;
 // LANDMARK.H distinguishes the type of stop from its index on the route.
 const int scenic = 0, river = 1, fort = 2;
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "travel_continue.inl"
 
 // TRAVEL.CPP, lines 324-373. Refresh the wagon and route marker even if
@@ -128,5 +125,3 @@ int TravelClass::UpdateWaitDay(HWND hDlg)
     }
     return 0;
 }
-
-#pragma optimize("", on)

@@ -74,7 +74,7 @@ a truncated object and four modified pixel operations.
 ### Sprite comparisons
 
 Both [Win16](../../src/otwin16/rafting.cpp) and
-[Win32](../../src/otwin32/river/river_choice_loss_summary_20260605.cpp)
+[Win32](../../src/otwin32/river/rafting.cpp)
 define the same five rafting sheet layouts. The tests create 28 synthetic
 frames in those layouts and use a four-byte-aligned, bottom-up Windows
 scanline to calculate the expected result. The Mac inputs use top-down

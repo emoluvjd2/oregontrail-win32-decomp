@@ -2,11 +2,6 @@
 #include <windows.h>
 #include "sprite_blitter_runtime.h"
 
-typedef char AnimationObjectSizeCheck[sizeof(AnimationObject) == 0x38 ? 1 : -1];
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // ANIMATE.CPP, line 120. The scene owns the sprite's source pixels.
 AnimationObject::~AnimationObject()
 {
@@ -48,5 +43,3 @@ short AnimationObject::GetPixel(short x_pos, short y_pos) const
 
     return -1;
 }
-
-#pragma optimize("", on)

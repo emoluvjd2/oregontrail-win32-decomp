@@ -7,8 +7,6 @@
 
 void InitGameData();
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 #include "window_show.inl"
 
 // Read the edition flag from the resource DLL before creating the window.
@@ -27,6 +25,8 @@ MainWindow::MainWindow()
         FatalAppExitA(0, OT_TEXT_LIBRARY_LOAD);
     }
 
+    // Resource 200 is an integer flag in the companion DLL. The same
+    // startup sequence handles both the CD and MIDI editions.
     HRSRC hResource = FindResourceA(
         Main::hSuppInst,
         MAKEINTRESOURCE(0xc8),
@@ -52,6 +52,8 @@ MainWindow::MainWindow()
     LoadFrame();
     CreateBrushes();
 
+    // Expose the splash only after its palette, frame and brushes are
+    // ready. Painting can begin as soon as Show makes the window visible.
     showSplash = 1;
     Show(Main::nCmdShow);
     DrawMenuBar(hWnd);
@@ -59,6 +61,8 @@ MainWindow::MainWindow()
     SetupFonts();
     SetupGameConfig();
 
+    // The saved music setting applies to the logo too. The CD provides
+    // a recording where the other edition uses a MIDI sequence.
     if (Main::musicOn != 0) {
         if (Main::cdROMversion != 0) {
             OpenMCI(
@@ -76,5 +80,3 @@ MainWindow::MainWindow()
     Main::hAccelerators = LoadAcceleratorsA(Main::hInstance, "OTHOTKEYS");
     InitGameData();
 }
-
-#pragma optimize("", on)

@@ -12,13 +12,8 @@
 #include <string.h>
 #include "trail_journal_state.h"
 
-#pragma intrinsic(memset, strcpy, strcat)
-
 int __stdcall ChangeRationsDlgProc(
     HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 void TravelClass::DoRations(HWND owner_window)
 {
@@ -72,7 +67,3 @@ void TravelClass::DoRations(HWND owner_window)
         landmarkDisplay->PlayTune(owner_window);
     }
 }
-
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("", on)

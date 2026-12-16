@@ -9,14 +9,7 @@
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma intrinsic(strcat)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // VC4 uses the underscored CRT entry point.
 #define itoa _itoa
 #include "calendar_format.inl"
 #undef itoa
-
-#pragma optimize("", on)

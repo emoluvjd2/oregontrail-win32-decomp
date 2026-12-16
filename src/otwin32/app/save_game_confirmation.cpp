@@ -6,14 +6,8 @@
 
 #include "save_game_confirmation.h"
 
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // OREGON.CPP (Win16 34:0b7e).
 int __stdcall CheckGameSaveDlgProc(
@@ -77,5 +71,3 @@ int __stdcall CheckGameSaveDlgProc(
 
     return 0;
 }
-
-#pragma optimize("", on)

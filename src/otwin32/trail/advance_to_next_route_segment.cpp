@@ -9,9 +9,4 @@
 #include "usergame.h"
 #include "graves.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "game_landmark.inl"
-
-#pragma optimize("", on)

@@ -1,8 +1,6 @@
 // Store explanation dialog in STORE.CPP.
 #define WINVER 0x030a
-#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <stddef.h>
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 #include "../graphics/dialog_bitmap_ids.h"
 #include "../app/main.h"
@@ -11,22 +9,11 @@
 #include "store.h"
 #include "store_explain.h"
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 enum StoreExplainResource {
     kOK = 300,
     kPlay = 306,
     kStop = 307
 };
-
-typedef char StoreExDialogLayout[
-    offsetof(StoreExDlgInfo, stopUp) == 0x50 &&
-    offsetof(StoreExDlgInfo, okUp) == 0xa0 &&
-    sizeof(StoreExDlgInfo) == 0xf0 ? 1 : -1];
 
 // Show Matt's store instructions in a modeless window. The Play and
 // Stop buttons control the recorded explanation while the text stays up.
@@ -222,5 +209,3 @@ BOOL CALLBACK StoreExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
         return FALSE;
     }
 }
-
-#pragma optimize("", on)

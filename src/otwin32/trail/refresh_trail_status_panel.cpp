@@ -12,9 +12,6 @@
 #include <stdlib.h>
 #include "usergame.h"
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 #pragma pack(push, 1)
 
 #include "landmark.h"
@@ -23,25 +20,17 @@
 
 static inline void DisplayTravelStatus(HWND dialog, const char* text)
 {
-    SetWindowTextA(GetDlgItem(dialog, 0x107b), text);
+    SetWindowTextA(GetDlgItem(dialog, ID_WAGON_STATE), text);
 }
 
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma intrinsic(strcmp)
-#pragma intrinsic(strcpy)
-#pragma intrinsic(strcat)
-#pragma intrinsic(memset)
-
-#define OTWIN_CLEAR_STATUS_TEXT_0042d5d0() \
+#define CLEAR_STATUS_TEXT() \
     memset(desired_text, 0, sizeof(desired_text))
 
-#define OTWIN_REFRESH_STATUS_TEXT_0042d5d0(control_id, desired_value) \
+#define REFRESH_STATUS_TEXT(control_id, desired_value) \
     GetWindowTextA( \
         GetDlgItem(owner, control_id), \
         current_text, \
-        0x27); \
+        sizeof(current_text) - 1); \
     if (strcmp(current_text, desired_value) != 0) { \
         SetWindowTextA( \
             GetDlgItem(owner, control_id), \
@@ -61,14 +50,14 @@ void TravelClass::UpdateConditions(
     strncpy(
         desired_text,
         CUserGame::usergame->SimTime.DateString,
-        0x27);
+        sizeof(desired_text) - 1);
     GetWindowTextA(
-        GetDlgItem(owner, 0x1069),
+        GetDlgItem(owner, ID_DATE),
         current_text,
-        0x27);
+        sizeof(current_text) - 1);
     if (strcmp(desired_text, current_text) != 0) {
         SetWindowTextA(
-            GetDlgItem(owner, 0x1069),
+            GetDlgItem(owner, ID_DATE),
             CUserGame::usergame->SimTime.DateString);
     }
 
@@ -79,74 +68,74 @@ void TravelClass::UpdateConditions(
     DisplayWeather(dc);
     ReleaseDC(owner, dc);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     strcpy(desired_text, "To ");
     LoadStringA(
         Main::hSuppInst,
         CLandmark::landmark->GetShortName(),
         desired_text + 3,
-        0x23);
+        sizeof(desired_text) - 5);
     strcat(desired_text, ":");
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x106c, desired_text);
+    REFRESH_STATUS_TEXT(ID_DESTINATION, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     // Clamp only the displayed distance when a move passes the landmark.
     miles = CUserGame::usergame->MilesToNext;
     if (miles < 0) {
         miles = 0;
     }
     _itoa(miles, desired_text, 10);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x106d, desired_text);
+    REFRESH_STATUS_TEXT(ID_MILES_TO_GO, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     _itoa(
         CUserGame::usergame->TotalMiles,
         desired_text,
         10);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x106f, desired_text);
+    REFRESH_STATUS_TEXT(ID_MILES_TRAVELED, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     _itoa(
         CUserGame::usergame->Food +
             CUserGame::usergame->PerishableFood,
         desired_text,
         10);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x1071, desired_text);
+    REFRESH_STATUS_TEXT(ID_FOOD, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     // Every 35 points of group health select the next description.
     LoadStringA(
         Main::hInstance,
         CUserGame::usergame->GroupHealth / 35 + 0xb0,
         desired_text,
-        0x27);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x1073, desired_text);
+        sizeof(desired_text) - 1);
+    REFRESH_STATUS_TEXT(ID_HEALTH, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     LoadStringA(
         Main::hInstance,
         CUserGame::usergame->Rations + 0x50,
         desired_text,
-        0x27);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x1075, desired_text);
+        sizeof(desired_text) - 1);
+    REFRESH_STATUS_TEXT(ID_RATIONS, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     LoadStringA(
         Main::hInstance,
         CUserGame::usergame->Pace + 0x60,
         desired_text,
-        0x27);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x1077, desired_text);
+        sizeof(desired_text) - 1);
+    REFRESH_STATUS_TEXT(ID_PACE, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     LoadStringA(
         Main::hInstance,
         CUserGame::usergame->GetWagonWeightStr(),
         desired_text,
-        0x27);
-    OTWIN_REFRESH_STATUS_TEXT_0042d5d0(0x1079, desired_text);
+        sizeof(desired_text) - 1);
+    REFRESH_STATUS_TEXT(ID_WEIGHT, desired_text);
 
-    OTWIN_CLEAR_STATUS_TEXT_0042d5d0();
+    CLEAR_STATUS_TEXT();
     // The first matching state supplies the caption. Stopping overrides every
     // wagon condition, and camping takes precedence over waiting at a river.
     if (this->simState == simstopped) {
@@ -175,8 +164,5 @@ refresh:
     }
 }
 
-#undef OTWIN_REFRESH_STATUS_TEXT_0042d5d0
-#undef OTWIN_CLEAR_STATUS_TEXT_0042d5d0
-
-#pragma optimize("", on)
-#pragma code_seg()
+#undef REFRESH_STATUS_TEXT
+#undef CLEAR_STATUS_TEXT

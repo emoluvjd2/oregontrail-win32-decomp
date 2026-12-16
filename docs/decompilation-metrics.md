@@ -22,6 +22,8 @@ The [pre-link step](../tools/otmatch/win16/link_bc31_declarations.py) works on p
 
 ## Source evidence
 
+The [source review](recovery/source-hygiene.md) covers recovered and inferred names, comments in long methods and the effects of typedefs and pragmas under each compiler. The [layout audit](recovery/win95-layout-checks.md) reduced the number of Win95 size and offset checks from 131 to seven.
+
 The Win16 debug records identify many original names and source locations. The OREGON.RC text embedded in the Win95 executable also preserves resource names. A matching output can arise from different identifiers, equivalent compiler flags and different C expressions. Comments document behavior and reconstruction choices.
 
 The Windows [three sprite loops](recovery/win95-sprite-loops-2026-12-14.md) use readable inline assembly in both ports. C++ owns clipping and setup. Each Mac control has its own linked copy of the required MPW library routines. MPW C supplies 697 game routines and six pixel tables. The remaining [12 assembly procedures](recovery/mac-assembly-review.md) cover 7,418 bytes, including the [four Animator transfers](recovery/mac-animator-transfers.md). The C alternatives remain available for behavioral checks.
@@ -33,7 +35,7 @@ Run these from the repository root. The last check uses the Python packages `tre
 ```powershell
 python -B tools/otmatch/check_source_trees.py
 python -B tools/otmatch/check_readability.py
-python -B tools/otmatch/check_comments.py --csv a/function-audit.csv
+python -B tools/otmatch/check_comments.py --all
 ```
 
-The source checks cover platform-local includes and the project tokens `extern`, `register` and `reinterpret_cast`. They do not scan third-party SDK headers. The comment inventory counts Windows definitions spanning ten or more lines. The current audit finds comments before or inside all 671 of those definitions. Comment presence alone cannot establish clarity or historical wording.
+The source checks cover platform-local includes and the project tokens `extern`, `register` and `reinterpret_cast`. They do not scan third-party SDK headers. The default comment inventory finds comments before or inside all 671 Windows definitions spanning ten or more lines. The expanded inventory includes Mac C and reports each platform separately. Comment presence alone cannot establish clarity or historical wording.

@@ -10,10 +10,6 @@
 #include "../trail/landmark.h"
 #include "../trail/usergame.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma code_seg(".text")
-
 // Each month has eleven probability entries in the route descriptor.
 // The special value 5 requires a rain level of at least 400.
 int Hunt::AnimalChance(int animal)
@@ -38,6 +34,3 @@ int Hunt::AnimalChance(int animal)
     }
     return 0;
 }
-
-#pragma code_seg()
-#pragma optimize("", on)

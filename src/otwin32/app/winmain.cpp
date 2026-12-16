@@ -11,12 +11,7 @@
 #include "application_runtime_lifecycle.h"
 #include "video_mode.h"
 
-#pragma intrinsic(strlen, strcpy, strcat)
-#pragma comment(lib, "user32.lib")
-
 // WinMain owns both parameter sets. Only the wave device uses dwBufferSeconds.
-typedef char MCIWaveSize[sizeof(MCI_WAVE_OPEN_PARMS) == 24 ? 1 : -1];
-typedef char MCIOpenSize[sizeof(MCI_OPEN_PARMS) == 20 ? 1 : -1];
 
 BOOL CALLBACK find_prev_wnd(HWND wnd, LPARAM lParam);
 
@@ -35,9 +30,6 @@ int SoundState::midi_playing;
 int MciSupport::midi_available;
 WNDENUMPROC find_prev_wndi;
 HWND prev_wnd;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdLine, int nCmdShow)
 {
@@ -80,7 +72,6 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdLi
     return Main::MessageLoop();
 }
 
-#pragma code_seg(".text")
 BOOL CALLBACK find_prev_wnd(HWND wnd, LPARAM lParam)
 {
     if (GetParent(wnd) == 0 && GetWindowLongA(wnd, GWL_HINSTANCE) == lParam) {
@@ -89,6 +80,3 @@ BOOL CALLBACK find_prev_wnd(HWND wnd, LPARAM lParam)
     }
     return TRUE;
 }
-#pragma code_seg()
-
-#pragma optimize("", on)

@@ -9,9 +9,6 @@
 
 #include "usergame.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Report only the first obstacle, checking oxen before the wheel, axle
 // and tongue. An empty party also stops travel without a message.
 int TravelClass::CheckContinue(HWND parent_window)
@@ -19,6 +16,8 @@ int TravelClass::CheckContinue(HWND parent_window)
     int can_continue = 0;
     unsigned short flags = CUserGame::usergame->GetWagonCondition();
 
+    // The low bit can stop the wagon even with an ox in the inventory.
+    // Check the head count first to distinguish sickness from absence.
     if ((flags & 1) != 0 || CUserGame::usergame->Oxen <= 0) {
         if (CUserGame::usergame->Oxen <= 0) {
             OTMessageBox(
@@ -34,6 +33,8 @@ int TravelClass::CheckContinue(HWND parent_window)
                 can_continue);
         }
     } else {
+        // The next three bits identify missing wagon parts. Test them in
+        // repair order so only one request reaches the player at a time.
         if ((flags & 2) != 0) {
             OTMessageBox(
                 parent_window,
@@ -59,5 +60,3 @@ int TravelClass::CheckContinue(HWND parent_window)
 
     return can_continue;
 }
-
-#pragma optimize("", on)

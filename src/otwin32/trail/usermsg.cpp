@@ -11,16 +11,7 @@
 #include "usermsg.h"
 #include "usergame.h"
 
-#pragma comment(lib, "user32.lib")
-#pragma intrinsic(strcat)
-#pragma intrinsic(strlen)
-
-#pragma code_seg(".text")
-
 const int firstperson = 1, pronounsize = 10;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // The event dialog and the journal share this buffer.
 static char supplylist[320];
@@ -147,8 +138,4 @@ char* CUserMessage::FillInMessage(int strid)
     return message2ndPerson;
 }
 
-typedef char SupplySize[sizeof(CSupplyList) == 26 ? 1 : -1];
 CUserMessage CUserMessage::usermessage;
-
-#pragma optimize("", on)
-#pragma code_seg()

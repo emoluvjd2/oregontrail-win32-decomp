@@ -4,8 +4,6 @@
 #error "This product source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "user32.lib")
-
 #define WINVER 0x030a
 #define STRICT
 #define WIN32_LEAN_AND_MEAN
@@ -15,10 +13,6 @@ typedef BOOL (WINAPI *DialogMessageProc)(HWND, LPMSG);
 typedef BOOL (WINAPI *TranslateMessageProc)(const MSG*);
 
 #include "main.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma code_seg(".text")
 
 int Main::MessageLoop()
 {
@@ -54,6 +48,3 @@ int Main::MessageLoop()
 
     return static_cast<int>(message.wParam);
 }
-
-#pragma code_seg()
-#pragma optimize("", on)

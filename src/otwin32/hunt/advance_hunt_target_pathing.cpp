@@ -5,9 +5,10 @@
 #endif
 
 #include "hunt_runtime_state.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+#include "hunt_states.h"
+#include "hunt_animals.h"
+#include "hunt_resources.h"
+#include "hunt_scene.h"
 
 /**
  * Apply the current hunt scene's travel-lane rules after a target moves.
@@ -17,5 +18,3 @@
  * each scene id selects at most one of the rule groups below.
  */
 #include "hunt_bounds.inl"
-
-#pragma optimize("", on)

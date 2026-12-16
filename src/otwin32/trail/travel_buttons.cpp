@@ -5,9 +5,6 @@
 
 TravelClass *TravelClass::traveling;
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "travel_buttons.inl"
 
 // TRAVEL.CPP, lines 2226-2249.
@@ -40,5 +37,3 @@ void DrawBtn(HWND hDlg, LPDRAWITEMSTRUCT dis, UINT id)
         break;
     }
 }
-
-#pragma optimize("", on)

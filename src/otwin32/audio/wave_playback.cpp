@@ -5,9 +5,6 @@
 
 int SoundState::mci_playing;
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // MCIWRAP.CPP (Win16 9:0304). Release the wave device and clear its ID.
 void CloseMCI()
 {
@@ -97,5 +94,3 @@ void StopMCI()
         }
     }
 }
-
-#pragma optimize("", on)

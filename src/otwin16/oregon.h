@@ -134,10 +134,10 @@ int far pascal LegendDlgProc(HWND, unsigned short, unsigned short, long);
 #define BMP_FRAMEH_TOP           10130
 #define BMP_FRAMEV               10131
 #define BMP_FRAMEH_BOTTOM        10135
-
 // Private window messages shared by the main window and its dialogs.
 #define OTM_PAUSE                 0x0464
 #define OTM_PAUSE_AUDIO           0x0465
+#define OTM_MENU_CLOSE            0x0466
 #define OTM_RESTART_TIMER         0x0467
 #define OTM_SOUND_OFF             0x0469
 #define OTM_RESUME                0x046a

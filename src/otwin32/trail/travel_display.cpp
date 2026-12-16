@@ -12,9 +12,6 @@
 #include "trail_map_composite.h"
 #include "trail_event_dialog_runtime.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Paints the full trail HUD, travel viewport, stop overlay, or river view.
 void TravelClass::Display(
     HWND owner_window,
@@ -105,5 +102,3 @@ void TravelClass::Display(
 
     trailLog->ResetCaret();
 }
-
-#pragma optimize("", on)

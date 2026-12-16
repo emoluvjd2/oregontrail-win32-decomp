@@ -26,11 +26,6 @@ struct RiverDialogBounds : RECT {
     int CenterY() const { return top + Height() / 2; }
 };
 
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("w", on)
-
 // TRVDLG.CPP (Win16 21:5cf1).
 // Explain the five crossing options without changing the pending choice.
 // Closing this dialog returns the player to the river method buttons.
@@ -207,6 +202,3 @@ BOOL CALLBACK RiverMethodExpDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM 
 
     return 0;
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

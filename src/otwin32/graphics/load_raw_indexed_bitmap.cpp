@@ -3,14 +3,6 @@
 #include <string.h>
 #include "raw_indexed_bitmap_runtime.h"
 
-#pragma intrinsic(memcpy)
-
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Allocate the bitmap header even for an empty image. With a resource ID,
 // copy the pixels so they stay available after the resource is released.
 Image::Image(
@@ -113,5 +105,3 @@ void Image::DrawImage(HDC screen_hDC, int x1, int y1)
         DrawIndexedDib(*this, screen_hDC, destination);
     }
 }
-
-#pragma optimize("", on)

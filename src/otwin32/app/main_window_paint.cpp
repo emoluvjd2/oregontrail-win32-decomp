@@ -4,18 +4,11 @@
 #include "main.h"
 #include "application_runtime_lifecycle.h"
 
-
 #if !defined(_MSC_VER) || !defined(_M_IX86)
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
 void DisplayIdent(HDC dc);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // MainWindow::Paint at 0x00404880.
 // Draw the four frame pieces on every repaint. While the splash is
@@ -43,5 +36,3 @@ void MainWindow::Paint()
 
     EndPaint(hWnd, &paint);
 }
-
-#pragma optimize("", on)

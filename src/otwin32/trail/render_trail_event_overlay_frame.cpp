@@ -4,11 +4,6 @@
 #include "trail_event_table.h"
 #include "usergame.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // DisplayOx uses the argument to select this path. The actual picture
 // follows the active message, even if the caller passed a different ID.
 void TrottyOxClass::DisplayRandomEvent(HDC hDC, int event)
@@ -47,5 +42,3 @@ void TrottyOxClass::DisplayRandomEvent(HDC hDC, int event)
 
     oxFrames[curFrame].Display(hDC, 0, 0);
 }
-
-#pragma optimize("", on)

@@ -11,9 +11,6 @@
 #include "application_messages.h"
 #include "../audio/playback.h"
 
-#pragma intrinsic(memset)
-#pragma comment(lib, "user32.lib")
-
 static int showTitle = 1;
 
 // Choose the wave device for the CD edition and MIDI for the other edition.
@@ -36,9 +33,6 @@ static inline void CloseTitleTheme()
         CloseMidi();
     }
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TITLE.CPP (Win16 12:0000).
 BOOL CALLBACK TitleDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -167,7 +161,7 @@ BOOL CALLBACK TitleDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         }
         return 1;
 
-    case 0x0465:
+    case OTM_PAUSE_AUDIO:
         dlgInfo = (TitleDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         if (Main::musicOn != 0) {
             CloseTitleTheme();
@@ -175,7 +169,7 @@ BOOL CALLBACK TitleDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         KillTimer(hDlg, dlgInfo->hTimer);
         return 1;
 
-    case 0x0467:
+    case OTM_RESTART_TIMER:
         dlgInfo = (TitleDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         if (Main::musicOn != 0 &&
             IsIconic(GetParent(hDlg)) == 0) {
@@ -288,6 +282,8 @@ void InitTitleDlg(HWND hDlg, TitleDlgInfo* dlgInfo)
         (parentRect.bottom - parentRect.top) - 20,
         SWP_NOZORDER);
 
+    // Map the heading and all ten score rows now. The idle timer later
+    // switches views without creating another dialog.
     for (i = kLegendHeading; i <= kLegendScoreFirst + 9; ++i) {
         MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
     }
@@ -304,6 +300,8 @@ void InitTitleDlg(HWND hDlg, TitleDlgInfo* dlgInfo)
         Main::hInstance,
         MAKEINTRESOURCE(0x0fa4));
 
+    // The first toggle comes after two 30-second ticks. The score
+    // screen then gets one tick before returning to the title.
     dlgInfo->hTimer = SetTimer(hDlg, kTitleTimer, kTitleIdleInterval, 0);
     dlgInfo->toggleCnt = 2;
 
@@ -392,5 +390,3 @@ RaisedPanel::RaisedPanel()
     rect.right = 0;
     rect.bottom = 0;
 }
-
-#pragma optimize("", on)

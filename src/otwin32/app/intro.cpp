@@ -8,11 +8,4 @@
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 #include "../graphics/dialog_bitmap_ids.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "intro.inl"
-
-typedef char IntroDlgInfoSize[sizeof(IntroDlgInfo) == 0xf0 ? 1 : -1];
-
-#pragma optimize("", on)

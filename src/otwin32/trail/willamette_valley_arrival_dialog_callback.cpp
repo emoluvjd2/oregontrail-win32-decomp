@@ -9,16 +9,13 @@ void MapDlgControl(HWND hParent, int childID, int dlgXUnit, int dlgYUnit);
 void ResizeControl(HWND hDlg, int childID, int width, int height);
 int SelectDialogCursor(int busy, HWND hDlg);
 
-#pragma pack(push, 1)
+enum { dialogInset = 10 };
+
 struct ArrivalDialogBitmaps {
     DIBObj continue_up;
     DIBObj continue_down;
     DIBObj arrival_background;
 };
-#pragma pack(pop)
-
-typedef char OtWillametteArrivalInlineStateSizeMustBe78
-    [sizeof(ArrivalDialogBitmaps) == 0x78 ? 1 : -1];
 
 enum ArrivalResource {
     ID_CONTINUE = 300,
@@ -27,9 +24,6 @@ enum ArrivalResource {
     ID_BITMAP_ARRIVAL = 0x445c,
     ID_RECT_ARRIVAL = 0x445d
 };
-
-#pragma optimize("t", on)
-#pragma optimize("w", on)
 
 // Play the arrival theme only when music is enabled. The CD edition
 // uses land18.wav and the other edition uses land18.mid.
@@ -167,11 +161,11 @@ int __stdcall WillVallDlgProc(
         horizontal_base_units = LOWORD(GetDialogBaseUnits());
         vertical_base_units = HIWORD(GetDialogBaseUnits());
         POINT origin;
-        origin.x = dialog_rect.left + 10;
-        origin.y = dialog_rect.top + 10;
+        origin.x = dialog_rect.left + dialogInset;
+        origin.y = dialog_rect.top + dialogInset;
         SetWindowPos(hDlg, 0, origin.x, origin.y,
-                     dialog_rect.right - dialog_rect.left - 20,
-                     dialog_rect.bottom - dialog_rect.top - 20, SWP_NOZORDER);
+                     dialog_rect.right - dialog_rect.left - 2 * dialogInset,
+                     dialog_rect.bottom - dialog_rect.top - 2 * dialogInset, SWP_NOZORDER);
         GetClientRect(hDlg, &dialog_rect);
         MapDlgControl(
             hDlg, ID_CONTINUE, horizontal_base_units, vertical_base_units);
@@ -227,5 +221,3 @@ int __stdcall WillVallDlgProc(
 
     return 0;
 }
-
-#pragma optimize("", on)

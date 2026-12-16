@@ -9,16 +9,11 @@
 #include "application_messages.h"
 #include "legends.h"
 
-#pragma intrinsic(memcpy, memset, strcmp, strlen)
-
 const int ID_SCORE_LIST = 500;
 
 // Load uses persistent keys. Save formats its own local buffers.
 char LegendList::iniSectionName[] = "List of Legends";
 char LegendList::iniEntryName[] = "legend ";
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 int LegendList::AddScore(const char* name, long newScore)
 {
@@ -43,7 +38,7 @@ int LegendList::AddScore(const char* name, long newScore)
     }
 
     if (isHighScore != 0) {
-        if (numLegends == 10) {
+        if (numLegends == LEGEND_MAX) {
             Delete(numLegends - 1);
         }
 
@@ -83,7 +78,6 @@ LegendList::LegendList()
     memset(entries, 0, sizeof(entries));
 }
 
-
 // Read up to ten scores from the INI file. If the count is missing,
 // restore the original list and save it as the initial set of scores.
 int LegendList::Load()
@@ -107,8 +101,8 @@ int LegendList::Load()
         Save();
     } else {
         numLegends = atoi(numLegendsStr);
-        if (numLegends > 10) {
-            numLegends = 10;
+        if (numLegends > LEGEND_MAX) {
+            numLegends = LEGEND_MAX;
         }
 
         i = 0;
@@ -142,7 +136,7 @@ int LegendList::Restore()
     HGLOBAL hGlobal = LoadResource(Main::hInstance, hResource);
     if (hResource != 0 && hGlobal != 0) {
         memcpy(entries, LockResource(hGlobal), sizeof(entries));
-        numLegends = 10;
+        numLegends = LEGEND_MAX;
         FreeResource(hGlobal);
         return 1;
     }
@@ -176,9 +170,9 @@ void LegendList::Save()
         do {
             _itoa(i, entryName + 6, 10);
             memset(str, 0, 30);
-            strncpy(str, entry->name, 20);
+            strncpy(str, entry->name, LEGEND_NAME_LEN);
             ++entry;
-            strncat(str, entry[-1].score, 10);
+            strncat(str, entry[-1].score, LEGEND_SCORE_LEN);
             WritePrivateProfileStringA(
                 sectionName,
                 entryName,
@@ -217,15 +211,15 @@ void DrawLegendItem(HWND hDlg, DRAWITEMSTRUCT* di)
     FillRect(di->hDC, &di->rcItem, hBrush);
     DeleteObject(hBrush);
 
-    if (strlen(legendList->entries[di->itemID].name) < 20) {
+    if (strlen(legendList->entries[di->itemID].name) < LEGEND_NAME_LEN) {
         DrawTextA(di->hDC, legendList->entries[di->itemID].name, -1, &di->rcItem, DT_LEFT);
     } else {
-        DrawTextA(di->hDC, legendList->entries[di->itemID].name, 20, &di->rcItem, DT_LEFT);
+        DrawTextA(di->hDC, legendList->entries[di->itemID].name, LEGEND_NAME_LEN, &di->rcItem, DT_LEFT);
     }
-    if (strlen(legendList->entries[di->itemID].score) < 10) {
+    if (strlen(legendList->entries[di->itemID].score) < LEGEND_SCORE_LEN) {
         DrawTextA(di->hDC, legendList->entries[di->itemID].score, -1, &di->rcItem, DT_RIGHT);
     } else {
-        DrawTextA(di->hDC, legendList->entries[di->itemID].score, 10, &di->rcItem, DT_RIGHT);
+        DrawTextA(di->hDC, legendList->entries[di->itemID].score, LEGEND_SCORE_LEN, &di->rcItem, DT_RIGHT);
     }
 
     SetTextColor(di->hDC, oldText);
@@ -278,10 +272,12 @@ void InitLegendDlg(HWND hDlg)
     hDC = GetDC(hDlg);
     GetTextMetricsA(hDC, &tm);
     ReleaseDC(hDlg, hDC);
+    // Allow ten pixels on each side inside the frame. Measure the ten
+    // rows in the current font so their height follows the text.
     SIZE listSize;
     listSize.cx = (dlgRect.right - dlgRect.left) -
         2 * (10 + GetSystemMetrics(SM_CXDLGFRAME));
-    listSize.cy = 10 * tm.tmHeight;
+    listSize.cy = LEGEND_MAX * tm.tmHeight;
     HWND hListBox = CreateWindowExA(
         0,
         "LISTBOX",
@@ -296,6 +292,8 @@ void InitLegendDlg(HWND hDlg)
         Main::hInstance,
         0);
 
+    // Each empty list item reserves an index. DrawLegendItem uses that
+    // index to retrieve the corresponding name and score.
     for (i = 0; i < legendList->numLegends; ++i) {
         SendMessageA(hListBox, LB_ADDSTRING, 0, 0);
     }
@@ -311,7 +309,7 @@ BOOL CALLBACK LegendDlgProc(
 {
     HWND hListBox;
     LegendList* legendList;
-    int selected[10];
+    int selected[LEGEND_MAX];
     int numSelected;
     int j;
 
@@ -340,6 +338,8 @@ BOOL CALLBACK LegendDlgProc(
             return 1;
 
         case BTN_ORIGINAL: {
+            // Restoring the original scores can change the length of the list.
+            // Rebuild the empty rows that the draw handler uses as indices.
             legendList->Restore();
             hListBox = GetDlgItem(hDlg, ID_SCORE_LIST);
             SendMessageA(hListBox, LB_RESETCONTENT, 0, 0);
@@ -356,6 +356,8 @@ BOOL CALLBACK LegendDlgProc(
                 LB_GETSELITEMS,
                 10,
                 (long)selected);
+            // The list box reports positions before any removals. Deleting row
+            // three, for example, moves a later selection at row five to four.
             for (int i = 0; i < numSelected; ++i) {
                 SendMessageA(hListBox, LB_DELETESTRING, selected[i], 0);
                 legendList->Delete(selected[i]);
@@ -375,5 +377,3 @@ BOOL CALLBACK LegendDlgProc(
         return 0;
     }
 }
-
-#pragma optimize("", on)

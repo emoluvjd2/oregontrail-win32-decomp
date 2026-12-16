@@ -1,11 +1,6 @@
 #include "trvbox.h"
 #include "../app/main.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // TRVBOX.CPP. Display (Win16 18:0b7b).
 // Paint the landscape behind the team. A grass offset of zero starts at column one.
 void TrottyOxClass::Display(
@@ -34,5 +29,3 @@ void TrottyOxClass::Display(
     dibGrass.Display(hDC, ground_source_x, 0);
     DisplayOx(hDC, tics, travelTics, travelTicsPerDay, timeOfDay, event);
 }
-
-#pragma optimize("", on)

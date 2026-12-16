@@ -3,9 +3,6 @@
 #include "usergame.h"
 #include "travel_settings.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Show camp during rest or waiting. Otherwise show just the first
 // problem in priority order. A delay alone has no picture.
 void TrottyOxClass::DisplayWagonCondition(HDC hDC)
@@ -34,5 +31,3 @@ void TrottyOxClass::DisplayWagonCondition(HDC hDC)
 
     oxCamp.Display(hDC, 0, 0);
 }
-
-#pragma optimize("", on)

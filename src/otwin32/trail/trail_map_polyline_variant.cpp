@@ -2,10 +2,6 @@
 #include "trail_map_composite.h"
 #include "usergame.h"
 #include <string.h>
-#pragma intrinsic(memcpy)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 void MapClass::SetPath()
 {
@@ -61,5 +57,3 @@ void MapClass::SetPath()
     map->playerPath = map->paths[0];
     map->curPath = 1;
 }
-
-#pragma optimize("", on)

@@ -34,7 +34,7 @@ KIT = {
     'Types.h': '04e65a67711155be8c5fb6eef4d5ecf90e23c20593554a81ba6cc6af43caa11b',
     'Windows.h': '35175ba0bf14bf49acf333c0eecf4609216e8443b15d263a51a478c33e8d1897',
 }
-SOURCE = 'b0c798467a4404835d78f2d139c2770bc6fc4e95c09c404bf6ac1e5ca04943dc'
+SOURCE = '240a1baece63bdc9a1ae8f202b055321699816c6710f31c11490789542427781'
 
 
 # The main unit uses SANE extended decimal literals in the Raft segment.

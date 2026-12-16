@@ -4,11 +4,14 @@
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../graphics/sprite_blitter_runtime.h"
 
-#pragma comment(lib, "kernel32.lib")
-
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+// OREGON32.DLL stores five consecutive sprite sheets between the
+// background and the scrolling banks. The crash sound follows the banks.
+#define RAFT_BACKGROUND   3000
+#define RAFT_FIRST_SHEET  3100
+#define RAFT_CLIFFS       3105
+#define RAFT_CRASH_SOUND  3106
+#define CLIFF_SHEET_WIDTH  (8 * 72)
+#define CLIFF_SHEET_HEIGHT (2 * 76)
 
 // Load the course and prepare a shared drawing buffer. The player controls
 // the full-size raft while MoveLittleRaft tracks progress along the route.
@@ -22,19 +25,19 @@ Rafting::Rafting()
         Main::hSuppInst,
         raft_back_width,
         raft_back_height,
-        MAKEINTRESOURCE(0x0bb8));
+        MAKEINTRESOURCE(RAFT_BACKGROUND));
 
     hoffscreen = GlobalAlloc(GMEM_ZEROINIT, raft_max_frame_size);
     offscreen = static_cast<unsigned char*>(GlobalLock(hoffscreen));
 
     hCrash = LoadResource(
         Main::hSuppInst,
-        FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(0x0c22), RT_RCDATA));
+        FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(RAFT_CRASH_SOUND), RT_RCDATA));
     crash = LockResource(hCrash);
 
     hCliffs = LoadResource(
         Main::hSuppInst,
-        FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(0x0c21), RT_RCDATA));
+        FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(RAFT_CLIFFS), RT_RCDATA));
     cliffs = LockResource(hCliffs);
 
     // MoveCliffs takes eight frames across the bitmap, with one row of
@@ -44,14 +47,14 @@ Rafting::Rafting()
     cliffbi->bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
     cliffbi->bmiHeader.biPlanes = 1;
     cliffbi->bmiHeader.biBitCount = 8;
-    cliffbi->bmiHeader.biWidth = 0x240;
-    cliffbi->bmiHeader.biHeight = 0x98;
+    cliffbi->bmiHeader.biWidth = CLIFF_SHEET_WIDTH;
+    cliffbi->bmiHeader.biHeight = CLIFF_SHEET_HEIGHT;
     cliffbi->bmiHeader.biCompression = BI_RGB;
-    cliffbi->bmiHeader.biSizeImage = 0x15600;
+    cliffbi->bmiHeader.biSizeImage = CLIFF_SHEET_WIDTH * CLIFF_SHEET_HEIGHT;
     cliffbi->bmiHeader.biXPelsPerMeter = 0;
     cliffbi->bmiHeader.biYPelsPerMeter = 0;
     cliffbi->bmiHeader.biClrImportant = 0;
-    cliffbi->bmiHeader.biClrUsed = 0x100;
+    cliffbi->bmiHeader.biClrUsed = 256;
 
     i = 0;
     {
@@ -62,7 +65,7 @@ Rafting::Rafting()
             *pal = (short)i;
             ++pal;
             ++i;
-        } while (i < 0x100);
+        } while (i < 256);
     }
 
     cliff_frame = 0;
@@ -75,27 +78,26 @@ Rafting::Rafting()
 
     {
         unsigned int resource_id;
-        for (resource_id = 0x0c1c; resource_id < 0x0c21; ++resource_id) {
-            hImage[resource_id - 0x0c1c] = 0;
-            hImage[resource_id - 0x0c1c] = LoadResource(Main::hSuppInst,
+        for (resource_id = RAFT_FIRST_SHEET; resource_id < RAFT_CLIFFS; ++resource_id) {
+            hImage[resource_id - RAFT_FIRST_SHEET] = 0;
+            hImage[resource_id - RAFT_FIRST_SHEET] = LoadResource(Main::hSuppInst,
                 FindResourceA(Main::hSuppInst, (LPCSTR)resource_id, RT_RCDATA));
-            images[resource_id - 0x0c1c] = LockResource(hImage[resource_id - 0x0c1c]);
+            images[resource_id - RAFT_FIRST_SHEET] = LockResource(hImage[resource_id - RAFT_FIRST_SHEET]);
         }
     }
 
     // Resource order is the raft, three rocks and the progress marker.
-    // w and h are frame dimensions in pixels, f counts frames and t is
-    // the delay between updates in milliseconds.
-    const int w[5] = { 72, 54, 45, 62, 11 };
-    const int h[5] = { 61, 24, 23, 28, 11 };
-    const int f[5] = { 6, 7, 7, 7, 1 };
-    const int t[5] = { 50, 125, 125, 125, 800 };
-    for (i = 0; i < 4; ++i) {
-        object[i]->width = (short)w[i];
-        object[i]->height = (short)h[i];
+    // Width and height are pixels per frame. Delays are in milliseconds.
+    const int width[raft_marker + 1] = { 72, 54, 45, 62, 11 };
+    const int height[raft_marker + 1] = { 61, 24, 23, 28, 11 };
+    const int frame_count[raft_marker + 1] = { 6, 7, 7, 7, 1 };
+    const int frame_delay[raft_marker + 1] = { 50, 125, 125, 125, 800 };
+    for (i = 0; i < raft_num_objects; ++i) {
+        object[i]->width = (short)width[i];
+        object[i]->height = (short)height[i];
         object[i]->SetBits((unsigned char*)images[i]);
-        object[i]->SetTotalFrames((short)f[i]);
-        object[i]->SetTicDelta(t[i]);
+        object[i]->SetTotalFrames((short)frame_count[i]);
+        object[i]->SetTicDelta(frame_delay[i]);
         object[i]->SetId((short)i);
         object[i]->SetTransparentColor(raft_trans_color);
         object[i]->SetDirection(0);
@@ -116,17 +118,14 @@ Rafting::Rafting()
     little_raft->y = 362;
     little_raft->x = 0;
     little_raft->SetStatus(1);
-    little_raft->width = w[4];
-    little_raft->height = h[4];
-    little_raft->SetBits((unsigned char*)images[4]);
-    little_raft->SetTotalFrames(f[4]);
-    little_raft->SetTicDelta(t[4]);
-    little_raft->SetId(4);
+    little_raft->width = width[raft_marker];
+    little_raft->height = height[raft_marker];
+    little_raft->SetBits((unsigned char*)images[raft_marker]);
+    little_raft->SetTotalFrames(frame_count[raft_marker]);
+    little_raft->SetTicDelta(frame_delay[raft_marker]);
+    little_raft->SetId(raft_marker);
     little_raft->SetTransparentColor(raft_trans_color);
     little_raft->SetDirection(0);
     little_raft->SetCurrentFrame(0);
     little_raft->InitFrameBits();
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

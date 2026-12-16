@@ -9,12 +9,6 @@
 #include "trail_event_descriptor.h"
 #include "trail_event_dialog_runtime.h"
 
-#pragma intrinsic(memcpy)
-#pragma comment(lib, "kernel32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // CUserGame::NewGame clears this inclusive range.
 const short EventRange::firstevent = 1;
 const short EventRange::lastevent = 34;
@@ -39,4 +33,3 @@ void CRandomEvent::DoEvent()
 {
     CurrentEvent::currentevent.summary = OT_TEXT_EVENT_MISSING;
 }
-#pragma optimize("", on)

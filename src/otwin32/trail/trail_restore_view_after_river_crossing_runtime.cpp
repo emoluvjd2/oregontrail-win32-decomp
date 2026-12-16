@@ -10,9 +10,6 @@
 
 #include "trail_event_dialog_runtime.h"
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 #pragma pack(push, 1)
 #include "trail_journal_state.h"
 #include "trail_map_composite.h"
@@ -25,10 +22,6 @@ enum TrailMenuPosition {
     TrailMenuGame,
     TrailMenuHelp
 };
-
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Show the crossing report and add its journal version to the log.
 // Restore the wagon, route map and menus after the animation ends.
@@ -81,6 +74,3 @@ void TravelClass::HandleRiverCrossingResults(
     EnableMenuItem(GetMenu(GetParent(owner)), TrailMenuHelp, MF_BYPOSITION | MF_ENABLED);
     DrawMenuBar(GetParent(owner));
 }
-
-#pragma code_seg()
-#pragma optimize("", on)

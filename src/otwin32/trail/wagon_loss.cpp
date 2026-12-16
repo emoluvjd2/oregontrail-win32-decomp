@@ -7,9 +7,6 @@
 const int people = 8, peoplemax = 5;
 const short dead = CUserGame::kDead;
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void CSupplyList::TakeFromWagon()
 {
     // Limit each loss to what is still in the wagon.
@@ -67,5 +64,3 @@ void CSupplyList::TakeFromWagon()
         }
     }
 }
-
-#pragma optimize("", on)

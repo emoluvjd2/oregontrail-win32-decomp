@@ -88,7 +88,7 @@ void TravelClass::DrawBtnDown(HDC hDC, UINT id)
     case ID_STORE:
         storeBtnDown.Display(hDC);
         break;
-
+    // The right column contains three actions, the current pace and Hunt.
     case ID_TRADE:
         tradeBtnDown.Display(hDC);
         break;
@@ -110,7 +110,7 @@ void TravelClass::DrawBtnDown(HDC hDC, UINT id)
     case ID_HUNT:
         huntBtnDown.Display(hDC);
         break;
-
+    // Pressing either control changes its image first. WM_COMMAND changes the simulation.
     case ID_CONTINUE:
         continueBtnDown.Display(hDC);
         break;
@@ -147,7 +147,7 @@ void TravelClass::DrawBtnUp(HDC hDC, UINT id)
     case ID_STORE:
         storeBtnUp.Display(hDC);
         break;
-
+    // Only the visible pace needs repainting. The three controls share a position.
     case ID_TRADE:
         tradeBtnUp.Display(hDC);
         break;
@@ -169,7 +169,7 @@ void TravelClass::DrawBtnUp(HDC hDC, UINT id)
     case ID_HUNT:
         huntBtnUp.Display(hDC);
         break;
-
+    // DrawBtn chooses the dim image instead if the command was disabled during the press.
     case ID_CONTINUE:
         continueBtnUp.Display(hDC);
         break;

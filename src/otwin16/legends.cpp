@@ -166,7 +166,7 @@ void LegendList::Save()
     }
 }
 #pragma option -3
-
+// The rest of the module uses the 386 target on both Borland compilers.
 // The template supplies the buttons. InitLegendDlg adds this list box.
 enum { ID_SCORE_LIST = 500 };
 
@@ -288,7 +288,7 @@ int far pascal LegendDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
     case WM_INITDIALOG:
         InitLegendDlg(hDlg);
         return TRUE;
-
+    // List items hold no strings. Each paint looks up the current name and score by row.
     case WM_DRAWITEM:
         DrawLegendItem(hDlg, (DRAWITEMSTRUCT *)lParam);
         return TRUE;
@@ -308,7 +308,7 @@ int far pascal LegendDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
         case BTN_ORIGINAL:
             legendList->Restore();
             hListBox = GetDlgItem(hDlg, ID_SCORE_LIST);
-            SendMessage(hListBox, LB_RESETCONTENT, 0, 0);
+            SendMessage(hListBox, LB_RESETCONTENT, 0, 0);  // Drop the old row count before repopulating.
             for (i = 0; i < legendList->numLegends; ++i)
                 SendMessage(hListBox, LB_ADDSTRING, 0, 0);
             return TRUE;
@@ -316,7 +316,7 @@ int far pascal LegendDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
             hListBox = GetDlgItem(hDlg, ID_SCORE_LIST);
             numSelected = (int)SendMessage(hListBox, LB_GETSELITEMS, LEGEND_MAX,
                                            (long)selected);
-            for (i = 0; i < numSelected; ++i) {
+            for (i = 0; i < numSelected; ++i) {  // Deleting a row shifts every later selection.
                 SendMessage(hListBox, LB_DELETESTRING, selected[i], 0);
                 legendList->Delete(selected[i]);
                 for (j = i + 1; j < numSelected; ++j)

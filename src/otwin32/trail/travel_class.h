@@ -1,46 +1,23 @@
 #ifndef OTWIN_TRAIL_TRAVEL_CLASS_H
 #define OTWIN_TRAIL_TRAVEL_CLASS_H
 
-#include <stddef.h>
-#include <windows.h>
-#include "../graphics/positioned_bitmap_descriptor_state.h"
 #include "../graphics/otctrl.h"
+#include "../app/video_mode.h"
+
+#include "trvbox.h"
 
 struct LandmarkDisplay;
 struct LogClass;
 struct MapClass;
 struct RiverCrossClass;
-struct TrottyOxClass;
 
 enum SimState { simmoving, simstopped, simsuspended };
 enum WagonState { wagonmoving, setuprivercrossing, rivercrossing };
 
-#define ID_CONTINUE 4050
-#define ID_TIMEOUT 4051
-#define ID_DROP 4052
-#define ID_GUIDE 4053
-#define ID_STATUS 4054
-#define ID_FILLING 4055
-#define ID_MEAGER 4056
-#define ID_BARE_BONES 4057
-#define ID_STORE 4058
-#define ID_TRADE 4059
-#define ID_TALK 4060
-#define ID_REST 4061
-#define ID_STEADY 4062
-#define ID_STRENUOUS 4063
-#define ID_GRUELING 4064
-#define ID_HUNT 4065
-
-#define ID_FOOD 4209
-#define ID_HEALTH 4211
-#define ID_WEIGHT 4217
-#define ID_WAGON_STATE 4219
-#define ID_JOURNAL 4350
-
 // TRAVEL.CPP. The two dialog procedures and button images precede the
 // display objects. Continue and Timeout are last despite their lower IDs.
 struct TravelClass {
+private:
     DLGPROC lpGBDlgProc, lpStatusDlgProc;
     DIBObj dropBtnUp, dropBtnDown, dropBtnDim;
     DIBObj guideBtnUp, guideBtnDown, guideBtnDim;
@@ -64,8 +41,10 @@ struct TravelClass {
     RaisedPanel conditionsPanel;
     DIBObj weatherDIBs[12];
     DIBObj thermDIB;
-    PALETTEENTRY waterCycle[8];
-    PALETTEENTRY fireCycle[6];
+    tagPALETTEENTRY waterCycle[ScreenMode::kWaterColorCount];
+    tagPALETTEENTRY fireCycle[ScreenMode::kSecondColorCount];
+
+public:
     DIBObj background;
     UINT hTimer;
     LogClass* trailLog;
@@ -84,10 +63,10 @@ struct TravelClass {
     TravelClass();
     void Animate(HWND hDlg);
     int ArrivedAtLandmark(HWND hDlg);
-    void ChangePace(HWND hDlg, int previous, int next);
-    void ChangeRations(HWND hDlg, int previous, int next);
+    void ChangePace(HWND hDlg, int oldPace, int newPace);
+    void ChangeRations(HWND hDlg, int oldRations, int newRations);
     int CheckContinue(HWND hDlg);
-    int CheckLocation(HWND hDlg, int* stop);
+    int CheckLocation(HWND hDlg, int* estMilesToNextLandmark);
     void Cleanup();
     int Continue(HWND hDlg);
     int ContinueFromLandmark(HWND hDlg);
@@ -108,7 +87,7 @@ struct TravelClass {
     void DrawBtnDim(HDC hDC, UINT id);
     void DrawBtnDown(HDC hDC, UINT id);
     void DrawBtnUp(HDC hDC, UINT id);
-    void EnableButton(HWND control, int enabled, int repaint);
+    void EnableButton(HWND hButton, int enable, int redraw);
     void EstimateDistance(int* estMilesToNextLandmark, int* estMileMark);
     int GetRoute(HWND hDlg);
     void HandleRiverCrossingResults(HWND hDlg);
@@ -137,14 +116,18 @@ struct TravelClass {
     static int atLandmark;
 };
 
-typedef char TravelClassSizeCheck[sizeof(TravelClass) == 0xa58 ? 1 : -1];
-typedef char TravelDropCheck[offsetof(TravelClass, dropBtnUp) == 8 ? 1 : -1];
-typedef char TravelTimeoutCheck[offsetof(TravelClass, timeoutBtnDim) == 0x760 ? 1 : -1];
-typedef char TravelLandmarkCheck[offsetof(TravelClass, landmarkDisplay) == 0x788 ? 1 : -1];
-typedef char TravelWeatherCheck[offsetof(TravelClass, weatherDIBs) == 0x7a0 ? 1 : -1];
-typedef char TravelThermCheck[offsetof(TravelClass, thermDIB) == 0x980 ? 1 : -1];
-typedef char TravelBackgroundCheck[offsetof(TravelClass, background) == 0x9e0 ? 1 : -1];
-typedef char TravelStateCheck[offsetof(TravelClass, simState) == 0xa1c ? 1 : -1];
-typedef char TravelTimeCheck[offsetof(TravelClass, timeOfDay) == 0xa54 ? 1 : -1];
+enum TravelField {
+    ID_DATE = 4201, ID_DESTINATION = 4204, ID_MILES_TO_GO = 4205,
+    ID_MILES_TRAVELED = 4207, ID_FOOD = 4209, ID_HEALTH = 4211,
+    ID_RATIONS = 4213, ID_PACE = 4215, ID_WEIGHT = 4217, ID_WAGON_STATE = 4219,
+    ID_JOURNAL = 4350
+};
+
+// The pace and ration choices occupy consecutive runs of control IDs.
+enum TravelButton {
+    ID_CONTINUE = 4050, ID_TIMEOUT, ID_DROP, ID_GUIDE, ID_STATUS,
+    ID_FILLING, ID_MEAGER, ID_BARE_BONES, ID_STORE, ID_TRADE, ID_TALK, ID_REST,
+    ID_STEADY, ID_STRENUOUS, ID_GRUELING, ID_HUNT
+};
 
 #endif

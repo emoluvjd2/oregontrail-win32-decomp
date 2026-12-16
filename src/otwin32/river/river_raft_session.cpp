@@ -8,21 +8,17 @@
 
 #include "../graphics/sprite_blitter_runtime.h"
 
-#pragma comment(lib, "winmm.lib")
-
 #include "rafting.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Until the progress marker passes 50, pick a course for the last free
 // rock slot. Reset the timer even when all slots are busy.
 void Rafting::AddRock()
 {
-    unsigned int chosen_slot = 0xffffffff;
+    // An unsigned slot of -1 means no rock can be reused yet.
+    unsigned int chosen_slot = (unsigned int)-1;
     unsigned int tick = timeGetTime();
 
-    if (little_raft_pos <= 0x32) {
+    if (little_raft_pos <= 50) {
         if ((unsigned int)(random(1000) + 2000) <=
             tick - rock_time) {
             unsigned int slot;
@@ -41,7 +37,7 @@ void Rafting::AddRock()
                 ++slot;
             }
 
-            if (chosen_slot != 0xffffffff) {
+            if (chosen_slot != (unsigned int)-1) {
                 short course_index =
                     (short)random(12);
                 AnimationObject** sprite =
@@ -57,5 +53,3 @@ void Rafting::AddRock()
         }
     }
 }
-
-#pragma optimize("", on)

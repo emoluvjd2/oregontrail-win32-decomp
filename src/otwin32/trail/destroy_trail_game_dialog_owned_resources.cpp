@@ -11,9 +11,6 @@
 
 #include "trvbox.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Win32 checks the two callback addresses and ignores both results.
 // The travel dialog owns the five objects deleted below.
 void TravelClass::Cleanup()
@@ -27,5 +24,3 @@ void TravelClass::Cleanup()
     delete trottyOx;
     delete map;
 }
-
-#pragma optimize("", on)

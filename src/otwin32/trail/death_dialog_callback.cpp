@@ -1,39 +1,42 @@
 #define WINVER 0x030a
 #define WIN32_LEAN_AND_MEAN
 #define STRICT
+#include "../app/oregon.h"
+#include "../app/application_messages.h"
 #include "../app/main.h"
 #include "epitaph_dialog_callback.h"
 #include "../graphics/positioned_bitmap_descriptor_state.h"
+#include "../app/gendlg.h"
+#include "../audio/playback.h"
 
-#pragma pack(push, 1)
+const int kEpitaphDlg = 222;
+const int kEpitaphPrompt = 18000;
+
+// The death dialog uses its own set of Yes, No and OK bitmaps.
+#define kDeathYesUp            10317
+#define kDeathYesDown          10318
+#define kDeathNoUp             10319
+#define kDeathNoDown           10320
+#define kDeathOKUp             10321
+#define kDeathOKDown           10322
+#define kDeathImagePlacement   18001
+#define kDeathBackgroundDIB    15574
+
 // Each open death dialog owns its background and three button pairs.
-struct DeathDialogBitmaps {
-    DIBObj epitaph_up;
-    DIBObj epitaph_down;
-    DIBObj alternate_up;
-    DIBObj alternate_down;
-    DIBObj continue_up;
-    DIBObj continue_down;
-    DIBObj death_background;
+struct DeathDlgInfo {
+    DIBObj yesUp;
+    DIBObj yesDown;
+    DIBObj noUp;
+    DIBObj noDown;
+    DIBObj okUp;
+    DIBObj okDown;
+    DIBObj deathImage;
 
-    void DrawButton(
-        DIBObj& bitmap, HDC dc)
+    void DrawButton(DIBObj& bitmap, HDC dc)
     {
         bitmap.Display(dc);
     }
 };
-#pragma pack(pop)
-
-typedef char OtDeathIntWidthMustBe4[sizeof(int) == 4 ? 1 : -1];
-typedef char OtDeathLongWidthMustBe4[sizeof(long) == 4 ? 1 : -1];
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
-#include "../app/gendlg.h"
-#include "../audio/playback.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // DEATH.CPP (Win16 30:0000).
 BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -42,13 +45,13 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     RECT paint_rect;
     RECT parent_rect;
     HDC dc;
-    DeathDialogBitmaps* state;
+    DeathDlgInfo* state;
     unsigned int command;
 
     int dlgXUnit, dlgYUnit;
     switch (iMsg) {
     case WM_DESTROY:
-        state = (DeathDialogBitmaps*)GetWindowLongA(hDlg, DWL_USER);
+        state = (DeathDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         if (state != 0) {
             delete state;
         }
@@ -64,7 +67,7 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     case WM_PAINT:
         Main::working = 1;
         SetCursor(LoadCursorA(0, IDC_WAIT));
-        state = (DeathDialogBitmaps*)GetWindowLongA(hDlg, DWL_USER);
+        state = (DeathDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         dc = BeginPaint(hDlg, &paint);
         SelectPalette(dc, static_cast<HPALETTE>(Main::hPal), 0);
         UnrealizeObject(static_cast<HPALETTE>(Main::hPal));
@@ -72,7 +75,7 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         SelectObject(dc, Main::hFont);
         GetClientRect(hDlg, &paint_rect);
         FillRect(dc, &paint_rect, static_cast<HBRUSH>(GetStockObject(BLACK_BRUSH)));
-        state->DrawButton(state->death_background, dc);
+        state->DrawButton(state->deathImage, dc);
         EndPaint(hDlg, &paint);
         Main::working = 0;
         SetCursor(LoadCursorA(0, IDC_ARROW));
@@ -87,25 +90,26 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             (HWND)wParam);
 
     case WM_DRAWITEM: {
-        DeathDialogBitmaps* buttons;
+        DeathDlgInfo* buttons;
         DRAWITEMSTRUCT* draw = (LPDRAWITEMSTRUCT)lParam;
 
         buttons =
-            (DeathDialogBitmaps*)GetWindowLongA(hDlg, DWL_USER);
+            (DeathDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(draw->hDC, static_cast<HPALETTE>(Main::hPal), 0);
         RealizePalette(draw->hDC);
 
+        // Windows sends ODA_SELECT for both a press and a release.
         switch (draw->itemAction) {
         case ODA_DRAWENTIRE:
             switch (wParam) {
-            case 0x012c:
-                buttons->DrawButton(buttons->continue_up, draw->hDC);
+            case BTN_OK:
+                buttons->DrawButton(buttons->okUp, draw->hDC);
                 break;
-            case 0x0134:
-                buttons->DrawButton(buttons->epitaph_up, draw->hDC);
+            case BTN_YES:
+                buttons->DrawButton(buttons->yesUp, draw->hDC);
                 break;
-            case 0x0135:
-                buttons->DrawButton(buttons->alternate_up, draw->hDC);
+            case BTN_NO:
+                buttons->DrawButton(buttons->noUp, draw->hDC);
                 break;
             }
             break;
@@ -113,26 +117,26 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         case ODA_SELECT:
             if ((draw->itemState & ODS_SELECTED) != 0) {
                 switch (wParam) {
-                case 0x012c:
-                    buttons->DrawButton(buttons->continue_down, draw->hDC);
+                case BTN_OK:
+                    buttons->DrawButton(buttons->okDown, draw->hDC);
                     break;
-                case 0x0134:
-                    buttons->DrawButton(buttons->epitaph_down, draw->hDC);
+                case BTN_YES:
+                    buttons->DrawButton(buttons->yesDown, draw->hDC);
                     break;
-                case 0x0135:
-                    buttons->DrawButton(buttons->alternate_down, draw->hDC);
+                case BTN_NO:
+                    buttons->DrawButton(buttons->noDown, draw->hDC);
                     break;
                 }
             } else {
                 switch (wParam) {
-                case 0x012c:
-                    buttons->DrawButton(buttons->continue_up, draw->hDC);
+                case BTN_OK:
+                    buttons->DrawButton(buttons->okUp, draw->hDC);
                     break;
-                case 0x0134:
-                    buttons->DrawButton(buttons->epitaph_up, draw->hDC);
+                case BTN_YES:
+                    buttons->DrawButton(buttons->yesUp, draw->hDC);
                     break;
-                case 0x0135:
-                    buttons->DrawButton(buttons->alternate_up, draw->hDC);
+                case BTN_NO:
+                    buttons->DrawButton(buttons->noUp, draw->hDC);
                     break;
                 }
             }
@@ -158,33 +162,35 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 window_y,
                 parent_rect.right - parent_rect.left - 20,
                 parent_rect.bottom - parent_rect.top - 20,
-                4);
+                SWP_NOZORDER);
         }
         MapDlgControl(
-            hDlg, 0x4652, dlgXUnit, dlgYUnit);
+            hDlg, 18002, dlgXUnit, dlgYUnit);
         MapDlgControl(
-            hDlg, 0x4653, dlgXUnit, dlgYUnit);
+            hDlg, 18003, dlgXUnit, dlgYUnit);
         MapDlgControl(
-            hDlg, 18000, dlgXUnit, dlgYUnit);
+            hDlg, kEpitaphPrompt, dlgXUnit, dlgYUnit);
         MapDlgControl(
-            hDlg, 0x0134, dlgXUnit, dlgYUnit);
+            hDlg, BTN_YES, dlgXUnit, dlgYUnit);
         MapDlgControl(
-            hDlg, 0x0135, dlgXUnit, dlgYUnit);
+            hDlg, BTN_NO, dlgXUnit, dlgYUnit);
         MapDlgControl(
-            hDlg, 300, dlgXUnit, dlgYUnit);
+            hDlg, BTN_OK, dlgXUnit, dlgYUnit);
 
+        // Only the travel state can offer an epitaph. The rafting
+        // minigame shows just OK, even when epitaphs are enabled.
         if (lParam == 7 && Main::enableEpitaphs != 0) {
-            ShowWindow(GetDlgItem(hDlg, 18000), SW_SHOW);
-            ShowWindow(GetDlgItem(hDlg, 0x0134), SW_SHOW);
-            ShowWindow(GetDlgItem(hDlg, 0x0135), SW_SHOW);
-            ShowWindow(GetDlgItem(hDlg, 300), SW_HIDE);
+            ShowWindow(GetDlgItem(hDlg, kEpitaphPrompt), SW_SHOW);
+            ShowWindow(GetDlgItem(hDlg, BTN_YES), SW_SHOW);
+            ShowWindow(GetDlgItem(hDlg, BTN_NO), SW_SHOW);
+            ShowWindow(GetDlgItem(hDlg, BTN_OK), SW_HIDE);
         } else {
-            ShowWindow(GetDlgItem(hDlg, 18000), SW_HIDE);
-            ShowWindow(GetDlgItem(hDlg, 0x0134), SW_HIDE);
-            ShowWindow(GetDlgItem(hDlg, 0x0135), SW_HIDE);
-            ShowWindow(GetDlgItem(hDlg, 300), SW_SHOW);
-            SetFocus(GetDlgItem(hDlg, 300));
-            SendMessageA(hDlg, DM_SETDEFID, 300, 0);
+            ShowWindow(GetDlgItem(hDlg, kEpitaphPrompt), SW_HIDE);
+            ShowWindow(GetDlgItem(hDlg, BTN_YES), SW_HIDE);
+            ShowWindow(GetDlgItem(hDlg, BTN_NO), SW_HIDE);
+            ShowWindow(GetDlgItem(hDlg, BTN_OK), SW_SHOW);
+            SetFocus(GetDlgItem(hDlg, BTN_OK));
+            SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
         }
 
         if (Main::musicOn != 0) {
@@ -201,7 +207,7 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             }
         }
 
-        state = new DeathDialogBitmaps;
+        state = new DeathDlgInfo;
         if (state == 0) {
             MessageBoxA(
                 GetParent(hDlg),
@@ -209,57 +215,59 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 "DeathDlgProc", MB_OK);
             PostQuitMessage(0);
         } else {
-            state->epitaph_up.LoadRes(
+            state->yesUp.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x284d);
-            state->epitaph_down.LoadRes(
+                    kDeathYesUp);
+            state->yesDown.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x284e);
-            state->alternate_up.LoadRes(
+                    kDeathYesDown);
+            state->noUp.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x284f);
-            state->alternate_down.LoadRes(
+                    kDeathNoUp);
+            state->noDown.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x2850);
-            state->continue_up.LoadRes(
+                    kDeathNoDown);
+            state->okUp.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x2851);
-            state->continue_down.LoadRes(
+                    kDeathOKUp);
+            state->okDown.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x2852);
-            state->death_background.LoadRes(
+                    kDeathOKDown);
+            // The placement record and the background pixels are separate resources.
+            state->deathImage.LoadRes(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    0x4651);
-            state->death_background.LoadDIB(
+                    kDeathImagePlacement);
+            state->deathImage.LoadDIB(
                     static_cast<HINSTANCE>(Main::hInstance),
-                    static_cast<unsigned short>(0x3cd6),
+                    static_cast<unsigned short>(kDeathBackgroundDIB),
                     0,
                     0,
                     0,
                     0);
             ResizeControl(
                 hDlg,
-                300,
-                state->continue_up.width,
-                state->continue_up.height);
+                BTN_OK,
+                state->okUp.width,
+                state->okUp.height);
             ResizeControl(
                 hDlg,
-                0x0135,
-                state->alternate_up.width,
-                state->alternate_up.height);
+                BTN_NO,
+                state->noUp.width,
+                state->noUp.height);
             ResizeControl(
                 hDlg,
-                0x0134,
-                state->epitaph_up.width,
-                state->epitaph_up.height);
+                BTN_YES,
+                state->yesUp.width,
+                state->yesUp.height);
             SetWindowLongA(hDlg, DWL_USER, (LONG)state);
         }
         break;
 
     case WM_COMMAND:
         command = wParam & 0xffff;
+        // All three choices return to the title. Yes first opens the editor.
         switch (command) {
-        case 0x0134:
+        case BTN_YES:
             if (Main::musicOn != 0) {
                 if (Main::cdROMversion != 0) {
                     CloseMCI();
@@ -269,20 +277,20 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             }
             DialogBoxParamA(
                 static_cast<HINSTANCE>(Main::hInstance),
-                MAKEINTRESOURCE(222),
+                MAKEINTRESOURCE(kEpitaphDlg),
                 hDlg,
                 EpitaphDlgProc,
                 0);
             break;
 
-        case 300:
-        case 0x0135:
+        case BTN_OK:
+        case BTN_NO:
             break;
 
         default:
             return 1;
         }
-        PostMessageA(GetParent(hDlg), 0x046d /* OTM_SHOW_TITLE */, 0, 0);
+        PostMessageA(GetParent(hDlg), OTM_SHOW_TITLE, 0, 0);
         EndDialog(hDlg, 0);
         return 1;
 
@@ -298,10 +306,10 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         RealizePalette(dc);
         SelectObject(dc, Main::hFont);
         SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, 0x00ffffff);
+        SetTextColor(dc, RGB(255, 255, 255));
         return (BOOL)GetStockObject(BLACK_BRUSH);
 
-    case 0x0465:
+    case OTM_PAUSE_AUDIO:
         if (Main::musicOn != 0) {
             if (Main::cdROMversion != 0) {
                 StopMCI();
@@ -314,5 +322,3 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     return 0;
 }
-
-#pragma optimize("", on)

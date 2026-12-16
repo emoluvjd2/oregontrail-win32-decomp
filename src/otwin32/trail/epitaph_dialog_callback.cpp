@@ -7,7 +7,6 @@
 #include "graves.h"
 #include "usergame.h"
 #include <string.h>
-#pragma intrinsic(memset, strlen, strcat)
 
 #pragma pack(push, 1)
 // Each open epitaph dialog owns both states of the OK and Cancel buttons.
@@ -18,9 +17,6 @@ struct EpitaphDlgInfo {
     DIBObj cancelDown;
 };
 #pragma pack(pop)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // DEATH.CPP (Win16 30:0817).
 // Collect the epitaph for the party leader. OK saves the grave and
@@ -277,5 +273,3 @@ BOOL CALLBACK EpitaphDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     return result;
 }
-
-#pragma optimize("", on)

@@ -8,14 +8,8 @@
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 char fontWarning[] =
     OT_TEXT_FONT_WARNING;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // OREGON.CPP, lines 2021-2056.
 // Create both sizes of MS Sans Serif. Warn if Windows supplies a main
@@ -64,5 +58,3 @@ void MainWindow::SetupFonts()
 
     ReleaseDC(hWnd, tempDC);
 }
-
-#pragma optimize("", on)

@@ -9,11 +9,8 @@
 #endif
 
 #include "hunt_runtime_state.h"
-
-#pragma comment(lib, "winmm.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+#include "hunt_states.h"
+#include "hunt_animals.h"
 
 // Scan the sprites in reverse draw order. The first visible hit selects
 // the animation frame and food award for this round.
@@ -29,13 +26,15 @@ void Hunt::CheckHit()
     int projectile_slot;
     int hit_found;
     struct {
-        int hit_frame[10];
-        int draw_order_offset[10];
-        int extra_meat_range[10];
-        int base_meat[10];
+        int hit_frame[num_animals];
+        int draw_order_offset[num_animals];
+        int extra_meat_range[num_animals];
+        int base_meat[num_animals];
     } targets;
 
     projectile_slot = -1;
+    // Each sheet places the falling poses after the movement cycle.
+    // The second table adjusts the draw depth for the new pose.
     targets.hit_frame[0] = 3;
     targets.hit_frame[1] = 3;
     targets.hit_frame[2] = 0;
@@ -60,19 +59,21 @@ void Hunt::CheckHit()
     slot = 0;
     do {
         state = object[slot]->status;
-        if (state == 0) {
+        if (state == hunt_unused) {
             break;
         }
-        if (state == 99) {
+        if (state == hunt_bullet) {
             projectile_slot = slot;
         }
         ++slot;
-    } while (slot < 19);
+    } while (slot < max_objects - 1);
 
     if (projectile_slot == -1) {
         return;
     }
 
+    // Start just behind the temporary sprite. A transparent pixel
+    // allows a sprite farther back to be considered.
     cursor = &object[projectile_slot - 1];
     slot = projectile_slot - 1;
     hit_found = 0;
@@ -84,6 +85,8 @@ void Hunt::CheckHit()
         sprite = *cursor;
         int shot_x_value = bullet_end_x;
         int sprite_x = sprite->x;
+        // Test the entire five-pixel square against the sprite bounds,
+        // then sample only its center pixel in the current frame.
         if (sprite_x <= shot_x_value &&
             shot_x_value + 5 <
                 (sprite_x + sprite->width)) {
@@ -98,41 +101,46 @@ void Hunt::CheckHit()
                 if (sample != -1) {
                     sprite = *cursor;
                     if (sprite->transparent_color != sample) {
+                        // An opaque pixel ends the search even on a tumbleweed
+                        // or an animal already counted. Only a live animal scores.
                         state = sprite->status;
-                        if ((state == 1 || state == 6 || state == 4) &&
-                            sprite->id != 2) {
+                        if ((state == hunt_moving || state == hunt_paused || state == hunt_grazing) &&
+                            sprite->id != hunt_tumbleweed) {
                             target_type = sprite->id;
                             sprite->current_frame =
                                 (unsigned short)targets.hit_frame[target_type];
-                            (*cursor)->status = 5;
+                            (*cursor)->status = hunt_falling;
                             sprite = *cursor;
                             sprite->depth =
                                 (short)targets.draw_order_offset[sprite->id] +
                                 sprite->y;
                             sprite = *cursor;
-                            if (sprite->id >= 8) {
+                            if (sprite->id >= hunt_first_bird) {
                                 sprite->endy =
-                                    (short)(0xe6 - sprite->y);
+                                    (short)(230 - sprite->y);
                             }
 
+                            // Award a fixed number of pounds plus a random amount
+                            // below the limit for this species. Carrying and wagon
+                            // capacity are applied later, when the hunt ends.
                             targets.base_meat[0] = 1;
                             targets.base_meat[1] = 1;
                             targets.base_meat[2] = 0;
-                            targets.base_meat[3] = 0xfa;
-                            targets.base_meat[4] = 0x23;
-                            targets.base_meat[5] = 0x14;
-                            targets.base_meat[6] = 0xaf;
-                            targets.base_meat[7] = 0x5a;
+                            targets.base_meat[3] = 250;
+                            targets.base_meat[4] = 35;
+                            targets.base_meat[5] = 20;
+                            targets.base_meat[6] = 175;
+                            targets.base_meat[7] = 90;
                             targets.base_meat[8] = 1;
                             targets.base_meat[9] = 1;
                             targets.extra_meat_range[0] = 2;
                             targets.extra_meat_range[1] = 1;
                             targets.extra_meat_range[2] = 0;
-                            targets.extra_meat_range[3] = 0x10e;
-                            targets.extra_meat_range[4] = 0x19;
+                            targets.extra_meat_range[3] = 270;
+                            targets.extra_meat_range[4] = 25;
                             targets.extra_meat_range[5] = 10;
-                            targets.extra_meat_range[6] = 0xb4;
-                            targets.extra_meat_range[7] = 0x1e;
+                            targets.extra_meat_range[6] = 180;
+                            targets.extra_meat_range[7] = 30;
                             targets.extra_meat_range[8] = 3;
                             target_type = (*cursor)->id;
                             targets.extra_meat_range[9] = 1;
@@ -141,11 +149,12 @@ void Hunt::CheckHit()
                                 random(
                                     targets.extra_meat_range[target_type]);
 
+                            // MoveAnimal handles the sound for birds on landing.
                             if (Main::soundOn != 0 &&
-                                (*cursor)->id < 8) {
+                                (*cursor)->id < hunt_first_bird) {
                                 sndPlaySoundA(0, 0);
                                 state = (*cursor)->id;
-                                if (state == 0 || state == 1 || state == 5) {
+                                if (state == hunt_rabbit || state == hunt_squirrel || state == hunt_pronghorn) {
                                     sound = smhitsnd;
                                     sndPlaySoundA(sound, 5);
                                 } else {
@@ -164,5 +173,3 @@ void Hunt::CheckHit()
         --slot;
     } while (hit_found == 0);
 }
-
-#pragma optimize("", on)

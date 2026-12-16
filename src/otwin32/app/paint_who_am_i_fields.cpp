@@ -1,9 +1,6 @@
 #include "whoami.h"
 #include "main.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // WHOAMI.CPP, lines 348-395.
 // Frame the occupation choices and Info button using their actual bounds.
 // The font metrics supply the horizontal and vertical margins.
@@ -53,5 +50,3 @@ void PaintWhoAmIDlg(HWND hDlg)
     }
     EndPaint(hDlg, &ps);
 }
-
-#pragma optimize("", on)

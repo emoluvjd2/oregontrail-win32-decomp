@@ -189,10 +189,10 @@ long MainWindow::LocalWndProc(unsigned int iMessage, unsigned int wParam, long l
 
         // A null menu and all selection flags set mean the menu closed.
         if (HIWORD(lParam) == 0 && LOWORD(lParam) == 0xffff) {
-
+            // Let the active dialog resume animation when the menu releases control.
             if (IsWindow(Main::hNonModalDlg) &&
                 !IsIconic(Main::hNonModalDlg))
-                PostMessage(Main::hNonModalDlg, 0x0466, 0, 0);
+                PostMessage(Main::hNonModalDlg, OTM_MENU_CLOSE, 0, 0);
             return TRUE;
         } else {
             if (Main::hNonModalDlg)

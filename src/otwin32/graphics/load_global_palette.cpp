@@ -8,13 +8,6 @@
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Copy the resource's RGB entries into the window palette. In 256-color
 // mode, reserve the cycling colors and the sky and ground entries so
 // Windows keeps those slots distinct even when their colors coincide.
@@ -56,12 +49,16 @@ int MainWindow::InitPalette()
     palette = (LOGPALETTE*)GlobalLock(palette_handle);
     palette->palVersion = ScreenMode::kPaletteVersion;
     index = 0;
+    // The entry count occupies two bytes at offset 22. Four-byte color
+    // records follow immediately at offset 24.
     palette->palNumEntries = *(unsigned short*)(resource_bytes + 0x16);
 
     if (*(unsigned short*)(resource_bytes + 0x16) > 0) {
         palette_entry = (unsigned char*)palette->palPalEntry;
         source = resource_bytes + 0x18;
         do {
+            // Both cursors advance one record before the stores. Copy the
+            // three color components and start each entry with clear flags.
             red = source[0];
             palette_entry += 4;
             source += 4;
@@ -76,6 +73,8 @@ int MainWindow::InitPalette()
     FreeResource(resource_data);
 
     if (ScreenMode::video_256 != 0) {
+        // Palette cycling needs a distinct hardware entry for each step,
+        // even when two of the initial colors happen to be identical.
         for (count = 0; count < ScreenMode::kWaterColorCount; ++count)
             palette->palPalEntry[ScreenMode::kWaterCycleStart + count].peFlags =
                 PC_RESERVED | PC_NOCOLLAPSE;
@@ -100,5 +99,3 @@ int MainWindow::InitPalette()
     GlobalFree(palette_handle);
     return 1;
 }
-
-#pragma optimize("", on)

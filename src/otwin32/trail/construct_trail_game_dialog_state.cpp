@@ -5,11 +5,6 @@
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 TravelClass::TravelClass()
 {
 }
-
-#pragma optimize("", on)

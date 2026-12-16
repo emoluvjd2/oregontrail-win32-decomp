@@ -6,11 +6,6 @@
 
 #include "../graphics/otctrl.h"
 
-#pragma comment(lib, "kernel32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // OTCTRL.CPP (Win16 10:0276).
 // Convert the panel resource's origin and dimensions into the four
 // edges used to draw its border.
@@ -38,5 +33,3 @@ int RaisedPanel::LoadRes(HINSTANCE hInstance, LPCSTR resID)
     FreeResource(hGlobal);
     return 1;
 }
-
-#pragma optimize("", on)

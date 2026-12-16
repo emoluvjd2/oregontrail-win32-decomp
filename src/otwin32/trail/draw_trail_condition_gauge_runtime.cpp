@@ -7,26 +7,26 @@
 #endif
 
 #include <string.h>
-#pragma intrinsic(strlen, memset)
 
 #include "usergame.h"
 
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+static inline int CenterX(long left, long right)
+{
+    return left + (right - left) / 2;
+}
 
 // Temperature is a level. Each step raises the column five pixels and
 // selects a matching label and text color below the thermometer.
 void TravelClass::DisplayTherm(HDC dc)
 {
     int marker_delta;
+    char condition_text[40];
+    short condition;
     COLORREF old_color;
     RECT label_rect;
     HFONT old_font;
     HPEN old_pen;
     HPEN pen;
-    char condition_text[40];
-    short condition;
 
     thermDIB.Display(dc, 0, 0);
 
@@ -35,13 +35,15 @@ void TravelClass::DisplayTherm(HDC dc)
         old_pen = static_cast<HPEN>(SelectObject(dc, pen));
         MoveToEx(
             dc,
-            (thermDIB.rect.left + (thermDIB.rect.right - thermDIB.rect.left) / 2) - 1,
+            CenterX(thermDIB.rect.left, thermDIB.rect.right) - 1,
             thermDIB.rect.top + 45,
             0);
+        // Screen coordinates increase downward. Subtract the column height
+        // from the bulb position to find the upper endpoint.
         marker_delta = 45 - CUserGame::usergame->Temperature * 5;
         LineTo(
             dc,
-            (thermDIB.rect.left + (thermDIB.rect.right - thermDIB.rect.left) / 2) - 1,
+            CenterX(thermDIB.rect.left, thermDIB.rect.right) - 1,
             thermDIB.rect.top + marker_delta);
         SelectObject(dc, old_pen);
         DeleteObject(pen);
@@ -61,6 +63,8 @@ void TravelClass::DisplayTherm(HDC dc)
         condition_text,
         sizeof(condition_text) - 1);
 
+    // The old caption can be wider than the new one. Clear the margins
+    // on both sides before drawing the centered replacement.
     label_rect.left = thermDIB.rect.left - 15;
     label_rect.top = thermDIB.rect.bottom + 5;
     label_rect.right = thermDIB.rect.right + 15;
@@ -72,6 +76,8 @@ void TravelClass::DisplayTherm(HDC dc)
 
     condition = CUserGame::usergame->Temperature;
     old_color = GetTextColor(dc);
+    // The six levels run from cold blue through purple to hot red.
+    // The column keeps its own palette color.
     if (condition == 5) {
         SetTextColor(dc, RGB(255, 0, 0));
     } else if (condition == 4) {
@@ -88,13 +94,10 @@ void TravelClass::DisplayTherm(HDC dc)
 
     TextOutA(
         dc,
-        (label_rect.left + (label_rect.right - label_rect.left) / 2),
+        CenterX(label_rect.left, label_rect.right),
         label_rect.top,
         condition_text,
         strlen(condition_text));
     SetTextColor(dc, old_color);
     SelectObject(dc, old_font);
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

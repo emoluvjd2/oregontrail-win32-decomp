@@ -1,11 +1,6 @@
 // TRVBOX.CPP. DisplayLandmark (Win16 18:0c55).
 #include "trvbox.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Advances the route-strip clip and repairs the newly exposed foreground span.
 void TrottyOxClass::DisplayLandmark(HDC hDC, unsigned long tics,
                                     unsigned int travelTicsPerDay)
@@ -45,5 +40,3 @@ void TrottyOxClass::DisplayLandmark(HDC hDC, unsigned long tics,
         dibLandmark.width = static_cast<short>(dibWidth);
     }
 }
-
-#pragma optimize("", on)

@@ -11,21 +11,13 @@
 
 #include <windows.h>
 
-typedef void* OtMenuWindow;
-typedef void* OtMenuHandle;
-
-#pragma comment(lib, "user32.lib")
-
 BOOL CALLBACK SimSpeedDlgProc(HWND, UINT, WPARAM, LPARAM);
 BOOL CALLBACK HuntTimeDlgProc(HWND, UINT, WPARAM, LPARAM);
 long __stdcall IntroDlgProc(
-    OtMenuWindow hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
+    HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 BOOL CALLBACK LegendDlgProc(HWND, UINT, WPARAM, LPARAM);
 BOOL __stdcall AboutDlgProc(
-    OtMenuWindow hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+    HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 
 // Route game settings and dialogs. After the speed dialog closes, notify
 // the current modeless window even if the player canceled.
@@ -52,6 +44,8 @@ int MainWindow::ProcessGameMenu(
         return 0;
 
     case IDM_CLEARLIST:
+        // The score editor decides which entries to remove. Opening it
+        // leaves the saved list intact until the player confirms.
         DialogBoxParamA(
             Main::hInstance,
             MAKEINTRESOURCE(DLG_LEGENDS),
@@ -67,6 +61,8 @@ int MainWindow::ProcessGameMenu(
             hWnd,
             (DLGPROC)SimSpeedDlgProc,
             0);
+        // The modal dialog returns zero on Cancel. This notification still
+        // asks the active screen to use the current speed.
         if (IsWindow(Main::hNonModalDlg) != 0) {
             PostMessageA(
                 Main::hNonModalDlg,
@@ -120,7 +116,7 @@ int MainWindow::ProcessHelpMenu(
     return 0;
 }
 
-void MainWindow::SetMenus(OtMenuHandle hMenu)
+void MainWindow::SetMenus(HMENU hMenu)
 {
     if (IsMenu(hMenu) == 0) {
         return;
@@ -277,5 +273,3 @@ void MainWindow::SetMenus(OtMenuHandle hMenu)
         EnableMenuItem(hMenu, IDM_DELETE, MF_GRAYED);
     }
 }
-
-#pragma optimize("", on)

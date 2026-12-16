@@ -33,8 +33,6 @@ static int firstShop;
 
 enum { kSplashTimer = 700, kHuntLimit = 200, kSoloHuntLimit = 100 };
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 long MainWindow::LocalWndProc(
         unsigned int iMessage,
         unsigned int wParam,
@@ -87,7 +85,7 @@ long MainWindow::LocalWndProc(
                 IsIconic(hWnd) == 0) {
                 PostMessageA(
                     Main::hNonModalDlg,
-                    0x0467,
+                    OTM_RESTART_TIMER,
                     0,
                     0);
             }
@@ -109,7 +107,7 @@ long MainWindow::LocalWndProc(
             if (wParam == 0) {
                 PostMessageA(
                     Main::hNonModalDlg,
-                    0x0465,
+                    OTM_PAUSE_AUDIO,
                     0,
                     0);
             } else if (IsIconic(hWnd) == 0) {
@@ -120,7 +118,7 @@ long MainWindow::LocalWndProc(
                     1);
                 PostMessageA(
                     Main::hNonModalDlg,
-                    0x0467,
+                    OTM_RESTART_TIMER,
                     0,
                     0);
             }
@@ -188,7 +186,7 @@ long MainWindow::LocalWndProc(
                 IsIconic(Main::hNonModalDlg) == 0) {
                 PostMessageA(
                     Main::hNonModalDlg,
-                    0x0466,
+                    OTM_MENU_CLOSE,
                     0,
                     0);
             }
@@ -198,7 +196,7 @@ long MainWindow::LocalWndProc(
         if (Main::hNonModalDlg != 0) {
             PostMessageA(
                 Main::hNonModalDlg,
-                0x0464,
+                OTM_PAUSE,
                 0,
                 0);
         }
@@ -445,5 +443,3 @@ long MainWindow::LocalWndProc(
         return 0;
     }
 }
-
-#pragma optimize("", on)

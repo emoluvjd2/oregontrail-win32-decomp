@@ -1,3 +1,4 @@
+#define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "../audio/playback.h"
 #include "gendlg.h"
@@ -11,11 +12,8 @@
 
 #include "../trail/usergame.h"
 
-#pragma comment(lib, "comdlg32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "winmm.lib")
+// The release link retains these three C runtime symbols even when
+// the reconstructed application has no direct call to them.
 #pragma comment(linker, "/include:_exit")
 #pragma comment(linker, "/include:__exit")
 #pragma comment(linker, "/include:__ismbblead")
@@ -30,8 +28,6 @@
 //
 // Preserve an explicit stop. Otherwise suspend travel while a dialog is
 // open. The CD version calls StopMidi even if travel was already stopped.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void TravelClass::Suspend(HWND)
 {
     if (simState != simstopped) {
@@ -42,29 +38,23 @@ void TravelClass::Suspend(HWND)
         StopMidi();
     }
 }
-#pragma optimize("", on)
 
 // 0042d000
 //
 // Continue takes this path when the party is resting at a landmark.
 // Restart the simulation without changing the wagon's resting condition.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 int TravelClass::RestAtLandmark(void* owner_window)
 {
     simState = simmoving;
     SetButtons(owner_window, 1);
     return 0;
 }
-#pragma optimize("", on)
 
 // 0042d080
 //
 // River setup and the crossing itself disable the ordinary trail actions.
 // Each group updates only the button for the current ration or pace.
 // EnableButton ignores repaint and calls EnableWindow only on a change.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 void TravelClass::SetButtons(
     void* owner_window,
@@ -187,8 +177,6 @@ void TravelClass::SetButtons(
     }
 }
 
-#pragma optimize("", on)
-
 // 0042a3c0
 //
 // IsAtLandmark returns the flag set on reaching a landmark.
@@ -200,19 +188,14 @@ int IsAtLandmark()
 // 00405df0
 //
 // Hide the landmark title. The bitmap is drawn separately.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void LandmarkDisplay::Hide()
 {
     ShowWindow(hLandmarkTitle, 0);
 }
-#pragma optimize("", on)
 
 // 00405db0
 //
 // Draw the landmark bitmap before showing its title window.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void LandmarkDisplay::Display(void*, void* dc)
 {
     landmarkDIB->Display(dc, 0, 0);
@@ -221,14 +204,11 @@ void LandmarkDisplay::Display(void*, void* dc)
         ShowWindow(hLandmarkTitle, 5);
     }
 }
-#pragma optimize("", on)
 
 // 00428e80
 //
 // Draws the remaining river-crossing sprite layers after the two primary
 // overlay passes have already been rendered.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 #include "../river/river.h"
 // Refresh the crossing and sinking sprites, then the four debris slots.
 // The two riverbanks occupy slots zero and one and stay in place here.
@@ -243,14 +223,11 @@ void RiverCrossClass::ShowWagon(void* dc, unsigned long)
     RefreshObject(render_dc, 6);
     RefreshObject(render_dc, 7);
 }
-#pragma optimize("", on)
 
 // 00405f70
 //
 // Restores the trail-map base bitmap, resets the drawn progress segment, and
 // advances the progress-meter line to the requested travel progress.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void MapClass::Display(void* window, void* dc, int mileMarker)
 {
     if (mapDIB)
@@ -258,14 +235,11 @@ void MapClass::Display(void* window, void* dc, int mileMarker)
     curPoint = 0;
     Update(window, mileMarker);
 }
-#pragma optimize("", on)
 
 // 00428ed0
 //
 // Stops active sndPlaySound playback and, when the wave-audio backend is
 // enabled, stops the current MCI wave device without closing it.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void RiverCrossClass::Stop()
 {
     if (Main::soundOn != 0) {
@@ -276,13 +250,10 @@ void RiverCrossClass::Stop()
         }
     }
 }
-#pragma optimize("", on)
 
 // 00401ed0
 //
 // Resizes a child dialog control without moving it or changing z-order.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void ResizeControl(
     void* dialog,
     int control_id,
@@ -294,4 +265,3 @@ void ResizeControl(
         SetWindowPos(control, 0, 0, 0, width, height, 6);
     }
 }
-#pragma optimize("", on)

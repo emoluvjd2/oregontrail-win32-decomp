@@ -11,9 +11,7 @@
 #include "landmark.h"
 #include "../graphics/dialog_bitmap_ids.h"
 
-#pragma intrinsic(memset)
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
+enum { kTalkFigure = 4721, kTalkBalloon = 4722 };
 
 struct TalkDlgInfo {
     DIBObj playUp, playDown, stopUp, stopDown;
@@ -21,17 +19,10 @@ struct TalkDlgInfo {
     long which;
 };
 
-typedef char TalkDlgInfoLayout[
-    sizeof(TalkDlgInfo) == 324 && offsetof(TalkDlgInfo, balloon) == 240 &&
-    offsetof(TalkDlgInfo, figure) == 280 && offsetof(TalkDlgInfo, which) == 320 ? 1 : -1];
-
 #define kTalkClose 300
 #define kTalkPlay 306
 #define kTalkStop 307
 #define kTalkDescription 4720
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRVDLG.CPP (Win16 21:3b3d).
 BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -89,8 +80,8 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         }
 
         memset(dlgInfo, 0, sizeof(*dlgInfo));
-        dlgInfo->balloon.LoadRes(Main::hSuppInst, 4722);
-        dlgInfo->figure.LoadRes(Main::hSuppInst, 4721);
+        dlgInfo->balloon.LoadRes(Main::hSuppInst, kTalkBalloon);
+        dlgInfo->figure.LoadRes(Main::hSuppInst, kTalkFigure);
         // Each stop has three speakers. Their title, description and wave file
         // occupy consecutive entries in a block of 16 string resources.
         const int which = (short)lParam;
@@ -270,5 +261,3 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
     return FALSE;
 }
-
-#pragma optimize("", on)

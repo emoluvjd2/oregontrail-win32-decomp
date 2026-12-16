@@ -8,12 +8,4 @@
 #include "store_prices.h"
 #include "store.h"
 
-#pragma intrinsic(memset, strlen)
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "store_controls.inl"
-
-#pragma optimize("", on)

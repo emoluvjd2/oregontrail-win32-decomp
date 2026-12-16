@@ -9,11 +9,4 @@
 #error "This recovery source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "welcome_init.inl"
-
-#pragma optimize("", on)

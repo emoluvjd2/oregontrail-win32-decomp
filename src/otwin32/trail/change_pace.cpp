@@ -12,15 +12,10 @@
 #include <string.h>
 #include "trail_journal_state.h"
 
-#pragma intrinsic(memset, strcpy, strcat)
-
 int ShowModalDialog(void* hInstance, HWND hDlg, void* dlgProc, const char* dlgTemplate, long lParam);
 
 int __stdcall ChangePaceDlgProc(
     HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 void TravelClass::DoPace(HWND owner_window)
 {
@@ -91,7 +86,3 @@ void TravelClass::DoPace(HWND owner_window)
         landmarkDisplay->PlayTune(owner_window);
     }
 }
-
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("", on)

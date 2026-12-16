@@ -12,12 +12,6 @@
 #error "This product source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Maps the current scene/controller mode to a WinHelp topic and dispatches it
 // through the canonical help-file path.
 long MainWindow::CallHelp()
@@ -126,5 +120,3 @@ void MainWindow::CheckVideoMode()
     }
     ReleaseDC(hWnd, tempDC);
 }
-
-#pragma optimize("", on)

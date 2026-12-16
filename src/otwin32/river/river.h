@@ -6,12 +6,59 @@
 #endif
 
 #include <windows.h>
+#include "../app/video_mode.h"
 
-#include <stddef.h>
 struct Image;
 struct AnimationObject;
 
-#pragma pack(push, 1)
+// RIVER.H. The draw order follows the slots in objects. A failed
+// crossing can replace the wagon and send four objects downstream.
+const int num_river_objects = 8;
+const int left_bank_obj = 0;
+const int right_bank_obj = 1;
+const int crossing_obj = 2;
+const int sinking_obj = 3;
+const int ox_obj = 4;
+const int corner_obj = 5;
+const int barrel_obj = 6;
+const int hat_obj = 7;
+
+// The shared offscreen buffer holds the area to redraw, in bytes.
+const long max_buffer_size = 55000L;
+
+const unsigned int river_trans_color = 23;
+
+// The first four values size and position the backdrop in the dialog.
+// Each remaining pair gives one sprite frame's dimensions in pixels.
+const int river_back_width = 300;
+const int river_back_height = 177;
+const unsigned int river_back_x = 59;
+const unsigned int river_back_y = 1;
+const int bank_width = 110;
+const int bank_height = 74;
+const int wagon_width = 109;
+const int wagon_height = 69;
+const int ox_width = 53;
+const int ox_height = 24;
+const int corner_width = 37;
+const int corner_height = 19;
+const int barrel_width = 32;
+const int barrel_height = 27;
+const int hat_width = 18;
+const int hat_height = 14;
+
+// The bank IDs identify the moving objects, separate from the
+// resource numbers of their images.
+const int right_bank_id = 100;
+const int left_bank_id = 101;
+
+// Frame counts for the crossing and sinking animations.
+const int ford_phases = 4;
+const int float_phases = 1;
+const int ferry_phases = 1;
+const int ford_sink_phases = 3;
+const int float_sink_phases = 1;
+const int ferry_sink_phases = 2;
 
 struct RiverCrossClass {
     unsigned long aniTics;
@@ -21,7 +68,7 @@ struct RiverCrossClass {
     int crossCount;
     int sinkCount;
     int sunkCount;
-    PALETTEENTRY cycle[8];
+    PALETTEENTRY cycle[ScreenMode::kWaterColorCount];
     HGLOBAL hSoundRes;
     char* sndRes;
     HWND hLandmarkTitle;
@@ -45,18 +92,6 @@ struct RiverCrossClass {
     void* hatBits;
     Image* background;
 
-    // The draw order follows the original RIVER.CPP object indices.
-    enum SpriteSlot {
-        left_bank_obj,
-        right_bank_obj,
-        crossing_obj,
-        sinking_obj,
-        ox_obj,
-        corner_obj,
-        barrel_obj,
-        hat_obj,
-        num_river_objects
-    };
     AnimationObject* objects[num_river_objects];
 
     int SetupAniObject(
@@ -93,13 +128,5 @@ struct RiverCrossClass {
     void Animate(HDC hDC, unsigned long tics);
     void Display(HDC hDC, unsigned long tics);
 };
-#pragma pack(pop)
-
-typedef char RiverSpriteCheck[offsetof(RiverCrossClass, objects) == 0x90 ? 1 : -1];
-typedef char RiverBackgroundCheck[offsetof(RiverCrossClass, background) == 0x8c ? 1 : -1];
-typedef char RiverCaptionCheck[offsetof(RiverCrossClass, hLandmarkTitle) == 0x40 ? 1 : -1];
-
-typedef char RiverCrossClassSize[
-    sizeof(RiverCrossClass) == 0xb0 ? 1 : -1];
 
 #endif

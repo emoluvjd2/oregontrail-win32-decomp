@@ -7,9 +7,6 @@
 
 #include <windows.h>
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void MainWindow::LoadSplash()
 {
     RECT client_rect;
@@ -38,5 +35,3 @@ void MainWindow::LoadSplash()
             splash->width + splash->rect.left;
     }
 }
-
-#pragma optimize("", on)

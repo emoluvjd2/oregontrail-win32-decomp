@@ -1,11 +1,11 @@
 int Hunt::CheckAnimalBounds(int obj)
 {
-    // cb is the visible frame. Test the feet against obstacles in this view.
+    // cb selects the bitmap. Test the animal's leading edge at foot level.
     int cb = hunt_background + background_frame;
     int dir = object[obj]->GetDirection();
     int x = object[obj]->x;
     int y = object[obj]->y + object[obj]->height;
-
+    // Direction 0 moves right, so its leading edge is x + width. Direction 1 uses x.
     // Birds and open ground need only the outside edges of the scene.
     if (cb < HUNT_POND || (cb >= HUNT_MESAS && cb < HUNT_RIVER) || cb >= HUNT_MEADOW ||
         object[obj]->GetId() >= hunt_first_bird)
@@ -18,7 +18,7 @@ int Hunt::CheckAnimalBounds(int obj)
         if (dir == 0 && x + object[obj]->width > 340)
             object[obj]->SetDirection(1);
     }
-
+    // Where the pond fills the right edge, discard animals entering from that side.
     if (cb == POND_WIDE || cb == POND_WIDE_SNOW) {
         if (dir == 1 && x > 580) {
             RemoveObject(obj);
@@ -27,7 +27,7 @@ int Hunt::CheckAnimalBounds(int obj)
         if (dir == 0 && x + object[obj]->width > 165)
             object[obj]->SetDirection(1);
     }
-
+    // With two banks visible, reverse an animal as soon as it steps into the creek.
     if (cb == CREEK_LEFT || cb == CREEK_LEFT_SNOW) {
         if (dir == 1 && x < 205 && x > 75)
             object[obj]->SetDirection(0);
@@ -53,7 +53,7 @@ int Hunt::CheckAnimalBounds(int obj)
         if (dir == 0 && x + object[obj]->width > 310)
             object[obj]->SetDirection(1);
     }
-
+    // The foothill views put water at the right, between two banks, then at the right again.
     if (cb == FOOTHILLS_FAR || cb == FOOTHILLS_FAR_SNOW) {
         if (dir == 1 && x > 580) {
             RemoveObject(obj);
@@ -79,7 +79,7 @@ int Hunt::CheckAnimalBounds(int obj)
         if (dir == 0 && x + object[obj]->width > 450)
             object[obj]->SetDirection(1);
     }
-
+    // Each height band has its own pair of riverbanks. Larger y is closer to the viewer.
     if (cb == RIVER_BEND || cb == RIVER_BEND_SNOW) {
         if (y > 240) {
             if (dir == 1 && x < 560 && x > 270)
@@ -117,7 +117,7 @@ int Hunt::CheckAnimalBounds(int obj)
                 object[obj]->SetDirection(1);
         }
     }
-
+    // The far bank leaves the picture below y = 200. No animals can enter there.
     if (cb == RIVER_RIGHT || cb == RIVER_RIGHT_SNOW) {
         if (y > 240) {
             if (dir == 1 && x > 580) {
@@ -158,7 +158,7 @@ int Hunt::CheckAnimalBounds(int obj)
                 object[obj]->SetDirection(1);
         }
     }
-
+    // In the left view both banks are visible in every band.
     if (cb == RIVER_LEFT || cb == RIVER_LEFT_SNOW) {
         if (y > 240) {
             if (dir == 1 && x < 410 && x > 120)
@@ -199,7 +199,7 @@ int Hunt::CheckAnimalBounds(int obj)
 
     // The large margin lets a sprite move completely off the bitmap.
 check_outer_boundary:
-
+    // Read the direction again in case the shoreline just turned the animal around.
     if ((object[obj]->GetDirection() == 1 && object[obj]->x < -80) ||
         (object[obj]->GetDirection() == 0 && object[obj]->x > 660)) {
         RemoveObject(obj);

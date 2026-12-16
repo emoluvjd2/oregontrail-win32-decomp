@@ -2,11 +2,6 @@
 #include <windows.h>
 #include "application_runtime_lifecycle.h"
 
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 static inline Window* GetPointer(HWND hWnd)
 {
     return (Window*)GetWindowLongA(hWnd, 0);
@@ -34,5 +29,3 @@ LRESULT CALLBACK WndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lParam)
     }
     return pWindow->LocalWndProc(iMessage, wParam, lParam);
 }
-
-#pragma optimize("", on)

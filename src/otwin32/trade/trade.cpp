@@ -10,14 +10,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-#pragma intrinsic(memset, strcpy)
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
+enum { kTraderFigure = 4721, kTradeBalloon = 4722, kTraderText = 25850 };
 
 enum TradeControl {
-    kQuantity = 0x64dd,
-    kFirstItem = 0x64e1,
-    kLastItem = 0x64e8
+    kQuantity = 25821,
+    kFirstItem = 25825,
+    kLastItem = 25832
 };
 
 struct TradeDudeDlgInfo {
@@ -40,13 +38,7 @@ struct TradeDlgInfo {
     int* tradeDone;
 };
 
-typedef char TradeDudeDlgInfoSize[sizeof(TradeDudeDlgInfo) == 0x144 ? 1 : -1];
-typedef char TradeDlgInfoSize[sizeof(TradeDlgInfo) == 0xa4 ? 1 : -1];
-
 static int lastTradeItem = -1;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRADE.CPP (Win16 20:0000).
 // Show the trader's reply. On entry tradeDone says whether an offer
@@ -187,12 +179,12 @@ LRESULT CALLBACK TradeDudeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
                 dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         }
 
-        MapDlgControl(hDlg, 0x64fa, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kTraderText, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, BTN_YES, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, BTN_NO, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
 
-        SetWindowTextA(GetDlgItem(hDlg, 0x64fa), GetTraderText());
+        SetWindowTextA(GetDlgItem(hDlg, kTraderText), GetTraderText());
 
         dlgInfo = new TradeDudeDlgInfo;
         if (dlgInfo == 0) {
@@ -205,8 +197,8 @@ LRESULT CALLBACK TradeDudeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
             return FALSE;
         }
 
-        dlgInfo->balloon.LoadRes(Main::hSuppInst, 0x1272);
-        dlgInfo->figure.LoadRes(Main::hSuppInst, 0x1271);
+        dlgInfo->balloon.LoadRes(Main::hSuppInst, kTradeBalloon);
+        dlgInfo->figure.LoadRes(Main::hSuppInst, kTraderFigure);
         dlgInfo->figure.LoadDIB(Main::hSuppInst, (unsigned short)GetTraderBMP(), 0, 0, 0, 0);
 
         // Keep the caller's flag in the dialog state for the button handler.
@@ -432,6 +424,8 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
     GetWindowRect(hDlg, &dlgRect);
 
+    // A saved position supplies only the upper left corner. Keep the
+    // size calculated from the current dialog units in either case.
     if (!GetLastDlgLoc("Trade Dialog", &newRect)) {
         MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
         GetWindowRect(hDlg, &dlgRect);
@@ -466,6 +460,8 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
     MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
 
+    // The eight choices run from oxen to money. The counts use a
+    // different order, with oxen between food and money.
     memset(text, 0, sizeof(text));
     LoadStringA(Main::hInstance, 0x385, text, sizeof(text));
     SetWindowTextA(GetDlgItem(hDlg, kFirstItem), text);
@@ -515,6 +511,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     _itoa(CUserGame::usergame->GetTongues(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ed), text);
 
+    // Combine fresh and preserved food into one tradable quantity.
     LoadStringA(Main::hInstance, 0x391, text, sizeof(text));
     SetWindowTextA(GetDlgItem(hDlg, 0x64e7), text);
 
@@ -522,6 +519,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     _itoa(CUserGame::usergame->GetTotalFood(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ee), text);
 
+    // The wagon account stores cents. The trader deals in whole dollars.
     strcpy(text, "money (in dollars)");
     SetWindowTextA(GetDlgItem(hDlg, kLastItem), text);
 
@@ -529,6 +527,8 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     _itoa(CUserGame::usergame->GetMoney() / 100, text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64f0), text);
 
+    // Remember the choice as a zero-based index. The radio buttons
+    // occupy consecutive control IDs starting at kFirstItem.
     if (lastTradeItem > -1 && lastTradeItem < 8) {
         SendMessageA(GetDlgItem(hDlg, lastTradeItem + kFirstItem), BM_SETCHECK, BST_CHECKED, 0);
     }
@@ -549,6 +549,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
     dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
     dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
+    // The offer and reply dialogs share the caller's completion flag.
     dlgInfo->tradeDone = tradeDone;
     SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
     ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
@@ -610,5 +611,3 @@ int HandleTrade(HWND hDlg, short* itemSelected, short* qty)
 
     return TRUE;
 }
-
-#pragma optimize("", on)

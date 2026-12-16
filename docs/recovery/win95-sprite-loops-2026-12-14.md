@@ -17,13 +17,13 @@ Each range below includes its first address and excludes its last. The two share
 
 | Function and role | Source lines | Original address range | Instructions | Bytes |
 |---|---|---|---:|---:|
-| ClearOffscreen, copy the background | 178–201 | 4109eb–410a12 | 20 | 39 |
-| CopyObject, forward transparent copy | 307–335 | 410c75–410ca8 | 24 | 51 |
-| CopyObject, shared restore of EDI and ESI | 337–340 | 410ca8–410caa | 2 | 2 |
-| CopyObject, reverse transparent copy | 343–352 and 354–373 | 410cb3–410ce9 | 24 | 54 |
+| ClearOffscreen, copy the background | 173–196 | 4109eb–410a12 | 20 | 39 |
+| CopyObject, forward transparent copy | 302–330 | 410c75–410ca8 | 24 | 51 |
+| CopyObject, shared restore of EDI and ESI | 332–335 | 410ca8–410caa | 2 | 2 |
+| CopyObject, reverse transparent copy | 338–347 and 349–368 | 410cb3–410ce9 | 24 | 54 |
 | **Total written in inline assembly** | | | **70** | **146** |
 
-The C++ `goto mirrorPixel` emits a separate two-byte jump. The two surrounding methods occupy 1,195 bytes together. C++ handles the clipping and setup. Comments before the blocks explain row direction, register roles, transparency and the shared exit. Comments inside each loop explain how it reaches the next row. The [source note](../../src/otwin32/graphics/sprite_blitter_runtime.cpp#L121) also explains why the repeated saves and restores remain.
+The C++ `goto mirrorPixel` emits a separate two-byte jump. The two surrounding methods occupy 1,195 bytes together. C++ handles the clipping and setup. Comments before the blocks explain row direction, register roles, transparency and the shared exit. Comments inside each loop explain how it reaches the next row. The [source note](../../src/otwin32/graphics/sprite_blitter_runtime.cpp#L116) also explains why the repeated saves and restores remain.
 
 ### The same three loops in Windows 3.1
 
@@ -61,7 +61,7 @@ The earlier C++ experiments also checked 74 local libraries. Those experiments p
 
 ### Cross-check after completing the Macintosh build
 
-Recompiling the two current methods with VC4 `/O1` reproduced all 496
+Recompiling the two methods before the source review with VC4 `/O1` reproduced all 496
 and 699 bytes in their object sections. A second trial replaced just
 the three loops with C++ written using increasing counters, array
 indices or decreasing counters. Each form was compiled with `/O1`,
@@ -80,17 +80,17 @@ Win16 release. The instruction-level evidence in the original Borland
 
 ## Which compiler settings matter
 
-The product compiles [the sprite file](../../src/otwin32/graphics/sprite_blitter_runtime.cpp) with VC4 `/nologo /c /Gd /Zl /O1`. Its local `optimize` directives turn off the preference for size and turn on the preference for speed. To isolate that effect, compile copies of the same source, replacing just the indicated directive lines with blank lines. Leave the three pixel loops intact. Compare the five COFF code sections in order, before linking. The table lists the three methods most relevant to the test, in bytes.
+The release compiles [the sprite file](../../src/otwin32/graphics/sprite_blitter_runtime.cpp) with VC4 `/nologo /c /Gd /Zl /O2`. The [source review](source-hygiene.md#visual-c-40) removed the per-function optimization and library pragmas. The one remaining `code_seg` directive affects `DrawAnimationObject`. The earlier comparison below started with `/O1` plus local overrides that favored speed. It compared the five COFF code sections and their relocations before linking. The sizes shown are the three relevant methods in bytes.
 
 | Compilation | DrawAnimationObject | ClearOffscreen | CopyObject | All five code sections and their relocations match |
 | --- | ---: | ---: | ---: | --- |
-| Product settings | 199 | 496 | 699 | Yes |
+| Earlier product settings | 199 | 496 | 699 | Yes |
 | Omit `optimize`, keep `/O1` | 179 | 471 | 813 | No |
 | Omit `optimize`, use `/O1 /Ot` | 199 | 496 | 699 | Yes |
 | Omit `optimize`, use `/O2` | 199 | 496 | 699 | Yes |
 | Omit only `code_seg`, keep `/O1` | 201 | 496 | 699 | No |
 
-The two matching flag variants also retain the other object section contents. Omitting only the library requests in `#pragma comment` preserves all five instruction streams but changes the link directives and symbol indices. The object comparison cannot establish the project's original compiler switches or source directives. It also does not replace the separate whole-file check.
+The two matching flag variants also retain the other object section contents. In the earlier build, omitting only the library requests in `#pragma comment` preserves all five instruction streams but changes the link directives and symbol indices. The object comparison cannot establish the project's original compiler switches or source directives. It also does not replace the separate whole-file check.
 
 ## Reading the variable names
 

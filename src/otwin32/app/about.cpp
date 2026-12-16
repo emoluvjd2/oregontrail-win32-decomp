@@ -13,18 +13,12 @@
 #include "random.h"
 #include "oregon.h"
 
-#pragma intrinsic(memset)
+enum { kOffscreenSize = 5000 };
 
 struct AboutDlgInfo {
     DIBObj okUp;
     DIBObj okDown;
 };
-
-typedef char AboutDlgInfoSize[sizeof(AboutDlgInfo) == 0x50 ? 1 : -1];
-
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "kernel32.lib")
 
 static AnimationObject *buffalo_guy;
 static unsigned char *buf;
@@ -45,11 +39,6 @@ enum AboutResource {
     kCreditText = 30000,
     kAboutText = 0x7532
 };
-
-// The product starts with VC4 /O1. Prefer speed for this dialog, then
-// restore the command-line settings at the end of the file.
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 static inline void PlayAboutWave(HWND hDlg, const char* filename)
 {
@@ -109,7 +98,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         Main::working = 1;
         buffalo_guy = new AnimationObject;
         back = new Image(Main::hSuppInst, 0x00fa, 0x003c, 0);
-        hoffscreen = GlobalAlloc(0, 5000);
+        hoffscreen = GlobalAlloc(0, kOffscreenSize);
         offscreen = (unsigned char*)GlobalLock(hoffscreen);
         resource_info = FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(kBuffaloBitmap), RT_RCDATA);
         hbuf = LoadResource(Main::hSuppInst, resource_info);
@@ -227,7 +216,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             // The credits use a solid palette color behind the moving sprite.
             buffalo_guy->ClearOffscreen(
                 back, offscreen);
-            memset(offscreen, 0x57, 5000);
+            memset(offscreen, 0x57, kOffscreenSize);
             buffalo_guy->CopyObject(
                 buffalo_guy, offscreen,
                 back);
@@ -397,5 +386,3 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     return FALSE;
 }
-
-#pragma optimize("", on)

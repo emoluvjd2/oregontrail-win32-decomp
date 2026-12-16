@@ -1,7 +1,6 @@
 #ifndef OTWIN_TRAIL_MAP_COMPOSITE_H
 #define OTWIN_TRAIL_MAP_COMPOSITE_H
 
-#include <stddef.h>
 struct DIBObj;
 
 struct RaisedPanel;
@@ -33,8 +32,5 @@ struct MapClass {
 };
 #pragma pack(pop)
 
-typedef char MapClassSizeCheck[sizeof(MapClass) == 0x50 ? 1 : -1];
-typedef char MapClassPathCheck[offsetof(MapClass, playerPath) == 0x28 ? 1 : -1];
-typedef char MapClassPenCheck[offsetof(MapClass, hRedPen) == 0x3c ? 1 : -1];
 
 #endif

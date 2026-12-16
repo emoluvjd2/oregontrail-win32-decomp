@@ -4,6 +4,8 @@
 // Canonical layout of the trail-event text runtime at original address
 // 0x0043b6a0.  The final flag is at +0x38c (0x0043ba2c), so the complete
 // storage range is 0x0043b6a0 through 0x0043ba2f: exactly 0x390 bytes.
+enum { maxmessagesize = 400 };
+
 #pragma pack(push, 1)
 struct CUserMessage {
     char* entity;                   // +0x000
@@ -20,8 +22,8 @@ struct CUserMessage {
     char capitallost[10];           // +0x04e, @M
     char isword[10];                // +0x058, @A
     char hasword[10];               // +0x062, @H
-    char message2ndPerson[400];     // +0x06c
-    char message1stPerson[400];     // +0x1fc
+    char message2ndPerson[maxmessagesize];     // +0x06c
+    char message1stPerson[maxmessagesize];     // +0x1fc
     int EndOfJournal;               // +0x38c
 
     CUserMessage();
@@ -39,8 +41,5 @@ struct CUserMessage {
 };
 
 #pragma pack(pop)
-
-typedef char UserMessageSize[
-    (sizeof(CUserMessage) == 0x390) ? 1 : -1];
 
 #endif

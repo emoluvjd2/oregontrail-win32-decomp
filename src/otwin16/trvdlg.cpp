@@ -15,14 +15,14 @@
 HGLOBAL hSoundRes;
 LPSTR sndRes;
 #endif
-
+#define BARLOW_TOLL_CENTS 500
 enum {
     kPrimaryRoute = 0x1132, kAlternateRoute = 0x1135,
     kFirstControl = 0x1130, kLastControl = 0x1136
 };
-
-// On entry *which selects the fork artwork. On return it holds the
-// chosen route. The primary route at the Barlow Road costs 500 cents.
+#define ROUTE_BUTTONS       10267
+#define FINAL_ROUTE_BUTTONS 10271
+// The caller passes a fork number in *which and receives a zero-based route choice.
 int far pascal ChooseRouteDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam, long lParam)
 {
     int i;
@@ -59,19 +59,19 @@ int far pascal ChooseRouteDlgProc(HWND hDlg, unsigned short iMsg, unsigned short
 
         for (i = kFirstControl; i <= kLastControl; ++i)
             MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
-
+        // The first two forks share artwork. Each choice has a raised and a pressed image.
         memset(dlgInfo, 0, sizeof(*dlgInfo));
         dlgInfo->which = (short *)lParam;
         if (*dlgInfo->which < 3) {
-            dlgInfo->route1UpDIB.LoadRes(Main::hInstance, 0x281b);
-            dlgInfo->route1DownDIB.LoadRes(Main::hInstance, 0x281c);
-            dlgInfo->route2UpDIB.LoadRes(Main::hInstance, 0x281d);
-            dlgInfo->route2DownDIB.LoadRes(Main::hInstance, 0x281e);
+            dlgInfo->route1UpDIB.LoadRes(Main::hInstance, ROUTE_BUTTONS);
+            dlgInfo->route1DownDIB.LoadRes(Main::hInstance, ROUTE_BUTTONS + 1);
+            dlgInfo->route2UpDIB.LoadRes(Main::hInstance, ROUTE_BUTTONS + 2);
+            dlgInfo->route2DownDIB.LoadRes(Main::hInstance, ROUTE_BUTTONS + 3);
         } else {
-            dlgInfo->route1UpDIB.LoadRes(Main::hInstance, 0x281f);
-            dlgInfo->route1DownDIB.LoadRes(Main::hInstance, 0x2820);
-            dlgInfo->route2UpDIB.LoadRes(Main::hInstance, 0x2821);
-            dlgInfo->route2DownDIB.LoadRes(Main::hInstance, 0x2822);
+            dlgInfo->route1UpDIB.LoadRes(Main::hInstance, FINAL_ROUTE_BUTTONS);
+            dlgInfo->route1DownDIB.LoadRes(Main::hInstance, FINAL_ROUTE_BUTTONS + 1);
+            dlgInfo->route2UpDIB.LoadRes(Main::hInstance, FINAL_ROUTE_BUTTONS + 2);
+            dlgInfo->route2DownDIB.LoadRes(Main::hInstance, FINAL_ROUTE_BUTTONS + 3);
         }
         SetWindowLong(hDlg, DWL_USER, (LONG)dlgInfo);
         return FALSE;
@@ -134,19 +134,19 @@ int far pascal ChooseRouteDlgProc(HWND hDlg, unsigned short iMsg, unsigned short
             break;
         }
         return TRUE;
-
+    // An unpaid toll leaves the dialog open so the player can take the river instead.
     case WM_COMMAND:
         dlgInfo = (RouteDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         switch (wParam) {
         case kPrimaryRoute:
             *dlgInfo->which = 0;
-            if (Route::landmark->GetNextLandmark(0) == 17) {
-                if (Game::usergame->GetMoney() < 500) {
+            if (Route::landmark->GetNextLandmark(0) == barlow_toll_road) {
+                if (Game::usergame->GetMoney() < BARLOW_TOLL_CENTS) {
                     MessageBox(hDlg,
                                OT_TEXT_TOLL_COST,
                                "Too Expensive", MB_OK);
                 } else {
-                    Game::usergame->SetMoney(Game::usergame->GetMoney() - 500);
+                    Game::usergame->SetMoney(Game::usergame->GetMoney() - BARLOW_TOLL_CENTS);
                     EndDialog(hDlg, TRUE);
                 }
             } else {
@@ -325,14 +325,14 @@ void InitPartyStatusDlg(HWND hDlg)
 
 enum { kPoundsSuffix = 955, kOxenLabel = 500, kClothingLabel,
        kWheelLabel = 503, kAxleLabel, kTongueLabel };
-
-// Refresh the party and its supplies. The bullets row rounds up partial
-// boxes for its weight. GetWagonWeight counts only complete boxes.
+#define FIRST_RATION_STRING 80
+#define FIRST_PACE_STRING   96
+// Refresh the supplies and each occupied party slot while the status dialog stays open.
 void UpdatePartyStatusDlg(HWND hDlg)
 {
     int i;
     signed char text[100];
-    // The status window shows each quantity next to its weight.
+    // Supplies use a quantity and a weight. Show the team separately from its cargo.
 
     strcpy(text, "Occupation: ");
     LoadString(Main::hInstance, Game::usergame->GetOccupationName(),
@@ -359,7 +359,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
                (LPSTR)text + strlen(text), sizeof text - strlen(text));
     strcat(text, ")");
     SetWindowText(GetDlgItem(hDlg, kStatusClothing), text);
-
+    // Count an open box as a full one here. The wagon total counts only complete boxes.
     SetWindowText(GetDlgItem(hDlg, kStatusBulletsLabel), "Bullets:");
     memset(text, 0, sizeof text);
     itoa(Game::usergame->GetBullets(), text, 10);
@@ -408,7 +408,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
                (LPSTR)text + strlen(text), sizeof text - strlen(text));
     strcat(text, ")");
     SetWindowText(GetDlgItem(hDlg, kStatusTongues), text);
-
+    // Both food stocks are already measured in pounds.
     SetWindowText(GetDlgItem(hDlg, kStatusPreservedFoodLabel), OT_TEXT_STABLE_FOOD);
     memset(text, 0, sizeof text);
     itoa(Game::usergame->GetFood(), text, 10);
@@ -422,7 +422,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
     LoadString(Main::hInstance, kPoundsSuffix,
                (LPSTR)text + strlen(text), sizeof text - strlen(text));
     SetWindowText(GetDlgItem(hDlg, kStatusPerishableFood), text);
-
+    // The game keeps money in cents. Supply the dollar and cent fields separately.
     int argList[2];
     SetWindowText(GetDlgItem(hDlg, kStatusMoneyLabel), "Money:");
     memset(text, 0, sizeof text);
@@ -438,7 +438,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
     LoadString(Main::hInstance, kPoundsSuffix,
                (LPSTR)text + strlen(text), sizeof text - strlen(text));
     SetWindowText(GetDlgItem(hDlg, kStatusWagonWeight), text);
-
+    // Name and condition controls occupy parallel ranges, one pair per traveler.
     for (i = 0; i < peoplemax; ++i) {
         if (strlen(Game::usergame->GetName(i)) > 0) {
             memset(text, 0, sizeof text);
@@ -453,12 +453,12 @@ void UpdatePartyStatusDlg(HWND hDlg)
             SetWindowText(GetDlgItem(hDlg, kStatusFirstCondition + i), "");
         }
     }
-
+    // Rations and pace are zero-based offsets into two consecutive sets of labels.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, Game::usergame->GetRations() + 80, text, sizeof text);
+    LoadString(Main::hInstance, Game::usergame->GetRations() + FIRST_RATION_STRING, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kStatusRations), text);
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, Game::usergame->GetPace() + 96, text, sizeof text);
+    LoadString(Main::hInstance, Game::usergame->GetPace() + FIRST_PACE_STRING, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kStatusPace), text);
 }
 
@@ -591,7 +591,7 @@ int far pascal RestDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
             break;
         }
         return TRUE;
-
+    // Cancel returns zero days through the same pointer as an accepted entry.
     case WM_COMMAND:
         dlgInfo = (RestDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         switch (wParam) {
@@ -710,7 +710,7 @@ int far pascal DropDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
             break;
         }
         return TRUE;
-
+    // Only close on a valid quantity. The edit control also filters input as it changes.
     case WM_COMMAND:
         dlgInfo = (DropDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         switch (wParam) {
@@ -881,7 +881,7 @@ int far pascal ChangeRationsDlgProc(HWND hDlg, unsigned short iMsg, unsigned sho
         dlgInfo->bareDownDIB.LoadRes(Main::hInstance, kBareDownDIB);
         dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
         dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
-
+        // The caller keeps the result. The dialog owns the four pairs of button images.
         dlgInfo->which = (int *)lParam;
         SetWindowLong(hDlg, DWL_USER, (LONG)dlgInfo);
         return FALSE;
@@ -983,20 +983,20 @@ int far pascal ChangeRationsDlgProc(HWND hDlg, unsigned short iMsg, unsigned sho
             break;
         }
         return TRUE;
-
+    // Return a ration level for the simulation, or -1 to keep the current setting.
     case WM_COMMAND:
         dlgInfo = (RationsDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         switch (wParam) {
         case kFilling:
-            *dlgInfo->which = 0;
+            *dlgInfo->which = filling;
             EndDialog(hDlg, TRUE);
             break;
         case kMeager:
-            *dlgInfo->which = 1;
+            *dlgInfo->which = meager;
             EndDialog(hDlg, TRUE);
             break;
         case kBare:
-            *dlgInfo->which = 2;
+            *dlgInfo->which = barebones;
             EndDialog(hDlg, TRUE);
             break;
         case BTN_CANCEL:

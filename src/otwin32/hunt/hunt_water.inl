@@ -1,111 +1,114 @@
-// HUNTING.CPP, lines 646-770. The combined background ID (cb) selects
-// the shoreline. Test the lower edge of the sprite against that scene.
-// Snow variants reuse the same shoreline three frames later.
+// HUNTING.CPP, lines 646-770. Test the lower right corner of a falling
+// sprite. A return value of one tells MoveAnimal to play the splash and
+// remove it. The Borland build calls the displayed resource ID cb.
 int Hunt::CheckWater(int obj)
 {
-    int cb = hunt_background + background_frame;
+    int scene = CurrentBackground();
     AnimationObject *sprite = object[obj];
-    int x = sprite->x;
-    int y = sprite->y + sprite->height;
+    int left = sprite->x;
+    int feet = sprite->y + sprite->height;
 
-    if (cb < 0x4b1e || (cb >= 0x4b3c && cb < 0x4b46) || cb >= 0x4b50)
+    if (IsDryScene(scene))
         return 0;
-    else {
-        if (cb == 0x4b1e || cb == 0x4b21) {
-            if (x + object[obj]->width > 340)
+
+    // These banks are vertical. The third pond view has no water.
+    if (scene == POND_RIGHT || scene == POND_RIGHT_SNOW) {
+        if (left + sprite->width > 340)
+            return 1;
+    }
+
+    if (scene == POND_WIDE || scene == POND_WIDE_SNOW) {
+        if (left + sprite->width > 165)
+            return 1;
+    }
+
+    if (scene == CREEK_LEFT || scene == CREEK_LEFT_SNOW) {
+        if (left + sprite->width > 75 && left + sprite->width < 205)
+            return 1;
+    }
+
+    if (scene == CREEK_RIGHT || scene == CREEK_RIGHT_SNOW) {
+        if (left + sprite->width > 450)
+            return 1;
+    }
+
+    if (scene == CREEK_WIDE || scene == CREEK_WIDE_SNOW) {
+        if (left + sprite->width > 310)
+            return 1;
+    }
+
+    if (scene == FOOTHILLS_FAR || scene == FOOTHILLS_FAR_SNOW) {
+        if (left + sprite->width > 500)
+            return 1;
+    }
+
+    if (scene == FOOTHILLS_CENTER || scene == FOOTHILLS_CENTER_SNOW) {
+        if (left + sprite->width > 75 && left + sprite->width < 205)
+            return 1;
+    }
+
+    if (scene == FOOTHILLS_NEAR || scene == FOOTHILLS_NEAR_SNOW) {
+        if (left + sprite->width > 450)
+            return 1;
+    }
+
+    // The river widens toward the foreground. Pick a horizontal strip
+    // by the height of the feet, then test the banks in that strip.
+    // Strict comparisons leave the banks themselves on dry land.
+    if (scene == RIVER_BEND || scene == RIVER_BEND_SNOW) {
+        if (feet > 240) {
+            if (left + sprite->width > 270 && left + sprite->width < 560)
+                return 1;
+        } else if (feet > 220) {
+            if (left + sprite->width > 240 && left + sprite->width < 500)
+                return 1;
+        } else if (feet > 200) {
+            if (left + sprite->width > 210 && left + sprite->width < 430)
+                return 1;
+        } else if (feet > 180) {
+            if (left + sprite->width > 200 && left + sprite->width < 350)
+                return 1;
+        } else if (feet > 160) {
+            if (left + sprite->width > 180 && left + sprite->width < 300)
                 return 1;
         }
+    }
 
-        if (cb == 0x4b1f || cb == 0x4b22) {
-            if (x + object[obj]->width > 165)
+    if (scene == RIVER_RIGHT || scene == RIVER_RIGHT_SNOW) {
+        if (feet > 240) {
+            if (left + sprite->width > 460)
+                return 1;
+        } else if (feet > 220) {
+            if (left + sprite->width > 430)
+                return 1;
+        } else if (feet > 200) {
+            if (left + sprite->width > 400)
+                return 1;
+        } else if (feet > 180) {
+            if (left + sprite->width > 390 && left + sprite->width < 540)
+                return 1;
+        } else if (feet > 160) {
+            if (left + sprite->width > 370 && left + sprite->width < 490)
                 return 1;
         }
+    }
 
-        if (cb == 0x4b28 || cb == 0x4b2b) {
-            if (x + object[obj]->width > 75 && x + object[obj]->width < 205)
+    if (scene == RIVER_LEFT || scene == RIVER_LEFT_SNOW) {
+        if (feet > 240) {
+            if (left + sprite->width > 120 && left + sprite->width < 410)
                 return 1;
-        }
-
-        if (cb == 0x4b29 || cb == 0x4b2c) {
-            if (x + object[obj]->width > 450)
+        } else if (feet > 220) {
+            if (left + sprite->width > 90 && left + sprite->width < 350)
                 return 1;
-        }
-
-        if (cb == 0x4b2a || cb == 0x4b2d) {
-            if (x + object[obj]->width > 310)
+        } else if (feet > 200) {
+            if (left + sprite->width > 60 && left + sprite->width < 280)
                 return 1;
-        }
-
-        if (cb == 0x4b32 || cb == 0x4b35) {
-            if (x + object[obj]->width > 500)
+        } else if (feet > 180) {
+            if (left + sprite->width > 50 && left + sprite->width < 200)
                 return 1;
-        }
-
-        if (cb == 0x4b33 || cb == 0x4b36) {
-            if (x + object[obj]->width > 75 && x + object[obj]->width < 205)
+        } else if (feet > 160) {
+            if (left + sprite->width > 30 && left + sprite->width < 150)
                 return 1;
-        }
-
-        if (cb == 0x4b34 || cb == 0x4b37) {
-            if (x + object[obj]->width > 450)
-                return 1;
-        }
-
-        if (cb == 0x4b46 || cb == 0x4b49) {
-            if (y > 240) {
-                if (x + object[obj]->width > 270 && x + object[obj]->width < 560)
-                    return 1;
-            } else if (y > 220) {
-                if (x + object[obj]->width > 240 && x + object[obj]->width < 500)
-                    return 1;
-            } else if (y > 200) {
-                if (x + object[obj]->width > 210 && x + object[obj]->width < 430)
-                    return 1;
-            } else if (y > 180) {
-                if (x + object[obj]->width > 200 && x + object[obj]->width < 350)
-                    return 1;
-            } else if (y > 160) {
-                if (x + object[obj]->width > 180 && x + object[obj]->width < 300)
-                    return 1;
-            }
-        }
-
-        if (cb == 0x4b47 || cb == 0x4b4a) {
-            if (y > 240) {
-                if (x + object[obj]->width > 460)
-                    return 1;
-            } else if (y > 220) {
-                if (x + object[obj]->width > 430)
-                    return 1;
-            } else if (y > 200) {
-                if (x + object[obj]->width > 400)
-                    return 1;
-            } else if (y > 180) {
-                if (x + object[obj]->width > 390 && x + object[obj]->width < 540)
-                    return 1;
-            } else if (y > 160) {
-                if (x + object[obj]->width > 370 && x + object[obj]->width < 490)
-                    return 1;
-            }
-        }
-
-        if (cb == 0x4b48 || cb == 0x4b4b) {
-            if (y > 240) {
-                if (x + object[obj]->width > 120 && x + object[obj]->width < 410)
-                    return 1;
-            } else if (y > 220) {
-                if (x + object[obj]->width > 90 && x + object[obj]->width < 350)
-                    return 1;
-            } else if (y > 200) {
-                if (x + object[obj]->width > 60 && x + object[obj]->width < 280)
-                    return 1;
-            } else if (y > 180) {
-                if (x + object[obj]->width > 50 && x + object[obj]->width < 200)
-                    return 1;
-            } else if (y > 160) {
-                if (x + object[obj]->width > 30 && x + object[obj]->width < 150)
-                    return 1;
-            }
         }
     }
     return 0;

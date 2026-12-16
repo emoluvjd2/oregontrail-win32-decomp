@@ -7,13 +7,10 @@
 // Open the Rest dialog and record the time spent in the trail log.
 #include <stdlib.h>
 #include <string.h>
-#pragma intrinsic(strcpy, strcat)
 #include "rest_dialog.h"
 
 #include "trail_journal_state.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 void TravelClass::DoRest(HWND dialog)
 {
     // The modal dialog writes this output on OK and Cancel. The original
@@ -61,4 +58,3 @@ void TravelClass::DoRest(HWND dialog)
         landmarkDisplay->PlayTune(dialog);
     }
 }
-#pragma optimize("", on)

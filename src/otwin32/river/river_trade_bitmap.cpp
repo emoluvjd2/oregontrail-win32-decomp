@@ -5,13 +5,6 @@
 #include "rafting.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
-#pragma optimize("a", on)
 // Repaint the river at the course origin (Win16 29:1cbe).
 // The dialog draws the moving sprites in a separate pass.
 void PaintRaftDlg(HWND hDlg, Rafting* rafting)
@@ -26,4 +19,3 @@ void PaintRaftDlg(HWND hDlg, Rafting* rafting)
     rafting->start_animation = 1;
     EndPaint(hDlg, &ps);
 }
-#pragma optimize("a", off)

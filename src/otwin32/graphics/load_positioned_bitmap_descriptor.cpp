@@ -3,9 +3,6 @@
 #include <string.h>
 #include "positioned_bitmap_descriptor_state.h"
 
-#pragma intrinsic(memcpy)
-#pragma comment(lib, "kernel32.lib")
-
 #pragma pack(push, 1)
 struct DIBRes {
     short x;
@@ -21,11 +18,6 @@ static inline BITMAPINFOHEADER* LockDIBHeader(HGLOBAL block)
 {
     return static_cast<BITMAPINFOHEADER*>(GlobalLock(block));
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
-#pragma code_seg(".text")
 
 // Build an 8-bit bitmap header and copy the raw pixels into owned storage.
 // A zero width or height keeps the entire previous destination rectangle.
@@ -61,6 +53,8 @@ int DIBObj::LoadDIB(
         hbits = 0;
     }
 
+    // The raw resource has no bitmap header. Reserve one word per
+    // color for the index into the palette selected at draw time.
     hbi = GlobalAlloc(GMEM_FIXED, sizeof(BITMAPINFOHEADER) + 256 * sizeof(WORD));
     if (hbi == 0) {
         return 0;
@@ -79,6 +73,8 @@ int DIBObj::LoadDIB(
     bi->biClrImportant = 0;
     bi->biClrUsed = 0;
 
+    // Map pixel value i straight to palette slot i, so a palette
+    // change recolors the image without changing the pixel buffer.
     WORD* pal = (WORD*)((BYTE*)bi + bi->biSize);
     for (short i = 0; i < 256; ++i)
         *pal++ = i;
@@ -96,6 +92,8 @@ int DIBObj::LoadDIB(
         dibBits =
             static_cast<unsigned char*>(LockResource(hbits));
         if (dibBits != 0) {
+            // Take a private copy before releasing the resource. From here on
+            // hbits refers to the copy and dibBits points to its pixels.
             DWORD resource_bytes = SizeofResource(hInstance, resource_info);
             HGLOBAL owned_pixels_handle = GlobalAlloc(GMEM_FIXED, resource_bytes);
             void* owned_pixels = GlobalLock(owned_pixels_handle);
@@ -131,8 +129,4 @@ int DIBObj::LoadDIB(
         iheight);
 }
 
-#pragma code_seg()
-
 #include "dibres.inl"
-
-#pragma optimize("", on)

@@ -8,8 +8,6 @@
 #include "trail_event_descriptor.h"
 #include "trail_event_table.h"
 
-#pragma intrinsic(memset)
-
 inline CDeath::CDeath(unsigned int id) : CRandomEvent(id)
 {
     memset(drownedfolk, 0, sizeof drownedfolk);
@@ -87,9 +85,6 @@ inline CThief::CThief(unsigned int id) : CRandomEvent(id) {}
 
 inline CSickPerson::CSickPerson(unsigned int id) : CRandomEvent(id) {}
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void initevents()
 {
     CRandomEvent::events[kPartyDeathEvent] = new CDeath(kPartyDeathEvent);
@@ -128,5 +123,3 @@ void initevents()
     CRandomEvent::events[kThiefEvent] = new CThief(kThiefEvent);
     CRandomEvent::events[kWagonFireEvent] = new CWagonFire(kWagonFireEvent);
 }
-
-#pragma optimize("", on)

@@ -7,9 +7,6 @@
 #include "usergame.h"
 #include "usermsg.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 static inline void DelayWagon(short days)
 {
     if (CUserGame::usergame->GetRestingDays() < days) {
@@ -24,5 +21,3 @@ void CRandomEvent::DoDelay(short days)
     DelayWagon(days);
     CUserMessage::usermessage.SetDelay(days);
 }
-
-#pragma optimize("", on)

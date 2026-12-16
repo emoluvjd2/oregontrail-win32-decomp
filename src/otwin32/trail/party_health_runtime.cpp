@@ -21,9 +21,6 @@ static inline short FullBoxes(short rounds)
     return rounds / RoundsPerBox;
 }
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Both kinds of food are already in pounds. Each spare part adds its own weight.
 short CUserGame::GetWagonWeight() const
 {
@@ -56,5 +53,3 @@ unsigned int CUserGame::GetWagonWeightStr() const
 
     return strid;
 }
-
-#pragma optimize("", on)

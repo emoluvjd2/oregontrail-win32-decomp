@@ -28,7 +28,7 @@ param(
     [string]$Toolchain = "LegacyMsvc",
     [string]$VcToolsRoot = "",
     [string]$DefaultOptimization = "/Od",
-    [string]$SemanticOptimization = "/O1",
+    [string]$SemanticOptimization = "/O2",
     [string]$PowerShellExecutable = "powershell.exe"
 )
 
@@ -620,8 +620,8 @@ if (-not $VcToolsRoot.Equals($canonicalVc4, [System.StringComparison]::OrdinalIg
     throw "Product reanchor evidence requires the configured VC4 root '$canonicalVc4'."
 }
 if ($DefaultOptimization -cne "/Od" -or
-    $SemanticOptimization -cne "/O1") {
-    throw "Product reanchor evidence requires canonical /Od and /O1 optimization modes."
+    $SemanticOptimization -cne "/O2") {
+    throw "Product reanchor evidence requires canonical /Od and /O2 optimization modes."
 }
 if ($CheckpointId -notmatch '^[A-Za-z0-9][A-Za-z0-9._-]*$') {
     throw "CheckpointId is invalid."

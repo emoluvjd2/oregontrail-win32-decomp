@@ -15,15 +15,8 @@
 #error "This product source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 int __stdcall RiverMethodDlgProc(
     HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
-
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 static __inline void ShowWaitCursor() {
     Main::working = 1;
@@ -49,14 +42,6 @@ static __inline int CurrentCrossingMode() {
     return mode;
 }
 
-static __inline void SetMainMenuEnabled(HWND hDlg, unsigned int flags) {
-    EnableMenuItem(GetMenu(GetParent(hDlg)), 0, flags);
-    EnableMenuItem(GetMenu(GetParent(hDlg)), 1, flags);
-    EnableMenuItem(GetMenu(GetParent(hDlg)), 2, flags);
-    EnableMenuItem(GetMenu(GetParent(hDlg)), 3, flags);
-    DrawMenuBar(GetParent(hDlg));
-}
-
 enum RiverMethodDialog { kFerryOrGuide = 234, kFerryOnly, kGuideOnly, kNoAssistance };
 
 // Suspend overland travel while the player chooses a crossing. Cancel
@@ -71,9 +56,13 @@ int TravelClass::InitRiverCrossing(
     simState = simsuspended;
     wagonState = setuprivercrossing;
     SetButtons(hDlg, 1);
-    SetMainMenuEnabled(hDlg, MF_BYPOSITION | MF_GRAYED);
+    EnableMenuItem(GetMenu(GetParent(hDlg)), 0, MF_BYPOSITION | MF_GRAYED);
+    EnableMenuItem(GetMenu(GetParent(hDlg)), 1, MF_BYPOSITION | MF_GRAYED);
+    EnableMenuItem(GetMenu(GetParent(hDlg)), 2, MF_BYPOSITION | MF_GRAYED);
+    EnableMenuItem(GetMenu(GetParent(hDlg)), 3, MF_BYPOSITION | MF_GRAYED);
+    DrawMenuBar(GetParent(hDlg));
 
-    for (;;) {
+    do {
         UpdateConditions(hDlg);
 
         LPCSTR dlgTemplate;
@@ -99,7 +88,11 @@ int TravelClass::InitRiverCrossing(
             Stop(hDlg);
             UpdateConditions(
                     hDlg);
-            SetMainMenuEnabled(hDlg, MF_BYPOSITION | MF_ENABLED);
+            EnableMenuItem(GetMenu(GetParent(hDlg)), 0, MF_BYPOSITION | MF_ENABLED);
+            EnableMenuItem(GetMenu(GetParent(hDlg)), 1, MF_BYPOSITION | MF_ENABLED);
+            EnableMenuItem(GetMenu(GetParent(hDlg)), 2, MF_BYPOSITION | MF_ENABLED);
+            EnableMenuItem(GetMenu(GetParent(hDlg)), 3, MF_BYPOSITION | MF_ENABLED);
+            DrawMenuBar(GetParent(hDlg));
             return 0;
         }
 
@@ -125,18 +118,13 @@ int TravelClass::InitRiverCrossing(
 
         // A rejected plan returns -1. Choosing to wait reopens the same decision
         // after one day, when conditions may have changed.
-        if (days != -1 && method != waitandsee) {
-            break;
-        }
-    }
+    } while (days == -1 || method == waitandsee);
 
     ShowWaitCursor();
 
     // Resolve losses and select the animation before showing its first frame.
     // The returned days are a new delay caused by the crossing itself.
-    days =
-        DoRiverCrossing(hDlg);
-    if (days > 0) {
+    if ((days = DoRiverCrossing(hDlg)) > 0) {
         CUserGame::usergame->DowngradeWagonCondition(delayed, days);
     }
 
@@ -148,9 +136,7 @@ int TravelClass::InitRiverCrossing(
 
     ShowArrowCursor();
 
-    travelTics = 1;
-    trailTics = 1;
-    tics = 1;
+    tics = trailTics = travelTics = 1;
     atLandmark = 0;
 
     CUserGame::usergame->UpdateLandmark(0);
@@ -172,6 +158,3 @@ int TravelClass::InitRiverCrossing(
     ReleaseDC(hDlg, hDC);
     return 1;
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

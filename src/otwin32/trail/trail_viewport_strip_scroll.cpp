@@ -2,9 +2,6 @@
 #include "trvbox.h"
 #include "usergame.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Estimate progress between daily mileage updates. At the destination
 // the right edge of the picture stops two pixels short of the oxen.
 void TrottyOxClass::UpdateLandmark(unsigned long tics, unsigned int travelTicsPerDay)
@@ -32,5 +29,3 @@ void TrottyOxClass::UpdateLandmark(unsigned long tics, unsigned int travelTicsPe
         landmarkLoc = maxLoc;
     }
 }
-
-#pragma optimize("", on)

@@ -2472,6 +2472,8 @@ long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data,
         packet = ReservePacket();
         if (packet == (Packet *)-1)
             return -1;
+        /* Assign a serial to each fragment. The part number starts at one
+           and tells the receiver how to reassemble the original message. */
         packet->serial = nextSerial++;
         packet->source = sender;
         packet->sourceRoute = senderRoute;
@@ -2488,6 +2490,7 @@ long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data,
             packet->route = senderRoute;
         else
             packet->route = route;
+        /* A broadcast tracks acknowledgments from each player separately. */
         if (recipient == broadcast) {
             packet->recipients = players;
             for (i = 0; i < maxPlayers; ++i)
@@ -2949,6 +2952,8 @@ void CrossRiver(void)
     crossingResult = safe;
     switch (crossingChoice) {
     case ford:
+        /* Depth is in half feet. At two and a half feet the supplies
+           get wet. At three feet or more a ford swamps the wagon. */
         if (depth < 5) {
             if ((landmark == greenRiver || landmark == snakeRiver) && GameRandom(100) < 16) {
                 crossingAnimation = tipped;
@@ -2979,6 +2984,8 @@ void CrossRiver(void)
         }
         break;
     case guide:
+        /* A guide chooses the method by depth and uses lower risks
+           than the same crossing without help. */
         if (depth < 5) {
             crossingChoice = ford;
             if ((landmark == greenRiver || landmark == snakeRiver) && GameRandom(1000) < 32) {
@@ -3580,6 +3587,9 @@ void TravelDay(void)
     chosenEvent.priority = false;
     currentEvent.selection = 255;
     currentEvent.priority = false;
+
+    /* Delay and rest have independent countdowns. Remember whether today
+       started as a rest day even if this update clears the flag. */
     if (game->flags & 8) {
         if (game->delay == 0)
             game->flags &= ~8;
@@ -3646,6 +3656,8 @@ void TravelDay(void)
             game->totalSnow = 0;
     }
 
+    /* Rest (4) and delay (8) both remove the pace penalty. Bad
+       weather still adds to the daily risk. */
     if (!(game->flags & 12))
         paceRisk = (game->pace + 1) * 2;
     else
@@ -3656,6 +3668,8 @@ void TravelDay(void)
             ++paceRisk;
     }
 
+    /* The whole train moves together. Use its smallest team of oxen
+       and accumulate weight for the average wagon load. */
     team = 1000;
     weight = 0;
     for (slot = 0; slot < game->slotCount; ++slot) {
@@ -3699,6 +3713,9 @@ void TravelDay(void)
                     }
                 }
             }
+
+            /* Temperature bands 2 and 3 are comfortable. Each step beyond
+               them adds one risk point. Clothing offsets the cold separately. */
             if (game->temperature < 3)
                 temperatureRisk = 2 - game->temperature;
             else
@@ -3741,6 +3758,9 @@ void TravelDay(void)
                 }
                 party->supplies[freshFood] = 0;
             }
+
+            /* Four health bands span 0 to 139. Crossing the upper bound
+               triggers an illness check before the score is capped again. */
             if (party->groupHealth > 139) {
                 Illness(party, slot);
                 party->groupHealth = 139;
@@ -3765,6 +3785,9 @@ void TravelDay(void)
         else
             normalMiles = 12;
         maxMiles = normalMiles * (game->pace + 2) - 5;
+
+        /* Speed stops increasing at eight oxen. Each pulls 250 pounds,
+           then up to eight additional oxen add 50 pounds apiece. */
         if (oxenCount > 16)
             oxenCount = 16;
         if (oxenCount < 8)
@@ -3775,6 +3798,9 @@ void TravelDay(void)
         miles = miles * capacity / weight;
         if (miles > maxMiles)
             miles = maxMiles;
+
+        /* Finish the leg today if the distance left is less than
+           today's mileage plus a tenth, rounded down. */
         if (miles * 11 / 10 > game->milesLeft)
             miles = game->milesLeft;
         game->totalMiles += miles;
@@ -3920,6 +3946,8 @@ Boolean CheckWagonRepairs(void)
                     else
                         party->wagonFlags &= ~needOx;
                 }
+                /* Try all three repairs on this wagon. Each successful repair
+                   uses one spare. The last missing part determines the notice. */
                 if (party->wagonFlags & needWheel) {
                     if (!party->supplies[wheels])
                         reason = 2;
@@ -3945,6 +3973,8 @@ Boolean CheckWagonRepairs(void)
                     }
                 }
             }
+            /* JournalDecision decodes event 110 using the wagon slot and
+               the reason code from this scan. */
             if (reason) {
                 message.year = game->year;
                 message.month = game->month;
@@ -5868,10 +5898,14 @@ void StartCrossing(short choice)
         notice.event = 109;
     else
         notice.event = 108;
+    /* Pack the wagon slot into the low five bits and the zero-based
+       crossing method into the high three for JournalDecision. */
     notice.kind = 130;
     notice.detail = localSlot + ((choice - 1) << 5);
     SendMessage(0, broadcast, 0, &notice, 24, true);
 
+    /* Send the host a change in inventory. A guide costs three
+       sets of clothing and the ferry costs five dollars. */
     if (choice == guide || choice == ferry) {
         for (i = 0; i < 8; ++i)
             payment.supplies[i] = 0;
@@ -5962,6 +5996,8 @@ unsigned long WaitForCrossing(ItemHandle item, ItemEvent *event)
             readyCount = 0;
             previousWaiting = 0;
             previousReady = 0;
+            /* Show the local wagon as ready until the host's first count
+               arrives. Poll the model every quarter second. */
             DrawWagonCounts(1, displayGame->count - 1, readyBounds, waitingBounds);
             StartTimer(item, 15);
         }
@@ -5971,6 +6007,8 @@ unsigned long WaitForCrossing(ItemHandle item, ItemEvent *event)
         previousWaiting = waitingCount;
         readyCount = CountFlags(displayGame, -1, 0, 8);
         waitingCount = displayGame->count - readyCount;
+        /* The five-second deadline applies only when the host has yet
+           to mark this wagon ready. Other wagons may take longer. */
         if (waitingCount == 0 ||
             (TickCount() > crossingDeadline &&
              !(displayGame->records[displayGame->slots[localSlot]].extraFlags & 8)) ||
@@ -6109,6 +6147,8 @@ unsigned long AnimateRiver(ItemHandle item, ItemEvent *event)
     switch (event->kind) {
     case 1:
         if ((**item).data) {
+            /* The three crossing methods use the same order in both sets
+               of scripts. Safe crossings start at 7 and accidents at 10. */
             if (crossingChoice == ford)
                 offset = 2;
             else if (crossingChoice == caulk)
@@ -6120,6 +6160,8 @@ unsigned long AnimateRiver(ItemHandle item, ItemEvent *event)
             riverMasks = (SpriteFrame *)NewPtr(20 * sizeof(SpriteFrame));
             riverImages = OpenImages(5310, 15310, 0, 20, displayDepth);
             LoadFrames(riverImages, riverFrames, 0, 20, true);
+            /* Substitute the snowy frames in place so the scripts can
+               keep referring to frames 1 and 2. */
             if (snowy && colorDisplay) {
                 riverFrames[1] = riverFrames[18];
                 riverFrames[2] = riverFrames[19];
@@ -6150,6 +6192,8 @@ unsigned long AnimateRiver(ItemHandle item, ItemEvent *event)
                 if (!(**item).suspendCount && TickCount() >= riverTime) {
                     riverTime = TickCount() + 3;
                     StepAnimator(&riverAnimator, 0, true, true);
+                    /* Time the sound cues by animation step. Tipping and swamping
+                       interrupt the crossing sound at different points. */
                     if (riverStep == 8) {
                         StopEffect();
                         PlayEffect(4008);
@@ -6462,6 +6506,8 @@ void DrawStatus(ItemHandle item, Boolean full)
     AppendString(suffix, text);
     DrawStatusHeading(text, 34, 119);
 
+    /* A weather change also replaces the scene behind the panel.
+       String list 3012 supplies two lines for each weather code. */
     if (savedGame->weather != displayedWeather) {
         scene = FindAction(TrailScene);
         if (scene) {
@@ -6501,6 +6547,8 @@ void DrawStatus(ItemHandle item, Boolean full)
     GetIndString(text, 3010, savedGame->records[slot].rations + 1);
     DrawAmount(text, 60, 201);
 
+    /* The food warning uses the combined supply. The health label
+       changes every 35 points, with the worst band starting at 105. */
     supplies = savedGame->records[slot].supplies;
     amount = supplies[food] + supplies[freshFood];
     FormatAmount(amount, text);
@@ -6548,6 +6596,9 @@ void DrawStatus(ItemHandle item, Boolean full)
         TextFace(bold);
     DrawAmount(text, 40, 248);
     TextFace(normal);
+
+    /* Alternate the emphasis on successive paints. The travel state
+       and the three warnings above use opposite phases. */
     if (statusBlink < 1)
         ++statusBlink;
     else
@@ -6703,6 +6754,8 @@ void PrepareImage(ImageListHandle list, short index)
             purge = (HGetState(data) & 64) != 0;
             DisposeHandle(data);
         }
+        /* Lock the list before decoding. Memory allocation may move
+           handles, so fetch the image address again after locking. */
         MoveHHi((Handle)list);
         HLock((Handle)list);
         images = *list;
@@ -6721,6 +6774,8 @@ void PrepareImage(ImageListHandle list, short index)
                 (**map).pmTable = (**images->images[0].map).pmTable;
                 DisposeCTable(table);
             } else {
+                /* Replacing image zero changes the shared palette. Repoint every
+                   loaded color map before returning to the requested image. */
                 count = images->count;
                 image = &images->images[1];
                 while (--count) {
@@ -7403,6 +7458,8 @@ unsigned long TravelBlocked(ItemHandle item, ItemEvent *event)
                 if (index != 255) {
                     party = &displayGame->records[index];
                     if (party->wagonFlags != 0 || !party->supplies[oxen]) {
+                        /* The order here sets the display priority. Missing oxen or
+                           a broken wagon take precedence over hunting and shopping. */
                         if (!party->supplies[oxen])
                             message = 1;
                         else if (party->wagonFlags & needOx)
@@ -7761,6 +7818,8 @@ unsigned long RationsPanel(ItemHandle item, ItemEvent *event)
         }
         return DIALOG_RESOURCE(0x0101, 5000);
     case 6:
+        /* Button 5 uses consecutive icon IDs starting at 6030. The
+           wagon's ration code is already the offset into that group. */
         rations = displayGame->records[displayGame->slots[localSlot]].rations;
         if (rations != displayedRations) {
             displayedRations = rations;
@@ -8011,6 +8070,8 @@ void DrawPartyHealth(ItemHandle item)
     for (i = 0; i < statusMembers; ++i) {
         CopyString(statusNames[i], text);
         width = StringWidth(text);
+        /* Reserve ten pixels for the separator. A reduced name is
+           drawn immediately so the separator can stay at normal size. */
         if (width > center - 10) {
             pointSize = 11;
             do {
@@ -8032,6 +8093,7 @@ void DrawPartyHealth(ItemHandle item)
             GetIndString(text, 3008, memberConditions[i] + 1);
         else
             GetIndString(text, 3007, statusHealth / 35 + 1);
+        /* Erase the tail of the old condition when the new label is shorter. */
         area.left = center + StringWidth(text);
         area.right = (**item).bounds.right - (**item).bounds.left;
         EraseRect(&area);
@@ -8065,6 +8127,8 @@ unsigned long ShowPartyHealth(ItemHandle item, ItemEvent *event)
             party = &displayGame->records[index];
             statusHealth = party->groupHealth;
             statusMembers = party->members;
+            /* The leader occupies row zero, but only the companions have
+               names in the wagon record. Their array starts at zero. */
             CopyString(displayGame->leaderNames[statusSlot], statusNames[0]);
             for (i = 0; i < statusMembers; ++i) {
                 memberConditions[i] = party->healthCondition[i];
@@ -8087,6 +8151,8 @@ unsigned long ShowPartyHealth(ItemHandle item, ItemEvent *event)
             if (memberConditions[i] != previous)
                 changed = true;
         }
+        /* Keep the cached conditions current even while a covering
+           panel prevents drawing. */
         if (changed && !(**item).suspendCount)
             DrawPartyHealth(item);
         break;
@@ -8138,6 +8204,8 @@ void DrawSupplies(ItemHandle item)
         MoveTo(area.right, y);
         DrawString(text);
         MoveTo(column + 6, y);
+        /* String list 3030 has the eight plurals first, followed by
+           the eight singular forms in the same supply order. */
         if (amount == 1)
             amount = i + 9;
         else
@@ -8150,6 +8218,7 @@ void DrawSupplies(ItemHandle item)
     text[0] = 1;
     text[1] = '$';
     FormatMoney(statusMoney, money);
+    /* Shorten the Pascal string by the decimal point and two cents digits. */
     money[0] -= 3;
     AppendString(money, text);
     area.right = column - StringWidth(text);
@@ -8190,6 +8259,8 @@ unsigned long ShowSupplies(ItemHandle item, ItemEvent *event)
         break;
     case 6:
         changed = false;
+        /* Resolve the slot afresh on each tick. A value of 255 means
+           the wagon has left, so leave the last counts on display. */
         index = displayGame->slots[statusSlot];
         if (index != 255) {
             party = &displayGame->records[index];
@@ -8358,6 +8429,8 @@ unsigned long WriteToWagons(ItemHandle item, ItemEvent *event)
                 message.header.month = displayGame->month;
                 message.header.day = displayGame->day;
                 message.header.detail = localSlot;
+                /* Both forms go to the entire train. The recipient list follows
+                   the text without changing the Pascal string's length byte. */
                 if (recipients[0] != broadcast) {
                     message.header.event = 118;
                     length = message.text[0];
@@ -8369,6 +8442,7 @@ unsigned long WriteToWagons(ItemHandle item, ItemEvent *event)
                     message.header.event = 119;
                     length = message.text[0] + 7;
                 }
+                /* Count six header bytes and the length byte. */
                 SendMessage(0, broadcast, 0, &message, length, true);
                 SetItemText(item, 4, wagonText.talk.empty);
                 SelectItemText(item, 4, 0, 32000);
@@ -8612,6 +8686,8 @@ unsigned long SignUp(ItemHandle item, ItemEvent *event)
                 CopyString(text, game->leaderNames[0]);
                 lobby.living = 1;
                 party = game->records;
+                /* Leave out blank or overlong names. The lobby includes the
+                   leader in slot zero, while the wagon stores companions only. */
                 for (i = 0, j = 1; i < 4; ++i) {
                     ItemText(item, i + 3, text);
                     if (text[0] >= 1 && text[0] <= 15) {
@@ -8764,6 +8840,8 @@ void ReceiveLobby(Ptr bytes)
     }
     if (slot > -1) {
         if (update->status < 2) {
+            /* Fill the vacant listing with the last one. Its old slot
+               must be cleared even when it was the one being removed. */
             --lobbyCount;
             if (slot != lobbyCount)
                 listings[slot] = listings[lobbyCount];
@@ -8812,6 +8890,8 @@ void ReceiveLobby(Ptr bytes)
            even though this case was entered for status 4. */
         if (update->status == 3)
             lobbyTime = TickCount();
+        /* Status 4 carries a complete wagon. The game roster has its
+           own order, so find the sender and route again there. */
         slot = -1;
         party = game->records;
         for (i = 0; i < game->count; ++i, ++party) {
@@ -9592,6 +9672,7 @@ void JournalDecision(Str255 text, unsigned char *entry)
     Str255 value;
 
     decision = (Decision *)entry;
+    /* Record types start at 105, while string list entries start at 1. */
     GetIndString(text, 1507, *entry - 104);
     if (*entry == 105) {
         NumToString(decision->choice, value);
@@ -9621,6 +9702,8 @@ void JournalDecision(Str255 text, unsigned char *entry)
             GetIndString(value, 1507, 8);
             AppendString(value, text);
             break;
+
+        /* The destination choice is a zero-based landmark index. */
         case 66:
             if (decision->choice < 17) {
                 GetIndString(value, 1507, 9);
@@ -9629,6 +9712,8 @@ void JournalDecision(Str255 text, unsigned char *entry)
             GetIndString(value, 3002, decision->choice + 1);
             AppendString(value, text);
             break;
+
+        /* The crossing choice occupies the high three bits. */
         case 130:
             GetIndString(text, 1507, 10);
             GetIndString(value, 1507, ((decision->choice >> 5) & 7) + 11);
@@ -9707,6 +9792,8 @@ void JournalEvent(Str255 text, unsigned char *entry)
     Str255 value;
 
     text[0] = 0;
+    /* Event 20 maps to the first entry in the message lists.
+       Choose wording for the local wagon or another leader below. */
     if (*entry == 25 || *entry == 20)
         GetIndString(text, 1502, *entry - 19);
     else if ((*entry >= 21 && *entry <= 24) || *entry == 35) {
@@ -9747,6 +9834,8 @@ void JournalEvent(Str255 text, unsigned char *entry)
             GetIndString(text, 1522, *entry - 19);
             InsertLeader(text, entry[1], true);
         }
+        /* The upper three bits name the part. Skip the eight plural
+           entries to get its singular name. */
         GetIndString(value, 3011, ((entry[1] >> 5) & 7) + 9);
         ReplaceString(partKey, text, value);
     } else if (*entry == 43) {
@@ -9755,6 +9844,8 @@ void JournalEvent(Str255 text, unsigned char *entry)
         Lowercase(value);
         ReplaceString(rationKey, text, value);
     } else if (*entry == partyGone) {
+        /* For a departing party the local wagon uses list 1522
+           and the other wagons use 1502, reversing the usual order. */
         if ((entry[1] & 31) == localSlot)
             GetIndString(text, 1522, *entry - 19);
         else {
@@ -10155,6 +10246,8 @@ void TrimJournal(void)
     size = (Ptr)&journalState.entryLines[journalState.changes.indexCount] - (Ptr)&journalState.entryLines[blocks];
     BlockMove((Ptr)&journalState.entryLines[blocks], (Ptr)journalState.entryLines, size);
     BlockMove((Ptr)&journalState.entryOffsets[blocks], (Ptr)journalState.entryOffsets, size);
+    /* Offsets and line numbers in the copied index still refer to
+       the old start of the journal. Make the first survivor line zero. */
     offset = journalState.entryOffsets;
     line = journalState.entryLines;
     i = journalState.changes.indexCount - blocks;
@@ -10171,6 +10264,7 @@ void TrimJournal(void)
         message->firstLine -= lines;
         message->data -= bytes;
     }
+    /* A negative line now identifies a cached message that was discarded. */
     i = 0;
     while (visibleEntries[i].firstLine < 0 && i < visibleCount)
         ++i;
@@ -10196,6 +10290,8 @@ void TrimJournal(void)
         SetCtlMax(journalBar, journalPage.lastPage);
         SetCtlValue(journalBar, journalPage.firstLine);
     }
+    /* The heading may still be waiting for its first message.
+       Move its text pointer only if the heading survived. */
     if (pendingHeading) {
         pendingIndex -= lines;
         if (pendingIndex < 0)
@@ -10335,6 +10431,8 @@ void ScrollJournal(ItemHandle item, short old, short next)
         visibleCount = 0;
         ReadRange(item, next, next + pageLines, visibleEntries, &visibleCount);
     } else if (next < first || next > stop - pageLines) {
+        /* Scrolling back inserts records at the front. Scrolling forward
+           appends them and may push the oldest records out of the cache. */
         if (next < first) {
             count = 0;
             ReadRange(item, next, first, incoming, &count);
@@ -10368,6 +10466,8 @@ void ScrollJournal(ItemHandle item, short old, short next)
         DrawJournal(item, next, next + pageLines);
         return;
     }
+    /* ScrollRect moves pixels. Leave the three-pixel margins in place
+       and draw only the journal lines newly exposed by the move. */
     shift = (old - next) * lineHeight;
     bounds.top += 3;
     bounds.bottom = (**item).bounds.bottom - 3;
@@ -10394,10 +10494,14 @@ void AppendEntries(ItemHandle item, short added, unsigned char *entry)
     count = 0;
     index = journalState.changes.messageCount - added;
     while (entry < journalState.endMessages) {
+        /* Read into one extra slot. A hidden record can then be skipped
+           without displacing the oldest visible entry. */
         if (count == cacheEntries + 1) {
             BlockMove((Ptr)&incoming[1], (Ptr)incoming, cacheEntries * sizeof(Message));
             --count;
         }
+        /* The index counts every eighth record, even if ReadEntry
+           produces no visible text for it. */
         if ((index & 7) == 0)
             journalState.entryLines[index / 8] = journalState.totalLines;
         if (ReadEntry(item, false, &entry, &index, &journalState.totalLines, &incoming[count]))
@@ -10426,6 +10530,7 @@ void AppendEntries(ItemHandle item, short added, unsigned char *entry)
     } else if (journalState.changes.discardedLines && journalState.changes.discardedLines > journalState.changes.previousLine) {
         ScrollJournal(item, journalState.changes.previousLine, journalPage.lastPage);
     } else if (count > 0) {
+        /* Stay on an older page for 15 seconds after the last scroll. */
         if (scrollTick + 900 < TickCount())
             ScrollJournal(item, journalPage.firstLine, journalPage.lastPage);
     }
@@ -10458,6 +10563,9 @@ unsigned long JournalPanel(ItemHandle item, ItemEvent *event)
                 openedJournal = 1;
             } else
                 RebuildJournal();
+
+            /* Install the journal receiver before announcing a resumed trip
+               so the notice can be added to the restored history. */
             PktAddFilter(0, ReceiveJournal);
             if (resumedJournal) {
                 resumedJournal = 0;
@@ -10474,6 +10582,8 @@ unsigned long JournalPanel(ItemHandle item, ItemEvent *event)
         break;
     case 6:
         UpdateJournal(item);
+        /* Only a new journal needs a starting inventory. Send it once
+           on the first timer update, then keep appending changes. */
         if (openedJournal) {
             party = &displayGame->records[displayGame->slots[localSlot]];
             opening.year = displayGame->year;
@@ -10509,6 +10619,8 @@ unsigned long JournalPanel(ItemHandle item, ItemEvent *event)
         RemoveHandler(0);
         StopTimer(item);
         UpdateJournal(0);
+        /* If the local slot is already empty, recover its saved wagon
+           record before formatting the final export. */
         if (displayGame->slots[localSlot] == 255) {
             displayGame->slots[localSlot] = savedGame->slots[localSlot];
             displayGame->records[displayGame->slots[localSlot]] =
@@ -11299,6 +11411,8 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
             ApplyItemStyle(item, 12, &style);
             ApplyItemStyle(item, 26, &style);
             ApplyItemStyle(item, 14, &style);
+            /* Items 17 through 23 are quantity fields in supply order.
+               StoreField keeps the running order up to date while typing. */
             for (i = 0; i < 7; ++i)
                 SetItemAction(item, i + 17, StoreField);
             style.face = bold;
@@ -11336,6 +11450,9 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
         } else {
             style.face = normal;
             (**item).attributes = style;
+
+            /* An order at a trail stop uses the current wagon balance.
+               Before departure the money still belongs to the lobby record. */
             if (!storeMode) {
                 ++activityDepth;
                 SendModelCommand(7, 0, 0, 0);
@@ -11389,6 +11506,9 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
                     QueueAction(NeedFunds);
                     break;
                 }
+
+                /* The store charges by yoke and box. Check wagon capacity
+                   in individual oxen and rounds after computing the price. */
                 if (i == 0)
                     quantity *= 2;
                 else if (i == 2)
@@ -11546,6 +11666,8 @@ unsigned long IconItem(ItemHandle item, ItemEvent *event)
         if (image) {
             size = GetHandleSize(image);
             if (size > 0) {
+                /* A color display can still be showing the monochrome fallback.
+                   Use the resource size to choose the matching drawing routine. */
                 if (size == 128)
                     PlotIcon(&bounds, image);
                 else
@@ -11744,6 +11866,8 @@ unsigned long EditItem(ItemHandle item, ItemEvent *event)
     case 1:
         if (!(**item).data) {
             HLock((Handle)item);
+            /* Store just the characters. The handle size supplies the length
+               when the inactive field is drawn with TextBox. */
             PtrToHand((Ptr)event->detail.message + 1, &text,
                       *(Ptr)event->detail.message & 255);
             (**item).data = text;
@@ -11917,6 +12041,8 @@ long ReadDialog(ItemHandle parent, short id)
         while (count-- && !error) {
             item = AddChild(parent, 0);
             if (item) {
+                /* Skip the reserved handle. Translate this item's rectangle
+                   from dialog coordinates into the parent window. */
                 data += sizeof(Handle);
                 bounds = *(Rect *)data;
                 OffsetRect(&bounds, (**parent).bounds.left, (**parent).bounds.top);
@@ -11927,6 +12053,8 @@ long ReadDialog(ItemHandle parent, short id)
                 data += sizeof(char);
                 length = *data;
                 event.kind = 1;
+                /* Ignore the high bit when selecting a handler. Text items
+                   receive the Pascal string, resource items the ID after its length. */
                 switch (kind & 127) {
                 case 0:
                     (**item).handle = UserItem;
@@ -12006,6 +12134,8 @@ unsigned long ChoiceList(ItemHandle item, ItemEvent *event)
     case 2:
         selected = DispatchAtPoint(item, event);
         if (selected) {
+            /* The child link may point into the middle of the group.
+               Start at the head so the count matches DispatchAtPoint. */
             button = (**item).child;
             while ((**button).previous)
                 button = (**button).previous;
@@ -12067,6 +12197,8 @@ unsigned long WagonList(ItemHandle item, ItemEvent *event)
             GetFontInfo(&font);
             size.v = font.ascent + font.descent + font.leading;
             view = (**item).bounds;
+            /* Fit whole rows between two one-pixel borders. Leave the
+               rightmost strip for the vertical scrollbar. */
             view.bottom -= (view.bottom - view.top) % size.v - 2;
             (**item).bounds = view;
             view.right -= 15;
@@ -12082,6 +12214,8 @@ unsigned long WagonList(ItemHandle item, ItemEvent *event)
             LDoDraw(true, list);
         break;
     case 2:
+        /* Send the one-based row number back to the panel. Its sign
+           distinguishes a single click from a double click. */
         result = -1;
         if (list) {
             if (LClick(event->detail.where, event->modifiers, list))
@@ -12303,6 +12437,8 @@ PixMapHandle ReadPixMap(ImageRecord **record, short depth, Boolean useHandle)
             if (!(**map).pmTable)
                 data += bytes;
             (**map).pmTable = palette;
+            /* QuickDraw reserves the top two rowBytes bits for flags.
+               Only the low fourteen bits count towards the pixel buffer. */
             stride = (**map).rowBytes & 0x3fff;
             height = (**map).bounds.bottom - (**map).bounds.top;
             bytes = stride * height;
@@ -12321,6 +12457,8 @@ PixMapHandle ReadPixMap(ImageRecord **record, short depth, Boolean useHandle)
                     if (reflectImage)
                         ReflectRows((unsigned char *)pixels, stride, height, depth, 0);
                 }
+                /* A movable pixel buffer travels with its handle in baseAddr.
+                   PrepareImage separates it from the map before drawing. */
                 if (useHandle) {
                     (**map).baseAddr = (Ptr)storage;
                     HUnlock(storage);
@@ -12598,6 +12736,8 @@ void StepAnimator(Animator *animator, const Rect *area, Boolean advance, Boolean
                 sprite->previous = sprite->current;
                 if (sprite->frameProc)
                     sprite->frameProc(sprite);
+                /* Animation and travel run on separate clocks. A zero delay
+                   stops just that part of the sprite's motion. */
                 if (sprite->frameDelay && ++sprite->frameTicks >= sprite->frameDelay) {
                     SetSpriteFrame(sprite, sprite->currentFrame + 1);
                     sprite->frameTicks = 0;
@@ -12617,6 +12757,7 @@ void StepAnimator(Animator *animator, const Rect *area, Boolean advance, Boolean
                 if (sprite->changed) {
                     if (sprite->previous.visible) {
                         if (sprite->current.visible) {
+                            /* Cover both positions in one repaint. */
                             EncloseRects(&sprite->previous.destination,
                                          &sprite->current.destination, &bounds);
                             DrawSprites(animator, sprite, &bounds, true);
@@ -12864,6 +13005,8 @@ void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
     } else
         SetPort(&animator->port);
 
+    /* Restrict both background repair and the final copy to the
+       part of the damaged area inside the animation surface. */
     clip = *area;
     if (clip.left < animator->bounds.left)
         clip.left = animator->bounds.left;
@@ -12882,6 +13025,9 @@ void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
     else
         ClearBackground(&clip);
 
+    /* Working back from the tail, switch from previous poses to
+       current poses at the changed sprite. Skip that sprite when
+       repairing the area it just vacated. */
     for (sprite = animator->last; sprite != changed; sprite = sprite->previousSprite) {
         DRAW_POSE(sprite->previous)
     }
@@ -12905,6 +13051,8 @@ void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
             BackColor(whiteColor);
         ForeColor(blackColor);
     }
+    /* Copy the repaired rectangle from the offscreen surface while
+       the color pixels are still locked. */
     if (animator->color) {
         CopyBits((BitMap *)*target, &animator->savedPort->portBits, &clip, &clip, srcCopy, 0);
         UnlockPixels(target);
@@ -13150,6 +13298,8 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
     input = (unsigned char *)source + 5;
     dest = (unsigned char *)pixels;
     row = 0;
+    /* Rows have a fixed output width but a variable input size.
+       Follow the decoder's byte count to find the next header. */
     while (row < height) {
         dest = (unsigned char *)pixels + row * width;
         header = *input;
@@ -13160,6 +13310,8 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
             bits = (header >> 3) & 7;
             run = header & 7;
             samples = input[1] * 256 + input[0];
+            /* Run code 7 selects blocks, codes 1 to 6 give the run width,
+               and zero leaves the packed fields directly in the input. */
             if (run == 7) {
                 packedSize = PACKED_BYTES(samples, bits);
                 consumed = UnpackBlocks(input + 2, packed, packedSize);
@@ -13643,6 +13795,7 @@ void MoveRock(SpriteState *sprite)
         LoseRaftSupplies(50);
         LoseRaftOxen(40);
         LoseRaftMembers(40);
+        /* Cap each reported loss at the amount actually aboard the raft. */
         for (i = 0; i < 8; ++i) {
             if (raftParty.supplies[i] > raftDamage.lost[i])
                 raftParty.supplies[i] -= raftDamage.lost[i];
@@ -13656,6 +13809,8 @@ void MoveRock(SpriteState *sprite)
         --rockCount;
     } else {
         rockY[slot] = sprite->current.position.v;
+        /* Accumulate sideways drift over each two-pixel descent.
+           Carry the remainder into the next step. */
         rockDrift[slot] += rockSlope[slot] * 2;
         sprite->frameDelay = 0;
         sprite->dx = 0;
@@ -13742,6 +13897,8 @@ void ReportRaftDamage(void)
     x = area.left + 10;
     y = area.top + 10 + lineHeight;
 
+    /* Count affected supply types and travelers to choose the
+       heading. Individual quantities are read again for each line. */
     losses = 0;
     for (i = 0; i < 8; ++i)
         if (raftDamage.lost[i])
@@ -13762,6 +13919,8 @@ void ReportRaftDamage(void)
         DrawString(text);
         x += 20;
         y += lineHeight;
+        /* Each lost supply takes one line. An unpaired ox still counts
+           as a yoke in the report. */
         for (i = 0; i < 8; ++i) {
             if (raftDamage.lost[i]) {
                 MoveTo(x, y);
@@ -13786,6 +13945,8 @@ void ReportRaftDamage(void)
             DrawString(text);
             NEXT_LOSS_LINE()
         }
+        /* Member zero was the leader. Companion names start at index zero
+           for the first remaining member. */
         for (i = 1; i < 5; ++i) {
             if (raftDamage.drowned[i]) {
                 drowned = true;
@@ -13871,6 +14032,8 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
         StartTimer(item, 0);
         raftImages = OpenImages(10000, 20000, 0, 11, displayDepth);
         rightImages = OpenImages(10001, 20001, 0, 11, displayDepth);
+        /* The two banks share an image sheet. Reflect the left bank
+           both when opening the images and when loading its frames. */
         reflectImage = true;
         leftImages = OpenImages(10001, 20001, 0, 11, displayDepth);
         reflectImage = false;
@@ -13904,6 +14067,9 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
         SetFrameRange(sprite, 0, 0, 0, 0);
         ShiftSprite(sprite, 0, 416 - sprite->current.position.h, 8 - sprite->current.position.v);
         ShowSprite(sprite);
+
+        /* Higher rainfall lowers the limit on simultaneous rocks.
+           The animation only has three rock slots. */
         rockLimit = 4 - (game->totalRain - 400) / 150;
         if (rockLimit < 1)
             rockLimit = 1;
@@ -13917,6 +14083,8 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
     case 6:
         if (!raftPause && !EffectBusy())
             StartEffect(4006);
+        /* The countdown forces a redraw at both ends of the report.
+           A click skips ahead to the final redraw. */
         if (raftPause == 1 || raftPause == 100) {
             raftPause--;
             reset.kind = 4;
@@ -13937,6 +14105,8 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
                 }
                 if (rockCooldown)
                     --rockCooldown;
+                /* raftTicks measures progress downriver. At depths above two
+                   bits, each update consumes two units instead of one. */
                 if (raftTicks-- > 0 && raftParty.living != 0) {
                     if (displayDepth > 2)
                         --raftTicks;
@@ -13956,6 +14126,8 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
         break;
     case 4:
         (**item).attributes = lossStyle;
+        /* When rebuilding the display, keep the remaining steps to
+           the landing even though initialization resets the counter. */
         if ((i = event->detail.where.h) != 0) {
             reset.kind = 5;
             RaftAction(item, &reset);
@@ -14219,6 +14391,8 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
         y = (**item).bounds.top + font.leading + font.ascent;
         digit = CharWidth('0');
 
+        /* Each step down the health scale costs 100 points per survivor.
+           The same band selects the description printed to the left. */
         points = party->living * (500 - party->groupHealth / 35 * 100);
         total = points;
         FormatAmount(points, text);
@@ -14248,6 +14422,7 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
         DrawRightAligned(text, left, y);
         y += spacing;
 
+        /* Give four points per yoke, rounding an odd team up to a pair. */
         points = (party->supplies[oxen] + 1) / 2 * 4;
         total += points;
         FormatAmount(points, text);
@@ -14285,6 +14460,8 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
         DrawRightAligned(text, left, y);
         y += spacing;
 
+        /* Score complete lots only. Count stored and fresh food
+           separately, dropping each remainder before adding the points. */
         points = party->supplies[bullets] / 50;
         total += points;
         FormatAmount(points, text);
@@ -14359,6 +14536,8 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
         MoveTo(left + digit, y + font.descent);
         LineTo(right, y + font.descent);
 
+        /* Occupation factors are stored doubled. Adding one before
+           dividing rounds a half point up in the final score. */
         total = (total * occupationBonus[party->occupation] + 1) / 2;
         y += spacing + 2;
         GetIndString(caption, 3004, 4);
@@ -14409,6 +14588,7 @@ unsigned long DrawTrainScore(ItemHandle item, ItemEvent *event)
         digit = CharWidth('0');
         GetIndString(suffix, 3004, 7);
         total = 0;
+        /* A vacant slot has no leader or points, so it gets no row. */
         for (slot = 0; slot < displayGame->slotCount; ++slot) {
             if (displayGame->slots[slot] != 255) {
                 if (slot == localSlot) {
@@ -14437,6 +14617,8 @@ unsigned long DrawTrainScore(ItemHandle item, ItemEvent *event)
         FormatAmount(total, text);
         DrawRightAligned(text, right, y);
         y += spacing;
+        /* The divisor still includes vacant slots. Use the same number
+           in the displayed arithmetic and the journal average. */
         FormatAmount(displayGame->slotCount, text);
         DrawRightAligned(text, right, y);
         GetIndString(text, 3004, 8);
@@ -14495,6 +14677,8 @@ unsigned long DrawTrainSummary(ItemHandle item, ItemEvent *event)
         DrawRightAligned(text, right, y);
         GetIndString(text, 3004, 8);
         DrawRightAligned(text, left, y);
+        /* Lay out the score as long division. The rule goes below
+           the wagon count, with one digit of clearance for the sign. */
         MoveTo(left + digit, y);
         DrawChar(divisionSign);
         PenSize(1, 1);
@@ -14613,6 +14797,8 @@ unsigned long IndividualScorePanel(ItemHandle item, ItemEvent *event)
             NumToString(savedGame->year, number);
             AppendString(number, date);
             ParamText(date, 0, 0, 0);
+            /* Only the qualifying dialog has a name to save. Clear the score
+               for the other dialog so its OK button skips the file update. */
             if (QualifyingRank(endingScore) >= 0)
                 return DIALOG_RESOURCE(0x010d, 9100);
             endingScore = 0;
@@ -14878,6 +15064,8 @@ unsigned long DrawLegends(ItemHandle item, ItemEvent *event)
                 FormatAmount(score, text);
                 MoveTo((**item).bounds.right - StringWidth(text), y);
                 DrawString(text);
+                /* Each 3000 points advances one title. The last title covers
+                   all higher scores. String list entries start at one. */
                 score /= 3000;
                 if (score > 2)
                     score = 2;
@@ -14931,6 +15119,8 @@ unsigned long TitleDialog(ItemHandle item, ItemEvent *event)
             ParamText(titleParameter, 0, 0, 0);
         else {
             ClearDialogKeys();
+            /* While the title music plays, check for its end every five
+               seconds. Without music the timer itself ends the title. */
             if (effectsEnabled)
                 StartTimer(item, 300);
             else
@@ -15029,6 +15219,8 @@ unsigned long TitlePicture(ItemHandle item, ItemEvent *event)
             change.kind = 1;
             TitlePicture(item, &change);
         }
+        /* An update can expose only part of the picture. Paint that
+           region without advancing the animation clock. */
         bounds = (**qd.thePort->visRgn).rgnBBox;
         StepAnimator(&titleAnimator, &bounds, false, true);
         break;
@@ -15312,6 +15504,8 @@ pascal Boolean FilterAboutDialog(DialogPtr dialog, EventRecord *event, short *it
             ScrollRect(&creditArea, 0, -1, exposed);
             CopyBits(&creditSurface.port->portBits, &dialog->portBits,
                      &creditSource, &creditDestination, srcCopy, 0);
+            /* After the last scan line, wrap the source rectangle back
+               to the first row of the offscreen credits. */
             if (creditSource.bottom >= creditHeight) {
                 creditSource.top = 0;
                 creditSource.bottom = 1;
@@ -15354,6 +15548,8 @@ short PrepareCredits(void)
             SetStyleScrap(0, (**edit).teLength, (StScrpHandle)style, false, edit);
             ReleaseResource(style);
         }
+        /* Font and size changes affect wrapping. Measure the height
+           again after TextEdit has applied all style runs. */
         TECalText(edit);
         destination.bottom = TEGetHeight((**edit).nLines, 1, edit);
         destination.bottom += creditArea.bottom - creditArea.top;
@@ -15373,6 +15569,8 @@ short PrepareCredits(void)
         } else
             error = -1;
         TEDispose(edit);
+        /* Scroll one scan line at a time from the top of the rendered
+           text into the bottom row of the visible panel. */
         SetRect(&creditSource, 0, 0, 190, 1);
         creditDestination = creditArea;
         creditDestination.top = creditDestination.bottom - 1;
@@ -15484,6 +15682,8 @@ void DrawSystemInfo(void)
     index = 1;
 
     DrawSystemLabel(x, &y, index++, height, gap);
+    /* Try the system's machine names before the application's list.
+       If neither knows this model, include its numeric machine type. */
     type = systemInfo.machineType;
     GetIndString(text, -16395, type + 2);
     if (text[0] == 0) {
@@ -15516,6 +15716,8 @@ void DrawSystemInfo(void)
 
     DrawSystemLabel(x, &y, index++, height, gap);
     MoveTo(x, y);
+    /* The high byte holds the major version. The low byte holds
+       two decimal digits. Omit the last component when it is zero. */
     DrawChar((systemInfo.systemVersion >> 8) + '0');
     DrawChar('.');
     DrawChar(((systemInfo.systemVersion >> 4) & 15) + '0');
@@ -15532,6 +15734,8 @@ void DrawSystemInfo(void)
     DrawSystemLabel(x, &y, index++, height, gap);
     DrawKilobytes(GetApplLimit() - (Ptr)ApplicationZone(), x, y);
     DrawSystemLabel(x, &y, index++, height, gap);
+    /* A single allocation needs contiguous space. Report both the
+       largest block and the sum of all space available after purging. */
     PurgeSpace(&total, &largest);
     DrawKilobytes(largest, x, y);
     DrawSystemLabel(x, &y, index++, height, gap);
@@ -16065,11 +16269,14 @@ Boolean CheckConfigFile(void)
     request.volumeParam.ioVRefNum = configPath.vRefNum;
     request.volumeParam.ioNamePtr = name;
     error = PBHGetVInfo(&request, false);
+    /* Either volume lock bit sends the search to Preferences. */
     if ((request.volumeParam.ioVAtrb & 0x8080) != 0 && !error)
         error = ConfigFolder();
     if (!error) {
         error = ResolveFile(&configPath);
         if (error == -43) {
+            /* Remember where to create the file if the second lookup
+               also returns file not found (-43). */
             savedVolume = configPath.vRefNum;
             savedDirectory = configPath.parID;
             error = ConfigFolder();
@@ -16159,6 +16366,8 @@ void ProcessConfigRequest(ATPParamBlock *request)
         break;
     case putSettings:
         if (configLocked) {
+            /* The master keeps its own network mode when a client replaces
+               the other preferences. */
             mode = config->settings.network;
             config->settings = *(ConfigSettings *)configResponse.ATP.reqPointer;
             config->settings.network = mode;
@@ -16169,6 +16378,8 @@ void ProcessConfigRequest(ATPParamBlock *request)
         break;
     case putLegends:
         if (configLocked) {
+            /* The first byte selects the score list. The list itself
+               starts on the next word boundary. */
             category = *configResponse.ATP.reqPointer;
             config->scores[category] = *(ScoreList *)(configResponse.ATP.reqPointer + 2);
             configPending = true;
@@ -16357,6 +16568,8 @@ void OpenMaster(void)
         error = 1;
     }
     if (!error) {
+        /* No other master answered. Save the application globals for
+           the completion callback and request a local AppleTalk socket. */
         configA5 = SetCurrentA5();
         configRequest.ATP.atpSocket = 0;
         configRequest.ATP.addrBlock.aNet = 0;
@@ -16373,6 +16586,7 @@ void OpenMaster(void)
                 error = MemError();
         }
         if (!error) {
+            /* Register the name on that socket before listening for requests. */
             NBPSetNTE(registeredName, (Ptr)object, (Ptr)type, (Ptr)networkZone,
                 configRequest.ATP.atpSocket);
             configName.NBP.ioCompletion = 0;
@@ -16747,6 +16961,7 @@ void ProcessMenu(long choice, short modifiers)
     Record *party;
     long ticks;
 
+    /* The Menu Manager packs the menu ID above the one-based item number. */
     menu = HiWord(choice);
     item = LoWord(choice);
     switch (menu) {
@@ -16770,6 +16985,8 @@ void ProcessMenu(long choice, short modifiers)
             break;
         case 2:
             StopEffect();
+            /* During travel, show a notice. SaveAfterTravel returns
+               to the trail without writing a file. */
             if (!(displayGame->flags & 2))
                 SaveJourney();
             else
@@ -16794,6 +17011,8 @@ void ProcessMenu(long choice, short modifiers)
         }
         break;
     case 1002:
+        /* Edit commands start at zero. Give the game first chance
+           before passing the command to a desk accessory. */
         if (!(Boolean)EditCommand(item - 1))
             SystemEdit(item - 1);
         break;
@@ -16892,6 +17111,8 @@ pascal OSErr HandleOpenDocuments(const AppleEvent *event, AppleEvent *reply, lon
             error = HGetFInfo(file.vRefNum, file.parID, file.name, &info);
             documentType = info.fdType;
             if (documentType == 'CDCF') {
+                /* A configuration supplied by the Finder replaces the temporary
+                   default file created during startup. */
                 if (configCreated) {
                     HDelete(configPath.vRefNum, configPath.parID,
                             configPath.name);
@@ -16905,6 +17126,7 @@ pascal OSErr HandleOpenDocuments(const AppleEvent *event, AppleEvent *reply, lon
             } else if (documentType == 'CDDF')
                 break;
             else {
+                /* Leave RestoreJourney to the next pass through the event loop. */
                 journeyFile = file;
                 openSavedJourney = true;
                 break;
@@ -16991,6 +17213,8 @@ unsigned long TrailScene(ItemHandle item, ItemEvent *event)
             picture = landmark * 10;
             snowy = game->totalSnow > 0;
             wet = game->weather > 1;
+            /* Each landmark gets ten picture IDs. Wet weather adds one,
+               snow cover adds two. Landmark 12 ignores snow cover. */
             if (landmark == 12 && wet)
                 ++picture;
             else if (landmark != 12 && wet && !snowy)
@@ -17007,6 +17231,8 @@ unsigned long TrailScene(ItemHandle item, ItemEvent *event)
         return DIALOG_RESOURCE(0x0104, 5300);
     case 6:
         ServiceSound();
+        /* Let the picture appear for a second. Clear the deadline
+           after starting the sound so later ticks leave it alone. */
         if (!(**item).suspendCount && sceneSoundTime && TickCount() > sceneSoundTime) {
             StartEffect(displayGame->landmark + 1001);
             sceneSoundTime = 0;
@@ -17047,6 +17273,8 @@ unsigned long PacePanel(ItemHandle item, ItemEvent *event)
         }
         return DIALOG_RESOURCE(0x0109, 5800);
     case 6:
+        /* Another wagon can change the train's pace. Keep button 5
+           in step with the model using the icon group starting at 6050. */
         if (displayGame->pace != displayedPace) {
             displayedPace = displayGame->pace;
             SetButtonIcon(item, 5, 6050 + displayedPace, true);
@@ -17144,6 +17372,8 @@ Boolean UpdateTrailColors(void)
         case 10:
             sky = 2;
         }
+        /* Pixels in the scene use palette entry 7 for sky and 3 for
+           ground. Change these entries without redrawing the image. */
         if (trailColors[7].rgb != trailColors[7 - sky].rgb) {
             trailColors[7].rgb = trailColors[7 - sky].rgb;
             changed = true;
@@ -17152,6 +17382,9 @@ Boolean UpdateTrailColors(void)
             ground = 2;
         else {
             ground = 1;
+            /* Snow overrides seasonal ground colors. Otherwise each stretch
+               has an inclusive month range. The inverted range at landmark 4
+               keeps the same ground color all year. */
             if (landmark == 4) {
                 first = 99;
                 last = -1;
@@ -17242,6 +17475,8 @@ void AdvanceLandmark(SpriteState *sprite)
         lastTrailTick = TickCount();
     }
     frames = (displayGame->ticksPerDay * 60) / x;
+    /* A jump in miles remaining starts a new leg. Place the right
+       edge of the new picture three pixels per mile from x = 254. */
     if (savedGame->milesLeft > trailMiles) {
         SetSpriteFrame(sprite, trailSceneFrames[savedGame->landmark + 1] + 7);
         x = 254 - (savedGame->milesLeft * 3 + TRAIL_WIDTH(sprite));
@@ -17255,6 +17490,8 @@ void AdvanceLandmark(SpriteState *sprite)
         distance = x - sprite->current.position.h;
         if (distance <= 0)
             distance = (displayGame->pace * 10 + 20) * 3;
+        /* Skip interpolation on large jumps, but still limit the move
+           to 70 pixels. */
         if (distance > 175)
             frames = 0;
         if (distance > 70)
@@ -17306,6 +17543,8 @@ unsigned long TrailAnimation(ItemHandle item, ItemEvent *event)
             InitAnimator(&trailAnimator, &bounds, 0, displayDepth, displayDevice);
             trailPace = displayGame->pace;
 
+            /* Animate the wagon in place. The two strips below supply the
+               illusion of forward motion. */
             sprite = CreateSprite(&trailAnimator, 0, 0, trailFrames, 0, 22, 0);
             SetFrameRange(sprite, 3, 3, 6, AnimateTrailWagon);
             ShiftSprite(sprite, 0, 256 - sprite->current.position.h, 54 - sprite->current.position.v);
@@ -17318,6 +17557,8 @@ unsigned long TrailAnimation(ItemHandle item, ItemEvent *event)
             sprite = CreateSprite(&trailAnimator, 0, 0, trailFrames, 0, 22, 0);
             trailLandmark = sprite;
             SetFrameRange(sprite, 8, x, 21, AdvanceLandmark);
+            /* Place the right edge of the next landmark three pixels farther
+               left for each mile still to travel. */
             x = savedGame->milesLeft * 3 + TRAIL_WIDTH(sprite);
             y = (35 - TRAIL_HEIGHT(sprite)) / 2;
             flagged = CountFlags(displayGame, -1, 0, 2);
@@ -17330,6 +17571,8 @@ unsigned long TrailAnimation(ItemHandle item, ItemEvent *event)
                         y + 46 - sprite->current.position.v);
             ShowSprite(sprite);
 
+            /* Pace changes how far the ground moves per step and how often
+               the sky moves one pixel. */
             sprite = CreateSprite(&trailAnimator, 0, 0, trailFrames, 0, 22, 0);
             SetFrameRange(sprite, 2, 2, 2, ScrollTrailGround);
             x = -TRAIL_WIDTH(sprite) + 326;
@@ -18675,6 +18918,8 @@ unsigned long TrailDialog(ItemHandle item, ItemEvent *event)
             SetItemHandler(item, 4, DrawPageTitle, 0);
             SetItemHandler(item, 5, DrawPageText, 0);
             SetItemHandler(item, 7, DrawPageNumber, 0);
+            /* A negative page number requests that page directly. Otherwise
+               choose a starting page from the current journey. */
             if (pageNumber >= 0)
                 ChoosePage();
             else
@@ -18703,6 +18948,7 @@ unsigned long TrailDialog(ItemHandle item, ItemEvent *event)
                 }
                 break;
             }
+            /* Only the title, text and page number change on a page turn. */
             if (changed) {
                 field = FindItem(item, 4);
                 area = (**field).bounds;
@@ -18935,6 +19181,8 @@ void ChoosePage(void)
     short landmark, firstFork, secondFork;
 
     landmark = displayGame->landmark;
+    /* The two route bits choose which landmark page to use where
+       the trail branches. Page numbers follow the guide's own order. */
     firstFork = displayGame->routeChoice & 1;
     secondFork = displayGame->routeChoice & 2;
     if (displayGame->legLength - displayGame->milesLeft != displayGame->legLength) {
@@ -18970,6 +19218,8 @@ void ChoosePage(void)
         default: pageNumber = 1;
         }
     } else {
+        /* On arrival use the destination page. The next leg starts at
+           this same page, so each fork appears one case earlier here. */
         switch (landmark) {
         case -1: pageNumber = 35; break;
         case 0: pageNumber = 40; break;
@@ -19415,6 +19665,8 @@ unsigned long ChooseRestoredWagon(ItemHandle item, ItemEvent *event)
     case 2:
         switch (event->detail.where.h) {
         case 3:
+            /* A single click only selects a row. A double click also
+               continues as though the player had pressed the accept button. */
             if (event->detail.where.v < 0) {
                 restoreRow = -event->detail.where.v - 1;
                 break;
@@ -19428,6 +19680,8 @@ unsigned long ChooseRestoredWagon(ItemHandle item, ItemEvent *event)
                 resumedJournal = 1;
                 activityDepth = 0;
                 localSlot = restoreSlots[restoreRow];
+                /* Keep the saved slot number, but move its wagon to record
+                   zero and mark every other slot vacant. */
                 for (i = 0; i < game->slotCount; ++i) {
                     if (i != localSlot)
                         game->slots[i] = 255;
@@ -19488,6 +19742,9 @@ void SetupTrade(void)
         low = 100;
         high = 150;
     }
+
+    /* Compare prices in cents per trading unit. A cash unit is one
+       dollar and the store's box price covers twenty rounds. */
     for (i = 0; i <= 8; ++i) {
         if (i == cash) {
             held[cash] = displayGame->records[displayGame->slots[localSlot]].cents / 100;
@@ -19506,6 +19763,9 @@ void SetupTrade(void)
     }
     available[wantedItem] = 0;
     available[freshFood] = 0;
+
+    /* Draw a different item in payment. Fresh food forces a redraw.
+       The flags track which alternatives have already failed. */
     while (!done) {
         do {
             payment = GameRandom(9);
@@ -19514,6 +19774,8 @@ void SetupTrade(void)
         } while (payment == wantedItem);
         wantedCost = prices[wantedItem];
         paymentCost = prices[payment];
+        /* Convert the request into units of the proposed payment, then
+           apply a random percentage and drop any fractional unit. */
         value = (float)wantedCost / (float)paymentCost * (float)wantedQuantity;
         if (wantedItem == cash)
             value /= 100;
@@ -19528,6 +19790,8 @@ void SetupTrade(void)
             quantity = 0;
             for (i = 0; i <= 8; ++i)
                 quantity += available[i];
+            /* If every alternative has failed, check the exception for a
+               small request from a wagon with little remaining stock. */
             if (!quantity) {
                 done = 1;
                 switch (wantedItem) {
@@ -19616,6 +19880,9 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
 
     switch (event->kind) {
     case 1:
+        /* The first call sets the text substitutions before the dialog
+           exists. Use one refusal threshold for solo play and another
+           for a wagon train, both on a roll from 0 to 999. */
         if (!(**item).data) {
             if (displayGame->count == 1)
                 result = 333;
@@ -19643,6 +19910,8 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
                         priceName[0] = 0;
                         AppendSupply(amount, cash, displayGame->records[displayGame->slots[localSlot]].cents);
                     } else {
+                        /* Count oxen in yokes for both price and stock. List 3011
+                           keeps singular names eight places after their plural forms. */
                         if (priceItem == oxen) {
                             result = displayGame->records[displayGame->slots[localSlot]].supplies[priceItem] / 2;
                             priceQuantity /= 2;
@@ -19666,6 +19935,9 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
                     ReplaceString(stockAmountKey, stockLabel, amount);
                 }
             }
+
+            /* Reuse the amount buffer for the requested side now that
+               the stock label contains its own copy. */
             if (wantedItem == cash) {
                 amount[0] = 1;
                 amount[1] = '$';
@@ -19696,6 +19968,8 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
             (**item).attributes.face = normal;
             (**item).attributes.size = 12;
         } else {
+            /* The second call has actual controls. A refusal suppresses
+               the offer controls but still displays a trader portrait. */
             if (noTrade) {
                 SuspendIndexedItem(item, 4);
                 SuspendIndexedItem(item, 5);
@@ -19718,6 +19992,8 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
     case 2:
         switch (event->detail.where.h) {
         case 5:
+            /* Item 5 accepts the quote. The wagon may have changed since
+               the offer appeared, so check space first and payment second. */
             result = dealReady;
             switch (wantedItem) {
             case oxen:
@@ -19836,6 +20112,7 @@ unsigned long RequestTrade(ItemHandle item, ItemEvent *event)
     case 2:
         switch (event->detail.where.h) {
         case 4:
+            /* The list is one-based and offers cash in place of fresh food. */
             wantedItem = event->detail.where.v - 1;
             if (wantedItem == freshFood)
                 wantedItem = cash;
@@ -19847,6 +20124,8 @@ unsigned long RequestTrade(ItemHandle item, ItemEvent *event)
                 wantedQuantity = 0;
             else
                 wantedQuantity = value;
+            /* Cash travels in cents. For oxen keep the request in yokes
+               and double only the count used to check carrying capacity. */
             switch (wantedItem) {
             case cash:
                 wantedQuantity *= 100;
@@ -19874,6 +20153,8 @@ unsigned long RequestTrade(ItemHandle item, ItemEvent *event)
                         return 1;
                     }
                 }
+                /* Send the request to the host and a separate dated record
+                   to every journal. A local trade goes straight to the quote. */
                 if (!skipTrade) {
                     SendModelCommand(1, (unsigned char)wantedItem, wantedQuantity, 0);
                     message.year = displayGame->year;
@@ -20183,6 +20464,9 @@ void TimeOptions(void)
     GetPort(&previous);
     SetPort(dialog);
     updateTimeOnly = 0;
+
+    /* Edit both choices locally. The speed buttons use dialog items
+       3 to 5 and the duration menu uses a one-based index. */
     huntTimeChoice = settings.huntTimeIndex;
     switch (settings.ticksPerDay) {
     case 2:
@@ -20218,6 +20502,9 @@ void TimeOptions(void)
             SetCtlValue(active, 1);
         }
         bounds = huntTimeBox;
+
+        /* FilterTimeOptions reports a click on the drawn menu as item
+           998. Position the popup in screen coordinates beside its label. */
         if (PtInRect(timeClick, &timeMenuBox) == true && item == 998) {
             changed = false;
             TextFont(0);
@@ -20233,6 +20520,7 @@ void TimeOptions(void)
                 LocalToGlobal(&timeClick);
                 CheckItem(menu, huntTimeChoice, true);
                 choice = PopUpMenuSelect(menu, timeClick.v, timeClick.h, huntTimeChoice);
+                /* A zero item in the low word means the user dismissed the menu. */
                 if (huntTimeChoice != LoWord(choice) && LoWord(choice) > 0) {
                     CheckItem(menu, huntTimeChoice, false);
                     changed = true;
@@ -20253,6 +20541,9 @@ void TimeOptions(void)
             }
         }
     } while (!done);
+
+    /* Only OK writes the settings. Refresh them under the lock first
+       so saving these two choices preserves other changes. */
     if (item == 1) {
         savedState = configMode;
         configMode = singleUser;
@@ -20477,6 +20768,8 @@ pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *ite
                 }
             }
             doubleClick = LClick(click, event->modifiers, list);
+            /* Test the release against just the visible rows. The blank
+               space below a short list counts as an empty selection. */
             SetPt(&cell, 0, 0);
             LRect(&first, cell, list);
             SetPt(&cell, 0, (**list).dataBounds.bottom - 1);
@@ -20489,6 +20782,8 @@ pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *ite
             if (PtInRect(click, &rows)) {
                 SetPt(&cell, 0, 0);
                 if (LGetSelect(true, &cell, list)) {
+                    /* Item 512 means no row. Row zero starts at 513 and a double
+                       click adds 1024 to the selected item's number. */
                     *item = 513 + cell.v;
                     if (doubleClick)
                         *item += 1024;
@@ -20538,6 +20833,8 @@ void ManageLegends(void)
         ModalDialog(FilterLegendList, &item);
         done = item == 2;
         if (item == 1) {
+            /* Remove selected rows from the display immediately. Keep names
+               and scores together so later deletions need no row numbers. */
             LDoDraw(false, list);
             SetPt(&cell, 0, 0);
             while (LGetSelect(true, &cell, list)) {
@@ -20553,6 +20850,7 @@ void ManageLegends(void)
             LDoDraw(true, list);
             DrawList(dialog, 4);
         } else if (done) {
+            /* Commit queued removals when the dialog closes. */
             if (removed > 0) {
                 OpenScoreFile(category);
                 for (i = 0; i < removed; i++)
@@ -20570,6 +20868,8 @@ void ManageLegends(void)
             HUnlock(alert);
             answer = StopAlert(2045, 0);
             if (answer == 2) {
+                /* Reset replaces this category immediately with the defaults
+                   from the application resource. */
                 resource = GetResource('CONF', 1000);
                 if (!resource)
                     ReportError(ResError(), highScoreCloseError);
@@ -21463,6 +21763,9 @@ void BeginHunt(void)
         }
         huntGround = huntYellow;
         groundIndex = 86;
+
+        /* Choose the months with green ground for this stretch of trail.
+           The inverted interval at landmark 4 rules out every month. */
         if (landmark == 4) {
             firstMonth = 99;
             lastMonth = -1;
@@ -21555,6 +21858,8 @@ void BeginHunt(void)
     }
     qd.randSeed = TickCount();
 
+    /* Start with equal weights for rabbit and squirrel. Repeat visits
+       double both before adding the other species for this season. */
     for (i = 0; i < animalTypes; ++i)
         animalChance[i] = 0;
     huntChanceTotal = 40;
@@ -21673,6 +21978,10 @@ void BeginHunt(void)
         EnableItem(menu, 2);
         EnableItem(menu, 4);
     }
+
+    /* Each scenery family reserves ten image IDs. Keep the base for
+       the TERR rectangles before selecting the snowy images, which
+       start three places after the ordinary views. */
     huntScene *= 10;
     huntPicture = huntScene + 19200;
     if (huntSnow)
@@ -21711,6 +22020,8 @@ void AddAnimal(void)
     ++animalCount;
     pick = animalTypes;
     species = -1;
+    /* Draw a number below the sum of all weights. Walking the table
+       backwards gives each species a range as wide as its weight. */
     chance = GameRandom(huntChanceTotal);
     while (species == -1) {
         --pick;
@@ -21865,6 +22176,9 @@ void MoveHuntMarker(SpriteState *marker)
             if (species != tumbleweed && (sprite->kind < 0 || sprite->kind == 2) &&
                     PtInRect(marker->current.position, &sprite->current.destination)) {
                 if (sprite->kind < 0) {
+                    /* Rabbit and squirrel keep their chance of reappearing.
+                       For other species reduce both the weight in the draw and
+                       the total used for the next random choice. */
                     if (species != rabbit && species != squirrel) {
                         reduction = animalChance[species] / 2;
                         animalChance[species] -= reduction;
@@ -21980,6 +22294,8 @@ void MoveAnimal(SpriteState *sprite)
         --animalCount;
     }
 
+    /* Alerted grazers resume their saved horizontal step. Otherwise
+       a moving animal may stop on its own. */
     if (animalsAlerted) {
         species = sprite->kind - firstAnimalKind;
         if (species != bear && species != rabbit && species != squirrel && species < goose) {
@@ -22013,6 +22329,8 @@ void MoveAnimal(SpriteState *sprite)
     feet.top = feet.bottom - 2;
     feet.left += sprite->dx;
     feet.right += sprite->dx;
+    /* The TERR rectangles constrain land animals only. Birds pass
+       over the same parts of the scene without turning. */
     if (count && species < goose) {
         for (obstacle = 0; obstacle < count; ++obstacle) {
             bounds = (**huntLimits).obstacle[obstacle];
@@ -22031,6 +22349,8 @@ void MoveAnimal(SpriteState *sprite)
             ANIMAL_PAUSE(true)
         }
     }
+    /* Reverse direction only when the entire animal is inside the
+       play area. Switch the images and their masks together. */
     if (turn && !sprite->animalState && sprite->current.destination.left >= 9 &&
             sprite->current.destination.right <= 503) {
         species = sprite->kind - firstAnimalKind;
@@ -22122,12 +22442,16 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
         if (!(**item).data)
             break;
         StartTimer(item, 0);
+        /* Row zero tracks scenery. Species i uses row i + 1. The close
+           handler consults these flags even after a display reset. */
         for (i = 0; i <= 11; ++i) {
             huntLoaded[i] = false;
             for (j = 0; j < 20; ++j)
                 huntMasked[i][j] = false;
         }
         huntLoaded[0] = true;
+        /* TERR supplies the entry positions and obstacles for this view.
+           OpenImages takes the monochrome and color resource IDs in turn. */
         huntLimits = (HuntScene **)GetResource('TERR', huntPicture);
         if (huntBackground) {
             DisposeImages(huntBackground);
@@ -22164,6 +22488,8 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
             }
         }
 
+        /* Load both directions for each selected animal. Reflect the
+           same sheet to produce the left-facing frames. */
         LoadFrames(huntScenery, huntFrames, 0, 20, true);
         for (i = 0; i < animalTypes; ++i) {
             if (animalChance[i]) {
@@ -22184,6 +22510,9 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
                     }
                 }
             }
+
+            /* Only visible scenery needs a mask. The snowy versions are
+               eight frames farther along this sheet. */
             j = 0;
             if (huntSnow)
                 j = 8;
@@ -22216,6 +22545,8 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
         bounds.bottom = 268;
         InitAnimator(&huntAnimator, &bounds, 0, displayDepth, displayDevice);
         huntAnimator.background = DrawHuntScene;
+        /* The options dialog stores a menu index. Convert the chosen
+           number of seconds to Macintosh ticks for the deadline. */
         huntDuration = huntSeconds[displayGame->huntTimeIndex - 1] * 60;
         huntEnd = TickCount() + huntDuration;
         markerActive = false;
@@ -22250,6 +22581,8 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
             if (huntNext - 3 > huntEnd && !markerActive)
                 huntDuration = 0;
             drawRate = 50;
+            /* On a repeat visit to this mile, only one draw in 150 can
+               add an animal, compared with one in 50 at a new location. */
             if (lastHuntMile == displayGame->totalMiles)
                 drawRate *= 3;
             /* Recover the current tick from the next update, then
@@ -22258,6 +22591,8 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
                 AddAnimal();
             StepAnimator(&huntAnimator, 0, true, !(**item).suspendCount);
             if (changeHuntScene) {
+                /* Cycle through the three views. Each view has its own TERR
+                   rectangles, shared between ordinary and snowy artwork. */
                 ++huntVariant;
                 if (huntVariant == 3)
                     huntVariant = 0;
@@ -22278,6 +22613,8 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
             }
         } else {
             OpenTrail();
+            /* Keep the total for the result screen, but credit the wagon
+               only with what the party can carry. */
             foodShot = huntPounds;
             if (huntPounds > huntCarryLimit)
                 huntPounds = huntCarryLimit;
@@ -22340,6 +22677,8 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
                 }
             }
         }
+        /* Release only the masks made for this display depth, then
+           free the arrays that held them. */
         if (displayDepth < 8) {
             for (j = 0; j < 20; ++j)
                 if (huntMasked[0][j])
@@ -22430,6 +22769,8 @@ unsigned long EditField(ItemHandle item, ItemEvent *event)
                         TECopy(activeEdit);
                         break;
                     case 'V':
+                        /* Pasting replaces the selection. Check the new length
+                           before testing the text width in pixels. */
                         size = TEGetScrapLen();
                         if (size + (**activeEdit).teLength - selected <= activeDigits) {
                             if (limitEditWidth) {
@@ -22505,6 +22846,8 @@ unsigned long EditField(ItemHandle item, ItemEvent *event)
             if (item != editingItem && !(**item).suspendCount) {
                 if (editingItem && !(**editingItem).suspendCount)
                     TEDeactivate(activeEdit);
+                /* Switch the shared TextEdit record to the new field's handle.
+                   The old field keeps its text when it loses focus. */
                 editingItem = item;
                 bounds = (**editingItem).bounds;
                 (**activeEdit).hText = (**editingItem).data;
@@ -22713,6 +23056,8 @@ unsigned long WindowItem(ItemHandle item, ItemEvent *event)
             frameImages = OpenImages(128, 10128, 0, 4, displayDepth);
             StartTimer(item, 7);
         } else {
+            /* Only one panel per action may be open. Search the existing
+               children before allocating another. */
             child = (**item).child;
             while (child) {
                 if ((**child).action == (ItemAction)event->detail.message)
@@ -22732,6 +23077,8 @@ unsigned long WindowItem(ItemHandle item, ItemEvent *event)
         EditField(0, event);
         break;
     case 2:
+        /* Children expect window coordinates. Restore the caller's
+           screen coordinates before returning. */
         GlobalToLocal(&event->detail.where);
         DispatchAtPoint(item, event);
         LocalToGlobal(&event->detail.where);
@@ -22748,6 +23095,8 @@ unsigned long WindowItem(ItemHandle item, ItemEvent *event)
         BeginUpdate((WindowPtr)(**item).data);
         EraseRect(&qd.thePort->portRect);
         area = (**qd.thePort->visRgn).rgnBBox;
+        /* Each edge is a separate frame image. Paint only the edges
+           touched by the update region. */
         if (area.top < 7)
             DrawImageAt(frameImages, 0, 7, 0, 0);
         if (area.left < 7)
@@ -22839,6 +23188,8 @@ unsigned long PanelItem(ItemHandle item, ItemEvent *event)
                 if (((**sibling).kind & 255) == ((**item).kind & 255))
                     redraw = false;
                 otherLevel = ((**sibling).kind >> 8) & 255;
+                /* Replace a panel at the same level and suspend any lower
+                   panel that overlaps. A higher panel covers the new one. */
                 if (level == otherLevel)
                     CloseAction((**sibling).action);
                 else if (level > otherLevel)
@@ -22850,6 +23201,8 @@ unsigned long PanelItem(ItemHandle item, ItemEvent *event)
         }
         if (covered)
             ++(**item).suspendCount;
+        /* Now build the controls and call the action again. Even a panel
+           without a dialog gets a nonzero data field on this second call. */
         if (dialog)
             ReadDialog(item, dialog);
         if (!(**item).data)
@@ -22870,6 +23223,8 @@ unsigned long PanelItem(ItemHandle item, ItemEvent *event)
         break;
     case 2: {
         long hit;
+        /* After a hit, the action receives the item number in h and
+           the control's result in v in place of the mouse coordinates. */
         hit = DispatchAtPoint(item, event);
         event->detail.where.h = (short)hit;
         event->detail.where.v = (hit >> 16);
@@ -22912,6 +23267,8 @@ unsigned long PanelItem(ItemHandle item, ItemEvent *event)
         ItemHandle under;
         (**item).action(item, event);
         CloseChildren(item);
+        /* Undo this panel's suspensions. Another overlapping panel may
+           still be keeping the same child inactive. */
         under = (**(**item).parent).child;
         while (under) {
             if (under != item && (**under).suspendCount &&

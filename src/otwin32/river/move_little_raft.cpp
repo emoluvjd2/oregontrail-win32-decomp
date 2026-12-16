@@ -10,80 +10,22 @@
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../graphics/sprite_blitter_runtime.h"
 
-#pragma comment(lib, "winmm.lib")
-
 #include "rafting.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("y", on)
 
 // Each timed step moves the small raft up six pixels and reads the next
 // horizontal position from the path. Step 57 ends the trip even though
 // the table has room for 60 positions.
 int Rafting::MoveLittleRaft(HDC raftDC)
 {
+    // Each entry gives the horizontal pixel position of the marker
+    // at the next bend. Its vertical spacing stays constant.
     int little_raft_path[60] = {
-        0x21c,
-        0x21c,
-        0x21c,
-        0x21d,
-        0x21d,
-        0x21d,
-        0x21e,
-        0x21e,
-        0x21e,
-        0x21f,
-        0x21f,
-        0x220,
-        0x220,
-        0x220,
-        0x220,
-        0x222,
-        0x222,
-        0x222,
-        0x222,
-        0x224,
-        0x224,
-        0x224,
-        0x226,
-        0x226,
-        0x224,
-        0x224,
-        0x223,
-        0x222,
-        0x221,
-        0x221,
-        0x21f,
-        0x21f,
-        0x21d,
-        0x21b,
-        0x21b,
-        0x219,
-        0x217,
-        0x217,
-        0x215,
-        0x215,
-        0x212,
-        0x212,
-        0x210,
-        0x210,
-        0x20f,
-        0x20f,
-        0x20d,
-        0x20d,
-        0x20c,
-        0x20b,
-        0x20b,
-        0x20c,
-        0x20d,
-        0x20d,
-        0x20d,
-        0x20e,
-        0x20e,
-        0x20e,
-        0x20e,
-        0x20e,
+        540, 540, 540, 541, 541, 541, 542, 542, 542, 543,
+        543, 544, 544, 544, 544, 546, 546, 546, 546, 548,
+        548, 548, 550, 550, 548, 548, 547, 546, 545, 545,
+        543, 543, 541, 539, 539, 537, 535, 535, 533, 533,
+        530, 530, 528, 528, 527, 527, 525, 525, 524, 523,
+        523, 524, 525, 525, 525, 526, 526, 526, 526, 526,
     };
     unsigned long now;
 
@@ -92,6 +34,8 @@ int Rafting::MoveLittleRaft(HDC raftDC)
         return 0;
     }
 
+    // Take one step even if several intervals have elapsed. Convert the
+    // path coordinate to the background origin with a one-pixel inset.
     little_raft->last_time_drawn = now;
     little_raft->y = static_cast<short>(little_raft->y - 6);
     little_raft->x = static_cast<short>(little_raft_path[little_raft_pos] - (raft_back_x - 1));
@@ -103,5 +47,3 @@ int Rafting::MoveLittleRaft(HDC raftDC)
     little_raft->DrawAnimationObject(raftDC, background, offscreen);
     return little_raft_pos == 57;
 }
-
-#pragma optimize("", on)

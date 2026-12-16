@@ -15,10 +15,6 @@
 #include "store_prices.h"
 #include "store.h"
 
-#pragma intrinsic(memset, strlen, strcat)
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 typedef char StoreDialogLayout[
     sizeof(DIBObj) == 0x28 && sizeof(RaisedPanel) == 0x10 &&
     offsetof(StoreDlgInfo, explainUp) == 0 &&
@@ -35,9 +31,6 @@ static inline StoreDlgInfo* DialogInfo(HWND hDlg)
 {
     return (StoreDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 BOOL CALLBACK StoreDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -421,5 +414,3 @@ void InitStoreDlg(HWND hDlg, int firstShop)
     ResizeControl(hDlg, buyButton, dlgInfo->buyUp.width, dlgInfo->buyUp.height);
     ResizeControl(hDlg, cancelButton, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
 }
-
-#pragma optimize("", on)

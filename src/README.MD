@@ -2,6 +2,8 @@
 
 Use GNU Make on Windows. Run the commands here from the repository root with PowerShell 7 and Python 3.10 or later. Each release owns its own project headers and implementation. Compare behavior and symbols between ports, then verify any change with the compiler and CD for that port.
 
+The [source guide](../docs/recovery/source-hygiene.md) explains which names survive on the CD, how to read the hunting scene IDs and where compiler matching still affects the code.
+
 ## Original inputs
 
 Preserve the CD layout below. Only the targets you build need their original files. Windows 3.1 also uses the Windows 95 EXE to check sizes of shared resources.

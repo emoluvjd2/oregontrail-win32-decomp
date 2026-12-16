@@ -2,11 +2,6 @@
 #include <windows.h>
 #include "trail_map_composite.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void MapClass::DrawPathPoint(void* dc, int previous, int nextPoint)
 {
     MapClass* map = this;
@@ -24,5 +19,3 @@ void MapClass::DrawPathPoint(void* dc, int previous, int nextPoint)
         LineTo(dc, x, y);
     }
 }
-
-#pragma optimize("", on)

@@ -13,14 +13,6 @@
 
 #include <string.h>
 
-#pragma intrinsic(strlen)
-#pragma intrinsic(strcat)
-
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Look up the cue for the current landmark. The CD edition uses the
 // wave filename directly. Other editions substitute the .mid extension.
 void LandmarkDisplay::PlayTune(void* owner)
@@ -54,5 +46,3 @@ void LandmarkDisplay::PlayTune(void* owner)
         PlayMidi(0);
     }
 }
-
-#pragma optimize("", on)

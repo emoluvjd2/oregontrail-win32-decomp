@@ -11,15 +11,7 @@
 #include "../trail/landmark.h"
 #include "../trail/usergame.h"
 
-#pragma intrinsic(memcpy, memset, strcmp, strlen, strcpy)
-#pragma comment(lib, "comdlg32.lib")
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-
 static char currentgamename[MAX_PATH] = "";
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // LOADSAVE.CPP, lines 50-127.
 // A .gam file starts with the game record followed by up to 32,000 bytes
@@ -39,6 +31,8 @@ int LoadGame(HWND hwnd)
     retval = 0;
     memset(&ofn, 0, sizeof(ofn));
 
+    // Start in the directory of the last game. The file dialog should
+    // leave the application's working directory alone.
     GetPrivateProfileStringA(
         "Game Configuration",
         "Game Dir",
@@ -66,12 +60,16 @@ int LoadGame(HWND hwnd)
             GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_READONLY, 0);
         LPCSTR openError = OT_TEXT_UNREADABLE_SAVE;
         if (hf != INVALID_HANDLE_VALUE) {
+            // Start with a fresh game, then read the saved record directly
+            // over it. Its size determines where the journal begins.
             CUserGame::usergame->NewGame();
 
             if (ReadFile(hf, CUserGame::usergame, sizeof(*CUserGame::usergame), &bytesread, 0) == 0) {
                 return 0;
             }
 
+            // The rest of the file is journal text. The loader treats the last
+            // byte it reads as the terminator, even at the 32000-byte limit.
             logtext = GlobalLock(LogClass::hLogEntries);
             ReadFile(hf, logtext, 32000, &bytesread, 0);
             CloseHandle(hf);
@@ -82,6 +80,8 @@ int LoadGame(HWND hwnd)
             }
             GlobalUnlock(LogClass::hLogEntries);
 
+            // Rebuild the landmark data from the saved route before GameOK
+            // checks the record. A rejected file leaves a new game in memory.
             CLandmark::landmark->InitData(
                 CUserGame::usergame->GetNextLandmark());
 
@@ -100,6 +100,8 @@ int LoadGame(HWND hwnd)
                     currentgamename,
                     ofn.lpstrFileTitle,
                     MAX_PATH);
+                // nFileOffset points to the file name. Cut off the preceding
+                // separator to remember only the directory for the next load.
                 szFile[ofn.nFileOffset - 1] = 0;
                 if (strcmp(szFile, szDirName) != 0) {
                     WritePrivateProfileStringA(
@@ -359,5 +361,3 @@ int ExportLog(HWND hwnd)
 
     return retval;
 }
-
-#pragma optimize("", on)

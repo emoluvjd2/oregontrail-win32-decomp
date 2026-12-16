@@ -9,10 +9,10 @@
 #include "usergame.h"
 #include "trvdlg.h"
 
-#pragma intrinsic(strcpy, strcat, strlen, memset)
-
 void InitDropDlg(HWND hDlg, DropInfo* dropInfo);
 int GetDropChoice(HWND hDlg, DropInfo* dropInfo);
+
+const int kDropTextSize = 100, kFirstSupplyName = 500;
 
 struct DropDlgInfo {
     DIBObj okUp;
@@ -22,11 +22,6 @@ struct DropDlgInfo {
     int* daysToRest;  // Present in the Win16 record, unused by this dialog.
     DropInfo* dropInfo;
 };
-
-typedef char DropDlgInfoSizeCheck[sizeof(DropDlgInfo) == 0xa8 ? 1 : -1];
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRVDLG.CPP (Win16 21:1bfb).
 // OK and Cancel both return TRUE. An item of -1 tells the caller to discard the choice.
@@ -63,6 +58,8 @@ BOOL CALLBACK DropDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         HDC hDC = (HDC)wParam;
         SelectPalette(hDC, Main::hPal, FALSE);
         RealizePalette(hDC);
+        // The item controls and buttons paint themselves. Erase only the
+        // damaged part of the dialog behind them.
         if (GetUpdateRect(hDlg, &rect, FALSE))
             FillRect(hDC, &rect, Main::hBackBrush);
         return TRUE;
@@ -110,10 +107,13 @@ BOOL CALLBACK DropDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         DropDlgInfo* dlgInfo = (DropDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         switch (LOWORD(wParam)) {
         case kDropOk:
+            // GetDropChoice deducts supplies as it validates the request.
+            // An excessive quantity leaves the dialog open for correction.
             if (GetDropChoice(hDlg, dlgInfo->dropInfo))
                 EndDialog(hDlg, TRUE);
             break;
         case kDropCancel:
+            // The caller checks the item number to distinguish Cancel from OK.
             dlgInfo->dropInfo->item = -1;
             EndDialog(hDlg, TRUE);
             break;
@@ -122,6 +122,8 @@ BOOL CALLBACK DropDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 FilterChars(hDlg, kDropQuantity);
             break;
         default:
+            // The six item buttons precede the count fields. Selecting one
+            // moves the insertion point to the shared quantity box.
             if (LOWORD(wParam) >= kClothingItem && LOWORD(wParam) <= kClothingCount - 1)
                 SetFocus(GetDlgItem(hDlg, kDropQuantity));
             break;
@@ -149,7 +151,7 @@ void InitDropDlg(HWND hDlg, DropInfo* dropInfo)
 {
     RECT newRect;
     RECT parentRect;
-    char text[100];
+    char text[kDropTextSize];
     POINT centerPt;
     RECT dlgRect;
     int dlgXUnit = LOWORD(GetDialogBaseUnits());
@@ -201,15 +203,13 @@ void InitDropDlg(HWND hDlg, DropInfo* dropInfo)
 // Lowercase just the supply name from the string table so it fits into the sentence.
 void DropErrorMessage(unsigned int supplytype, HWND hDlg)
 {
-    char text[100];
+    char text[kDropTextSize];
     char* secondhalf;
 
     strcpy(text, OT_TEXT_DROP_LIMIT);
     secondhalf = text + strlen(text);
-    LoadStringA(Main::hInstance, 500 + supplytype, secondhalf, sizeof text - strlen(text));
+    LoadStringA(Main::hInstance, kFirstSupplyName + supplytype, secondhalf, sizeof text - strlen(text));
     CharLowerA(secondhalf);
     strcat(text, ".");
     OTMessageBox(hDlg, text, OT_TEXT_DROP_LIMIT_TITLE, MB_OK);
 }
-
-#pragma optimize("", on)

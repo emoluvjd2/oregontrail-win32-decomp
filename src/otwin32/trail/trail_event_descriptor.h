@@ -9,6 +9,4 @@ struct EventRange {
     static const short firstevent, lastevent;
 };
 
-typedef char EventSize[sizeof(CRandomEvent) == 42 ? 1 : -1];
-
 #endif

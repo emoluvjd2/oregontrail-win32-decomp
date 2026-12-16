@@ -106,7 +106,7 @@ drifting:
 // Continue moving the wreck as its frames advance. Once the last
 // frame disappears, wait for an ox to surface.
 void RiverCrossClass::MoveFerryBreak(unsigned long tics)
-{
+{  // Each even tick advances just one stage of the crossing.
 #if __BORLANDC__ >= 0x500
     if (tics % 2)
         return;
@@ -120,14 +120,14 @@ void RiverCrossClass::MoveFerryBreak(unsigned long tics)
 #else
         if (objects[crossing_obj]->GetStatus() == 1)
 #endif
-        {
+        {  // Keep moving until the center of the ferry has crossed both midlines.
             if (objects[crossing_obj]->x + objects[crossing_obj]->width / 2 > background->width / 2 ||
                 objects[crossing_obj]->y + objects[crossing_obj]->height / 2 > background->height / 2)
             {
                 objects[crossing_obj]->x -= 2;
                 --objects[crossing_obj]->y;
             } else
-            {
+            {  // Start the breakup at the ferry's last position.
                 objects[crossing_obj]->SetStatus(0);
                 objects[sinking_obj]->SetStatus(1);
                 objects[sinking_obj]->x = objects[crossing_obj]->x;
@@ -144,7 +144,7 @@ sinking:
 #else
         } else if (objects[sinking_obj]->GetStatus() == 1)
 #endif
-        {
+        {  // The wreck drifts at the same speed while the breakup frames play.
             objects[sinking_obj]->x -= 2;
             --objects[sinking_obj]->y;
             if (objects[sinking_obj]->GetCurrentFrame() <
@@ -164,7 +164,7 @@ debris:
         } else
 #endif
         if (!objects[ox_obj]->GetStatus() && tics % 4 == 0)
-        {
+        {  // Once the ox appears the next update switches to MoveDebris.
             objects[ox_obj]->SetStatus(1);
             objects[ox_obj]->x = objects[sinking_obj]->x;
             objects[ox_obj]->y = objects[sinking_obj]->y;

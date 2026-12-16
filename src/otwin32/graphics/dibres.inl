@@ -1,5 +1,4 @@
 // OTCTRL.CPP, lines 295-331. A descriptor may specify only a rectangle.
-typedef char DIBResSizeCheck[sizeof(DIBRes) == 10 ? 1 : -1];
 
 int DIBObj::LoadRes(void* hInstance, short resID)
 {

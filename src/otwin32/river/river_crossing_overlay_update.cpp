@@ -4,9 +4,6 @@
 #include "../graphics/sprite_blitter_runtime.h"
 #include "../trail/usergame.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void RiverCrossClass::Animate(HDC hDC, unsigned long tics)
 {
     // RIVER.CPP, lines 26-63. The Win32 build retains the snow test but
@@ -40,5 +37,3 @@ void RiverCrossClass::Animate(HDC hDC, unsigned long tics)
     RefreshObject(hDC, left_bank_obj);
     ShowWagon(hDC, tics);
 }
-
-#pragma optimize("", on)

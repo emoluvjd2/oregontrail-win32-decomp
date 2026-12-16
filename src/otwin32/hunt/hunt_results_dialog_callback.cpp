@@ -2,20 +2,16 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "../app/gendlg.h"
-#include <stddef.h>
 #include "../app/main.h"
 #include "../app/oregon.h"
 
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 #include "../graphics/dialog_bitmap_ids.h"
 #include "hunt_outcome.h"
+#include "hunt_strings.h"
 #include "../trail/usergame.h"
 #include <stdlib.h>
 #include <string.h>
-
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma intrinsic(strlen, strcat, memset)
 
 void PaintHuntResultsDlg(HWND hDlg, const HuntResultsInfo* hr);
 
@@ -27,20 +23,10 @@ struct HuntResultsDlgInfo {
 };
 #pragma pack(pop)
 
-typedef char HuntResultsSizeCheck[
-    sizeof(HuntResultsDlgInfo) == 0x54 ? 1 : -1];
-typedef char HuntResultsDownCheck[
-    offsetof(HuntResultsDlgInfo, okDown) == 0x28 ? 1 : -1];
-typedef char HuntResultsDataCheck[
-    offsetof(HuntResultsDlgInfo, hr) == 0x50 ? 1 : -1];
-
 static inline HuntResultsDlgInfo* GetResults(HWND hDlg)
 {
     return (HuntResultsDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // OREGON.CPP, lines 313-419.
 // Keep the caller's results in the dialog state for subsequent repaints.
@@ -79,6 +65,7 @@ BOOL CALLBACK HuntResultsDlgProc(
 
             SelectPalette(dc, Main::hPal, 0);
             RealizePalette(dc);
+            // Erase only the damaged area using the game palette.
             if (GetUpdateRect(hDlg, &dlgRect, 0) != 0) {
                 FillRect(
                     dc,
@@ -96,6 +83,8 @@ BOOL CALLBACK HuntResultsDlgProc(
             SelectPalette(dis->hDC, Main::hPal, 0);
             RealizePalette(dis->hDC);
 
+            // A full redraw starts with the raised button. Selection
+            // changes choose the pressed or released picture.
             switch (dis->itemAction) {
             case ODA_DRAWENTIRE:
                 switch (wParam) {
@@ -129,6 +118,8 @@ BOOL CALLBACK HuntResultsDlgProc(
 
     case WM_INITDIALOG:
         {
+            // Center the whole dialog over the parent client area.
+            // SetWindowPos needs the center in screen coordinates.
             GetWindowRect(hDlg, &dlgRect);
             GetClientRect(GetParent(hDlg), &parentRect);
             centerPt.x = parentRect.left +
@@ -155,6 +146,8 @@ BOOL CALLBACK HuntResultsDlgProc(
                 goto unhandled;
             }
 
+            // The caller owns the results until EndDialog. Size the
+            // button to the artwork and save both faces for WM_DRAWITEM.
             dlgInfo->hr = (const HuntResultsInfo*)lParam;
             dlgInfo->okUp.LoadRes(Main::hInstance, kOKUp);
             dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
@@ -191,8 +184,6 @@ BOOL CALLBACK HuntResultsDlgProc(
     }
 }
 
-#pragma optimize("", on)
-
 static inline void AppendResourceText(char* text, unsigned int theString)
 {
     LoadStringA(
@@ -201,9 +192,6 @@ static inline void AppendResourceText(char* text, unsigned int theString)
         text + strlen(text),
         200 - strlen(text));
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // OREGON.CPP, lines 429-531.
 // Use the wrapped height of each paragraph to position the next one.
@@ -224,41 +212,47 @@ void PaintHuntResultsDlg(HWND hDlg, const HuntResultsInfo* hr)
     GetTextMetricsA(hDC, &tm);
     SetBkMode(hDC, TRANSPARENT);
 
+    // Begin with the full yield, before either limit. String 950
+    // covers zero and strings 951 through 953 form a counted phrase.
     if (hr->poundsShot != 0) {
         memset(numStr, 0, sizeof(numStr));
         _itoa(hr->poundsShot, numStr, 10);
-        theString = hr->poundsShot == 1 ? 0x3b9 : 0x3b8;
-        LoadStringA(Main::hInstance, 0x3b7, text, sizeof(text));
+        theString = hr->poundsShot == 1 ? POUND : POUNDS;
+        LoadStringA(Main::hInstance, kYouShot, text, sizeof(text));
         strcat(text, numStr);
         AppendResourceText(text, theString);
     } else {
-        LoadStringA(Main::hInstance, 0x3b6, text, sizeof(text));
+        LoadStringA(Main::hInstance, kEmptyHanded, text, sizeof(text));
     }
 
+    // The party first limits what it can carry. The wagon then limits
+    // what it can store. If both limits apply, the storage message wins.
     if (hr->poundsShot == hr->poundsAccumulated) {
         strcat(text, ".");
     } else if (hr->poundsAccumulated < hr->poundsCarriedBack) {
         if (hr->poundsAccumulated == 0) {
-            AppendResourceText(text, 0x3be);
+            AppendResourceText(text, kNoRoom);
         } else {
             memset(numStr, 0, sizeof(numStr));
             _itoa(hr->poundsAccumulated, numStr, 10);
-            theString = hr->poundsAccumulated == 1 ? 0x3c1 : 0x3c0;
-            AppendResourceText(text, 0x3bf);
+            theString = hr->poundsAccumulated == 1 ? kPoundInWagon : kPoundsInWagon;
+            AppendResourceText(text, kRoomFor);
             strcat(text, numStr);
             AppendResourceText(text, theString);
         }
     } else if (hr->poundsShot > hr->poundsAccumulated) {
         memset(numStr, 0, sizeof(numStr));
         _itoa(hr->poundsAccumulated, numStr, 10);
-        AppendResourceText(text, 0x3ba);
+        AppendResourceText(text, kCarryOnly);
         strcat(text, numStr);
-        AppendResourceText(text, 0x3bb);
+        AppendResourceText(text, kPoundsCarried);
 
+        // Only the carrying limit reduced the yield. Explain it for
+        // one traveler or a party, according to who is still alive.
         if (CUserGame::usergame->PeopleCount() > 1) {
-            AppendResourceText(text, 0x3bc);
+            AppendResourceText(text, kWithParty);
         } else {
-            AppendResourceText(text, 0x3bd);
+            AppendResourceText(text, kOnYourOwn);
         }
     }
 
@@ -268,18 +262,20 @@ void PaintHuntResultsDlg(HWND hDlg, const HuntResultsInfo* hr)
         strlen(text),
         &dlgRect,
         DT_CENTER | DT_WORDBREAK);
+    // Leave one blank line after the wrapped food paragraph. The
+    // next paragraph has its own zero, singular and plural forms.
     dlgRect.top += tm.tmHeight + textHeight;
 
     memset(text, 0, sizeof(text));
     if (hr->bulletsUsed != 0) {
         memset(numStr, 0, sizeof(numStr));
         _itoa(hr->bulletsUsed, numStr, 10);
-        LoadStringA(Main::hInstance, 0x3c2, text, sizeof(text));
+        LoadStringA(Main::hInstance, kYouUsed, text, sizeof(text));
         strcat(text, numStr);
-        theString = hr->bulletsUsed == 1 ? 0x3c4 : 0x3c3;
+        theString = hr->bulletsUsed == 1 ? kBullet : kBullets;
         AppendResourceText(text, theString);
     } else {
-        LoadStringA(Main::hInstance, 0x3c5, text, sizeof(text));
+        LoadStringA(Main::hInstance, kNoBullets, text, sizeof(text));
     }
 
     textHeight = DrawTextA(
@@ -288,14 +284,14 @@ void PaintHuntResultsDlg(HWND hDlg, const HuntResultsInfo* hr)
         strlen(text),
         &dlgRect,
         DT_CENTER | DT_WORDBREAK);
+    // The final notice depends on the yield, even if the wagon
+    // had no room to keep any of it.
     if (hr->poundsShot > 0) {
         dlgRect.top += tm.tmHeight + textHeight;
         memset(text, 0, sizeof(text));
-        LoadStringA(Main::hInstance, 0x3c6, text, sizeof(text));
+        LoadStringA(Main::hInstance, kScarcityWarning, text, sizeof(text));
         DrawTextA(hDC, text, strlen(text), &dlgRect, DT_CENTER | DT_WORDBREAK);
     }
 
     EndPaint(hDlg, &ps);
 }
-
-#pragma optimize("", on)

@@ -2,9 +2,6 @@
 
 #include "hunt_runtime_state.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Active sprites are stored in draw order. The first slot with state zero
 // terminates both redraw passes, including when all 19 usable slots are full.
 void Hunt::RefreshObjects(
@@ -18,7 +15,7 @@ void Hunt::RefreshObjects(
         offscreen);
 
     AnimationObject** current = object;
-    while ((*current)->status != 0) {
+    while ((*current)->status) {
         (*current)->CopyObject(
             *selected,
             offscreen,
@@ -42,7 +39,7 @@ void Hunt::EraseBullet(void* dc, int omitted_slot)
 
     int slot_index = 0;
     AnimationObject** current = object;
-    while ((*current)->status != 0) {
+    while ((*current)->status) {
         if (slot_index != omitted_slot) {
             (*current)->CopyObject(
                 object[omitted_slot],
@@ -78,5 +75,3 @@ void Hunt::RemoveObject(
     object[slot] = removed;
     removed->SetStatus(0);
 }
-
-#pragma optimize("", on)

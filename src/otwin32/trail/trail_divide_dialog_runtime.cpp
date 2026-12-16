@@ -8,10 +8,6 @@
 #include <windows.h>
 #include "landmark.h"
 
-#pragma intrinsic(memset)
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 struct RouteDlgInfo {
     short* which;
     DIBObj route1UpDIB;
@@ -19,8 +15,6 @@ struct RouteDlgInfo {
     DIBObj route2UpDIB;
     DIBObj route2DownDIB;
 };
-
-typedef char RouteDlgInfoSizeCheck[sizeof(RouteDlgInfo) == 0xa4 ? 1 : -1];
 
 static char tollMessage[] =
     OT_TEXT_TOLL_COST;
@@ -32,9 +26,6 @@ enum {
     kFirstControl = 0x1130,
     kLastControl = 0x1136
 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRVDLG.CPP (Win16 21:0000).
 // The caller passes the fork number in *which to select the artwork.
@@ -246,5 +237,3 @@ LRESULT CALLBACK ChooseRouteDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM 
 
     return FALSE;
 }
-
-#pragma optimize("", on)

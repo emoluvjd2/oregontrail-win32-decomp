@@ -3,11 +3,6 @@
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "calendar_start.inl"
 
 #include "game_arrival.inl"
-
-#pragma optimize("", on)

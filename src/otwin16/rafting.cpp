@@ -583,7 +583,7 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
             PlayMCI();
 
         return TRUE;
-
+    // Moving the pointer steers horizontally. The animation advances the river.
     case WM_MOUSEMOVE:
         rafting = (Rafting *)GetWindowLong(hDlg, DWL_USER);
         rafting->raft_x = LOWORD(lParam);
@@ -597,8 +597,8 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
             CloseMCI();
         sndPlaySound(NULL, 0);
         return TRUE;
-
-    case WM_USER + 102:
+    // Resume animation immediately. Restart the river sound only if the game is visible.
+    case OTM_MENU_CLOSE:
     case OTM_RESTART_TIMER:
         rafting = (Rafting *)GetWindowLong(hDlg, DWL_USER);
         rafting->animate = 1;
@@ -632,7 +632,7 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
         RealizePalette(rafting->raftDC);
         for (i = 0; i < (int)raft_num_objects; ++i)
             rafting->RefreshObjects(rafting->raftDC, i);
-
+        // The small raft has a separate update rectangle outside the regular sprite list.
         rafting->little_raft->ClearOffscreen(*rafting->background,
                                              rafting->offscreen);
         rafting->little_raft->CopyObject(*rafting->little_raft,
@@ -653,7 +653,7 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
         }
 #endif
         return TRUE;
-
+    // Completion always returns to the parent. Only survivors get the success dialog.
     case OTM_START_RAFTING:
         rafting = (Rafting *)GetWindowLong(hDlg, DWL_USER);
         if (rafting->RaftMessageLoop(hDlg)) {

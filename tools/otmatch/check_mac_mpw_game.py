@@ -3469,7 +3469,7 @@ def self_test(obj, resources, rows):
     print(f'{rejected} object and CD corruption checks passed.')
 
 
-HELPER_TEMPLATE = '6f6f5c655fac67e9e37be2c585373e40de85598002be4acbfd6862ac6fb144f5'
+HELPER_TEMPLATE = '086f0c16e2d1f4c3f0eb8aab0faa65c68b687952aa996750b52f1312f816ecf0'
 
 
 def helper_source(resources):

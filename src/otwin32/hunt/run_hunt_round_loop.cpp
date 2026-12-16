@@ -4,17 +4,10 @@
 #error "This recovered runtime requires 32-bit MSVC."
 #endif
 
-#include "hunt_runtime_state.h"
-
 #include <windows.h>
-#include "../app/main.h"
 #include <mmsystem.h>
-
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "winmm.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+#include "hunt_runtime_state.h"
+#include "../app/main.h"
 
 static __inline void CheckHuntTimeLimit(Hunt* state,
                                         unsigned long start_tick)
@@ -91,5 +84,3 @@ int Hunt::HuntMessageLoop(void* dialog)
 
     return result;
 }
-
-#pragma optimize("", on)

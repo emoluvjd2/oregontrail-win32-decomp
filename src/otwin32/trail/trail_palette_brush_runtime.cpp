@@ -2,12 +2,6 @@
 #include "trvbox.h"
 #include "../app/video_mode.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Creates the foreground/ground brush from palette index 0xe3 or the nearest
 // RGB color when the display is not using an indexed palette.
 HBRUSH TrottyOxClass::GetGroundBrush(HDC hDC)
@@ -29,6 +23,3 @@ HBRUSH TrottyOxClass::GetSkyBrush(HDC hDC)
 
     return CreateSolidBrush(GetNearestColor(hDC, RGB(99, 215, 250)));
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

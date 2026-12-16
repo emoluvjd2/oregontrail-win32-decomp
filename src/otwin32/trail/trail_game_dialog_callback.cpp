@@ -3,7 +3,7 @@
 #include "../app/main.h"
 #include "../audio/playback.h"
 #include "../app/gendlg.h"
-#include "travel_class.h"
+#include "travel.h"
 #include "landmark.h"
 #include "../app/application_messages.h"
 #include "trail_journal_state.h"
@@ -12,7 +12,13 @@
 #include "trail_event_dialog_runtime.h"
 #include "../audio/mci_device.h"
 #include "../app/video_mode.h"
-#pragma intrinsic(memset)
+
+// Consecutive resources supply the dialog caption and the first reason
+// the party cannot hunt at this point on the trail.
+enum HuntNotice {
+    kHuntTitle = 980, kAtLandmark, kTooLate, kHeavyRain,
+    kHeavySnow, kHail, kDustStorm, kFog
+};
 
 void PaintTravelDlg(HWND hDlg);
 
@@ -22,8 +28,6 @@ static char kTravelAllocationError[] = OT_TEXT_TRAVEL_ALLOC;
 
 void InitTravelDlg(HWND hDlg);
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 static inline void ContinueAfterAction(HWND hDlg, SimState oldSimState)
 {
     if (oldSimState == simmoving &&
@@ -129,31 +133,31 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
         enum { veryrainy = 4, verysnowy = 6, thunderstorm, blizzard, hail, duststorm, fog };
 
         memset(text, 0, sizeof(text));
-        LoadStringA(Main::hInstance, 0x3d4, header, 9);
+        LoadStringA(Main::hInstance, kHuntTitle, header, sizeof(header) - 1);
         // Show only the first reason the party cannot hunt. The time-of-day
         // restriction applies only in 256-color mode.
         if (TravelClass::atLandmark) {
-            LoadStringA(Main::hInstance, 0x3d5, text, 79);
+            LoadStringA(Main::hInstance, kAtLandmark, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (ScreenMode::video_256 && TravelClass::traveling->timeOfDay >= 2) {
-            LoadStringA(Main::hInstance, 0x3d6, text, 79);
+            LoadStringA(Main::hInstance, kTooLate, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (CUserGame::usergame->GetWeather() == veryrainy ||
                    CUserGame::usergame->GetWeather() == thunderstorm) {
-            LoadStringA(Main::hInstance, 0x3d7, text, 79);
+            LoadStringA(Main::hInstance, kHeavyRain, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (CUserGame::usergame->GetWeather() == verysnowy ||
                    CUserGame::usergame->GetWeather() == blizzard) {
-            LoadStringA(Main::hInstance, 0x3d8, text, 79);
+            LoadStringA(Main::hInstance, kHeavySnow, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (CUserGame::usergame->GetWeather() == hail) {
-            LoadStringA(Main::hInstance, 0x3d9, text, 79);
+            LoadStringA(Main::hInstance, kHail, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (CUserGame::usergame->GetWeather() == duststorm) {
-            LoadStringA(Main::hInstance, 0x3da, text, 79);
+            LoadStringA(Main::hInstance, kDustStorm, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (CUserGame::usergame->GetWeather() == fog) {
-            LoadStringA(Main::hInstance, 0x3db, text, 79);
+            LoadStringA(Main::hInstance, kFog, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else {
             cantHunt = 0;
@@ -198,9 +202,6 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
 
     return 0;
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 struct HWND__;
 int __stdcall EventDlgProc(HWND__*, unsigned int, unsigned int, long);
@@ -291,7 +292,7 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         SetBkMode(dc, TRANSPARENT);
         switch (GetWindowLongA((HWND)lParam, GWL_ID))
         {
-        case 0x1069:
+        case ID_DATE:
         case 0x106a:
         case 0x106b:
             SelectObject(dc, Main::hFont);
@@ -407,10 +408,12 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 if (!TravelClass::traveling->checkOutcome || CurrentEvent::currentevent.answer <= 0)
                 {
                     int resource;
-                    if (CurrentEvent::currentevent.answer == -1)
-                        resource = CurrentEvent::currentevent.guidebookpage <= -1 ? 248 : 249;
+                    if (CurrentEvent::currentevent.answer == kAskYesNo)
+                        resource = CurrentEvent::currentevent.guidebookpage <= kNoGuidePage
+                            ? DLG_EVENT_YESNO : DLG_EVENT_YESNO_GUIDE;
                     else
-                        resource = CurrentEvent::currentevent.guidebookpage <= -1 ? 246 : 247;
+                        resource = CurrentEvent::currentevent.guidebookpage <= kNoGuidePage
+                            ? DLG_EVENT_OK : DLG_EVENT_OK_GUIDE;
                     ShowModalDialog(
                         Main::hInstance, hDlg,
                         (void*)EventDlgProc, (const char*)resource, -1);
@@ -497,15 +500,11 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     return FALSE;
 }
 
-#pragma optimize("", on)
-
 static inline void ScaleTrailGameControls(HWND dialog, int first, int last, int width, int height)
 {
     for (int id = first; id <= last; ++id)
         MapDlgControl(dialog, id, width, height);
 }
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 // Leave a ten-pixel margin inside the parent and scale the controls
 // from dialog units before the travel scene is initialized.
 void InitTravelDlg(HWND dialog)
@@ -533,5 +532,3 @@ void InitTravelDlg(HWND dialog)
     }
     state->Init(Main::hInstance, dialog);
 }
-
-#pragma optimize("", on)

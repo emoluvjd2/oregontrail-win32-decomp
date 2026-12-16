@@ -9,8 +9,6 @@
 #include "../graphics/dialog_bitmap_ids.h"
 #include "usergame.h"
 
-#pragma intrinsic(strcpy, strcat, strlen, memset)
-
 enum {
     kStatusOccupation = 0x10cc,
     kStatusOxenLabel = 0x10cf,
@@ -61,9 +59,6 @@ static char kStatusPlacement[] = "Status Dialog";
 void InitPartyStatusDlg(HWND hDlg);
 void UpdatePartyStatusDlg(HWND hDlg);
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // TRVDLG.CPP (Win16 21:064b).
 // Refresh the modeless window on kRefreshStatus so it can stay open during travel.
 BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -76,6 +71,8 @@ BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
     switch (iMsg) {
     case WM_DESTROY:
         delete (PartyStatusDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        // Reuse the position the next time the player inspects the wagon.
+        // Clear the child handle so the message loop stops routing keys here.
         GetWindowRect(hDlg, &dlgRect);
         SaveLastDlgLoc(kStatusPlacement, &dlgRect);
         Main::hNonModalChild2 = 0;
@@ -133,6 +130,8 @@ BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
     case WM_INITDIALOG:
         Main::working = 1;
         SetCursor(LoadCursor(NULL, IDC_WAIT));
+        // Register the modeless window before filling it. Later changes
+        // to the party can then update the same set of controls.
         Main::hNonModalChild2 = hDlg;
         InitPartyStatusDlg(hDlg);
         UpdatePartyStatusDlg(hDlg);
@@ -154,6 +153,8 @@ BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
         SetTextColor(hDC, RGB(0, 0, 0));
         SelectObject(hDC, Main::hFont);
         int id = GetWindowLongA((HWND)lParam, GWL_ID);
+        // Reserve the larger font for the three opening fields and the
+        // wagon weight. Inventory and party rows share the smaller font.
         if (id == kStatusOccupation || id == 0x10cd || id == 0x10ce || id == kStatusWagonWeight)
             SelectObject(hDC, Main::hFont);
         else
@@ -162,6 +163,8 @@ BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
     }
 
     case kRefreshStatus:
+        // Refresh the values in place so the window stays where the player
+        // left it as the journey continues.
         UpdatePartyStatusDlg(hDlg);
         return TRUE;
     }
@@ -347,5 +350,3 @@ void UpdatePartyStatusDlg(HWND hDlg)
     LoadStringA(Main::hInstance, CUserGame::usergame->GetPace() + 96, text, sizeof(text));
     SetWindowTextA(GetDlgItem(hDlg, kStatusPace), text);
 }
-
-#pragma optimize("", on)

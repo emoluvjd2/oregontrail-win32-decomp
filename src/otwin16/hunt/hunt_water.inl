@@ -1,12 +1,12 @@
 int Hunt::CheckWater(int obj)
 {
-    // cb selects the shoreline. Snow variants use the same water boundaries.
+    // A falling bird lands at the lower right of its sprite, in pixels from the image origin.
     int cb = hunt_background + background_frame;
-    int dir = object[obj]->GetDirection();
+    int dir = object[obj]->GetDirection();  // Recorded local, unused here.
     int x = object[obj]->x;
     int y = object[obj]->y + object[obj]->height;
-
-    // No part of these backgrounds is water.
+    // cb is the displayed bitmap ID. The group already includes the snow offset.
+    // Only pond, creek, foothills and river views can produce a splash.
     if (cb < HUNT_POND || (cb >= HUNT_MESAS && cb < HUNT_RIVER) || cb >= HUNT_MEADOW) {
         return 0;
     } else {
@@ -19,7 +19,7 @@ int Hunt::CheckWater(int obj)
             if (x + object[obj]->width > 165)
                 return 1;
         }
-
+        // At the narrow creek both banks are visible. The bank pixels themselves are dry.
         if (cb == CREEK_LEFT || cb == CREEK_LEFT_SNOW) {
             if (x + object[obj]->width > 75 && x + object[obj]->width < 205)
                 return 1;
@@ -34,7 +34,7 @@ int Hunt::CheckWater(int obj)
             if (x + object[obj]->width > 310)
                 return 1;
         }
-
+        // The foothill views reuse two of the creek outlines, in a different order.
         if (cb == FOOTHILLS_FAR || cb == FOOTHILLS_FAR_SNOW) {
             if (x + object[obj]->width > 500)
                 return 1;
@@ -49,7 +49,7 @@ int Hunt::CheckWater(int obj)
             if (x + object[obj]->width > 450)
                 return 1;
         }
-
+        // The river bends across the picture. Pick a horizontal slice by the bird's feet.
         if (cb == RIVER_BEND || cb == RIVER_BEND_SNOW) {
             if (y > 240) {
                 if (x + object[obj]->width > 270 && x + object[obj]->width < 560)
@@ -72,7 +72,7 @@ int Hunt::CheckWater(int obj)
                     return 1;
             }
         }
-
+        // In the foreground of this view the far bank runs off the right edge.
         if (cb == RIVER_RIGHT || cb == RIVER_RIGHT_SNOW) {
             if (y > 240) {
                 if (x + object[obj]->width > 460)
@@ -95,7 +95,7 @@ int Hunt::CheckWater(int obj)
                     return 1;
             }
         }
-
+        // Both banks stay visible in the left view. Each band widens toward the viewer.
         if (cb == RIVER_LEFT || cb == RIVER_LEFT_SNOW) {
             if (y > 240) {
                 if (x + object[obj]->width > 120 && x + object[obj]->width < 410)
@@ -120,6 +120,6 @@ int Hunt::CheckWater(int obj)
         }
     }
 
-    // The visible part of this frame may be entirely dry.
+    // Keep the bird on the ground. MoveAnimal removes it only after a splash.
     return 0;
 }

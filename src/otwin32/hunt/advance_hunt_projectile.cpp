@@ -8,11 +8,7 @@
 #endif
 
 #include "hunt_runtime_state.h"
-
-#pragma comment(lib, "winmm.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+#include "hunt_states.h"
 
 // Status 99 marks the temporary sprite. Keep its slot live until the
 // collision check finishes, then recycle it for the next animation.
@@ -31,10 +27,10 @@ void Hunt::MoveBullet(void* draw_context)
     slot = 0;
     do {
         short state = object[slot]->status;
-        if (state == 0) {
+        if (state == hunt_unused) {
             break;
         }
-        if (state == 99) {
+        if (state == hunt_bullet) {
             projectile_slot = slot;
         }
         ++slot;
@@ -44,6 +40,8 @@ void Hunt::MoveBullet(void* draw_context)
         return;
     }
 
+    // MoveAnimal calls this once per active slot. The sprite timer
+    // keeps the animation rate independent of the number of animals.
     now = timeGetTime();
     sprite = object[projectile_slot];
     if (now - sprite->last_time_drawn < sprite->tic_delta) {
@@ -57,6 +55,9 @@ void Hunt::MoveBullet(void* draw_context)
     projectile_x = *projectile_x_cell;
     projectile_y = sprite->y;
 
+    // Advance the marker by eight pixels on its main axis. Use the
+    // stored slope for the other coordinate. Once the marker passes
+    // the click, CheckHit tests the original click position.
     switch (trajectory_mode) {
     case 0:
         projectile_y -= 8;
@@ -70,6 +71,7 @@ void Hunt::MoveBullet(void* draw_context)
         }
         break;
 
+    // Modes 1 and 4 scroll left or right across the scene.
     case 1:
         projectile_x -= 8;
         projectile_y =
@@ -84,6 +86,8 @@ void Hunt::MoveBullet(void* draw_context)
         }
         break;
 
+    // The two steeper paths share a vertical step. The sign of the
+    // slope determines the horizontal direction.
     case 2:
     case 3:
         projectile_y -= 8;
@@ -114,6 +118,7 @@ void Hunt::MoveBullet(void* draw_context)
         }
         break;
 
+    // Discard an unrecognized animation mode without awarding food.
     default:
         EraseBullet(
             draw_context,
@@ -126,5 +131,3 @@ void Hunt::MoveBullet(void* draw_context)
     object[projectile_slot]->y = (short)projectile_y;
     RefreshObjects(draw_context, projectile_slot);
 }
-
-#pragma optimize("", on)

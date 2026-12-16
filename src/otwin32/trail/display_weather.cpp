@@ -2,12 +2,8 @@
 #include "../app/main.h"
 #include "travel_class.h"
 #include <string.h>
-#pragma intrinsic(strlen, memset)
 
 #include "usergame.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // The weather code selects both the picture and its caption.
 // Center the caption under the picture, clear of the thermometer.
@@ -53,5 +49,3 @@ void TravelClass::DisplayWeather(HDC hDC)
     SetTextAlign(hDC, oldAlign);
     SelectObject(hDC, hOldFont);
 }
-
-#pragma optimize("", on)

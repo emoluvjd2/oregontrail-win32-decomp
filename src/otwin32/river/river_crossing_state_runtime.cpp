@@ -1,48 +1,25 @@
-#include "../app/main.h"
 // River-crossing scene construction and resource ownership.
-
+#include "../app/main.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../graphics/sprite_blitter_runtime.h"
 #include "river.h"
-
-#include <windows.h>
-
+#include "rivmodel.h"
+#include "../app/window_rect.h"
 #include <string.h>
-#pragma intrinsic(memset)
-
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-
 #include "../trail/landmark.h"
-
-const int clr_water_cycle = 113, num_water_colors = 8;
 
 void OpenMCI(void* hWnd, const char* fileName);
 void PlayMCI();
 
-#pragma pack(push, 1)
-struct RiverCaptionBounds {
-    int left, top, right, bottom;
-
-    int Width() const { return right - left; }
-    int Height() const { return bottom - top; }
-};
-
-#pragma pack(pop)
-
 enum RiverImageId {
-    kRiverBackground = 0x4e36,
-    kNearBank = 0x4e37,
-    kFarBank = 0x4e38,
-    kOxImage = 0x4e32,
-    kCornerImage = 0x4e33,
-    kBarrelImage = 0x4e34,
-    kHatImage = 0x4e35
+    kRiverBackground = 20022,
+    kNearBank = 20023,
+    kFarBank = 20024,
+    kOxImage = 20018,
+    kCornerImage = 20019,
+    kBarrelImage = 20020,
+    kHatImage = 20021
 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Load the frame sheet into the sprite and return its resource handle
 // through hbits. River sprites treat palette index 23 as transparent.
@@ -59,7 +36,6 @@ int RiverCrossClass::SetupAniObject(
     int frameCount,
     int aniID)
 {
-    const unsigned int river_trans_color = 23;
     *hbits = LoadResource(hInstance,
                           FindResourceA(hInstance, (LPCSTR)resID, RT_RCDATA));
     if (!*hbits) {
@@ -83,35 +59,11 @@ int RiverCrossClass::SetupAniObject(
     return 1;
 }
 
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 RiverCrossClass::RiverCrossClass(
     HWND hDlg,
     short p_method,
     short p_outcome)
 {
-    // Win16 RIVER.CPP constants for the crossing method, outcome and artwork.
-    enum {
-        ford = 100, caulk = 101, ferry = 102, guide = 103,
-        fordSink = 2, fordTip = 3,
-        floatOK = 4, floatTip = 5, ferryBreak = 7,
-
-        max_buffer_size = 55000,
-        river_back_width = 300, river_back_height = 177,
-        bank_width = 110, bank_height = 74,
-        wagon_width = 109, wagon_height = 69,
-        ox_width = 53, ox_height = 24,
-        corner_width = 37, corner_height = 19,
-        barrel_width = 32, barrel_height = 27,
-        hat_width = 18, hat_height = 14,
-        right_bank_id = 100, left_bank_id = 101,
-
-        ford_phases = 4, float_phases = 1, ferry_phases = 1,
-        ford_sink_phases = 3, float_sink_phases = 1, ferry_sink_phases = 2
-    };
-
     int oops;
     LPCSTR crossRes;
     char text[50];
@@ -131,8 +83,10 @@ RiverCrossClass::RiverCrossClass(
 
     hSoundRes = 0;
 
-    GetPaletteEntries(Main::hPal, clr_water_cycle, num_water_colors, cycle);
+    GetPaletteEntries(Main::hPal, ScreenMode::kWaterCycleStart,
+                      ScreenMode::kWaterColorCount, cycle);
     outcome = p_outcome;
+    // A guide uses the ford or float animation chosen by the model.
     if (p_method == guide) {
         if (p_outcome < floatOK) {
             method = ford;
@@ -184,15 +138,15 @@ RiverCrossClass::RiverCrossClass(
     if (method == ford) {
         crossCount = ford_phases;
         sinkCount = ford_sink_phases;
-        crossRes = MAKEINTRESOURCE(0x4e2f);
+        crossRes = MAKEINTRESOURCE(20015);
     } else if (method == ferry) {
         crossCount = ferry_phases;
         sinkCount = ferry_sink_phases;
-        crossRes = MAKEINTRESOURCE(0x4e2c);
+        crossRes = MAKEINTRESOURCE(20012);
     } else {
         crossCount = float_phases;
         sinkCount = 2;
-        crossRes = MAKEINTRESOURCE(0x4e2a);
+        crossRes = MAKEINTRESOURCE(20010);
     }
 
     AnimationObject* wagon = new AnimationObject;
@@ -214,13 +168,13 @@ RiverCrossClass::RiverCrossClass(
         LPCSTR sinkRes;
         if (outcome == fordSink || outcome == fordTip) {
             sinkCount = ford_sink_phases;
-            sinkRes = MAKEINTRESOURCE(0x4e30);
+            sinkRes = MAKEINTRESOURCE(20016);
         } else if (outcome == ferryBreak) {
             sinkCount = ferry_sink_phases;
-            sinkRes = MAKEINTRESOURCE(0x4e2d);
+            sinkRes = MAKEINTRESOURCE(20013);
         } else {
             sinkCount = float_sink_phases;
-            sinkRes = MAKEINTRESOURCE(0x4e2b);
+            sinkRes = MAKEINTRESOURCE(20011);
         }
 
         AnimationObject* sinking = new AnimationObject;
@@ -284,7 +238,7 @@ RiverCrossClass::RiverCrossClass(
 
     // Inset the text origin and leave a three-pixel margin on its size.
     memset(text, 0, sizeof(text));
-    RiverCaptionBounds titleRect = {57, 176, 359, 200};
+    RECT titleRect = {57, 176, 359, 200};
     LoadStringA(
         Main::hSuppInst,
         (CLandmark::landmark->landmarkID + 13) * 16,
@@ -297,8 +251,8 @@ RiverCrossClass::RiverCrossClass(
         WS_CHILD | SS_CENTER,
         titleRect.left + 3,
         titleRect.top + 3,
-        titleRect.Width() - 3,
-        titleRect.Height() - 3,
+        Width(titleRect) - 3,
+        Height(titleRect) - 3,
         hDlg,
         (HMENU)-1,
         Main::hInstance,
@@ -323,6 +277,8 @@ RiverCrossClass::~RiverCrossClass()
         CloseMCI();
     }
 
+    // The CD recording and the sound resource have separate lifetimes.
+    // The latter can still be held after the recording stops.
     if (hSoundRes != 0) {
         FreeResource(hSoundRes);
     }
@@ -358,6 +314,8 @@ RiverCrossClass::~RiverCrossClass()
 
     delete objects[sinking_obj];
 
+    // The debris images and their animation objects have separate
+    // allocation checks. Each group uses its ox entry as the guard.
     if (hoxBits != 0) {
         FreeResource(hoxBits);
         FreeResource(hcornerBits);
@@ -374,6 +332,3 @@ RiverCrossClass::~RiverCrossClass()
 
     DestroyWindow(hLandmarkTitle);
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

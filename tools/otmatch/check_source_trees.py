@@ -58,7 +58,7 @@ def vc4_includes(vc):
         source = source.strip()
         if not source.startswith('src/'):
             continue
-        args = [vc / 'BIN/CL.EXE', '/nologo', '/E', '/Gd', '/Zl', '/O1',
+        args = [vc / 'BIN/CL.EXE', '/nologo', '/E', '/Gd', '/Zl', '/O2',
                 *extra.get(source, []), ROOT / source]
         result = subprocess.run(args, env=env, cwd=ROOT, capture_output=True)
         if result.returncode:

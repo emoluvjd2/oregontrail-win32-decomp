@@ -10,9 +10,6 @@
 #error "This match-candidate file must be compiled with 32-bit MSVC."
 #endif
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void CUserGame::InitNames()
 {
     short index;
@@ -40,5 +37,3 @@ void CUserGame::InitNames()
         ++i;
     }
 }
-
-#pragma optimize("", on)

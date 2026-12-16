@@ -1548,7 +1548,7 @@ function Initialize-LegacyMsvcToolchain {
     Prepend-EnvironmentList "LIB" $libCandidates
 
     $defaultOpt = if ([string]::IsNullOrWhiteSpace($DefaultOptimization)) { "/Od" } else { $DefaultOptimization }
-    $semanticOpt = if ([string]::IsNullOrWhiteSpace($SemanticOptimization)) { "/O1" } else { $SemanticOptimization }
+    $semanticOpt = if ([string]::IsNullOrWhiteSpace($SemanticOptimization)) { "/O2" } else { $SemanticOptimization }
 
     return [pscustomobject]@{
         Cl = $cl
@@ -1724,7 +1724,7 @@ function Initialize-TuMetadata {
                 -not [string]::IsNullOrWhiteSpace($_)
             })
         foreach ($flag in $flags) {
-            if ($flag -notin @('/GX', '/Oy-', '/Ob2')) {
+            if ($flag -notin @('/GX', '/Oy-', '/Ob2', '/Ow')) {
                 throw "TU metadata source '$sourcePath' uses unsupported flag '$flag'."
             }
         }
@@ -2129,7 +2129,7 @@ foreach ($sourceRecord in $sourceRecords) {
     # (the auto-generated coverage/small-stub files under _exact/generated/)
     # build at $DefaultOptimization (typically /Od). Everything else --
     # including readable promoted C++ that lives under _exact/<sub>/ -- compiles
-    # at $SemanticOptimization (typically /O1) so VC4's short-jump peephole
+    # at $SemanticOptimization (VC4 /O2) so the short-jump peephole
     # encoding matches the original release codegen.
     if ($sourceFile.FullName -like "*\src\otwin32\_exact\generated\*") {
         $optimizationFlag = $toolchainConfig.DefaultOptimization

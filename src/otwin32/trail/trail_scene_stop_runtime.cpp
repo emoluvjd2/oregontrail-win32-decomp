@@ -10,9 +10,6 @@
 
 #include "trail_journal_state.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // OtHandleTrailSceneStop @ 0x0042a480. Log the arrival, select the new
 // scene and stop travel before refreshing the condition display.
 int TravelClass::ArrivedAtLandmark(
@@ -38,5 +35,3 @@ int TravelClass::ArrivedAtLandmark(
 
     return 0;
 }
-
-#pragma optimize("", on)

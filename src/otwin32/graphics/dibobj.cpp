@@ -3,9 +3,6 @@
 #include <windows.h>
 #include "positioned_bitmap_descriptor_state.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 DIBObj::DIBObj()
 {
     hbi = 0;
@@ -36,5 +33,3 @@ DIBObj::~DIBObj()
         GlobalFree(hbits);
     }
 }
-
-#pragma optimize("", on)

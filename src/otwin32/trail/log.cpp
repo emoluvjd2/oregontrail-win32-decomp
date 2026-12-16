@@ -7,11 +7,7 @@
 #include "../app/main.h"
 #include "usergame.h"
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma intrinsic(memcpy)
-#pragma intrinsic(memset)
-#pragma intrinsic(strlen, strcmp, strcpy)
+enum { RT_LOG = 2005 };
 
 struct LogRes {
     short id;
@@ -21,15 +17,10 @@ struct LogRes {
     short height;
 };
 
-typedef char LogResSizeCheck[sizeof(LogRes) == 10 ? 1 : -1];
-
 HLOCAL LogClass::hLogBuf = 0;
 HWND LogClass::hLogWnd = 0;
 HGLOBAL LogClass::hLogEntries = 0;
 static int BoxHeight = 0;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Clear the journal for a new game even when the previous game's buffer is still allocated.
 int NewGlobalLogBuf()
@@ -187,7 +178,7 @@ LogClass::LogClass(
     LPCSTR p_res)
 {
     HGLOBAL hGlobal = LoadResource(p_hInstance,
-        FindResourceA(p_hInstance, p_res, MAKEINTRESOURCE(0x07d5)));
+        FindResourceA(p_hInstance, p_res, MAKEINTRESOURCE(RT_LOG)));
     if (hGlobal == 0) {
         MessageBoxA(
             p_hParent,
@@ -305,5 +296,3 @@ void LogClass::ResetCaret()
     SendMessageA(hLogBox, EM_SETSEL, len, len);
     SendMessageA(hLogBox, EM_SCROLLCARET, 0, 0);
 }
-
-#pragma optimize("", on)

@@ -4,10 +4,6 @@
 #include "whoami.h"
 #include <string.h>
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma intrinsic(strcmp, strcpy, strlen)
-
 static char kMinimumLeaderName[] = "A";
 
 // WHOAMI.CPP, lines 224-260.
@@ -61,5 +57,3 @@ void GetWhoAmIInfo(HWND hDlg)
         }
     }
 }
-
-#pragma optimize("", on)

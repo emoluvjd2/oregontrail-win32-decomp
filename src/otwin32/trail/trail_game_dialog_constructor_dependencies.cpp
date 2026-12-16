@@ -4,7 +4,7 @@
 #include "trvbox.h"
 #include "usergame.h"
 
-#define RT_TRAVEL_VIEWPORT MAKEINTRESOURCE(0x07d7)
+#define RT_TRAVEL_VIEWPORT MAKEINTRESOURCE(2007)
 
 enum WagonBitmapId {
     IDB_CAMP = 0x3b12,
@@ -15,51 +15,12 @@ enum WagonBitmapId {
     IDB_WAGON_FIRE = 0x3b16
 };
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
-#pragma pack(push, 1)
-
-// The DLL stores this 56-byte layout as 16-bit fields even on Win95.
-// The live viewport uses full-width coordinates.
-struct TrottyOxRes {
-    short x;
-    short y;
-    short width;
-    short height;
-    short skyTop;
-    short skyHeight;
-    short groundTop;
-    short groundHeight;
-    short mountainsTop;
-    short mountainsDIBWidth;
-    short mountainsHeight;
-    short initialMountainOffset;
-    unsigned short mountainsRes;
-    short grassTop;
-    short grassDIBWidth;
-    short grassHeight;
-    short initialGrassOffset;
-    unsigned short grassRes;
-    short oxX;
-    short oxY;
-    short oxWidth;
-    short oxHeight;
-    unsigned short frameRes[5];
-    unsigned short landmarkResID;
-};
-
-#pragma pack(pop)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Set up the scrolling trail scene and the wagon pictures drawn over it.
 TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
 {
     int resFailed = 0;
     HGLOBAL hGlobal = 0;
+    TrottyOxRes *oxRes;
     if (resID == 0) {
         resFailed = 1;
     } else {
@@ -80,7 +41,7 @@ TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
         return;
     }
 
-    TrottyOxRes* oxRes = (TrottyOxRes*)LockResource(hGlobal);
+    oxRes = (TrottyOxRes*)LockResource(hGlobal);
 
     rect.left = oxRes->x;
     rect.top = oxRes->y;
@@ -184,7 +145,3 @@ TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
 
     FreeResource(hGlobal);
 }
-
-#pragma optimize("", on)
-
-typedef char TrottyOxResSize[sizeof(TrottyOxRes) == 56 ? 1 : -1];

@@ -11,17 +11,7 @@
 #include "mci_device.h"
 #include <string.h>
 
-#pragma intrinsic(strcpy)
-#pragma intrinsic(strcat)
-#pragma intrinsic(strlen)
-
 int MciSupport::no_sound = 0;
-
-#pragma comment(lib, "winmm.lib")
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 /**
  * Stop and close the active MIDI MCI device, then clear the active
@@ -62,6 +52,8 @@ void OpenMidi(void* hWnd, const char* filename)
     SetCursor(LoadCursorA(0, IDC_WAIT));
 
     SoundState::midi_playing = 0;
+    // All sequencer commands share the window that will receive the
+    // completion notice, even when playback starts in a later call.
     MciChannel::midi_status.dwCallback = (DWORD)hWnd;
     MciChannel::midi_gen.dwCallback = (DWORD)hWnd;
     MediaPlayData::midi_play.dwCallback = (DWORD)hWnd;
@@ -89,6 +81,8 @@ void OpenMidi(void* hWnd, const char* filename)
         }
     }
 
+    // Reject a specific output port. The MIDI mapper reports all bits
+    // set in the low word, which becomes -1 as a signed short.
     MciChannel::midi_status.dwItem = MCI_SEQ_STATUS_PORT;
     if (mciSendCommandA(
             MciChannel::midi_open.wDeviceID,
@@ -117,6 +111,8 @@ void PlayMidi(unsigned long from)
         return;
     }
 
+    // The window that opened the sequence may have closed while the
+    // music was stopped. A new owner will need a fresh device ID.
     if (IsWindow((HWND)MciChannel::midi_open.dwCallback) == 0) {
         MciChannel::midi_open.wDeviceID = 0;
         return;
@@ -132,6 +128,8 @@ void PlayMidi(unsigned long from)
         return;
     }
 
+    // Omitting MCI_FROM resumes the sequence. Supplying the flag always
+    // rewinds to the start, regardless of the value passed in.
     if (from != (unsigned long)-1) {
         MediaPlayData::midi_play.dwFrom = 0;
         retval = mciSendCommandA(
@@ -147,6 +145,8 @@ void PlayMidi(unsigned long from)
             (DWORD)&MediaPlayData::midi_play);
     }
 
+    // A successful request can precede the first playable moment.
+    // Keep the playing flag clear while the driver reports not ready.
     if (retval == 0) {
         MciChannel::midi_status.dwItem = MCI_STATUS_MODE;
         do {
@@ -191,6 +191,8 @@ void OpenMCI(void* hWnd, const char* fileName)
     MCIWaveParams::mci_status.dwCallback = (DWORD)hWnd;
     MCIWaveParams::mci_status.dwReturn = 0;
     MCIWaveParams::mci_status.dwItem = MCI_STATUS_READY;
+    // Callers supply a name with a four-character extension. Both disc
+    // variants use the same stem with a single-letter extension.
     temp[clip_length - 4] = '\0';
     if (mciSendCommandA(
             MCIWaveParams::mci_open.wDeviceID,
@@ -217,6 +219,8 @@ void OpenMCI(void* hWnd, const char* fileName)
         MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT,
         (DWORD)&MCIWaveParams::mci_open);
     if (retval == 0) {
+        // Ask the driver to start and stop at zero. This catches devices
+        // that accept the file but fail on the first playback request.
         MediaPlayData::mci_play.dwFrom = 0;
         MediaPlayData::mci_play.dwTo = 0;
         retval = mciSendCommandA(
@@ -240,6 +244,8 @@ void OpenMCI(void* hWnd, const char* fileName)
             (DWORD)&MCIWaveParams::mci_open);
     }
 
+    // Remember the result across calls. A failed fallback suppresses
+    // further attempts while no_sound remains set.
     if (retval == 0) {
         MciSupport::no_sound = 0;
     } else {
@@ -291,5 +297,3 @@ void StopMidi()
         SoundState::midi_playing = 0;
     }
 }
-
-#pragma optimize("", on)

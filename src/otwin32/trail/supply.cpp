@@ -7,9 +7,6 @@
 const int people = 8, peoplemax = 5;
 const long dollarcost = 100;
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 CSupplyList::CSupplyList()
 {
     short i;
@@ -138,5 +135,3 @@ void CUserGame::UpdateFood()
         }
     }
 }
-
-#pragma optimize("", on)

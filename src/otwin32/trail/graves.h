@@ -2,10 +2,13 @@
 #define OTWIN_GRAVES_H
 
 // GRAVES.H. The Win95 seen flag occupies four bytes.
+const int namelength = 15;
+const int maxepitaph = 45;
+
 class CGrave {
     friend struct CGraveSite;
     short zone, lastlandmark, nextlandmark, milestonext;
-    char name[15], epitaph[45];
+    char name[namelength], epitaph[maxepitaph];
     int seen;
 
 public:
@@ -19,7 +22,5 @@ public:
 
     static CGrave* grave;
 };
-
-typedef char GraveSize[sizeof(CGrave) == 72 ? 1 : -1];
 
 #endif

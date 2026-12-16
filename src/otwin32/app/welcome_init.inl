@@ -12,6 +12,8 @@ void InitWelcomeDlg(HWND hDlg)
     GetClientRect(GetParent(hDlg), &parentRect);
     dlgXUnit = LOWORD(GetDialogBaseUnits());
     dlgYUnit = HIWORD(GetDialogBaseUnits());
+    // Leave a ten-pixel border on all four sides. The controls inside
+    // the panel still use the dialog template units.
     pt.x = parentRect.left + 10;
     pt.y = parentRect.top + 10;
     SetWindowPos(hDlg, 0, pt.x, pt.y, parentRect.right - parentRect.left - 20,
@@ -48,6 +50,8 @@ void InitWelcomeDlg(HWND hDlg)
     dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
     dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
     dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
+    // The background comes from the companion DLL. Button pictures
+    // come from the executable and stay with the dialog until teardown.
     dlgInfo->backDIB.LoadRes(Main::hSuppInst, 0x4b1);
     SetWindowLong(hDlg, DWL_USER, (LONG)dlgInfo);
     ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);

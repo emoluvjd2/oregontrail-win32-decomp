@@ -10,12 +10,6 @@
 
 #include "river.h"
 
-#pragma comment(lib, "winmm.lib")
-#pragma comment(lib, "kernel32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Stop the previous sound before replacing its buffer. Keep the new
 // resource available while Windows plays it asynchronously.
 void RiverCrossClass::SinkSound()
@@ -45,5 +39,3 @@ void RiverCrossClass::SinkSound()
         sndPlaySound(sound, SND_ASYNC | SND_MEMORY);
     }
 }
-
-#pragma optimize("", on)

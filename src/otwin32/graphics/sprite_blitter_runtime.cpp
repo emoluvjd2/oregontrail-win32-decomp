@@ -7,14 +7,9 @@
 #include "sprite_blitter_runtime.h"
 #include "raw_indexed_bitmap_runtime.h"
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "gdi32.lib")
-
-// Favor speed over size in this module. These are VC4 settings for the
-// rebuild. The original project options and source directives are unknown.
+// VC4 emits different instructions for DrawAnimationObject
+// without this section directive, even though .text is the default.
 #pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Reserve the bitmap header and 256 palette indices. InitFrameBits fills
 // these in once the caller has set the frame dimensions.
@@ -374,6 +369,3 @@ void AnimationObject::CopyObject(
         goto mirrorPixel;
     }
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

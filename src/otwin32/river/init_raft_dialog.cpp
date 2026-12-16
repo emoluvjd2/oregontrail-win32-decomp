@@ -5,13 +5,6 @@
 #include <mmsystem.h>
 #include "rafting.h"
 
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "winmm.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Attach the rafting state to the dialog for later messages (Win16 29:1ba0).
 // The first paint sets start_animation after drawing the background.
 void InitRaftDlg(HWND hDlg)
@@ -56,5 +49,3 @@ void InitRaftDlg(HWND hDlg)
         SetWindowLongA(hDlg, DWL_USER, (LONG)rafting);
     }
 }
-
-#pragma optimize("", on)

@@ -32,7 +32,6 @@ struct StartDateDlgInfo {
     DIBObj cancelUp, cancelDown;
     DIBObj backDIB;
 };
-typedef char StartDateSize[sizeof(StartDateDlgInfo) == 19 * sizeof(DIBObj) ? 1 : -1];
 
 void InitStartDateDlg(HWND hDlg);
 

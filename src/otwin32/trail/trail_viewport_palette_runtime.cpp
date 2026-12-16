@@ -7,12 +7,6 @@
 #include "../constant.h"
 #include "../app/video_mode.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma code_seg(".text")
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Change the two reserved palette entries used by the ground and sky.
 // A fade reads the previous sky color back, so each call advances one step.
 void TrottyOxClass::UpdateColors(int timeOfDay)
@@ -146,6 +140,3 @@ void TrottyOxClass::UpdateColors(int timeOfDay)
     palEntry->peFlags = PC_RESERVED;
     AnimatePalette(Main::hPal, ScreenMode::kSkyPaletteIndex, 1, palEntry);
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

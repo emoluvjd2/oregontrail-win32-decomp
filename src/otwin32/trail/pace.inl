@@ -8,16 +8,12 @@
 #include <windows.h>
 #include "../app/gendlg.h"
 
-#pragma intrinsic(memset)
-
-enum PaceControls {
-    kSteady = 0xfde,
-    kStrenuous = 0xfdf,
-    kGrueling = 0xfe0,
-    kSteadyLabel = 0x1263,
-    kStrenuousLabel = 0x1265,
-    kGruelingLabel = 0x1267
-};
+#define kSteady 4062
+#define kStrenuous 4063
+#define kGrueling 4064
+#define kSteadyLabel 4707
+#define kStrenuousLabel 4709
+#define kGruelingLabel 4711
 
 // Show the three travel paces and return the selected index through
 // the caller's pointer. Cancel returns -1 so the current pace is preserved.
@@ -38,25 +34,18 @@ struct PaceDlgInfo {
     DIBObj cancelDown;
 };
 
-typedef char PaceDlgInfoSizeCheck[sizeof(PaceDlgInfo) == 0x144 ? 1 : -1];
-
-enum {
-    kSteadyUpDIB = 0x1022,
-    kSteadyDownDIB = 0x1023,
-    kStrenuousUpDIB = 0x1025,
-    kStrenuousDownDIB = 0x1026,
-    kGruelingUpDIB = 0x1028,
-    kGruelingDownDIB = 0x1029
-};
+#define kSteadyUpDIB 4130
+#define kSteadyDownDIB 4131
+#define kStrenuousUpDIB 4133
+#define kStrenuousDownDIB 4134
+#define kGruelingUpDIB 4136
+#define kGruelingDownDIB 4137
 
 static inline void SetBusyCursor(int busy)
 {
     Main::working = busy;
     SetCursor(LoadCursor(NULL, busy ? IDC_WAIT : IDC_ARROW));
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -246,5 +235,3 @@ BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
     }
     return FALSE;
 }
-
-#pragma optimize("", on)

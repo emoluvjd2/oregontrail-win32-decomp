@@ -3,9 +3,6 @@
 
 #include "rafting.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // RAFTING.CPP, lines 148-161. Rebuild the changed rectangle from the
 // background, then draw the rocks in reverse order and the raft last.
 void Rafting::RefreshObjects(HDC raftDC, int obj)
@@ -27,5 +24,3 @@ void Rafting::RefreshObjects(HDC raftDC, int obj)
 
     (*selected)->DrawAnimationObject(raftDC, background, offscreen);
 }
-
-#pragma optimize("", on)

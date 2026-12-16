@@ -46,9 +46,6 @@ struct RiverDialogBounds : RECT {
     int CenterY() { return top + Height() / 2; }
 };
 
-#pragma intrinsic(strlen)
-#pragma intrinsic(memset)
-#pragma code_seg(".text")
 enum RiverChoiceBitmap {
     kFordUp = 0x280b,
     kFordDown = 0x280c,
@@ -65,9 +62,6 @@ enum RiverChoiceBitmap {
     kCancelUp = 0x2828,
     kCancelDown = 0x2829
 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRVDLG.CPP (Win16 21:5104).
 BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -295,6 +289,3 @@ BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
 
     return 0;
 }
-
-#pragma optimize("", on)
-#pragma code_seg()

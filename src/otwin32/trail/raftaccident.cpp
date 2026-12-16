@@ -7,13 +7,8 @@
 #include "../trade/trade_adjustment_list.h"
 #include "usergame.h"
 
-#pragma comment(lib, "user32.lib")
-
 enum { ox, clothes, bullet, wheel, axle, tongue, food, dollar, people };
 const int peoplemax = 5, secondperson = 0;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 char *raftaccident()
 {
@@ -55,5 +50,3 @@ char *raftaccident()
     delete slist;
     return CUserMessage::usermessage.GetFinishedMessage(secondperson);
 }
-
-#pragma optimize("", on)

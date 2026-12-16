@@ -5,9 +5,7 @@
 #endif
 
 #include "hunt_runtime_state.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
+#include "hunt_states.h"
 
 // Recycle the last sprite by moving pointers, keeping each image with its
 // frame data. A zero depth key can still use the reserved animation slot.
@@ -23,13 +21,15 @@ int Hunt::InsertObject(int draw_order_key)
     cursor = object;
     scan = cursor;
 
+    // The first unused slot ends the active list. A stationary sprite
+    // still takes a slot but does not count toward the four moving ones.
     for (;;) {
         short state = (*scan)->status;
-        if (state == 0) {
+        if (state == hunt_unused) {
             break;
         }
 
-        if (state == 1) {
+        if (state == hunt_moving) {
             ++moving_count;
         }
 
@@ -37,21 +37,25 @@ int Hunt::InsertObject(int draw_order_key)
         ++active_count;
     }
 
-    if ((active_count > 17 || moving_count >= 4) && draw_order_key != 0) {
+    // Reserve a slot for the shot and one for the end of the list.
+    if ((active_count > max_objects - 3 || moving_count >= max_moving) &&
+        draw_order_key != 0) {
         return -1;
     }
 
     int insert_slot;
+    // The two depth ranges use opposite comparisons. Equal keys stop
+    // either scan, putting the new sprite ahead of the old one.
     if (draw_order_key >= 150) {
         insert_slot = 0;
-        while ((*cursor)->status != 0 &&
+        while ((*cursor)->status != hunt_unused &&
                (*cursor)->depth < draw_order_key) {
             ++cursor;
             ++insert_slot;
         }
     } else {
         insert_slot = 0;
-        while ((*cursor)->status != 0 &&
+        while ((*cursor)->status != hunt_unused &&
                draw_order_key < (*cursor)->depth) {
             ++cursor;
             ++insert_slot;
@@ -59,10 +63,12 @@ int Hunt::InsertObject(int draw_order_key)
     }
 
     int remaining;
-    AnimationObject** tail = &object[19];
+    // Keep the last pointer before shifting. Working backward lets each
+    // object retain its own frame buffers as the order changes.
+    AnimationObject** tail = &object[max_objects - 1];
     AnimationObject* recycled_slot = *tail;
-    if (insert_slot < 19) {
-        remaining = 19;
+    if (insert_slot < max_objects - 1) {
+        remaining = max_objects - 1;
         remaining -= insert_slot;
         do {
             AnimationObject* previous = tail[-1];
@@ -75,5 +81,3 @@ int Hunt::InsertObject(int draw_order_key)
     object[insert_slot] = recycled_slot;
     return insert_slot;
 }
-
-#pragma optimize("", on)

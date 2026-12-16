@@ -3,10 +3,6 @@
 #include <windows.h>
 #include "positioned_bitmap_descriptor_state.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 // beginSegWidth is the span from xOffset to the source's right edge.
 // If the view extends past it, draw the balance from column zero.
 int DIBObj::Display(void* hDC, int xOffset, int yOffset)
@@ -22,6 +18,8 @@ int DIBObj::Display(void* hDC, int xOffset, int yOffset)
     }
 
     info = bi;
+    // The destination width stays fixed while the source scrolls.
+    // A single copy suffices until the right edge comes into view.
     endSegWidth = width;
     beginSegWidth = info->biWidth - xOffset;
     if (beginSegWidth < endSegWidth) {
@@ -40,6 +38,8 @@ int DIBObj::Display(void* hDC, int xOffset, int yOffset)
             (LPBITMAPINFO)bi,
             DIB_PAL_COLORS,
             SRCCOPY);
+        // Continue at source column zero on the same scan lines. Place this
+        // strip immediately to the right of the first one.
         StretchDIBits(
             hDC,
             x + beginSegWidth,
@@ -73,5 +73,3 @@ int DIBObj::Display(void* hDC, int xOffset, int yOffset)
 
     return 1;
 }
-
-#pragma optimize("", on)

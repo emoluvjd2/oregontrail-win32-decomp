@@ -6,10 +6,8 @@
 #include <windows.h>
 
 #include "hunt_dialog_view.h"
+#include "hunt_resources.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Painting replaces the scene bitmap owned by the dialog. The caller
 // separately restores the sprites on the persistent rendering DC.
@@ -28,13 +26,11 @@ void PaintHuntDlg(HWND hDlg)
 
     background = new Image(
         Main::hSuppInst,
-        580,
-        306,
+        HUNT_BACK_WIDTH,
+        HUNT_BACK_HEIGHT,
         (LPCSTR)(hunting->background_frame + hunting->hunt_background));
     hunting->background = background;
-    background->DrawImage(hDC, 20, 30);
+    background->DrawImage(hDC, HUNT_BACK_X, HUNT_BACK_Y);
     hunting->start_animation = 1;
     EndPaint(hDlg, &ps);
 }
-
-#pragma optimize("", on)

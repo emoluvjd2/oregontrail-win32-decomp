@@ -3,9 +3,6 @@
 
 #include "river.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // RIVER.CPP. Restore the changed rectangle from the background, then
 // copy each active sprite in array order before drawing it to the window.
 void RiverCrossClass::RefreshObject(HDC hDC, int obj)
@@ -32,5 +29,3 @@ void RiverCrossClass::RefreshObject(HDC hDC, int obj)
         (*selected)->DrawAnimationObject(hDC, background, offscreen);
     }
 }
-
-#pragma optimize("", on)

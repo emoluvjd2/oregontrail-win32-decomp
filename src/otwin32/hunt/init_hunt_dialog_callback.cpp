@@ -5,19 +5,17 @@
 #include <mmsystem.h>
 #include "hunt_outcome.h"
 #include "hunt_dialog_view.h"
+#include "hunt_states.h"
+#include "hunt_resources.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../app/application_messages.h"
 #include "../app/oregon.h"
 
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "winmm.lib")
-
 enum {
-    kMenuOpen = 0x464,
-    kAppInactive = 0x465,
-    kMenuClose = 0x466,
-    kAppActive = 0x467
+    kMenuOpen = WM_USER + 100,
+    kAppInactive = WM_USER + 101,
+    kMenuClose = WM_USER + 102,
+    kAppActive = WM_USER + 103
 };
 
 enum {
@@ -26,8 +24,8 @@ enum {
 };
 
 enum {
-    kHuntRight = 0x257,
-    kHuntBottom = 0x14f
+    kHuntRight = HUNT_BACK_X + HUNT_BACK_WIDTH - 1,
+    kHuntBottom = HUNT_BACK_Y + HUNT_BACK_HEIGHT - 1
 };
 
 static inline void RedrawSprites(Hunt* hunting)
@@ -36,9 +34,6 @@ static inline void RedrawSprites(Hunt* hunting)
         hunting->RefreshObjects(hunting->huntDC, i);
     }
 }
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // HUNTING.CPP (Win16 28:3d49).
 BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam)
@@ -50,7 +45,7 @@ BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam
     case WM_DESTROY:
         // The main window clears the active dialog after DestroyWindow returns.
         hunting = (Hunt*)GetWindowLongA(hDlg, DWL_USER);
-        timeEndPeriod(15);
+        timeEndPeriod(HUNT_TIMER_RESOLUTION);
         ReleaseDC(hDlg, (HDC)hunting->huntDC);
         delete hunting;
         return 1;
@@ -168,12 +163,12 @@ BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam
             }
             hunting->background = new Image(
                 static_cast<HINSTANCE>(Main::hSuppInst),
-                580,
-                306,
+                HUNT_BACK_WIDTH,
+                HUNT_BACK_HEIGHT,
                 (LPCSTR)(hunting->hunt_background + hunting->background_frame));
-            hunting->background->DrawImage(hunting->huntDC, 20, 30);
+            hunting->background->DrawImage(hunting->huntDC, HUNT_BACK_X, HUNT_BACK_Y);
             for (int slot = 0; slot < 20; ++slot) {
-                hunting->object[slot]->status = 0;
+                hunting->object[slot]->status = hunt_unused;
             }
             hunting->scare_timer = 0;
             break;
@@ -226,5 +221,3 @@ BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam
 
     return 0;
 }
-
-#pragma optimize("", on)

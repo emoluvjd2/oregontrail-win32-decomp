@@ -17,12 +17,6 @@
 #include "../trail/log.h"
 #include "application_messages.h"
 
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma code_seg(".text")
-
 int MainWindow::ProcessFileMenu(unsigned int menuItem, long lParam)
 {
     switch (LOWORD(menuItem)) {
@@ -124,6 +118,3 @@ int MainWindow::ProcessFileMenu(unsigned int menuItem, long lParam)
 
     return 0;
 }
-
-#pragma code_seg()
-#pragma optimize("", on)

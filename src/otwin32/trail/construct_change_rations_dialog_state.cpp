@@ -7,17 +7,12 @@
 #include "../graphics/dialog_bitmap_ids.h"
 #include "../app/gendlg.h"
 
-#pragma intrinsic(memset)
-
 static inline const char* PlacementKey()
 {
     return "Rations Dialog";
 }
 
 #include "rations.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRVDLG.CPP (Win16 21:2b33).
 BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -33,7 +28,7 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
 
     switch (iMsg) {
     case WM_DESTROY:
-        dlgInfo = (RationsDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        dlgInfo = RationsDlgInfo::FromWindow(hDlg);
         GetWindowRect(hDlg, &dlgRect);
         SaveLastDlgLoc(PlacementKey(), &dlgRect);
         if (dlgInfo)
@@ -68,7 +63,7 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
 
     case WM_DRAWITEM: {
         DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
-        dlgInfo = (RationsDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        dlgInfo = RationsDlgInfo::FromWindow(hDlg);
         SelectPalette(dis->hDC, Main::hPal, FALSE);
         RealizePalette(dis->hDC);
         switch (dis->itemAction) {
@@ -177,7 +172,7 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         return FALSE;
 
     case WM_COMMAND:
-        dlgInfo = (RationsDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        dlgInfo = RationsDlgInfo::FromWindow(hDlg);
         switch (LOWORD(wParam)) {
         case BTN_CANCEL:
             *dlgInfo->which = -1;
@@ -213,5 +208,3 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
     }
     return FALSE;
 }
-
-#pragma optimize("", on)

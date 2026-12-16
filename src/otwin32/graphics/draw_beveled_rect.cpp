@@ -2,11 +2,6 @@
 #include <windows.h>
 #include "otctrl.h"
 
-#pragma comment(lib, "gdi32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // OTCTRL.CPP (Win16 10:0000).
 // Draw a two-pixel border between highlights and shadows. The light
 // edges run along the outer top and left and the inner bottom and right.
@@ -56,5 +51,3 @@ void RaisedPanel::Display(HDC hDC)
         DeleteObject(hLightPen);
     }
 }
-
-#pragma optimize("", on)

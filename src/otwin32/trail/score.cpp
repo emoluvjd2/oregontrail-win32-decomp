@@ -12,20 +12,13 @@
 #include "usergame.h"
 #include "../app/window_rect.h"
 
-#pragma intrinsic(memset, strcat, strlen)
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
+const int kSubtotal = 7023, kFinalScore = 7025;
 
 struct ScoreDlgInfo {
     DIBObj okUp, okDown, backDIB;
 };
 
-typedef char ScoreDlgInfoSize[sizeof(ScoreDlgInfo) == 120 ? 1 : -1];
-
 void InitScoreDlg(HWND hDlg);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // SCORE.CPP (Win16 32:0000).
 // Paint the score sheet behind its controls and draw the lines above
@@ -71,7 +64,9 @@ BOOL CALLBACK ScoreDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         SetTextColor(hDC, 0);
         id = GetWindowLongA((HWND)lParam, GWL_ID);
 
-        if (iMsg == WM_CTLCOLORBTN || id == 7001 || id == 7002 || id == 7003 || id == 7025) {
+        // The three introductory lines and final score use the larger
+        // font. The itemized points and occupation bonus use the small one.
+        if (iMsg == WM_CTLCOLORBTN || id == 7001 || id == 7002 || id == 7003 || id == kFinalScore) {
             SelectObject(hDC, Main::hFont);
         } else {
             SelectObject(hDC, Main::hSmallFont);
@@ -96,15 +91,18 @@ BOOL CALLBACK ScoreDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         dlgInfo = (ScoreDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         dlgInfo->backDIB.Display(hDC);
 
+        // Draw a rule just above the subtotal and another above
+        // the final score. The controls give their screen positions,
+        // so convert each starting point to dialog coordinates.
         SelectObject(hDC, GetStockObject(BLACK_PEN));
-        GetWindowRect(GetDlgItem(hDlg, 7023), &controlRect);
+        GetWindowRect(GetDlgItem(hDlg, kSubtotal), &controlRect);
         pt.x = controlRect.left;
         pt.y = controlRect.top - 1;
         ScreenToClient(hDlg, &pt);
         MoveToEx(hDC, pt.x, pt.y, 0);
         LineTo(hDC, pt.x + Width(controlRect), pt.y);
 
-        GetWindowRect(GetDlgItem(hDlg, 7025), &controlRect);
+        GetWindowRect(GetDlgItem(hDlg, kFinalScore), &controlRect);
         pt.x = controlRect.left;
         pt.y = controlRect.top - 1;
         ScreenToClient(hDlg, &pt);
@@ -123,6 +121,7 @@ BOOL CALLBACK ScoreDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
 
+        // Control 300 is the single button that returns to the title.
         switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
             switch (wParam) {
@@ -185,7 +184,7 @@ void InitScoreDlg(HWND hDlg)
                  Height(parentRect) - 20, SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
-    for (i = 7001; i <= 7025; ++i) {
+    for (i = 7001; i <= kFinalScore; ++i) {
         MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
     }
     MapDlgControl(hDlg, 300, dlgXUnit, dlgYUnit);
@@ -339,7 +338,7 @@ void InitScoreDlg(HWND hDlg)
 
     memset(text, 0, sizeof(text));
     _itoa(subTotal, text, 10);
-    SetWindowTextA(GetDlgItem(hDlg, 7023), text);
+    SetWindowTextA(GetDlgItem(hDlg, kSubtotal), text);
 
     memset(text, 0, sizeof(text));
     LoadStringA(Main::hInstance, CUserGame::usergame->GetOccupation() + 160, text, 99);
@@ -356,7 +355,7 @@ void InitScoreDlg(HWND hDlg)
 
     memset(text, 0, sizeof(text));
     _itoa(totalScore, text, 10);
-    SetWindowTextA(GetDlgItem(hDlg, 7025), text);
+    SetWindowTextA(GetDlgItem(hDlg, kFinalScore), text);
 
     ScoreDlgInfo* dlgInfo = new ScoreDlgInfo;
     if (dlgInfo == 0) {
@@ -377,5 +376,3 @@ void InitScoreDlg(HWND hDlg)
     SetFocus(GetDlgItem(hDlg, 300));
     SendMessageA(hDlg, DM_SETDEFID, 300, 0);
 }
-
-#pragma optimize("", on)

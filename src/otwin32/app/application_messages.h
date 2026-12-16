@@ -5,6 +5,7 @@
 // Some senders declare the Windows calls directly and do not include windows.h.
 #define OTM_PAUSE                 0x0464
 #define OTM_PAUSE_AUDIO           0x0465
+#define OTM_MENU_CLOSE            0x0466
 #define OTM_RESTART_TIMER         0x0467
 #define OTM_SOUND_OFF             0x0469
 #define OTM_RESUME                0x046a

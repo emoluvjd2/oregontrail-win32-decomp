@@ -2,11 +2,6 @@
 
 #include <windows.h>
 
-#pragma comment(lib, "kernel32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Each image owns two independently locked global blocks.
 // An image created without a resource can have just the header.
 Image::~Image()
@@ -21,5 +16,3 @@ Image::~Image()
         GlobalFree(hbits);
     }
 }
-
-#pragma optimize("", on)

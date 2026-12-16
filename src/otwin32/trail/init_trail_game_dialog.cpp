@@ -19,15 +19,10 @@
 #error "This recovery source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "user32.lib")
-
 int TravelClass::atLandmark;
 
 // TRAVEL.CPP clears shutDown on entry to TravelClass::Init (Win16 26:1f26).
 static int shutDown;
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 void TravelClass::Init(
         HMODULE module,
@@ -259,5 +254,3 @@ void TravelClass::Init(
         traveling->timeoutBtnUp.width,
         traveling->timeoutBtnUp.height);
 }
-
-#pragma optimize("", on)

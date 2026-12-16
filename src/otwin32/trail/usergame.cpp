@@ -12,19 +12,15 @@
 
 #include "landmark.h"
 #include "../app/main.h"
+#include "../app/random.h"
 
-void initevents();
-void cleanupevents();
-
-int random(int limit);
+const int kFortLaramie = 5;
+const int kMaxWeightPercent = 125;
 
 struct WeatherEffects {
     short rain;
     short snow;
 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // MilesToday holds the planned distance. Cap it at the next landmark,
 // credit the fraction actually traveled, then estimate tomorrow's mileage.
@@ -86,13 +82,13 @@ void CUserGame::UpdateMiles(int percentTraveled)
     weighteffect =
         (safeweight * 100) /
         GetWagonWeight();
-    if (weighteffect > 125) {
-        weighteffect = 125;
+    if (weighteffect > kMaxWeightPercent) {
+        weighteffect = kMaxWeightPercent;
     }
 
     // Here safeweight changes units from pounds to steady-pace miles.
     // The base drops from 20 to 12 after Fort Laramie (landmark 5).
-    safeweight = (short)((NextLandmark <= 5) ? 20 : 12);
+    safeweight = (short)((NextLandmark <= kFortLaramie) ? 20 : 12);
     milesnumerator = (int)safeweight * (Pace + 2) * snoweffect * usefuloxen * health;
 
     // Normalize for four oxen, steady pace (2), clear ground (4000)
@@ -322,7 +318,6 @@ struct WeatherData {
 };
 static WeatherData weatherData;
 
-#pragma optimize("w", on)
 // The weather table pairs monthly temperatures with storm chances.
 void CUserGame::UpdateWeather()
 {
@@ -405,9 +400,7 @@ void CUserGame::UpdateWeather()
         }
     }
 }
-#pragma optimize("w", off)
 
-#pragma code_seg(".text")
 // USERGAME.CPP, lines 888-919.
 // Prepare the weather and event tables before starting the party.
 // Load the first landmark before looking up its zone's grave.
@@ -432,7 +425,6 @@ void InitGameData()
     if (CGrave::grave)
         CGrave::grave->LoadGrave();
 }
-#pragma code_seg()
 
 // USERGAME.CPP, lines 934-951.
 // Clear the three shared pointers so the next game can create fresh
@@ -454,5 +446,3 @@ void CleanupGameData()
     cleanupevents();
     FreeResource(weatherData.hWeather);
 }
-
-#pragma optimize("", on)

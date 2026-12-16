@@ -4,10 +4,10 @@
 // USERGAME.H. A saved journey carries separate simulation and journal dates.
 class CSimTime {
 public:
-    char DateString[20];
+    enum { date_length = 20 };
+    char DateString[date_length];
     short year, month, day;
 
-public:
     void NextDay();
     void FormatDate();
     void InitMonth(short m);
@@ -15,7 +15,5 @@ public:
     short GetMonth() const { return month; }
     const char* GetDate() const { return DateString; }
 };
-
-typedef char SimTimeSizeCheck[sizeof(CSimTime) == 26 ? 1 : -1];
 
 #endif

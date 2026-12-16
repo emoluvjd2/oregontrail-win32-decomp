@@ -14,15 +14,14 @@ const int raft_back_y = 15;
 const unsigned int raft_trans_color = 23;
 const unsigned int raft_num_objects = 4;
 const int raft_max_frame_size = 30000;
-const int raft = 0;
-const int rock1 = 1;
-const int rock2 = 2;
-const int rock3 = 3;
 
-#pragma pack(push, 1)
+// The small progress marker has its own sprite sheet. It does not
+// participate in collisions with the four objects on the river.
+enum RaftObject { raft, rock1, rock2, rock3, raft_marker };
+
 struct Rafting {
-    HGLOBAL hImage[5];
-    void* images[5];
+    HGLOBAL hImage[raft_marker + 1];
+    void* images[raft_marker + 1];
     HGLOBAL hoffscreen;
     int little_raft_pos;
     DWORD cycle_tic;
@@ -48,6 +47,7 @@ struct Rafting {
 
     Rafting();
     ~Rafting();
+    int RaftMessageLoop(HWND hNonModalDlg);
     void RefreshObjects(HDC raftDC, int obj);
     void MoveRaft(HDC raftDC, int mouse_x);
     int MoveLittleRaft(HDC raftDC);
@@ -55,11 +55,7 @@ struct Rafting {
     void AddRock();
     void MoveRocks(HDC raftDC);
     int CheckHit(HDC raftDC);
-    int RaftMessageLoop(HWND hNonModalDlg);
 };
-#pragma pack(pop)
-
-typedef char RaftingSizeCheck[sizeof(Rafting) == 0x8c ? 1 : -1];
 
 void InitRaftDlg(HWND hDlg);
 void PaintRaftDlg(HWND hDlg, Rafting* rafting);

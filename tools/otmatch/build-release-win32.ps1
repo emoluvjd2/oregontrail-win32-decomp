@@ -68,7 +68,7 @@ try {
     }
 
     & "$PSScriptRoot\build-match-candidates.ps1" -Toolchain LegacyMsvc -VcToolsRoot $vc `
-        -Python $Python -OriginalExe $originalExe -OutputDirectory $review -DefaultOptimization /Od -SemanticOptimization /O1
+        -Python $Python -OriginalExe $originalExe -OutputDirectory $review -DefaultOptimization /Od -SemanticOptimization /O2
     if (-not $?) { throw "VC4 candidate build failed." }
 
     # The EXE linker reads the object ownership from this complete report.

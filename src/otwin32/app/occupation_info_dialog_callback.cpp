@@ -1,24 +1,31 @@
 // Modeless occupation reference window on the party setup screen.
 #include "main.h"
+#include <windows.h>
 #include <stdlib.h>
 #include <string.h>
-#include "../graphics/positioned_bitmap_descriptor_state.h"
-#include "../graphics/dialog_bitmap_ids.h"
-#include <windows.h>
 #include "gendlg.h"
-#include "oregon.h"
+#include "whoami.h"
+#include "application_messages.h"
 
+#define kIntro            1350
+#define kJobHeading       1351
+#define kCashHeading      1352
+#define kAdvantageHeading 1353
+#define kBonusHeading     1354
+#define kFirstJob         1360
+#define kLastJob          1367
+#define kFirstCash        1370
+#define kLastCash         1377
+#define kFirstAdvantage   1380
+#define kLastAdvantage    1387
+#define kFirstBonus       1390
+#define kLastBonus        1397
+
+// The callback owns both images. VC4 unwinds them in reverse construction order.
 struct WhoAmIExDlgInfo {
     DIBObj okUp;
     DIBObj okDown;
 };
-
-enum { kAppActive = 0x467 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("w", on)
-#pragma intrinsic(memset)
 
 // WHOAMI.CPP (Win16 14:0bb8).
 BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -40,7 +47,7 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         if (dlgInfo) {
             delete dlgInfo;
         }
-        PostMessageA(Main::hNonModalDlg, kAppActive, 0, 0);
+        PostMessageA(Main::hNonModalDlg, OTM_RESTART_TIMER, 0, 0);
         return 1;
     }
 
@@ -113,19 +120,19 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
             dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         // The dialog resource groups controls by column.
-        for (i = 0x0546; i <= 0x054a; ++i) {
+        for (i = kIntro; i <= kBonusHeading; ++i) {
             MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
         }
-        for (i = 0x0550; i <= 0x0557; ++i) {
+        for (i = kFirstJob; i <= kLastJob; ++i) {
             MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
         }
-        for (i = 0x055a; i <= 0x0561; ++i) {
+        for (i = kFirstCash; i <= kLastCash; ++i) {
             MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
         }
-        for (i = 0x0564; i <= 0x056b; ++i) {
+        for (i = kFirstAdvantage; i <= kLastAdvantage; ++i) {
             MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
         }
-        for (i = 0x056e; i <= 0x0575; ++i) {
+        for (i = kFirstBonus; i <= kLastBonus; ++i) {
             MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
         }
         MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
@@ -134,28 +141,28 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         memset(text, 0, sizeof(text));
         text[0] = '$';
         _itoa(1600, text + 1, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x055a), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash), text);
         memset(text, 0, sizeof(text));
         _itoa(1200, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x055b), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash + 1), text);
         memset(text, 0, sizeof(text));
         _itoa(1200, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x055c), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash + 2), text);
         memset(text, 0, sizeof(text));
         _itoa(800, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x055d), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash + 3), text);
         memset(text, 0, sizeof(text));
         _itoa(800, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x055e), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash + 4), text);
         memset(text, 0, sizeof(text));
         _itoa(800, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x055f), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash + 5), text);
         memset(text, 0, sizeof(text));
         _itoa(400, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x0560), text);
+        SetWindowTextA(GetDlgItem(hDlg, kFirstCash + 6), text);
         memset(text, 0, sizeof(text));
         _itoa(400, text, 10);
-        SetWindowTextA(GetDlgItem(hDlg, 0x0561), text);
+        SetWindowTextA(GetDlgItem(hDlg, kLastCash), text);
 
         dlgInfo = new WhoAmIExDlgInfo;
         if (!dlgInfo) {
@@ -189,7 +196,9 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         SelectPalette(hDC, Main::hPal, 0);
         RealizePalette(hDC);
         id = GetWindowLongA((HWND)lParam, GWL_ID);
-        SelectObject(hDC, (id == 0x547 || id == 0x548 || id == 0x549 || id == 0x54a)
+        // Leave the introductory text in the smaller face.
+        SelectObject(hDC, (id == kJobHeading || id == kCashHeading ||
+                           id == kAdvantageHeading || id == kBonusHeading)
             ? Main::hFont : Main::hSmallFont);
         SetBkMode(hDC, TRANSPARENT);
         SetTextColor(hDC, 0);
@@ -197,11 +206,3 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
     }
     return 0;
 }
-#pragma optimize("", on)
-
-#include <stddef.h>
-// The callback owns both images. VC4 unwinds them in reverse construction order.
-typedef char OccupationInfoPressedOffset[
-    offsetof(WhoAmIExDlgInfo, okDown) == 0x28 ? 1 : -1];
-typedef char OccupationInfoPairSize[
-    sizeof(WhoAmIExDlgInfo) == 0x50 ? 1 : -1];

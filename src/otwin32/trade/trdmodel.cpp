@@ -10,8 +10,6 @@
 #include "store_prices.h"
 #include "supplies.h"
 
-#pragma comment(lib, "user32.lib")
-
 // TRDMODEL.CPP, lines 174-180. Portrait names from the Win16 debug records.
 const int traderjim = 16181, miles = 16182, biglouie = 16184;
 const int rebecca = 16185, marnie = 16191, celinda = 16193;
@@ -24,9 +22,6 @@ static int dealdone = 0;
 static short userwant, userqty, traderwant, traderqty;
 static char exchangename[40];
 static char ItemAndQty[40];
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Apply an accepted bargain in order. Load what the party receives
 // before removing what the trader requested.
@@ -162,5 +157,3 @@ char* __stdcall GetTraderText()
 
     return CUserMessage::usermessage.GetFinishedMessage(secondperson);
 }
-
-#pragma optimize("", on)

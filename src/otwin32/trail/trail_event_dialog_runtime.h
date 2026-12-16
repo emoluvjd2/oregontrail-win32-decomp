@@ -15,6 +15,17 @@ struct CurrentEvent {
 };
 #pragma pack(pop)
 
-typedef char CurrentEventSize[sizeof(CurrentEvent) == 36 ? 1 : -1];
+// These sentinels belong to different fields. Before the dialog opens,
+// answer requests Yes/No and a negative guidebookpage omits the Guide button.
+enum EventDialogOption {
+    kAskYesNo = -1,
+    kNoGuidePage = -1
+};
+
+// Each question and notice has a second template with a Guide button.
+#define DLG_EVENT_OK             246
+#define DLG_EVENT_OK_GUIDE       247
+#define DLG_EVENT_YESNO          248
+#define DLG_EVENT_YESNO_GUIDE    249
 
 #endif

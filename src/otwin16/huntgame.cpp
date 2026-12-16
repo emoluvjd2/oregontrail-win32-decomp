@@ -37,7 +37,7 @@ Hunt::Hunt()
 
     gun_sight = LoadCursor(Main::hSuppInst, MAKEINTRESOURCE(HUNT_CURSOR));
     arrow = LoadCursor(0, IDC_ARROW);
-
+    // Reuse this scratch bitmap to restore and redraw the rectangle under each sprite.
     hoffscreen = GlobalAlloc(GMEM_ZEROINIT, max_frame_size);
     offscreen = (signed char huge *)GlobalLock(hoffscreen);
 
@@ -87,7 +87,7 @@ Hunt::Hunt()
     int animals_picked[max_animals];
     int not;
     unsigned char *freq = Route::landmark->GetAnimalFreq();
-
+    // Landmark frequencies and the image sheets list the species in different orders.
     int trans[num_animals] = { rabbit, squirrel, tumbleweed, buffalo, deer,
                                pronghorn, elk, bear, goose, mallard };
 
@@ -116,7 +116,7 @@ Hunt::Hunt()
                 ++i;
             }
     }
-
+    // Keep a pair of sheets per species, large at the even index and small at the next.
     for (i = 0; i < max_animals; ++i) {
         animal = animals_picked[i];
         hFrame[2 * i] = 0;
@@ -390,7 +390,7 @@ unsigned int Hunt::Background()
                     base = HUNT_HILLS;
             }
         }
-
+        // After the Big Blue the trail always uses the river through Chimney Rock.
         if (landmark > big_blue_river && landmark <= chimney_rock)
             base = HUNT_RIVER;
 
@@ -400,7 +400,7 @@ unsigned int Hunt::Background()
             } else
                 base = HUNT_RIVER;
         }
-
+        // Two coin flips give the creek half the visits, the rocks and mesas a quarter each.
         if (landmark > fort_laramie && landmark <= green_river) {
             if (!random(2)) {
                 base = HUNT_CREEK;
@@ -439,7 +439,7 @@ unsigned int Hunt::Background()
                 break;
             }
         }
-
+        // Move cycles within the current three views. Snow shifts the whole set together.
         if (accumulated_snow > 0)
             base += HUNT_SNOW_OFFSET;
     }
@@ -461,14 +461,14 @@ void Hunt::MoveAnimal(HDC huntDC)
 {
     unsigned long tic;
     int i;
-
+    // Each row is indexed by species. Step is in pixels, agility is a percent per move.
     // mf counts movement frames. ldf marks the end of the falling sequence.
     int step[] = { 15, 15, 20, 5, 15, 20, 15, 5, 15, 20 };
     int mf[] = { 3, 3, 6, 4, 3, 3, 3, 8, 10, 10 };
     int agility[] = { 6, 6, 0, 1, 3, 4, 2, 2, 0, 0 };
     int graze[] = { 0, 0, 0, 1, 1, 1, 1, 0, 0, 0 };
     int ldf[] = { 5, 5, 0, 6, 5, 5, 5, 10, 12, 12 };
-
+    // Active sprites occupy the front of the list. The first unused slot ends the scan.
     for (i = 0; object[i]->GetStatus(); ++i) {
         if (scare_timer)
             if (timeGetTime() - scare_timer > HUNT_SCARE_INTERVAL)
@@ -513,7 +513,7 @@ void Hunt::MoveAnimal(HDC huntDC)
                             object[i]->x -= 10;
                         } else
                             object[i]->x += 10;
-
+                        // At landing height, the shoreline decides whether the bird stays or sinks.
                         if (object[i]->y >= object[i]->endy) {
                             object[i]->SetStatus(hunt_still);
                             object[i]->SetCurrentFrame(object[i]->GetTotalFrames() - 1);
@@ -553,7 +553,7 @@ void Hunt::MoveAnimal(HDC huntDC)
                             RefreshObjects(huntDC, i);
                         }
                 }
-
+                // The two grazing frames precede the final standing pose in each grazing sheet.
                 if (object[i]->GetStatus() == hunt_grazing) {
                     if (random(100) < 1) {
                         object[i]->SetStatus(hunt_moving);
@@ -988,8 +988,8 @@ int far pascal HuntDlgProc(HWND hDlg, unsigned int iMessage, unsigned int wParam
         hunting = (Hunt *)GetWindowLong(hDlg, DWL_USER);
         hunting->animate = 0;
         return TRUE;
-
-    case 0x0466:
+    // The menu and the main window can each suspend the animation.
+    case OTM_MENU_CLOSE:
     case OTM_RESTART_TIMER:
         hunting = (Hunt *)GetWindowLong(hDlg, DWL_USER);
         hunting->animate = 1;
@@ -1014,7 +1014,7 @@ int far pascal HuntDlgProc(HWND hDlg, unsigned int iMessage, unsigned int wParam
         } else
             hunting->hit = 0;
         return FALSE;
-
+    // WM_NCHITTEST chose the cursor using the edges of the hunting picture.
     case WM_SETCURSOR:
         hunting = (Hunt *)GetWindowLong(hDlg, DWL_USER);
         retval = 0;
@@ -1046,7 +1046,7 @@ int far pascal HuntDlgProc(HWND hDlg, unsigned int iMessage, unsigned int wParam
         SelectPalette(wParam, Main::hPal, 0);
         RealizePalette(wParam);
         return Main::hBackBrush;
-
+    // Repaint the background first, then restore the sprites using a fresh display context.
     case WM_PAINT:
         Main::working = 1;
         SetCursor(LoadCursor(NULL, IDC_WAIT));
@@ -1062,7 +1062,7 @@ int far pascal HuntDlgProc(HWND hDlg, unsigned int iMessage, unsigned int wParam
         Main::working = 0;
         SetCursor(LoadCursor(NULL, IDC_ARROW));
         return TRUE;
-
+    // Moving keeps the same terrain and weather, but advances to another view.
     case WM_COMMAND:
         hunting = (Hunt *)GetWindowLong(hDlg, DWL_USER);
         switch (wParam) {
@@ -1128,7 +1128,7 @@ int far pascal HuntDlgProc(HWND hDlg, unsigned int iMessage, unsigned int wParam
         return TRUE;
     case OTM_START_HUNT:
         hunting = (Hunt *)GetWindowLong(hDlg, DWL_USER);
-
+        // Only a completed hunt reports food and ammunition to the parent.
         if (hunting->HuntMessageLoop(Main::hNonModalDlg) == 1) {
             HuntResultsInfo *hr;
             hr = new HuntResultsInfo;

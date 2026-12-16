@@ -2,7 +2,7 @@
 #include <windows.h>
 #include <string.h>
 #include "whoami.h"
-#include "../graphics/dialog_bitmap_ids.h"
+#include "window_rect.h"
 #include "gendlg.h"
 #include "main.h"
 
@@ -11,12 +11,6 @@
 #endif
 
 #include "../trail/usergame.h"
-
-#pragma comment(lib, "user32.lib")
-#pragma intrinsic(memset)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // WHOAMI.CPP, lines 269-341.
 // Select the first occupation and fill in the four companion names.
@@ -40,12 +34,12 @@ void InitWhoAmIDlg(HWND hDlg)
         0,
         pt.x,
         pt.y,
-        (parentRect.right - parentRect.left) - 20,
-        (parentRect.bottom - parentRect.top) - 20,
+        Width(parentRect) - 20,
+        Height(parentRect) - 20,
         SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
-    for (i = 0x514; i <= 0x517; ++i) {
+    for (i = kFirstLabel; i <= kLastLabel; ++i) {
         MapDlgControl(hDlg, i, dlgXUnit, dlgYUnit);
     }
     for (i = 0; i < 8; ++i) {
@@ -58,14 +52,18 @@ void InitWhoAmIDlg(HWND hDlg)
     MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
     MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
 
+    // The occupation labels and buttons are parallel ranges. Resource
+    // 160 supplies the text for the first button.
     for (i = 0; i < 8; ++i) {
         memset(text, 0, sizeof(text));
-        LoadStringA(Main::hInstance, i + 0xa0, text, sizeof(text));
+        LoadStringA(Main::hInstance, i + kFirstOccupationString, text, sizeof(text));
         SetWindowTextA(GetDlgItem(hDlg, i + kFirstOccupation), text);
     }
 
     SendMessageA(GetDlgItem(hDlg, kFirstOccupation), BM_SETCHECK, BST_CHECKED, 0);
 
+    // Leave slot zero for the player to enter. The other four fields
+    // start with the companion names already in the game record.
     for (i = 1; i < 5; ++i) {
         SetWindowTextA(GetDlgItem(hDlg, i + kLeaderName), CUserGame::usergame->GetName(i));
     }
@@ -83,13 +81,13 @@ void InitWhoAmIDlg(HWND hDlg)
         return;
     }
 
-    dlgInfo->explainUp.LoadRes(Main::hInstance, 0x2808);
-    dlgInfo->explainDown.LoadRes(Main::hInstance, 0x2809);
+    dlgInfo->explainUp.LoadRes(Main::hInstance, kExplainUp);
+    dlgInfo->explainDown.LoadRes(Main::hInstance, kExplainDown);
     dlgInfo->okUp.LoadRes(Main::hInstance, kOKUp);
     dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
     dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
     dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
-    dlgInfo->backDIB.LoadRes(Main::hInstance, 0x519);
+    dlgInfo->backDIB.LoadRes(Main::hInstance, kWhoAmIBackdrop);
 
     SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
     ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
@@ -97,5 +95,3 @@ void InitWhoAmIDlg(HWND hDlg)
     ResizeControl(hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
     SetFocus(GetDlgItem(hDlg, kLeaderName));
 }
-
-#pragma optimize("", on)

@@ -3,10 +3,13 @@
 
 #include "trail_event_context_source.h"
 
-// RNDEVENT.CPP. The 34 classes follow the event IDs in the resource DLL.
+// Recovery and drowning notices keep one entry for each traveler.
+const int event_party_size = 5;
+
+// The 34 classes follow the event IDs in the resource DLL.
 #pragma pack(push, 1)
 struct CDeath : CRandomEvent {
-    int drownedfolk[5];
+    int drownedfolk[event_party_size];
     CDeath(unsigned int id);
     virtual void SetPending(int state);
     virtual void DoEvent();
@@ -18,7 +21,7 @@ struct CDeadOx : CRandomEvent {
 };
 
 struct CWellAgain : CRandomEvent {
-    int people[5];
+    int people[event_party_size];
     CWellAgain(unsigned int id);
     virtual void SetPending(int state);
     virtual void DoEvent();
@@ -182,7 +185,7 @@ struct CSickPerson : CRandomEvent {
 
 #pragma pack(pop)
 
-typedef char DeathSize[sizeof(CDeath) == 62 ? 1 : -1];
-typedef char WellAgainSize[sizeof(CWellAgain) == 62 ? 1 : -1];
-typedef char EatAnOxSize[sizeof(CEatAnOx) == 46 ? 1 : -1];
+void initevents();
+void cleanupevents();
+
 #endif

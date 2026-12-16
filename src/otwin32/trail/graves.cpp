@@ -8,10 +8,6 @@
 
 CGrave* CGrave::grave = 0;
 
-#pragma intrinsic(strcpy)
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 static inline short GetLastLandmark(const CUserGame& game)
 {
     short last = 0;
@@ -97,5 +93,3 @@ int CGrave::GraveToday()
         return 1;
     return 0;
 }
-
-#pragma optimize("", on)

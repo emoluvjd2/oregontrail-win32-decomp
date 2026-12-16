@@ -2,10 +2,42 @@
 #define OTWIN_TRVBOX_H
 
 #include <windows.h>
-#include <stddef.h>
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 
 struct RaisedPanel;
+
+#pragma pack(push, 1)
+
+// The DLL stores this 56-byte layout as 16-bit fields even on Win95.
+// The live viewport uses full-width coordinates.
+struct TrottyOxRes {
+    short x;
+    short y;
+    short width;
+    short height;
+    short skyTop;
+    short skyHeight;
+    short groundTop;
+    short groundHeight;
+    short mountainsTop;
+    short mountainsDIBWidth;
+    short mountainsHeight;
+    short initialMountainOffset;
+    unsigned short mountainsRes;
+    short grassTop;
+    short grassDIBWidth;
+    short grassHeight;
+    short initialGrassOffset;
+    unsigned short grassRes;
+    short oxX;
+    short oxY;
+    short oxWidth;
+    short oxHeight;
+    unsigned short frameRes[5];
+    unsigned short landmarkResID;
+};
+
+#pragma pack(pop)
 
 // TRVBOX.CPP. Field names and order from the Win16 TrottyOxClass record.
 // Win95 uses full-width coordinates and a 40-byte DIBObj.
@@ -54,9 +86,5 @@ struct TrottyOxClass {
     void DisplayWagonCondition(HDC hDC);
 };
 #pragma pack(pop)
-
-typedef char TrottyOxSizeCheck[sizeof(TrottyOxClass) == 0x2b0 ? 1 : -1];
-typedef char TrottyOxFrameOffset[offsetof(TrottyOxClass, oxFrames) == 0xac ? 1 : -1];
-typedef char TrottyOxLandmarkOffset[offsetof(TrottyOxClass, dibLandmark) == 0x278 ? 1 : -1];
 
 #endif

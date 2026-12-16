@@ -4,9 +4,6 @@
 #include "travel_settings.h"
 #include "../app/video_mode.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // The wagon animation uses elapsed ticks. Only the moving wagon
 // passes elapsed travel ticks to the landmark display.
 void TrottyOxClass::DisplayOx(
@@ -33,5 +30,3 @@ void TrottyOxClass::DisplayOx(
         UpdateColors(timeOfDay);
     }
 }
-
-#pragma optimize("", on)

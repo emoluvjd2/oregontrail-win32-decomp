@@ -5,9 +5,6 @@
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../graphics/sprite_blitter_runtime.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // On alternate ticks, spread debris from the sinking wagon. The hat
 // appears one update after the wagon corner and barrel.
 void RiverCrossClass::MoveDebris(unsigned long tics)
@@ -62,6 +59,8 @@ void RiverCrossClass::MoveFerryBreak(unsigned long tics)
             sprite_width = primary_sprite->width;
             sprite_x = &primary_sprite->x;
             sprite_x_value = *sprite_x;
+            // Keep moving diagonally until the center of the ferry has passed
+            // both midlines of the background.
             if (((unsigned int)background->width >> 1 <
                     (unsigned int)(sprite_width >> 1) +
                         (int)sprite_x_value) ||
@@ -72,6 +71,8 @@ void RiverCrossClass::MoveFerryBreak(unsigned long tics)
                 --objects[crossing_obj]->y;
                 return;
             }
+            // Hand off the horizontal position. The breakup sprite already has
+            // its own starting height.
             primary_sprite->SetStatus(0);
             objects[sinking_obj]->SetStatus(1);
             objects[sinking_obj]->x = objects[crossing_obj]->x;
@@ -99,6 +100,8 @@ void RiverCrossClass::MoveFerryBreak(unsigned long tics)
                 *frame = frame_value;
                 return;
             }
+            // After the last breakup frame disappears, the ox starts the debris
+            // sequence where the ferry went under.
             debris_active = &objects[ox_obj]->status;
             if (*debris_active == 0 && (tics & 3) == 0) {
                 *debris_active = 1;
@@ -181,6 +184,8 @@ void RiverCrossClass::MoveFordSink(unsigned long tics)
         current_sprite = objects[crossing_obj];
         frame = &current_sprite->current_frame;
         frame_value = *frame;
+        // The fourth crossing frame is the last one. Switch sprites here
+        // and leave the first sinking frame for the next animation step.
         if (frame_value >= 3) {
             current_sprite->SetStatus(0);
             objects[sinking_obj]->SetStatus(1);
@@ -201,6 +206,8 @@ void RiverCrossClass::MoveFordSink(unsigned long tics)
     current_sprite = objects[sinking_obj];
     frame = &current_sprite->current_frame;
     frame_value = *frame;
+    // Frame two lasts through two phases. First hide the sinking wagon
+    // and play the sound. On the next pass start the drifting debris.
     if (frame_value >= 2) {
         if (current_sprite->status == 1) {
             current_sprite->SetStatus(0);
@@ -261,5 +268,3 @@ void RiverCrossClass::MoveWagon(unsigned long tics)
 
     MoveFerryBreak(tics);
 }
-
-#pragma optimize("", on)

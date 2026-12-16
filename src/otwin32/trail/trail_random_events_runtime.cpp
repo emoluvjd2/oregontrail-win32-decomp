@@ -11,10 +11,6 @@
 CRandomEvent* CRandomEvent::events[35];
 void* CurrentEvent::mainwind;
 
-#pragma intrinsic(memset)
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void CRandomEvent::SetPending(int state)
 {
     pending = static_cast<short>(state);
@@ -273,5 +269,3 @@ void cleanupevents()
         ::operator delete(object);
     } while (event_object <= &CRandomEvent::events[34]);
 }
-
-#pragma optimize("", on)

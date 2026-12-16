@@ -8,21 +8,15 @@
 
 #include "../trail/usergame.h"
 
-BOOL CALLBACK WhoAmIExplainDlgProc(HWND, UINT, WPARAM, LPARAM);
-
 static char kLeaderNameRequired[] =
     OT_TEXT_LEADER_NAME;
 static char kLeaderNameCaption[] = "Wagon Leader Name";
-
-#pragma intrinsic(strlen)
 
 enum {
     kMenuClose = 0x466,
     kAppActive = 0x467
 };
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 // WHOAMI.CPP (Win16 14:0000).
 // Read the party on OK. Keep the dialog open and focus the leader field
 // if its name is empty. Otherwise advance to the departure date.
@@ -39,6 +33,8 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         if (dlgInfo) {
             delete dlgInfo;
         }
+        // The occupation explanation can still be open when the player
+        // accepts the party or returns to the title.
         if (IsWindow(Main::hNonModalChild1)) {
             DestroyWindow(Main::hNonModalChild1);
         }
@@ -113,6 +109,8 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     case WM_COMMAND:
         switch (LOWORD(wParam)) {
         case BTN_OK:
+            // Copy all five fields before checking slot zero. Only the leader
+            // needs a name to proceed to the departure date.
             GetWhoAmIInfo(hDlg);
             if (strlen(CUserGame::usergame->name[0]) == 0) {
                 OTMessageBox(
@@ -129,9 +127,11 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             break;
         case kInfo:
             dlgProc = (DLGPROC)WhoAmIExplainDlgProc;
-            CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0xdf), hDlg, dlgProc, 0);
+            CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(kExplainDialog), hDlg, dlgProc, 0);
             break;
         default:
+            // Name edits also send command notifications. Let the player type
+            // in any of those fields without moving the insertion point.
             if (LOWORD(wParam) < kLeaderName || LOWORD(wParam) > kPartyName5) {
                 hFocus = GetFocus();
                 if (hFocus != GetDlgItem(hDlg, kPartyName2) &&
@@ -157,6 +157,8 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return (LONG)Main::hBackBrush;
     case kMenuClose:
     case kAppActive:
+        // When the menu closes or the game regains focus, keep the active
+        // companion field. Use the leader field as the default.
         hFocus = GetFocus();
         if (hFocus != GetDlgItem(hDlg, kPartyName2) &&
             hFocus != GetDlgItem(hDlg, kPartyName3) &&
@@ -168,5 +170,3 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
     return 0;
 }
-
-#pragma optimize("", on)

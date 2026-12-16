@@ -5,11 +5,6 @@
 
 LRESULT CALLBACK WndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lParam);
 
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Choose the edition's icon and reserve space in each window for the
 // object pointer that WndProc stores during creation.
 void MainWindow::Register()
@@ -38,5 +33,3 @@ void MainWindow::Register()
         FatalAppExitA(0, OT_TEXT_WINDOW_CLASS);
     }
 }
-
-#pragma optimize("", on)

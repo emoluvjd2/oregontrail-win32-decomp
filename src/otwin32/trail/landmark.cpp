@@ -14,10 +14,4 @@ CLandmark* CLandmark::landmark = 0;
 typedef char JournalChar;
 enum { september = 8, november = 10, firstperson = 1 };
 
-#pragma intrinsic(memcpy)
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "landmark.inl"
-
-#pragma optimize("", on)

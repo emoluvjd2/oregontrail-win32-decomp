@@ -1258,7 +1258,7 @@ int TravelClass::InitRiverCrossing(HWND hDlg)
 #endif
 void TravelClass::SetButtons(HWND hDlg, int redraw)
 {
-
+    // A river crossing locks both action columns, including the current pace and ration.
     if (wagonState == rivercrossing || wagonState == setuprivercrossing) {
         EnableButton(GetDlgItem(hDlg, ID_DROP), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_STATUS), 0, redraw);
@@ -1280,7 +1280,7 @@ void TravelClass::SetButtons(HWND hDlg, int redraw)
         else
             EnableButton(GetDlgItem(hDlg, ID_BARE_BONES), 0, redraw);
 #endif
-
+        // The second column contains the pace button and three ways to spend time in camp.
         EnableButton(GetDlgItem(hDlg, ID_TALK), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_TRADE), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_REST), 0, redraw);
@@ -1302,7 +1302,7 @@ void TravelClass::SetButtons(HWND hDlg, int redraw)
             EnableButton(GetDlgItem(hDlg, ID_GRUELING), 0, redraw);
 #endif
 
-        // The other column starts with Talk, Trade and Rest.
+        // Outside a crossing the same actions become available again.
     } else {
         EnableButton(GetDlgItem(hDlg, ID_DROP), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_STATUS), 1, redraw);
@@ -1324,7 +1324,7 @@ void TravelClass::SetButtons(HWND hDlg, int redraw)
         else
             EnableButton(GetDlgItem(hDlg, ID_BARE_BONES), 1, redraw);
 #endif
-
+        // Only one of the three pace controls is visible at a time.
         EnableButton(GetDlgItem(hDlg, ID_TALK), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_TRADE), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_REST), 1, redraw);

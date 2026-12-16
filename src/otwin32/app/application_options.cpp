@@ -5,12 +5,6 @@
 #include <mmsystem.h>
 #include <string.h>
 
-#pragma intrinsic(strcmp, memset, memcpy, strcpy)
-#pragma comment(lib, "winmm.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // OREGON.CPP, lines 2064-2156.
 void MainWindow::SetupGameConfig()
 {
@@ -197,5 +191,3 @@ void MainWindow::ToggleSound()
         Main::iniFileName);
     ToggleItem(IDM_SOUND, 3);
 }
-
-#pragma optimize("", on)

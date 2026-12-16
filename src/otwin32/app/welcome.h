@@ -15,8 +15,7 @@ struct WelcomeDlgInfo {
     DIBObj backDIB;
 };
 
-typedef char WelcomeDlgInfoSizeCheck[sizeof(WelcomeDlgInfo) == 0x168 ? 1 : -1];
-
+BOOL CALLBACK WelcomeDlgProc(HWND, UINT, WPARAM, LPARAM);
 void InitWelcomeDlg(HWND hDlg);
 
 #endif

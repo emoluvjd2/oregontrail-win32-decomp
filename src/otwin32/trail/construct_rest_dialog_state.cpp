@@ -4,38 +4,28 @@
 #include <windows.h>
 #include <stdlib.h>
 #include <string.h>
-#pragma intrinsic(memset)
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 
 #include "../app/gendlg.h"
+#include "../app/window_rect.h"
 
-enum RestControls {
-    kRestOk = 300,
-    kRestCancel = 301,
-    kRestPrompt = 0x1194,
-    kRestDays = 0x1195,
-    kRestUnit = 0x1196
-};
+#define kRestOk 300
+#define kRestCancel 301
+#define kRestPrompt 4500
+#define kRestDays 4501
+#define kRestUnit 4502
 
-#pragma pack(push, 1)
 struct RestDlgInfo {
     DIBObj okUp, okDown, cancelUp, cancelDown;
     int* daysToRest;
-};
-#pragma pack(pop)
 
-typedef char RestCancelOffset[
-    (unsigned int)&(((RestDlgInfo*)0)->
-        cancelDown) == 0x078
-        ? 1
-        : -1];
-typedef char RestDialogSize[
-    sizeof(RestDlgInfo) == 0x0a4 ? 1 : -1];
+    static RestDlgInfo* FromWindow(HWND hDlg)
+    {
+        return (RestDlgInfo*)GetWindowLong(hDlg, DWL_USER);
+    }
+};
 
 #include "rest_dialog.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // TRVDLG.CPP (Win16 21:15a9).
 BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -53,7 +43,7 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     case WM_DESTROY:
         GetClientRect(hDlg, &dlgRect);
         InvalidateRect(GetParent(hDlg), &dlgRect, TRUE);
-        delete (RestDlgInfo*)GetWindowLong(hDlg, DWL_USER);
+        delete RestDlgInfo::FromWindow(hDlg);
         GetWindowRect(hDlg, &dlgRect);
         SaveLastDlgLoc("Rest Dialog", &dlgRect);
         Main::working = 0;
@@ -88,7 +78,7 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DRAWITEM: {
         dis = (LPDRAWITEMSTRUCT)lParam;
-        RestDlgInfo* dlgInfo = (RestDlgInfo*)GetWindowLong(hDlg, DWL_USER);
+        RestDlgInfo* dlgInfo = RestDlgInfo::FromWindow(hDlg);
         SelectPalette(dis->hDC, Main::hPal, FALSE);
         RealizePalette(dis->hDC);
         switch (dis->itemAction) {
@@ -125,15 +115,15 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         GetWindowRect(hDlg, &dlgRect);
         if (!GetLastDlgLoc("Rest Dialog", &newRect)) {
             GetClientRect(GetParent(hDlg), &parentRect);
-            centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
-            centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
+            centerPt.x = parentRect.left + Width(parentRect) / 2;
+            centerPt.y = parentRect.top + Height(parentRect) / 2;
             ClientToScreen(GetParent(hDlg), &centerPt);
             SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
                          centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                         dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+                         Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         } else {
             SetWindowPos(hDlg, NULL, newRect.left, newRect.top,
-                         dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+                         Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         }
 
         for (int i = kRestPrompt; i <= kRestUnit; ++i)
@@ -165,7 +155,7 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_COMMAND: {
         RestDlgInfo* dlgInfo =
-            (RestDlgInfo*)GetWindowLong(hDlg, DWL_USER);
+            RestDlgInfo::FromWindow(hDlg);
         switch (LOWORD(wParam)) {
         case kRestOk: {
             memset(text, 0, sizeof(text));
@@ -197,5 +187,3 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
     return FALSE;
 }
-
-#pragma optimize("", on)

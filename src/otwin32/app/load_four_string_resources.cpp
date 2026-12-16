@@ -7,11 +7,6 @@
 
 #include <windows.h>
 
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 void MainWindow::LoadFrame()
 {
     RECT client_rect;
@@ -31,5 +26,3 @@ void MainWindow::LoadFrame()
         frame4.rect.bottom = client_rect.bottom;
     }
 }
-
-#pragma optimize("", on)

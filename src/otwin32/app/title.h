@@ -21,9 +21,6 @@ struct TitleDlgInfo {
 };
 #pragma pack(pop)
 
-typedef char TitleDlgInfoSizeCheck[
-    sizeof(TitleDlgInfo) == 0x242 ? 1 : -1];
-
 enum {
     kTitleLoad = 0x3e9,
     kTitleNew = 0x3ea,

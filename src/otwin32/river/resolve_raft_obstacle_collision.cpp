@@ -7,8 +7,6 @@
 #include <mmsystem.h>
 #include "../graphics/sprite_blitter_runtime.h"
 
-#pragma comment(lib, "winmm.lib")
-
 // Interrupt the rushing water on CD and play the crash from memory.
 static inline void PlayCollisionSound(const Rafting& state)
 {
@@ -21,8 +19,6 @@ static inline void PlayCollisionSound(const Rafting& state)
     }
 }
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 int Rafting::CheckHit(HDC raftDC)
 {
     int hit = 0;
@@ -88,5 +84,3 @@ int Rafting::CheckHit(HDC raftDC)
     }
     return hit;
 }
-
-#pragma optimize("", on)

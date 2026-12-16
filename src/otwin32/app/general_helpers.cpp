@@ -14,13 +14,7 @@
 
 #include "../trail/trail_event_dialog_runtime.h"
 
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "gdi32.lib")
-
 #include "../trail/usergame.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // 0040d530
 //
@@ -69,5 +63,3 @@ void CRandomEvent::CopyDefaults()
     CurrentEvent::currentevent.logsummary = CUserMessage::usermessage.GetFinishedMessage(1);
     CurrentEvent::currentevent.eventnamestring = id + 600;
 }
-
-#pragma optimize("", on)

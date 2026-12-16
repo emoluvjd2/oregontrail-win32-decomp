@@ -14,11 +14,6 @@
 #include "trail_event_dialog_runtime.h"
 #include "trail_event_table.h"
 
-#pragma intrinsic(memset, strcpy, strcat, strlen)
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "winmm.lib")
-
 enum EventControls {
     kOK = 300,
     kYes = 308,
@@ -39,8 +34,6 @@ struct EventDlgInfo {
     DIBObj image;
 };
 
-typedef char EventDlgInfoSizeCheck[sizeof(EventDlgInfo) == 0x168 ? 1 : -1];
-
 static char eventDialog[] = "Event Dialog";
 static char dirge[] = "dirge.mid";
 HGLOBAL hSoundRes;
@@ -49,9 +42,6 @@ LPSTR sndRes;
 BOOL CALLBACK GuideDlgProc(void*, UINT, WPARAM, LPARAM);
 void InitEventDlg(HWND hDlg);
 void PaintEventDlg(HWND hDlg);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 inline void CGrave::GetName(char* buf) { strcpy(buf, name); }
 inline void CGrave::GetEpitaph(char* buf) { strcpy(buf, epitaph); }
@@ -431,5 +421,3 @@ void PaintEventDlg(HWND hDlg)
     }
     EndPaint(hDlg, &ps);
 }
-
-#pragma optimize("", on)

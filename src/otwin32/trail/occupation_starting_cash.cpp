@@ -10,9 +10,4 @@
 
 #include "../constant.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 #include "game_occupation.inl"
-
-#pragma optimize("", on)

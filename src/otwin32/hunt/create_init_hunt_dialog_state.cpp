@@ -8,15 +8,13 @@
 #endif
 
 #include "hunt_runtime_state.h"
+#include "hunt_states.h"
+#include "hunt_animals.h"
+#include "hunt_resources.h"
+#include "hunt_scene.h"
 #include "../trail/usergame.h"
 #include "../trail/landmark.h"
 #include "../constant.h"
-
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 static inline void* LoadHuntResource(HGLOBAL& handle, LPCSTR name)
 {
@@ -28,8 +26,6 @@ static inline void* LoadHuntResource(HGLOBAL& handle, LPCSTR name)
 // HUNTING.CPP, line 19.
 Hunt::Hunt()
 {
-    enum { max_animals = 4, num_animals = 10, max_objects = 20, max_frame_size = 50000 };
-
     int animals_picked[max_animals];
     short* freq;
     int animal;
@@ -44,8 +40,8 @@ Hunt::Hunt()
     food_shot = 0;
     bullets_used = 0;
 
-    if (CUserGame::usergame->GetBullets() >= 20) {
-        shots = 20;
+    if (CUserGame::usergame->GetBullets() >= HUNT_MAX_SHOTS) {
+        shots = HUNT_MAX_SHOTS;
     } else {
         shots = CUserGame::usergame->GetBullets();
     }
@@ -55,28 +51,28 @@ Hunt::Hunt()
     tumble_dir = random(2);
     scare_timer = 0;
     last_add_time = 0;
-    gun_sight = LoadCursorA(Main::hSuppInst, MAKEINTRESOURCE(0x0960));
+    gun_sight = LoadCursorA(Main::hSuppInst, MAKEINTRESOURCE(HUNT_CURSOR));
     arrow = LoadCursorA(0, IDC_ARROW);
 
     hoffscreen = GlobalAlloc(GMEM_ZEROINIT, max_frame_size);
     offscreen = (unsigned char*)GlobalLock(hoffscreen);
 
     hgunshot = 0;
-    gunshot = (const char*)LoadHuntResource(hgunshot, MAKEINTRESOURCE(0x09c4));
+    gunshot = (const char*)LoadHuntResource(hgunshot, MAKEINTRESOURCE(HUNT_SHOT_SOUND));
 
     hgunclick = 0;
-    gunclick = (const char*)LoadHuntResource(hgunclick, MAKEINTRESOURCE(0x09c5));
+    gunclick = (const char*)LoadHuntResource(hgunclick, MAKEINTRESOURCE(HUNT_CLICK_SOUND));
 
     hhitsnd = 0;
-    hitsnd = (const char*)LoadHuntResource(hhitsnd, MAKEINTRESOURCE(0x09c6));
+    hitsnd = (const char*)LoadHuntResource(hhitsnd, MAKEINTRESOURCE(HUNT_HIT_SOUND));
 
     hsmhitsnd = 0;
-    smhitsnd = (const char*)LoadHuntResource(hsmhitsnd, MAKEINTRESOURCE(0x09c7));
+    smhitsnd = (const char*)LoadHuntResource(hsmhitsnd, MAKEINTRESOURCE(HUNT_SMALL_HIT));
 
-    splash = (const char*)LoadHuntResource(hsplash, MAKEINTRESOURCE(0x09c8));
+    splash = (const char*)LoadHuntResource(hsplash, MAKEINTRESOURCE(HUNT_SPLASH_SOUND));
 
     hBullet = 0;
-    bullet = LoadHuntResource(hBullet, MAKEINTRESOURCE(0x0898));
+    bullet = LoadHuntResource(hBullet, MAKEINTRESOURCE(HUNT_BULLET_IMAGE));
 
     // Translate sprite IDs to the landmark table for this month.
     freq = CLandmark::landmark->animalfreq[CUserGame::usergame->SimTime.GetMonth()];
@@ -96,11 +92,12 @@ Hunt::Hunt()
             }
         }
 
+        // The tumbleweed only appears on dry backgrounds.
         unsigned int scene_resource = hunt_background;
-        if (scene_resource >= 0x4b1e &&
-            ((scene_resource < 0x4b3c || scene_resource >= 0x4b46) &&
-             scene_resource < 0x4b50) &&
-            animal == 2) {
+        if (scene_resource >= HUNT_POND &&
+            ((scene_resource < HUNT_MESAS || scene_resource >= HUNT_RIVER) &&
+             scene_resource < HUNT_MEADOW) &&
+            animal == hunt_tumbleweed) {
             rejected = 1;
         }
 
@@ -113,10 +110,10 @@ Hunt::Hunt()
     for (i = 0; i < max_animals; ++i) {
         hFrame[2 * i] = 0;
         animal = animals_picked[i];
-        frame[2 * i] = LoadHuntResource(hFrame[2 * i], (LPCSTR)(animal + 2000));
+        frame[2 * i] = LoadHuntResource(hFrame[2 * i], (LPCSTR)(animal + HUNT_LARGE_SPRITES));
 
         hFrame[2 * i + 1] = 0;
-        frame[2 * i + 1] = LoadHuntResource(hFrame[2 * i + 1], (LPCSTR)(animal + 2100));
+        frame[2 * i + 1] = LoadHuntResource(hFrame[2 * i + 1], (LPCSTR)(animal + HUNT_SMALL_SPRITES));
 
         hunt_animal[i] = animal;
     }
@@ -125,5 +122,3 @@ Hunt::Hunt()
         object[i] = new AnimationObject;
     }
 }
-
-#pragma optimize("", on)

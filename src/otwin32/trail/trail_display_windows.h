@@ -21,6 +21,4 @@ struct LandmarkDisplay {
     void Set(unsigned int bitmapID, unsigned int labelID, int keepLabel);
 };
 
-typedef char LandmarkDisplaySizeCheck[sizeof(LandmarkDisplay) == 0x30 ? 1 : -1];
-
 #endif

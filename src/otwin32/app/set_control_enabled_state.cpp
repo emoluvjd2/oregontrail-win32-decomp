@@ -5,11 +5,6 @@
 #error "This Product source must be compiled with 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "user32.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 /**
  * Synchronizes a control's enabled state only when a transition is needed.
  *
@@ -27,5 +22,3 @@ void TravelClass::EnableButton(
         EnableWindow(control, enabled);
     }
 }
-
-#pragma optimize("", on)

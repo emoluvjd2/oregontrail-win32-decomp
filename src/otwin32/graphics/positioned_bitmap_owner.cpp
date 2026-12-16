@@ -5,12 +5,7 @@
 
 #include "positioned_bitmap_descriptor_state.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 LandmarkDisplay::~LandmarkDisplay()
 {
     delete landmarkDIB;
 }
-
-#pragma optimize("", on)

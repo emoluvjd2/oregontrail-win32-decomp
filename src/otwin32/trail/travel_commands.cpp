@@ -25,8 +25,6 @@ long __stdcall ChooseRouteDlgProc(
     HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 
 #include "../app/application_messages.h"
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // 0042d400
 //
@@ -271,5 +269,3 @@ void PaintTravelDlg(HWND window)
         EndPaint(window, &paint);
     }
 }
-
-#pragma optimize("", on)

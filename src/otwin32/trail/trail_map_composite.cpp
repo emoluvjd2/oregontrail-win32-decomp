@@ -1,15 +1,14 @@
 #include <windows.h>
-#include "../graphics/positioned_bitmap_descriptor_state.h"
+#include "../graphics/otctrl.h"
 #include "trail_map_composite.h"
 
-#define RT_MAP_COMPOSITE MAKEINTRESOURCE(0x07d6)
-#define RT_MAP_POLYLINE MAKEINTRESOURCE(0x07d9)
+#define RT_MAP_COMPOSITE MAKEINTRESOURCE(2006)
+#define RT_MAP_POLYLINE MAKEINTRESOURCE(2009)
 
-struct TrailMapCompositeDescriptor_00406010 {
-    short left;
-    short top;
-    short width;
-    short height;
+// The map starts with the same four signed coordinates as a panel.
+// The remaining five words identify its bitmap and the four possible routes.
+struct MapRes {
+    RaisedPanelRes bounds;
     unsigned short bitmap_resource_id;
     unsigned short polyline_resource_ids[4];
 };
@@ -32,9 +31,6 @@ enum MapPolyline {
             paths[variant] = static_cast<const PathPoint*>(LockResource(pathHandles[variant])); \
         } \
     } while (0)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Load the map bounds and optional background, then the four routes
 // covering the possible stops at Fort Bridger and Fort Walla Walla.
@@ -61,31 +57,35 @@ MapClass::MapClass(void* module, LPCSTR descriptor_id)
         return;
     }
 
-    const TrailMapCompositeDescriptor_00406010* descriptor =
-        static_cast<const TrailMapCompositeDescriptor_00406010*>(
+    const MapRes* descriptor =
+        static_cast<const MapRes*>(
             LockResource(descriptor_handle));
-    left = descriptor->left;
-    top = descriptor->top;
-    right = descriptor->left + descriptor->width;
-    bottom = descriptor->top + descriptor->height;
+    left = descriptor->bounds.x;
+    top = descriptor->bounds.y;
+    right = descriptor->bounds.x + descriptor->bounds.width;
+    bottom = descriptor->bounds.y + descriptor->bounds.height;
 
+    // A route can be drawn without a separate background image. Its
+    // bounds still come from the map descriptor.
     if (descriptor->bitmap_resource_id != 0) {
         mapDIB = new DIBObj(module, 0);
         mapDIB->LoadDIB(
                 module,
                 descriptor->bitmap_resource_id,
-                descriptor->left,
-                descriptor->top,
-                descriptor->width,
-                descriptor->height);
+                descriptor->bounds.x,
+                descriptor->bounds.y,
+                descriptor->bounds.width,
+                descriptor->bounds.height);
     }
 
+    // Each fort is optional. Keep all four paths so SetPath can select
+    // the one that follows the stops made by this party.
     LOAD_MAP_POLYLINE(ViaBridgerAndWallaWalla);
     LOAD_MAP_POLYLINE(ViaWallaWalla);
     LOAD_MAP_POLYLINE(ViaBridger);
     LOAD_MAP_POLYLINE(ViaNeitherFort);
 
-    curPath = 1;
+    curPath = ViaWallaWalla;
     curPoint = 0;
     SetPath();
     hRedPen = CreatePen(PS_SOLID, 2, RGB(255, 0, 0));
@@ -98,13 +98,11 @@ MapClass::MapClass(void* module, LPCSTR descriptor_id)
 // the one chosen for this journey.
 MapClass::~MapClass()
 {
-    FreeResource(pathHandles[0]);
-    FreeResource(pathHandles[1]);
-    FreeResource(pathHandles[2]);
-    FreeResource(pathHandles[3]);
+    FreeResource(pathHandles[ViaBridgerAndWallaWalla]);
+    FreeResource(pathHandles[ViaWallaWalla]);
+    FreeResource(pathHandles[ViaBridger]);
+    FreeResource(pathHandles[ViaNeitherFort]);
     if (hRedPen)
         DeleteObject(hRedPen);
     delete mapDIB;
 }
-
-#pragma optimize("", on)

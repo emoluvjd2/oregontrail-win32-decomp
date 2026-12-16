@@ -15,6 +15,11 @@
 #pragma comment(lib, "LIBC.LIB")
 #pragma comment(lib, "KERNEL32.LIB")
 #pragma comment(lib, "COMDLG32.LIB")
+// The comparison DLL needs the same Windows imports as the product.
+// The EXE lists these once in build-vc4-products.ps1.
+#pragma comment(lib, "USER32.LIB")
+#pragma comment(lib, "GDI32.LIB")
+#pragma comment(lib, "WINMM.LIB")
 
 #pragma comment(linker, "/include:?_CallMemberFunction0@@YGXPAX0@Z")
 #pragma comment(linker, "/include:?__ArrayUnwind@@YGXPAXIHP6EX0@Z@Z")

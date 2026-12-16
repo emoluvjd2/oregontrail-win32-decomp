@@ -13,8 +13,6 @@
 #include "../app/application_messages.h"
 #include "../trail/usergame.h"
 
-#pragma comment(lib, "winmm.lib")
-
 #include "../app/gendlg.h"
 char *raftaccident();
 
@@ -27,9 +25,6 @@ static inline short IsActive(const AnimationObject& sprite)
     return sprite.GetStatus();
 }
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("y", on)
 // Steer five pixels per tick while the pointer is outside the raft.
 // Even a stationary raft can collide with a moving rock.
 void Rafting::MoveRaft(HDC raftDC, int mouse_x)
@@ -72,12 +67,6 @@ redraw:
     RefreshObjects(raftDC, raft);
 }
 
-#pragma optimize("", on)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("y", on)
-
 void Rafting::MoveRocks(HDC raftDC)
 {
     AnimationObject** sprite_slot;
@@ -100,22 +89,24 @@ void Rafting::MoveRocks(HDC raftDC)
 
                 timer->last_time_drawn = now;
 
-                if ((*sprite_slot)->y < 0x46) {
+                // Rocks speed up as they approach the raft. Each vertical
+                // band selects a larger drawing, from frame 6 down to 0.
+                if ((*sprite_slot)->y < 70) {
                     (*sprite_slot)->y += 3;
                     (*sprite_slot)->SetCurrentFrame(6);
-                } else if ((*sprite_slot)->y < 0x5a) {
+                } else if ((*sprite_slot)->y < 90) {
                     (*sprite_slot)->y += 4;
                     (*sprite_slot)->SetCurrentFrame(5);
-                } else if ((*sprite_slot)->y < 0x6e) {
+                } else if ((*sprite_slot)->y < 110) {
                     (*sprite_slot)->y += 5;
                     (*sprite_slot)->SetCurrentFrame(4);
-                } else if ((*sprite_slot)->y < 0x7d) {
+                } else if ((*sprite_slot)->y < 125) {
                     (*sprite_slot)->y += 6;
                     (*sprite_slot)->SetCurrentFrame(3);
-                } else if ((*sprite_slot)->y < 0x87) {
+                } else if ((*sprite_slot)->y < 135) {
                     (*sprite_slot)->y += 7;
                     (*sprite_slot)->SetCurrentFrame(2);
-                } else if ((*sprite_slot)->y < 0x91) {
+                } else if ((*sprite_slot)->y < 145) {
                     (*sprite_slot)->y += 7;
                     (*sprite_slot)->SetCurrentFrame(1);
                 } else {
@@ -175,10 +166,6 @@ void Rafting::MoveRocks(HDC raftDC)
     } while (slot <= rock3);
 }
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-#pragma optimize("y", on)
-
 int Rafting::RaftMessageLoop(HWND hNonModalDlg)
 {
     int result = 1;
@@ -215,7 +202,9 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
             }
         } else if (animate == 1) {
             unsigned long now = timeGetTime();
-            if (now - cycle_tic > 0x78) {
+            // Rotate the palette after 120 ms to animate the river without
+            // redrawing its background bitmap.
+            if (now - cycle_tic > 120) {
                 cycle_tic = now;
                 PALETTEENTRY temp = cycle[0];
                 int index;
@@ -242,7 +231,7 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
                     g_raftingRockCaption_004270b0,
                     0);
                 sndPlaySoundA(0, 0);
-                if (CUserGame::usergame->healthcondition[0] != 0x0f) {
+                if (CUserGame::usergame->healthcondition[0] != CUserGame::kDead) {
                     if (Main::cdROMversion != 0 &&
                         Main::soundOn != 0) {
                         OpenMCI(
@@ -273,11 +262,6 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
     return result;
 }
 
-#pragma optimize("", on)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // RAFTING.CPP (Win16 29:17c2).
 // Mouse movement sets a target for the rafting loop. Repainting restores
 // the river first, then the moving sprites and the progress marker.
@@ -300,6 +284,9 @@ int __stdcall RaftDlgProc(
         Main::working = 1;
         SetCursor(LoadCursorA(0, IDC_WAIT));
         rafting = (Rafting*)GetWindowLongA(hDlg, DWL_USER);
+        // The animation loop holds its own device context between frames.
+        // Release it for the background repaint, then restore the palette
+        // on the replacement before redrawing the moving objects.
         ReleaseDC(hDlg, rafting->raftDC);
         PaintRaftDlg(hDlg, rafting);
         rafting->raftDC = GetDC(hDlg);
@@ -309,6 +296,8 @@ int __stdcall RaftDlgProc(
             rafting->RefreshObjects(rafting->raftDC, slot);
         }
 
+        // The small progress marker is separate from the raft and three
+        // rocks. Copy it over a clean patch of the background.
         rafting->little_raft->ClearOffscreen(
             rafting->background,
             rafting->offscreen);
@@ -355,6 +344,8 @@ int __stdcall RaftDlgProc(
 
     case WM_MOUSEMOVE:
         rafting = (Rafting*)GetWindowLongA(hDlg, DWL_USER);
+        // Keep the mouse position in dialog pixels. The animation loop
+        // subtracts raft_back_x when it moves the raft across the water.
         rafting->raft_x = LOWORD(lParam);
         return 0;
 
@@ -365,9 +356,11 @@ int __stdcall RaftDlgProc(
         }
         return 1;
 
-    case 0x0464:
-    case 0x0465:
+    case OTM_PAUSE:
+    case OTM_PAUSE_AUDIO:
         rafting = (Rafting*)GetWindowLongA(hDlg, DWL_USER);
+        // Both pause messages freeze the sprites and water colors. Stop
+        // the background recording and any crash sound already playing.
         rafting->animate = 0;
         if (Main::cdROMversion != 0) {
             CloseMCI();
@@ -375,10 +368,12 @@ int __stdcall RaftDlgProc(
         sndPlaySoundA(0, 0);
         return 1;
 
-    case 0x0466:
-    case 0x0467:
+    case OTM_MENU_CLOSE:
+    case OTM_RESTART_TIMER:
         rafting = (Rafting*)GetWindowLongA(hDlg, DWL_USER);
         rafting->animate = 1;
+        // Resume the water sound only once, and only while the river is
+        // visible. A minimized parent can leave its child marked visible.
         if (IsWindowVisible(hDlg) != 0 &&
             IsIconic(GetParent(hDlg)) == 0 &&
             Main::cdROMversion != 0 &&
@@ -393,6 +388,8 @@ int __stdcall RaftDlgProc(
 
     case OTM_START_RAFTING:
         rafting = (Rafting*)GetWindowLongA(hDlg, DWL_USER);
+        // A pending WM_QUIT makes the loop return zero. Otherwise notify
+        // the parent even if nobody survived to see the arrival message.
         if (rafting->RaftMessageLoop(hDlg) != 0) {
             if (CUserGame::usergame->PeopleCount() > 0) {
                 OTMessageBox(
@@ -408,5 +405,3 @@ int __stdcall RaftDlgProc(
 
     return 0;
 }
-
-#pragma optimize("", on)

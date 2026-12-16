@@ -5,23 +5,16 @@
 #error "This recovered runtime requires 32-bit MSVC."
 #endif
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "winmm.lib")
-
 #include <windows.h>
 #include <mmsystem.h>
 
-
 #include "hunt_dialog_view.h"
+#include "hunt_resources.h"
 #include "../app/oregon.h"
 
 void MapDlgControl(HWND hParent, int childID, int dlgXUnit, int dlgYUnit);
 
 void ResizeControl(HWND hDlg, int childID, int width, int height);
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Prepare both button states and the palette before the animation loop
 // uses the device context stored with this dialog.
@@ -59,13 +52,17 @@ void InitHuntDlg(HWND hDlg)
         return;
     }
 
-    hunting->moveBtnUp.LoadRes(Main::hInstance, 0x903);
-    hunting->moveBtnDown.LoadRes(Main::hInstance, 0x904);
-    hunting->stopBtnUp.LoadRes(Main::hInstance, 0x905);
-    hunting->stopBtnDown.LoadRes(Main::hInstance, 0x906);
+    hunting->moveBtnUp.LoadRes(Main::hInstance, HUNT_MOVE_UP);
+    hunting->moveBtnDown.LoadRes(Main::hInstance, HUNT_MOVE_DOWN);
+    hunting->stopBtnUp.LoadRes(Main::hInstance, HUNT_STOP_UP);
+    hunting->stopBtnDown.LoadRes(Main::hInstance, HUNT_STOP_DOWN);
+    // Animation is allowed immediately, but the loop waits for the
+    // first background paint to set start_animation.
     hunting->start_animation = 0;
     hunting->animate = 1;
-    timeBeginPeriod(15);
+    // Request 15 ms timer resolution for this round. Destroying the
+    // dialog releases the request and the saved device context.
+    timeBeginPeriod(HUNT_TIMER_RESOLUTION);
     hunting->huntDC = GetDC(hDlg);
     SelectPalette(hunting->huntDC, Main::hPal, 0);
     RealizePalette(hunting->huntDC);
@@ -80,5 +77,3 @@ void InitHuntDlg(HWND hDlg)
 
     SetCursor(hCurCursor);
 }
-
-#pragma optimize("", on)

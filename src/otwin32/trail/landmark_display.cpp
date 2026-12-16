@@ -9,18 +9,12 @@
 #include "trail_display_windows.h"
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-
 struct LandmarkDisplayRes {
     short dibX, dibY, dibWidth, dibHeight;
     unsigned short dibResID;
     short titleX, titleY, titleWidth, titleHeight;
     unsigned short titleResID;
 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Read the image and title rectangles from the landmark descriptor.
 // The resource DLL supplies both the pixels and the caption text.
@@ -56,6 +50,8 @@ descriptor_loaded:
         const LandmarkDisplayRes* lndMrkRes =
             static_cast<const LandmarkDisplayRes*>(LockResource(descriptor_handle));
 
+        // The descriptor stores two origins and two sizes. Convert the
+        // picture and its caption separately to window rectangles.
         dibRect.left = lndMrkRes->dibX;
         dibRect.top = lndMrkRes->dibY;
         dibRect.right = lndMrkRes->dibX + lndMrkRes->dibWidth;
@@ -85,6 +81,8 @@ descriptor_loaded:
         int label_top = titleRect.top;
         int label_left = titleRect.left;
 
+        // A child control centers the caption independently of the bitmap.
+        // Its bounds come from the title rectangle in the same descriptor.
         hLandmarkTitle = CreateWindowExA(
             0,
             "STATIC",
@@ -102,5 +100,3 @@ descriptor_loaded:
         FreeResource(descriptor_handle);
     }
 }
-
-#pragma optimize("", on)

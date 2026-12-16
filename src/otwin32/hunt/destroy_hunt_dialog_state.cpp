@@ -10,13 +10,6 @@
 #include "hunt_runtime_state.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "user32.lib")
-#pragma comment(lib, "winmm.lib")
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // Stop playback before releasing the frame and sound resources shared
 // by the sprites. The cursor also belongs to this dialog.
 Hunt::~Hunt()
@@ -57,5 +50,3 @@ Hunt::~Hunt()
 
     delete background;
 }
-
-#pragma optimize("", on)

@@ -3,9 +3,6 @@
 #include <windows.h>
 #include <mmsystem.h>
 
-#pragma comment(lib, "gdi32.lib")
-#pragma comment(lib, "winmm.lib")
-
 #include "rafting.h"
 
 enum {
@@ -15,9 +12,6 @@ enum {
     kLeftBank = 52,
     kTop = 19
 };
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // RAFTING.CPP. Both banks advance together through eight frames.
 // Each column holds two 72-by-76 strips, one for each bank.
@@ -64,5 +58,3 @@ void Rafting::MoveCliffs(HDC raftDC)
         }
     }
 }
-
-#pragma optimize("", on)

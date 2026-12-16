@@ -162,20 +162,20 @@ int far pascal ChangePaceDlgProc(HWND hDlg, unsigned short iMsg, unsigned short 
             break;
         }
         return TRUE;
-
+    // Return the pace used by the simulation. Cancel preserves the current setting.
     case WM_COMMAND:
         dlgInfo = (PaceDlgInfo*)GetWindowLong(hDlg, DWL_USER);
         switch (LOWORD(wParam)) {
         case kSteady:
-            *dlgInfo->which = 0;
+            *dlgInfo->which = steady;
             EndDialog(hDlg, TRUE);
             break;
         case kStrenuous:
-            *dlgInfo->which = 1;
+            *dlgInfo->which = strenuous;
             EndDialog(hDlg, TRUE);
             break;
         case kGrueling:
-            *dlgInfo->which = 2;
+            *dlgInfo->which = grueling;
             EndDialog(hDlg, TRUE);
             break;
         case BTN_CANCEL:

@@ -1,4 +1,4 @@
-"""Inventory comments and compiler directives in the recovered Windows sources.
+"""Inventory comments and compiler directives in the recovered sources.
 
 Uses the implementation files without an SDK. Counts are review aids only.
 Requires tree-sitter and tree-sitter-cpp. No development kit is needed.
@@ -12,7 +12,7 @@ import re
 import tree_sitter
 import tree_sitter_cpp
 
-from check_readability import ROOT, source_files, source_units
+from check_readability import ROOT, directory_units, source_files, source_units
 
 
 PRAGMA = re.compile(r'^[ \t]*#[ \t]*pragma[ \t]+(\w+)\b', re.M)
@@ -85,30 +85,56 @@ def inspect(parser, path, text):
                    inside=bool(re.search(rb'//|/\*', body.text)))
 
 
+def summarize(label, rows, files):
+    active = [row for row in rows if row['lines'] >= 10]
+    long_rows = [row for row in rows if row['lines'] >= 100]
+    print(f"{label}: {len(active)} definitions of 10+ lines, "
+          f"{sum(r['inside'] for r in active)} with an internal comment.")
+    print(f"  {len(long_rows)} definitions of 100+ lines, "
+          f"{sum(r['inside'] for r in long_rows)} with an internal comment.")
+    for row in long_rows:
+        if not row['inside']:
+            print(f"  Review {row['path']}:{row['line']} {row['name']} ({row['lines']} lines)")
+    directives = Counter(name for source in files.values() for name in PRAGMA.findall(source))
+    print(f"  {sum(directives.values())} pragmas in "
+          f"{sum(bool(PRAGMA.search(s)) for s in files.values())}/{len(files)} files.")
+    print(' ', dict(sorted(directives.items())))
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--csv', type=Path, help='Optional CSV of all definitions, including short ones')
+    cli.add_argument('--all', action='store_true',
+                     help='Include Mac C and comparison models and report each platform separately')
     args = cli.parse_args()
     if args.csv and args.csv.suffix.lower() != '.csv':
         cli.error('Expected a CSV path')
     products, win16 = source_units()
-    paths = set(source_files(products)[0]) | set(source_files(win16)[0])
+    groups = [('Win95', products), ('Win16', win16)]
+    if args.all:
+        groups.append(('Mac', directory_units('otmac')))
     parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_cpp.language()))
-    directives = Counter()
-    with_pragmas = 0
     rows = []
-    for path in sorted(paths):
-        text = path.read_text(encoding='latin1')
-        names = PRAGMA.findall(text)
-        directives.update(names)
-        with_pragmas += bool(names)
-        if path.suffix.lower() in ('.c', '.cpp', '.inl'):
-            rows.extend(inspect(parser, path, text))
+    files = {}
+    for label, units in groups:
+        paths = sorted(source_files(units)[0])
+        sources = {path: path.read_text(encoding='latin1') for path in paths}
+        start = len(rows)
+        for path, text in sources.items():
+            if path.suffix.lower() in ('.c', '.cpp', '.inl'):
+                rows.extend(inspect(parser, path, text))
+        if args.all:
+            summarize(label, rows[start:], sources)
+        files.update(sources)
     if args.csv:
         with args.csv.open('w', encoding='utf-8-sig', newline='') as stream:
             writer = csv.DictWriter(stream, fieldnames=rows[0].keys())
             writer.writeheader()
             writer.writerows(rows)
+    if args.all:
+        return
+    directives = Counter(name for source in files.values() for name in PRAGMA.findall(source))
+    with_pragmas = sum(bool(PRAGMA.search(text)) for text in files.values())
     longer = [r for r in rows if r['lines'] >= 10]
     print(f"{len(longer)} definitions of ten or more lines, "
           f"{sum(bool(r['leading']) for r in longer)} with leading comments, "
@@ -117,7 +143,7 @@ def main():
           f"{sum(not r['leading'] and not r['inside'] for r in longer)} with neither.")
     print(f"{sum(r['location_only'] and not r['inside'] for r in longer)} "
           "with just a source location and no comment inside.")
-    print(f"{sum(directives.values())} pragma lines in {with_pragmas}/{len(paths)} project files.")
+    print(f"{sum(directives.values())} pragma lines in {with_pragmas}/{len(files)} project files.")
     print(dict(sorted(directives.items())))
 
 

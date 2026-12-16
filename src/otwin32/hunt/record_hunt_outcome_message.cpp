@@ -9,16 +9,11 @@
 
 #include "../app/application_runtime_lifecycle.h"
 #include "hunt_outcome.h"
+#include "hunt_strings.h"
 #include "../trail/usermsg.h"
 
 #include <stdlib.h>
 #include <string.h>
-
-#pragma comment(lib, "user32.lib")
-#pragma intrinsic(strlen, memset)
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // Choose the dialog and journal wording after the food update (0x00402fc0).
 // OTM_HUNT_RESULTS limits the original yield (primary_pounds) first by
@@ -35,11 +30,11 @@ void MainWindow::BuildHuntResultsMsg(
 
     if (primary_pounds == 0) {
         if (CUserGame::usergame->PeopleCount() > 1) {
-            CUserMessage::usermessage.FillInMessage(0x3c8);
+            CUserMessage::usermessage.FillInMessage(kNoMeatParty);
             return;
         }
 
-        CUserMessage::usermessage.FillInMessage(0x3c9);
+        CUserMessage::usermessage.FillInMessage(kNoMeatAlone);
         return;
     }
 
@@ -48,14 +43,14 @@ void MainWindow::BuildHuntResultsMsg(
         memset(first_text, 0, sizeof(first_text));
         _itoa(secondary_pounds, first_text, 10);
         int pounds_string_id =
-            outcome->poundsAccumulated == 1 ? 0x3b9 : 0x3b8;
+            outcome->poundsAccumulated == 1 ? POUND : POUNDS;
         LoadStringA(
             Main::hInstance,
             pounds_string_id,
             first_text + strlen(first_text),
             sizeof(first_text) - strlen(first_text));
         CUserMessage::usermessage.SetSupply(first_text);
-        CUserMessage::usermessage.FillInMessage(0x3cb);
+        CUserMessage::usermessage.FillInMessage(kAllMeatLoaded);
         return;
     }
 
@@ -65,7 +60,7 @@ void MainWindow::BuildHuntResultsMsg(
         _itoa(primary_pounds, first_text, 10);
         LoadStringA(
             Main::hInstance,
-            0x3b8,
+            POUNDS,
             first_text + strlen(first_text),
             sizeof(first_text) - strlen(first_text));
         CUserMessage::usermessage.SetSupply(first_text);
@@ -74,17 +69,17 @@ void MainWindow::BuildHuntResultsMsg(
         _itoa(outcome->poundsAccumulated, second_text, 10);
         LoadStringA(
             Main::hInstance,
-            0x3b8,
+            POUNDS,
             second_text + strlen(second_text),
             sizeof(second_text) - strlen(second_text));
         CUserMessage::usermessage.SetEntity(second_text);
 
         if (CUserGame::usergame->PeopleCount() > 1) {
-            CUserMessage::usermessage.FillInMessage(0x3cd);
+            CUserMessage::usermessage.FillInMessage(kCarryLimitParty);
             return;
         }
 
-        CUserMessage::usermessage.FillInMessage(0x3ce);
+        CUserMessage::usermessage.FillInMessage(kCarryLimitAlone);
         return;
     }
 
@@ -94,7 +89,7 @@ void MainWindow::BuildHuntResultsMsg(
         _itoa(primary_pounds, first_text, 10);
         LoadStringA(
             Main::hInstance,
-            0x3b8,
+            POUNDS,
             first_text + strlen(first_text),
             sizeof(first_text) - strlen(first_text));
         CUserMessage::usermessage.SetSupply(first_text);
@@ -102,7 +97,7 @@ void MainWindow::BuildHuntResultsMsg(
         memset(second_text, 0, sizeof(second_text));
         secondary_pounds = outcome->poundsAccumulated;
         int pounds_string_id =
-            secondary_pounds == 1 ? 0x3b9 : 0x3b8;
+            secondary_pounds == 1 ? POUND : POUNDS;
         _itoa(secondary_pounds, second_text, 10);
         LoadStringA(
             Main::hInstance,
@@ -112,11 +107,11 @@ void MainWindow::BuildHuntResultsMsg(
         CUserMessage::usermessage.SetEntity(second_text);
 
         if (CUserGame::usergame->PeopleCount() > 1) {
-            CUserMessage::usermessage.FillInMessage(0x3d0);
+            CUserMessage::usermessage.FillInMessage(kSomeRoomParty);
             return;
         }
 
-        CUserMessage::usermessage.FillInMessage(0x3d1);
+        CUserMessage::usermessage.FillInMessage(kSomeRoomAlone);
         return;
     }
 
@@ -125,11 +120,9 @@ void MainWindow::BuildHuntResultsMsg(
     _itoa(primary_pounds, first_text, 10);
     LoadStringA(
         Main::hInstance,
-        0x3b8,
+        POUNDS,
         first_text + strlen(first_text),
         sizeof(first_text) - strlen(first_text));
     CUserMessage::usermessage.SetSupply(first_text);
-    CUserMessage::usermessage.FillInMessage(0x3cf);
+    CUserMessage::usermessage.FillInMessage(kWagonFull);
 }
-
-#pragma optimize("", on)

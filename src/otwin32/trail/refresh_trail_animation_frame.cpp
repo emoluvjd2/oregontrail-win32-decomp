@@ -6,9 +6,6 @@
 #include "../app/main.h"
 #include "usergame.h"
 
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // TRAVEL.CPP. Animate (Win16 26:0013).
 // River crossings animate even when the wagon condition blocks normal travel animation.
 void TravelClass::Animate(HWND hDlg)
@@ -28,5 +25,3 @@ void TravelClass::Animate(HWND hDlg)
     }
     ReleaseDC(hDlg, hDC);
 }
-
-#pragma optimize("", on)

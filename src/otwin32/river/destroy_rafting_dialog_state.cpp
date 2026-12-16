@@ -6,13 +6,7 @@
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../graphics/sprite_blitter_runtime.h"
 
-#pragma comment(lib, "kernel32.lib")
-#pragma comment(lib, "winmm.lib")
-
 #include "rafting.h"
-
-#pragma optimize("s", off)
-#pragma optimize("t", on)
 
 // The progress marker uses a fifth image outside the raft and rock array.
 // Stop playback before releasing the crash sound.
@@ -25,7 +19,7 @@ Rafting::~Rafting()
     }
 
     delete little_raft;
-    FreeResource(hImage[4]);
+    FreeResource(hImage[raft_marker]);
 
     GlobalUnlock(hoffscreen);
     GlobalFree(hoffscreen);
@@ -37,5 +31,3 @@ Rafting::~Rafting()
 
     delete background;
 }
-
-#pragma optimize("", on)

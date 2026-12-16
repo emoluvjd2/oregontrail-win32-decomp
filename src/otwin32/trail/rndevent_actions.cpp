@@ -19,10 +19,6 @@ int IsAtLandmark();
 CurrentEvent CurrentEvent::currentevent;
 char partname[30];
 
-#pragma intrinsic(strcpy, memset)
-#pragma optimize("s", off)
-#pragma optimize("t", on)
-
 // RNDEVENT.CPP, lines 275-281. A death is reported even for the last person.
 inline void CRandomEvent::TellTheUser()
 {
@@ -40,7 +36,7 @@ short FixWagonPart(
     int result_text_id = 3;
     e->CopyDefaults();
     CUserMessage::usermessage.FillInMessage(0x306);
-    CurrentEvent::currentevent.answer = -1;
+    CurrentEvent::currentevent.answer = kAskYesNo;
 
     e->TellTheUser();
 
@@ -105,7 +101,7 @@ void CEatAnOx::DoEvent()
 
     CUserMessage::usermessage.SetSupply(partname);
     CUserMessage::usermessage.FillInMessage(716);
-    CurrentEvent::currentevent.answer = -1;
+    CurrentEvent::currentevent.answer = kAskYesNo;
     TellTheUser();
 
     if (CurrentEvent::currentevent.answer != IDYES &&
@@ -193,7 +189,7 @@ void CDeadOx::DoEvent()
 void CWellAgain::DoEvent()
 {
     CopyDefaults();
-    for (short index = 0; index < 5; ++index) {
+    for (short index = 0; index < event_party_size; ++index) {
         if (people[index] == 1) {
             CUserMessage::usermessage.SetEntity(&CUserGame::usergame->name[index][0]);
             CUserMessage::usermessage.FillInMessage(0x2c8);
@@ -208,7 +204,7 @@ void CDeath::DoEvent()
 {
     // Once wsprintf has read the pointers, the message can reuse their storage.
     union {
-        char* drownednames[5];
+        char* drownednames[event_party_size];
         char msg[120];
     } message;
     char** name_cursor = message.drownednames;
@@ -585,6 +581,8 @@ void CIndianHelp::DoEvent()
     CopyDefaults();
 
     if (CUserGame::usergame->GetAccumsnow() <= 10) {
+        // In light snow or clear weather the next landmark identifies one
+        // of six stretches of trail, starting at picture index two.
         switch (lm) {
         case 0:
         case 1:
@@ -620,6 +618,8 @@ void CIndianHelp::DoEvent()
             break;
         }
     } else {
+        // Deep snow uses only the first two pictures. The changeover comes
+        // after landmark ten, regardless of the finer divisions above.
         if (CUserGame::usergame->GetNextLandmark() <= 10) {
             scene = 0;
         } else {
@@ -627,6 +627,8 @@ void CIndianHelp::DoEvent()
         }
     }
 
+    // The route affects the illustration. The gift always goes into
+    // the perishable part of the food supply.
     CurrentEvent::currentevent.bigbmp = bigbmp[scene];
     CUserGame::usergame->SetPerishableFood(CUserGame::usergame->GetPerishableFood() + 30);
 
@@ -781,6 +783,8 @@ void CSickPerson::DoEvent()
     vic = CUserGame::usergame->GetVictim();
     disease = static_cast<short>(random(6) + 1);
     member_index = vic;
+    // The first six messages announce illness. The next six describe
+    // the fatal outcome for the same diseases.
     strid = disease + 0x2bb;
 
     CUserMessage::usermessage.SetEntity(&CUserGame::usergame->name[member_index][0]);
@@ -791,6 +795,8 @@ void CSickPerson::DoEvent()
         int AtFort;
 
         already_ill = 1;
+        // A fort only counts after arrival. While still on the road the
+        // party must rely on the leader being a doctor.
         if (CUserGame::usergame->MilesToNext != 0 ||
             CLandmark::landmark->GetLandmarkType() != 2) {
             AtFort = 0;
@@ -798,6 +804,8 @@ void CSickPerson::DoEvent()
             AtFort = 1;
         }
 
+        // Only companions can be saved here. A broken leg or arm gives a
+        // 50 percent chance, compared with 30 percent for other conditions.
         if (vic != 0 &&
             (AtFort != 0 || CUserGame::usergame->Occupation == 3)) {
             if (old_illness == 7 || old_illness == 8) {
@@ -811,6 +819,8 @@ void CSickPerson::DoEvent()
 
                 TellTheUser();
 
+                // Keep the existing condition. With fewer than three days left,
+                // recovery may take up to two extra days.
                 vic = CUserGame::usergame->healthcounter[member_index];
                 if (vic >= 3) {
                     return;
@@ -834,6 +844,8 @@ void CSickPerson::DoEvent()
 
     if (already_ill != 0) {
         strid += 6;
+        // Condition 15 marks death. Cap group health at 105 and, for the
+        // leader, close the journal on the following day.
         CUserGame::usergame->healthcondition[member_index] = 0x0f;
         if (CUserGame::usergame->GroupHealth > 0x69) {
             CUserGame::usergame->GroupHealth = 0x69;
@@ -850,6 +862,8 @@ void CSickPerson::DoEvent()
         strid);
 
     if (already_ill != 0) {
+        // The pending death event takes over the announcement. Returning
+        // here avoids reporting the same outcome twice.
         CRandomEvent::events[kPartyDeathEvent]->SetPending(1);
         return;
     }
@@ -1012,5 +1026,3 @@ int GenerateRandomEvents(HWND hwnd, unsigned int time)
 
     return didevent;
 }
-
-#pragma optimize("", on)
