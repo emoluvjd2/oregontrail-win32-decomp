@@ -1,10 +1,11 @@
 """Lay out the classic Mac resource fork from separate resource payloads.
 
-The CD supplies the original non-program resources and the Resource Manager's
-catalogue order. Keep the three orderings distinct: the reference lists,
-resource data and Pascal names occur in different orders on this disc.
+The CD supplies the non-program resources and their catalogue order.
+Reference lists, data and Pascal names use different orders on this disc.
+The application build supplies independent program declarations.
 """
 from dataclasses import dataclass, replace
+from datetime import datetime
 from hashlib import sha256
 from itertools import groupby
 from struct import pack, unpack_from
@@ -49,10 +50,9 @@ def catalog(fork):
     by_name = {e.key: i for i, e in enumerate(named)}
     entries = [replace(e, data_order=by_data[e.key], name_order=by_name.get(e.key, -1))
                for e in entries]
-    # These are the original file's unused header area and map housekeeping
-    # fields. The former even contains fragments of a tool's read/write code.
-    # Neither is loaded as an application resource or counted as recovered.
-    return entries, fork[16:base], fork[index+16:index+24]
+    # Keep the Resource Manager map state for archival builds.
+    # The reserved space ahead of the payloads is rebuilt independently.
+    return entries, fork[index+16:index+24]
 
 
 def layout(entries, housekeeping):
@@ -91,6 +91,60 @@ def layout(entries, housekeeping):
     return header, header + housekeeping + tables, offsets
 
 
+def file_record(resource_size, location):
+    """Reconstruct the 78-byte HFS record in this edition's reserved area."""
+    # Coordinates and creation time belong to the archived copy. The
+    # Finder position on the mounted CD and its modification date differ.
+    name = 'Oregon Trail CD'.encode('mac_roman')
+    created = datetime(1995, 2, 15, 9, 24, 31) - datetime(1904, 1, 1)
+    file_flags = pack('>BB', 0, 0)
+    finder = pack('>4s4sHhhh', b'APPL', b'OTCD', 0x2100, *location, 0)
+    extended_finder = bytes(16)
+
+    # The name occupies a fixed Str31 buffer. The on-disk catalog key
+    # ends at the next word boundary. Its following file record starts
+    # with type 2, and part of that record fits in the unused name tail.
+    key = pack('>B', len(name)) + name
+    catalog_file = pack('>BB', 2, 0) + file_flags + finder
+    name_field = (key + bytes(len(key) % 2) + catalog_file)[:32]
+    require(len(name_field) == 32, 'Incomplete HFS name field')
+    sizes = pack('>III', int(created.total_seconds()), 0, resource_size)
+    return name_field + file_flags + finder + extended_finder + sizes
+
+
+def archive_header(entries, runtime, location=(6, 106)):
+    """Build the complete 256-byte header without reading the CD header."""
+    from check_mac_mpw import OBJECTS, one, read_object
+    from check_mac_runtime import layout as place_modules, link_segment
+
+    require(sha256(runtime).hexdigest() == OBJECTS['Runtime323.o'],
+            'Unexpected MPW runtime for resource header')
+    modules = read_object(runtime)
+    # The unused parts of the header coincide with the 3.2-era INTENV
+    # segment starting 116 bytes into read. Lay out through _uerror to
+    # resolve the three calls still visible in the reserved area.
+    order = ('read', 'write', 'ioctl', '_getIOPort', '_initIOPtable',
+             '_coreIOExit', '_mapOSerr', '_uerror')
+    io = [one(modules, name) for name in order]
+    symbols, placements, _ = place_modules(io, 0, 'INTENV')
+    window = symbols['read'] + 116
+    code = link_segment(placements[:3], symbols, {}, {})
+    require(symbols['write'] - window == 36 and symbols['ioctl'] - window == 188
+            and window + DATA_START <= len(code), 'Unexpected INTENV layout')
+
+    # The map housekeeping fields affect its contents but never its size.
+    header, resource_map, _ = layout(entries, bytes(8))
+    map_start = unpack_from('>I', header, 4)[0]
+    metadata = file_record(map_start + len(resource_map), location)
+    require(len(metadata) == 78, 'Wrong archival file record size')
+    return header + code[window+16:window+48] + metadata + code[window+126:window+DATA_START]
+
+
+def verify_header(header, fork):
+    require(len(header) == DATA_START and header == fork[:DATA_START],
+            'Reconstructed resource header differs from the CD')
+
+
 def validate_layout(fork, entries, housekeeping):
     """Compare the full catalogue independently of any gaps in the game."""
     header, resource_map, offsets = layout(entries, housekeeping)
@@ -118,14 +172,19 @@ def pack_fork(entries, payloads, reserved, housekeeping):
     return bytes(result)
 
 
-def assemble(fork, linked):
+def assemble(fork, linked, header=None, *, application=None):
     """Use only complete, verified replacements for executable resources.
 
     An incomplete build produces a smaller, inspectable resource collection.
     It has no original program bodies, no placeholder instructions and no
     original reserved bytes. Only a complete build preserves archival metadata.
     """
-    entries, reserved, housekeeping = catalog(fork)
+    entries, housekeeping = catalog(fork)
+    if application is not None:
+        require(application == entries, 'Program catalogue differs from CD')
+        entries = application
+    if header is not None:
+        verify_header(header, fork)
     offsets, resource_map = validate_layout(fork, entries, housekeeping)
     media = mac_resources(fork)
     program = {k for k in media if k[0] in PROGRAM}
@@ -139,11 +198,18 @@ def assemble(fork, linked):
     payloads.update(linked)
     included = [e for e in entries if e.key in payloads]
     if missing:
-        reserved = bytes(len(reserved))
-        housekeeping = bytes(len(housekeeping))
+        reserved = bytes(DATA_START-16)
+        housekeeping = bytes(8)
+    else:
+        require(header is not None, 'Complete resource fork needs the MPW runtime header')
+        reserved = header[16:]
     built = pack_fork(included, payloads, reserved, housekeeping)
     # Use the independent reader, including the signed IDs and MacRoman names.
     check = mac_resources(built)
+    if missing:
+        index = unpack_from('>I', built, 4)[0]
+        require(built[16:DATA_START] == bytes(DATA_START-16) and built[index+16:index+24] == bytes(8),
+                'Partial fork retained archival metadata')
     require(list(check) == [e.key for e in included] and all(check[k] == media[k] for k in check),
             'Repacked resources differ')
     require(not missing or (check.keys() & program) == linked.keys(), 'Unlinked program data')
@@ -164,7 +230,7 @@ def assemble(fork, linked):
     return built, report
 
 
-def self_test(fork):
+def self_test(fork, header=None):
     """Validate the writer using a synthetic fork and altered layouts."""
     examples = [
         Entry(('TEST', -4), 0x24, 'Café', 2, 1, 3),
@@ -172,14 +238,29 @@ def self_test(fork):
         Entry(('CODE', 18), 0x14, 'Control', 1, 0, 2),
     ]
     data = {examples[0].key: b'abc', examples[1].key: b'', examples[2].key: b'cd'}
-    raw = pack_fork(examples, data, bytes(240), bytes(8))
-    rows, reserved, state = catalog(raw)
-    require(examples == rows and raw == pack_fork(rows, data, reserved, state), 'Fork round trip')
+    sample_area = bytes(range(DATA_START-16))
+    raw = pack_fork(examples, data, sample_area, bytes(range(8)))
+    rows, state = catalog(raw)
+    require(examples == rows and raw == pack_fork(rows, data, sample_area, state), 'Fork round trip')
     require(mac_resources(raw) == {e.key: (e.name, data[e.key]) for e in examples},
             'Incorrect synthetic payloads')
-    entries, _, state = catalog(fork)
-    named = next(e for e in entries if e.name)
+    # Exercise both output paths even before all game modules exist.
+    supplied = {examples[2].key: data[examples[2].key]}
+    header_fields, _, _ = layout(examples, state)
+    restored, result = assemble(raw, supplied, header_fields + sample_area)
+    require(result['complete'] and restored == raw, 'Full archival fork round trip failed')
+    partial, result = assemble(raw, {}, header_fields + sample_area)
+    require(not result['complete'] and partial[16:DATA_START] == bytes(DATA_START-16),
+            'Partial fork contains reserved data')
     rejected = []
+    try:
+        assemble(raw, supplied)
+    except ValueError:
+        rejected.append('missing header')
+    else:
+        raise ValueError('Full archive accepted without a rebuilt header')
+    entries, state = catalog(fork)
+    named = next(e for e in entries if e.name)
     for prop, change in [('name', 'different'), ('attributes', named.attributes ^ 1),
                          ('data_order', len(entries)), ('name_order', len(entries)),
                          ('size', named.size + 1)]:
@@ -198,7 +279,20 @@ def self_test(fork):
             rejected.append(str(key))
         else:
             raise ValueError(f'Accepted invalid linked input {key}')
-    empty, summary = assemble(fork, {})
+    if header is not None:
+        verify_header(header, fork)
+        # Test the lengths, catalog copy, both INTENV boundaries,
+        # the three relocated calls and the last byte of the window.
+        for pos in (7, 16, 47, 48, 64, 82, 117, 121, 125, 126, 157, 221, 237, 255):
+            changed = bytearray(header)
+            changed[pos] ^= 1
+            try:
+                verify_header(changed, fork)
+            except ValueError:
+                rejected.append(f'header[{pos}]')
+            else:
+                raise ValueError(f'Accepted changed header at {pos}')
+    empty, summary = assemble(fork, {}, header)
     require(not any(key[0] in PROGRAM for key in mac_resources(empty))
             and not summary['complete'], 'An empty link acquired program code')
     return rejected

@@ -1,0 +1,93 @@
+        ; Draw clipped eight-bit images. MaskPixels and CopyPixels
+        ; calculate the initial pointers and pass the row strides in
+        ; bytes. The two Pascal entries share the same stack layout.
+        ;
+        ; The CD jumps into one long sequence of pixel operations.
+        ; MPW C can generate the repeated operations, but C switches
+        ; put the offsets before the pixels and repeat the dispatch
+        ; on every line. Here A4 holds one entry point for all rows.
+
+        SEG     'Animator'
+
+height          EQU     8
+width           EQU     10
+destStride      EQU     12
+sourceStride    EQU     14
+destBase        EQU     16
+sourceBase      EQU     20
+rowPixels       EQU     460
+
+        MACRO
+        DrawRows &mode,&offsets
+        LCLA    &column
+        IMPORT  &offsets
+        LINK    A6,#0
+        MOVEM.L D3-D7/A2-A4,-(SP)
+        MOVE.W  width(A6),D1
+        TST.W   D1
+        BEQ.W   done
+
+        ; pixel_tables.c supplies 459 word offsets for widths 1..459.
+        ; Each selects exactly the last width pixels. There is no
+        ; entry for width 460 even though the callers accept equality.
+        LEA     firstPixel(PC),A4
+        LEA     &offsets(PC),A1
+        SUBQ.W  #1,D1
+        LSL.W   #1,D1
+        MOVE.W  (A1,D1.W),D2
+        EXT.L   D2
+        ADDA.L  D2,A4
+
+        ; A0 and A2 keep the starts of the current lines. A1 and A3
+        ; walk the visible pixels. Sign-extend both strides just once.
+        MOVE.W  height(A6),D2
+        MOVE.W  sourceStride(A6),D4
+        EXT.L   D4
+        MOVE.W  destStride(A6),D5
+        EXT.L   D5
+        MOVEA.L destBase(A6),A0
+        MOVEA.L A0,A1
+        MOVEA.L sourceBase(A6),A2
+        MOVEA.L A2,A3
+nextRow
+        TST.W   D2
+        BEQ.W   done
+        SUBQ.W  #1,D2
+        MOVEA.L A2,A3
+        MOVEA.L A0,A1
+        JMP     (A4)
+
+firstPixel
+&column SETA    0
+        WHILE   &column < rowPixels DO
+          IF    &mode = 'Mask' THEN
+        ; Palette index zero leaves the old destination unchanged.
+        MOVE.B  (A3)+,D0
+        BEQ.S   advance&column
+        MOVE.B  D0,(A1)
+advance&column
+        ADDQ.W  #1,A1
+          ELSE
+        MOVE.B  (A3)+,(A1)+
+          ENDIF
+&column SETA    &column+1
+        ENDWHILE
+
+        ADDA.L  D4,A2
+        ADDA.L  D5,A0
+        BRA.W   nextRow
+done
+        MOVEM.L (SP)+,D3-D7/A2-A4
+        UNLK    A6
+        MOVEA.L (SP)+,A0
+        LEA     16(SP),SP
+        JMP     (A0)
+        ENDM
+
+MASKROWS PROC EXPORT
+        DrawRows Mask,maskRowOffsets
+
+COPYROWS PROC EXPORT
+        DrawRows Copy,copyRowOffsets
+
+        END

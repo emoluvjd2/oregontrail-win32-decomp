@@ -15,14 +15,14 @@ from mac_mpw_guest import GAME_KIT, verify
 from check_mac_sane import check_decimals
 
 
-OBJECT = 'd1347b6e66b40db253962e54e6039450b6e7108383076abbf7819c1715020c17'
+OBJECT = '3f897cf0670d2d5b87024b3d75c978edee5ffe413cfab98a0d4e6af2a676fff6'
 SCOPES = (
     ('DecodeAboutString', 2, 0x0acc),
     ('EncodeAboutString', 2, 0x0afc),
     ('ParseHex', 3, 0x0600),
     ('FormatHex', 3, 0x0672),
     ('FILTERUNLOCKDIALOG', 3, 0x0960),
-    ('OptionKeyDown', 3, 0x0ffc),
+    ('TrapTypeFor', 3, 0x0ffc),
     ('CheckResourceCount', 3, 0x1776),
     ('CountFileResources', 3, 0x17e0),
     ('GetCornerRect', 4, 0x0f2e),
@@ -78,7 +78,7 @@ SCOPES = (
     ('AppendChar', 15, 0x1a34),
     ('LastComma', 15, 0x1b74),
     ('DRAWLIST', 16, 0x0b9e),
-    ('HasRecordKind', 17, 0x0020),
+    ('HasOccupation', 17, 0x0020),
     ('CopyModel', 17, 0x0086),
     ('SetRaftFrameDelay', 18, 0x0ef6),
     ('FrameButton', 1, 0x00b0),
@@ -409,6 +409,7 @@ SCOPES = (
     ('WagonList', 10, 0x2a8a),
     ('ChooseDisplay', 10, 0x0766),
     ('FreeImageBuffers', 10, 0x06a8),
+    ('ReflectRows', 10, 0x3b52),
     ('PMap256To16', 10, 0x4572),
     ('ReadPixMap', 10, 0x4394),
     ('ReadBitMap', 10, 0x4260),
@@ -482,6 +483,236 @@ SCOPES = (
     ('ABOUTCAPTION', 2, 0x0b0c),
     ('SetAboutRegistration', 2, 0x0b98),
     ('SetupDialog', 2, 0x0ba0),
+    ('UnlockScores', 9, 0x0004),
+    ('LoadScores', 9, 0x0046),
+    ('LoadConfiguration', 9, 0x013c),
+    ('SetConfigMode', 9, 0x01c0),
+    ('LockScores', 9, 0x020a),
+    ('RefreshScores', 9, 0x0258),
+    ('RefreshConfiguration', 9, 0x0304),
+    ('CloseConfig', 9, 0x0370),
+    ('WriteScores', 9, 0x03d6),
+    ('WriteConfiguration', 9, 0x0468),
+    ('CloseConfigFile', 9, 0x04b0),
+    ('CreateConfig', 9, 0x04ee),
+    ('ResetConfig', 9, 0x0612),
+    ('LockConfigFile', 9, 0x0636),
+    ('OpenConfigFile', 9, 0x06b6),
+    ('ReadConfigFile', 9, 0x0754),
+    ('UnlockConfigFile', 9, 0x07a6),
+    ('CheckConfigFile', 9, 0x07da),
+    ('WriteConfigFile', 9, 0x090a),
+    ('ProcessConfigRequest', 9, 0x095c),
+    ('CloseMaster', 9, 0x0b0c),
+    ('FindService', 9, 0x0b6a),
+    ('OpenConfigNetwork', 9, 0x0c68),
+    ('MasterDelay', 9, 0x0cfe),
+    ('OpenMaster', 9, 0x0d9c),
+    ('SendConfigRequest', 9, 0x0f7a),
+    ('SendConfigReply', 9, 0x1000),
+    ('ListenForConfig', 9, 0x1052),
+    ('ConfigFailure', 9, 0x1082),
+    ('StoreSettings', 9, 0x10ae),
+    ('ApplySettings', 9, 0x10cc),
+    ('ConfigFolder', 9, 0x10ea),
+    ('UpdateNetworkMenu', 9, 0x1172),
+    ('ConfigWriteError', 9, 0x11ae),
+    ('HuntRequest', 7, 0x08ca),
+    ('HuntResults', 7, 0x09b0),
+    ('DrawHuntResults', 7, 0x0a46),
+    ('HuntBadWeather', 7, 0x0bb0),
+    ('HuntNearTown', 7, 0x0c4a),
+    ('HuntNoBullets', 7, 0x0d1a),
+    ('LandmarkCaption', 7, 0x17a0),
+    ('ProcessMenu', 7, 0x0de8),
+    ('CheckAppleError', 7, 0x0f8c),
+    ('InstallAppleEvents', 7, 0x0f94),
+    ('ProcessAppleEvents', 7, 0x105a),
+    ('HANDLEOPENDOCUMENTS', 7, 0x111c),
+    ('HANDLEPRINTDOCUMENTS', 7, 0x12be),
+    ('HANDLEQUITAPPLICATION', 7, 0x1374),
+    ('ClearAppleAction', 7, 0x1412),
+    ('TrailScene', 7, 0x1422),
+    ('PacePanel', 7, 0x19d4),
+    ('ReadTrailColors', 1, 0x3d28),
+    ('UpdateTrailColors', 1, 0x3d9a),
+    ('ScrollTrailGround', 1, 0x3f08),
+    ('ScrollTrailSky', 1, 0x3f9e),
+    ('AnimateTrailWagon', 1, 0x4030),
+    ('AdvanceLandmark', 1, 0x4080),
+    ('TrailAnimation', 1, 0x3880),
+    ('SaveJourney', 7, 0x0100),
+    ('LoadJourney', 7, 0x01f2),
+    ('CloseGameFile', 7, 0x0390),
+    ('WriteSavedGame', 7, 0x03ce),
+    ('OpenGameFile', 7, 0x048e),
+    ('ReadGameData', 7, 0x052e),
+    ('WriteGameData', 7, 0x05ca),
+    ('GameWriteError', 7, 0x0678),
+    ('ChooseSavedGame', 7, 0x06d6),
+    ('ChooseSaveName', 7, 0x079a),
+    ('GetFileLocation', 7, 0x0858),
+    ('ShowSplash', 3, 0x0004),
+    ('CloseSplash', 3, 0x0084),
+    ('CancelStartup', 3, 0x00b6),
+    ('InitializeToolbox', 3, 0x0bf0),
+    ('InstallMenus', 3, 0x0c30),
+    ('AllocateModels', 3, 0x0c7a),
+    ('AllocateWindow', 3, 0x0cd6),
+    ('CheckColorFiles', 3, 0x0ea8),
+    ('StartPackets', 3, 0x0fc6),
+    ('HasGestalt', 3, 0x0fdc),
+    ('TrapAvailable', 3, 0x1010),
+    ('ModelInit', 3, 0x1488),
+    ('PktInit', 3, 0x15a4),
+    ('InitSound', 3, 0x1688),
+    ('ReportStartupError', 3, 0x18e8),
+    ('CheckConfiguration', 3, 0x0b20),
+    ('ConfigInit', 3, 0x0a7c),
+    ('OpenStartupFiles', 3, 0x0d7a),
+    ('OpenDataFiles', 3, 0x0ef2),
+    ('CheckStartupResources', 3, 0x1818),
+    ('InitializeApplication', 3, 0x0b84),
+    ('PrepareDisplay', 10, 0x000c),
+    ('HideDisplay', 10, 0x05f6),
+    ('SetGamePalette', 10, 0x06c8),
+    ('FieldNumber', 10, 0x131c),
+    ('UserItem', 10, 0x2fd2),
+    ('CyclePictureColors', 4, 0x0004),
+    ('SaveGameColors', 4, 0x0142),
+    ('OpenGuidePage', 4, 0x0bde),
+    ('NoticeAction', 4, 0x0bfa),
+    ('EventPicture', 4, 0x0dd4),
+    ('DrawEventPicture', 4, 0x0f70),
+    ('TrailDialog', 4, 0x01ee),
+    ('PageIndex', 4, 0x0418),
+    ('DrawPageNumber', 4, 0x05c6),
+    ('DrawPageText', 4, 0x06a8),
+    ('DrawPageTitle', 4, 0x07c8),
+    ('ChoosePage', 4, 0x0884),
+    ('ExitGame', 4, 0x1140),
+    ('ExportTrailLog', 4, 0x1192),
+    ('ClearTransfer', 4, 0x12e8),
+    ('RestoreJourney', 4, 0x1338),
+    ('RequestQuit', 4, 0x1544),
+    ('CancelRestore', 4, 0x158c),
+    ('ConfirmExit', 4, 0x159c),
+    ('SaveBeforeExit', 4, 0x15be),
+    ('SaveBeforeQuit', 4, 0x16ca),
+    ('ConfirmQuit', 4, 0x17d6),
+    ('SaveAfterTravel', 4, 0x17f8),
+    ('ResumeJourney', 4, 0x1880),
+    ('PrepareRestore', 4, 0x18c4),
+    ('FillRestoreList', 4, 0x18e2),
+    ('ChooseRestoredWagon', 4, 0x19d0),
+    ('SetupTrade', 4, 0x3f9e),
+    ('BeginTrade', 4, 0x4422),
+    ('TradeRefused', 4, 0x4450),
+    ('TradeAction', 4, 0x44be),
+    ('RequestTrade', 4, 0x4d0e),
+    ('IncorrectPassword', 16, 0x0004),
+    ('MissingPassword', 16, 0x0364),
+    ('DisableManagement', 16, 0x038a),
+    ('ManagementMenu', 16, 0x100c),
+    ('NetworkOptions', 16, 0x106e),
+    ('ConfirmNetworkUser', 16, 0x1324),
+    ('WarnNetworkUser', 16, 0x13a2),
+    ('FILTERTIMEOPTIONS', 16, 0x13d2),
+    ('DrawTimeOptions', 16, 0x14d4),
+    ('TimeOptions', 16, 0x15f8),
+    ('FillLegendsList', 16, 0x098e),
+    ('LEGENDCELL', 16, 0x0a3c),
+    ('InstallLegendList', 16, 0x0e62),
+    ('RemoveLegendList', 16, 0x0f94),
+    ('FILTERLEGENDLIST', 16, 0x0bf4),
+    ('ManageLegends', 16, 0x063e),
+    ('ChangePassword', 16, 0x002a),
+    ('FILTERCHANGEPASSWORD', 16, 0x0174),
+    ('InstallPasswordField', 16, 0x12b2),
+    ('ReadPasswordField', 16, 0x130c),
+    ('RemovePasswordField', 16, 0x11ae),
+    ('FILTERPASSWORD', 16, 0x11c2),
+    ('EnableManagement', 16, 0x03da),
+    ('MECCStartUp', 3, 0x1094),
+    ('PersonalizeDialog', 3, 0x00d6),
+    ('Personalize', 3, 0x03c2),
+    ('RegistrationResponse', 3, 0x0584),
+    ('ValidateResponse', 3, 0x070c),
+    ('UnlockDialog', 3, 0x075e),
+    ('HuntIntro', 14, 0x079e),
+    ('RecordHunt', 14, 0x0820),
+    ('PrepareHuntEffects', 14, 0x0936),
+    ('CloseHunt', 14, 0x097a),
+    ('HuntDialog', 14, 0x09b4),
+    ('DrawHuntScene', 14, 0x1b78),
+    ('ResetHunt', 14, 0x293a),
+    ('AddHuntScenery', 14, 0x29b4),
+    ('UpdateHuntScenery', 14, 0x2a8c),
+    ('BeginHunt', 14, 0x0004),
+    ('AddAnimal', 14, 0x1bc2),
+    ('StartHuntMarker', 14, 0x2694),
+    ('MoveHuntMarker', 14, 0x27d0),
+    ('MoveAnimal', 14, 0x1f80),
+    ('HuntPanel', 14, 0x0a26),
+    ('EditField', 10, 0x0c96),
+    ('InitializeDisplay', 10, 0x011a),
+    ('DisplayEvent', 10, 0x032a),
+    ('WindowItem', 10, 0x1c8c),
+    ('PanelItem', 10, 0x1f94),
+    ('EndDialogInteraction', 1, 0x3234),
+    ('StopEffect', 1, 0x2d56),
+    ('EffectBusy', 1, 0x3272),
+    ('PrepareAlert', 1, 0x0638),
+    ('CautionMessage', 1, 0x0132),
+    ('ShowNote', 1, 0x04f2),
+    ('ShowWarning', 1, 0x05ce),
+    ('CenterDialog', 1, 0x014e),
+    ('ShowCenteredDialog', 1, 0x0180),
+    ('CenterDialogBounds', 1, 0x01fc),
+    ('OpenDialog', 1, 0x0aa0),
+    ('OpenStartupDialog', 1, 0x1094),
+    ('ScreenForRect', 1, 0x1402),
+    ('ScreenDepth', 1, 0x14d0),
+    ('WindowDevice', 1, 0x1206),
+    ('StartupAlert', 1, 0x0fac),
+    ('TRIMSPACES', 1, 0x0d16),
+    ('AllocatePointer', 1, 0x1262),
+    ('NewGameHandle', 1, 0x12d4),
+    ('AllocateHandle', 1, 0x10fc),
+    ('ResolveFile', 1, 0x0dc4),
+    ('OpenOffscreenPort', 1, 0x0e7e),
+    ('FillWagonList', 1, 0x06dc),
+    ('EndSession', 1, 0x081c),
+    ('LoadControlImages', 1, 0x241a),
+    ('ReleaseControlImages', 1, 0x2472),
+    ('StopPackets', 1, 0x2178),
+    ('main', 1, 0x17b4),
+    ('ActivateTrail', 1, 0x1836),
+    ('ProcessEvents', 1, 0x1918),
+    ('EventLoop', 1, 0x1b8a),
+    ('QuitApplication', 1, 0x1bb6),
+    ('RELEASERESERVE', 1, 0x1c8c),
+    ('ReportError', 1, 0x1e70),
+    ('ReportFileError', 1, 0x1f00),
+    ('LoadButtonIcon', 1, 0x2724),
+    ('DrawButtonIcon', 1, 0x28aa),
+    ('TrackButtonIcon', 1, 0x280a),
+    ('DrawButtonText', 1, 0x299a),
+    ('DrawIconButton', 1, 0x2aba),
+    ('SetButtonIcon', 1, 0x25ba),
+    ('CustomControl', 1, 0x2488),
+    ('SendRestDays', 1, 0x2c7e),
+    ('RequestRest', 1, 0x2c4c),
+    ('InvalidRestDays', 1, 0x2bde),
+    ('RestDialog', 1, 0x2b0c),
+    ('UnlockEffectResource', 1, 0x31fa),
+    ('CloseSoundChannel', 1, 0x3178),
+    ('QueueCompletion', 1, 0x2fee),
+    ('PlayResourceEffect', 1, 0x30fc),
+    ('PlayEffect', 1, 0x2e9a),
+    ('StartEffect', 1, 0x2f12),
+    ('NextEffectCommand', 1, 0x2d66),
+    ('ServiceSound', 1, 0x3022),
 )
 
 
@@ -503,9 +734,106 @@ def build(kit, source, output):
     return (work/'helpers.o').read_bytes()
 
 
-# These fourteen unrelocated library functions are unique in Main. Pin each
-# body from Interface323.o separately, without adding it to game coverage.
+# Pin linked Interface323.o bytes separately, without adding them to
+# game coverage. The AppleTalk entries within NATPASCALLS are six-byte
+# stubs. check_mac_runtime independently links their containing module.
 INTERFACE = {
+    'HOPENRESFILE': (0x4f60, 328,
+        '6ec55c2c408e0410d76d18acbae1e071c41823f9e1946740d803d33a8cb86d39'),
+    'DIBADMOUNT': (0x55fa, 6,
+        'a0715e518de2302a1264c65104d0c3c23f1081de7a72ca7862dc9948b68ea903'),
+    'PCLOSESKT': (0x56f0, 8,
+        '3ec595cc7aa2efefaff21bad8d212be3e3d4ffa2fdeea25fde566ce70be96cbc'),
+    'EQUALSTRING': (0x486e, 64,
+        'd0684982b400b11e27ae1df3ab9a780bd985b0a131cc688a3f348414e3dcff90'),
+    'PBGETVINFO': (0x48e4, 18,
+        '7a29b1181daec7225b311a09b583e3a5a376ccc705977b1c7215cc7fd7424142'),
+    'PBGETFINFO': (0x48f6, 18,
+        '0f01d85569299fa62e5d3dfc7c6764305a8e465eff6a5531998a99a51de4344b'),
+    'GETVOL': (0x496a, 34,
+        '30ab77f590eaa4cc9734cd739d5d37ac1d6173b27d4a4b1f08cc5c36e6cb5e8b'),
+    'SYSENVIRONS': (0x5278, 362,
+        '3696e64c1489ca02e3cdcb09d6b2368964da88e4843e916b191e63e6ced76fd0'),
+    'GESTALT': (0x53e2, 526,
+        '2c54f15b3eee81cbf0ca47343427f7b6cd9c81bb32ec71bd25319872f64ccf77'),
+    'FSDELETE': (0x4a0a, 36,
+        'cf91f08f7d1bf39ba5ba22ad82b037910552c512fce95981cf45ec41d6883950'),
+    'CREATE': (0x49cc, 62,
+        '7f2c68a9a6c9ad92ccd9091118a47e10249be5ae4f0d657652c17349f174f7ea'),
+    'NGETTRAPADDRESS': (0x485a, 20,
+        '3f667f061738d38334110a419097d0f3c0f79ad7ee5b49b108ef7af3b099aacf'),
+    'PBOPENWD': (0x4a8c, 22,
+        'd7496f4f83ae6baf2b428806b833ae5216c0a2b4550beab1260454e8709a04ce'),
+    'PBHGETVOL': (0x4ab4, 18,
+        '5b8c85ea70db7c72b20c6024610bc6597dacdea1595986b17be542264aabae6a'),
+    'PBGETCATINFO': (0x4adc, 22,
+        'b9d882dda06bfab419e86cb1c9453a8b9e3c822b0f0a37ce26feab7922aae217'),
+    'COUNTAPPFILES': (0x4bae, 36,
+        'a2585678840cfacf6269702782232868e4a0472a062f6ebdf904c252df94888c'),
+    'GETAPPFILES': (0x4bd2, 70,
+        'a39e518b9e07a2d81d05923ab7557e95d9d77decffc91047487272f6a028101a'),
+    'CLRAPPFILES': (0x4c18, 56,
+        'dfc6ecb425ec14107f0430b092e8596b21b316564196672fbe7c194aed862be2'),
+    'HGETVOL': (0x4c64, 72,
+        '24dc804386bbdcaeb2ea85fe5cb14affbea707a71cbf98ad1d1bbe56bba418f6'),
+    'HGETFINFO': (0x4e64, 82,
+        'a11527384110c107172988239c9e50a49bd267a511da00f399380daf44457e98'),
+    'GETWDINFO': (0x4f04, 80,
+        '51d32a4c3c9f26c3a6d02e428a0eeba1153e4a1931155210bb8f1e1becf5c341'),
+    'PBREAD': (0x48c0, 18,
+        'e5db792f3eea0951f55b7ca653767f28f98bbabeee299f231e744894c7ed2873'),
+    'PBSETEOF': (0x4908, 18,
+        'dbb17e9db1b9dfc1d613eef9c9610d56a5f6b6da03cf39a3855b64fae1219162'),
+    'PBGETWDINFO': (0x4ac6, 22,
+        '092b21cffbab7d900be767bfb1026113f642ff3ec723d62c088467b660382d43'),
+    'PBLOCKRANGE': (0x4af2, 22,
+        '962c4b967e63bb2d89c3a0e60dd9e4f6c746e8d5c7ecd154915faa852502f600'),
+    'PBUNLOCKRANGE': (0x4b08, 22,
+        'df7fed81fe6e472cfd4c38c4015503c94a28aa057ddfad0c919ad9eebc97c2e2'),
+    'PBHGETVINFO': (0x4b1e, 18,
+        '586432d52c5f42277aeef1b9f3d7ef73429f1de5842066d115f1cb72b0be0321'),
+    'PBHGETFINFO': (0x4b8a, 18,
+        '9a7137b1045dd2927c974fde4c220b44fec2f33882fbca4ee40d5fe6c4ea9acb'),
+    'HOPEN': (0x4ce8, 90,
+        '639e86aa107a78a1f4da46ca40c11480188f1958b8df06b0c55b2822a5258397'),
+    'HCREATE': (0x4d9e, 134,
+        'beb8b524798f1b6163d08c064f48fbcf7565fa13ea76a4d0499172cc1ddea884'),
+    'HDELETE': (0x4e24, 64,
+        '00f8b4388754a1380c04d7b32681d6d5de6c9e91ad11f1382465324a140ebf62'),
+    'HRSTFLOCK': (0x4ec2, 66,
+        '348b436a82e4c3036e612f22cc05c20357cfe3a4f1a3045d93c7005a7e8083a1'),
+    'FINDFOLDER': (0x50a8, 344,
+        'bd4940ce6809f33983cd803ffab1134d4afe87445821eda30c52176d5d97e404'),
+    'PREGISTERNAME': (0x5700, 6,
+        '8fed46a2774e433d5a38d3b31fd6acfa54a85ef293404720b1fa14ea3704c247'),
+    'PLOOKUPNAME': (0x5706, 6,
+        'aa36d261e21d388fd680afe2aef2fe2d365cc54b7895630413b66f66df02582e'),
+    'PCONFIRMNAME': (0x570c, 6,
+        'f9f1a2a1d098724aa2182261dcd04bb429f446dea7002cec3978dbad70caadae'),
+    'PREMOVENAME': (0x5712, 6,
+        'ad0f7d3bc354f1e02dda1e5db27af1437f4d4e52d230d73b61b691a6bbed8562'),
+    'PSETSELFSEND': (0x5718, 6,
+        'e9a02c39eacc9b61f1b2974e1e2e1c09e8936d68b96269d9433cf0806cf0aa6d'),
+    'POPENATPSKT': (0x5730, 6,
+        '7c6997167caf5eb8fe809557f697e521cf4808bbabc44234cc567e898cdeed7c'),
+    'PCLOSEATPSKT': (0x5736, 6,
+        '146185596c69e482b92ae91478d9c912e7d2c1571f9641a532b131e0a4dd1d25'),
+    'PSENDREQUEST': (0x573c, 6,
+        'c92f5b6a795d66392f9ccf22d51bf837326fb7dca0e1f69cb0deecdb67fe8501'),
+    'PGETREQUEST': (0x5742, 6,
+        '2bb5ca3aacbcb1c796f7f771d0aa36f79cb7be20a5142885a09ef4b3596abc8e'),
+    'PSENDRESPONSE': (0x5748, 6,
+        'f4d689be3a021200c277b6e3deb4beb7f9c9dfad54131b23bb15f3a5a79972b9'),
+    'NBPSETENTITY': (0x5836, 56,
+        '7ff3ddfc74e8c17713e538deebf874b113f228bbe25a64e6b59bc7b30626b2bf'),
+    'NBPSETNTE': (0x586e, 48,
+        '42478257622b7563d1c82d19722f9925735ecfc2b52c0776d45178011fcbc51d'),
+    'MPPOPEN': (0x59ce, 68,
+        '172917c18b7482b9d9950aeb6067f94951a4b35ee2a90082271a93cd16970590'),
+    'ATPLOAD': (0x5a12, 18,
+        '7582f25431828bd37637f4ad2a8f2e8e8c71e485e435dd1d156cc4986842c1cf'),
+    'NBPEXTRACT': (0x5a24, 96,
+        '5e6965d61a01e6dedc80a780c6b93747d12d23ac40f010c3ca016d821cfa9ea0'),
     'GETHANDLESIZE': (0x484c, 14,
         'c4d1856bc26d2e83dfe7185470f5fb56c04e205ad053bfafa46c0dce6d092f40'),
     'PBOPEN': (0x48ae, 18,
@@ -552,48 +880,14 @@ ARITHMETIC = {
 # These prototypes name CD entries outside the coverage count.
 # Each tuple gives the CODE number, entry and CODE 0 displacement.
 OTHER_ENTRIES = {
+    'ConfigCompletion': (1, 0x154c, 0x0152),
     'COPYSTRING': (1, 0x0004, 0x002a),
-    'CenterDialog': (1, 0x014e, 0x004a),
-    'ShowWarning': (1, 0x05ce, 0x0092),
-    'FillWagonList': (1, 0x06dc, 0x00aa),
-    'EndSession': (1, 0x081c, 0x00b2),
-    'OpenDialog': (1, 0x0aa0, 0x00da),
-    'OpenOffscreenPort': (1, 0x0e7e, 0x011a),
     'UNPACKFIELDS': (1, 0x158e, 0x015a),
     'UNPACKRUNS': (1, 0x16be, 0x0162),
-    'INDEXDELTAS': (1, 0x1744, 0x016a),
-    'QuitApplication': (1, 0x1bb6, 0x017a),
-    'ReportError': (1, 0x1e70, 0x018a),
-    'ReportFileError': (1, 0x1f00, 0x0192),
-    'CustomControl': (1, 0x2488, 0x01d2),
-    'SetButtonIcon': (1, 0x25ba, 0x01da),
-    'StopEffect': (1, 0x2d56, 0x01fa),
-    'PlayEffect': (1, 0x2e9a, 0x0202),
-    'StartEffect': (1, 0x2f12, 0x020a),
-    'ServiceSound': (1, 0x3022, 0x0212),
-    'EffectBusy': (1, 0x3272, 0x0222),
-    'TrailAnimation': (1, 0x3880, 0x025a),
-    'UnlockDialog': (3, 0x075e, 0x04c2),
-    'TrailDialog': (4, 0x01ee, 0x04e2),
-    'NoticeAction': (4, 0x0bfa, 0x050a),
-    'EventPicture': (4, 0x0dd4, 0x0522),
-    'RestoreJourney': (4, 0x1338, 0x0542),
-    'SaveJourney': (7, 0x0100, 0x073a),
-    'TrailScene': (7, 0x1422, 0x07d2),
-    'LandmarkCaption': (7, 0x17a0, 0x07e2),
-    'PacePanel': (7, 0x19d4, 0x0802),
-    'UnlockScores': (9, 0x0004, 0x0862),
-    'LoadScores': (9, 0x0046, 0x086a),
-    'LoadConfiguration': (9, 0x013c, 0x0872),
-    'LockScores': (9, 0x020a, 0x0882),
-    'RefreshScores': (9, 0x0258, 0x088a),
-    'WriteScores': (9, 0x03d6, 0x08a2),
-    'ResetConfig': (9, 0x0612, 0x08b2),
-    'FindService': (9, 0x0b6a, 0x08c2),
-    'FieldNumber': (10, 0x131c, 0x0952),
-    'UserItem': (10, 0x2fd2, 0x09da),
-    'BeginHunt': (14, 0x0004, 0x0b12),
+    'EXPANDPALETTEINDICES': (1, 0x1744, 0x016a),
     '_XTOI': (22, 0x0004, 0x0d72),
+    'MODELRETRACE': (17, 0x0004, 0x0be2),
+    'PACKETRETRACE': (1, 0x1fd8, 0x019a),
 }
 
 
@@ -603,18 +897,9 @@ def check_other_entries(resources, entries, targets, stubs):
         row = entries[target]
         code = resources['CODE', number][1]
         require(name not in targets and target not in targets.values()
-                and row['stub'] == slot and stubs.get(slot) == target,
-                f'Wrong call target for {name}')
-        if name == 'LandmarkCaption':
-            # A dead MOVEQ follows the last branch to the epilogue.
-            # Pin the entire interval to MapPanel without giving this
-            # uncompiled action any credit.
-            require(row.get('reason') == 'gap' and row['site'] == 0x1854
-                    and targets['MapPanel'] == (7, 0x1860)
-                    and sha256(code[start:0x1860]).hexdigest()
-                    == 'aedb57469dc495360a51afd89f216782289f43ee0d2e87cdc3db3855c00d391b',
-                    'Wrong landmark caption entry')
-        elif name in ('UNPACKFIELDS', 'INDEXDELTAS'):
+                and row['stub'] == slot, f'Wrong call target for {name}')
+        require(stubs.get(slot) == target, f'Wrong jump slot for {name}')
+        if name in ('UNPACKFIELDS', 'EXPANDPALETTEINDICES'):
             # Both routines end in a Pascal return followed by local
             # decoding tables. Pin all bytes up to the next entry.
             if name == 'UNPACKFIELDS':
@@ -623,8 +908,9 @@ def check_other_entries(resources, entries, targets, stubs):
             else:
                 site, stop = 0x17ac, 0x17b4
                 digest = 'c7ad8f75b231ebbaa879d71bd786eaac8002dcdf8f3884a742b121d334db6e03'
-            require(row.get('reason') == 'no adjoining boundary' and row['site'] == site
-                    and (1, stop) in entries and sha256(code[start:stop]).hexdigest() == digest,
+            require(row.get('code_end') == site and row['end'] == stop
+                    and row['tables'] == [[site, stop]] and (1, stop) in entries
+                    and sha256(code[start:stop]).hexdigest() == digest,
                     f'Wrong decoder or tables in {name}')
         elif name == 'UNPACKRUNS':
             # The caller's final argument at 8(A6) can be uninitialized.
@@ -634,21 +920,6 @@ def check_other_entries(resources, entries, targets, stubs):
                     == row['sha256']
                     == 'de2d8d872f1a2366e2a595f32a9c917cc37cd17fda0033c73b5bd57d51406d9c',
                     'Wrong fixed-width run decoder')
-        elif name == 'UserItem':
-            # Unreachable code between the table and the first live
-            # case keeps this handler outside the function count.
-            require(row.get('reason') == 'gap' and row['site'] == 0x2ffc
-                    and row['direct_calls'] == [0x30fe]
-                    and targets['ReadDialog'] == (10, 0x3022)
-                    and sha256(code[start:0x3022]).hexdigest()
-                    == 'dee1dd1b189df108e3550558baf7a681c539a3d18335b8de8e8169588eb5bec0',
-                    'Wrong user item entry')
-        elif name == 'NoticeAction':
-            # The scanner stops at an unreachable instruction before
-            # the epilogue. Check only the entry and function prologue.
-            require(row.get('reason') == 'gap' and row['site'] == 0x0c54
-                    and word(code, start) == 0x4e56 and word(code, start+2) == 0xff00,
-                    'Wrong notice action entry')
         else:
             require(sha256(code[start:row['end']]).hexdigest() == row['sha256'],
                     f'Changed callee for {name}')
@@ -657,9 +928,262 @@ def check_other_entries(resources, entries, targets, stubs):
 
 # Compiler data module order, signed A5 displacement and storage in bytes.
 GLOBALS = {
-    'appleTalkVersion': (-0x2aa2, 2),
-    'processorType': (-0x2aa8, 2),
-    'machineType': (-0x2aac, 2),
+    'diskWriteError': (-0x1f74, 12),
+    'diskReadError': (-0x1f80, 12),
+    'reopenModalError': (-0x3458, 18),
+    'openModalError': (-0x346c, 18),
+    'getAlertError': (-0x3476, 10),
+    'centeredAlertError': (-0x3486, 16),
+    'effectSequence': (-0x184e, 1),
+    'effectIndex': (-0x1850, 2),
+    'effectResource': (-0x1856, 4),
+    'resourceState': (-0x1858, 1),
+    'effectKind': (-0x185a, 2),
+    'queuedKinds': (-0x187a, 16),
+    'queuedEffects': (-0x186a, 16),
+    'soundResource': (-0x184c, 2),
+    'nextEventCheck': (-0x20b6, 4),
+    'mouseRegion': (-0x20b2, 4),
+    'quitting': (-0x20a6, 2),
+    'sendArea': (-0x1bac, 4),
+    'receiveArea': (-0x1ba4, 4),
+    'socketInfo': (-0x1bfc, 78),
+    'socketOpen': (-0x1bfe, 1),
+    'controlImages': (-0x1b48, 4),
+    'guardHeap': (-0x2e64, 1),
+    'emptyTrimmed': (-0x345a, 2),
+    'effectCount': (-0x1852, 2),
+    'panelOrange': (-0x2f70, 6),
+    'displayPanels': (-0x314a, 112),
+    'frameImages': (-0x30da, 4),
+    'repaintHunt': (-0x2452, 1),
+    'alertEnd': (-0x281e, 4),
+    'huntCursor': (-0x2822, 4),
+    'huntNext': (-0x2826, 4),
+    'huntEnd': (-0x24b8, 4),
+    'sceneryMasks': (-0x2564, 4),
+    'huntScenery': (-0x2462, 4),
+    'huntMasked': (-0x2442, 240),
+    'huntLoaded': (-0x244e, 12),
+    'animalSheets': (-0x292e, 264),
+    'animalsAlerted': (-0x245e, 1),
+    'grazeEnd': (-0x2932, 4),
+    'animalTick': (-0x2936, 4),
+    'grazeStart': (-0x293a, 4),
+    'huntPounds': (-0x2780, 2),
+    'huntAttempts': (-0x277e, 2),
+    'markerTicks': (-0x2778, 2),
+    'markerActive': (-0x2776, 1),
+    'animalMasks': (-0x2774, 264),
+    'animalImages': (-0x266c, 264),
+    'huntLimits': (-0x2492, 4),
+    'huntWest': (-0x245a, 1),
+    'huntWater': (-0x2458, 1),
+    'huntWeatherFlag': (-0x245c, 1),
+    'huntGrass': (-0x2454, 1),
+    'huntWinter': (-0x2456, 1),
+    'huntGround': (-0x2488, 6),
+    'huntSky': (-0x2482, 6),
+    'huntVariant': (-0x248e, 2),
+    'huntPicture': (-0x2494, 2),
+    'huntRegion': (-0x246c, 2),
+    'huntChanceTotal': (-0x2472, 2),
+    'huntScene': (-0x247c, 2),
+    'huntSnow': (-0x247a, 2),
+    'animalChance': (-0x2352, 22),
+    'huntSeconds': (-0x233a, 12),
+    'singleHuntScale': (-0x233c, 1),
+    'huntYellow': (-0x249a, 6),
+    'huntGreen': (-0x24a0, 6),
+    'huntWhite': (-0x24a6, 6),
+    'huntBlue': (-0x24ac, 6),
+    'huntGray': (-0x24b2, 6),
+    'animalFrameCount': (-0x2796, 22),
+    'animalStartFrames': (-0x27ac, 22),
+    'animalEndFrames': (-0x27c2, 22),
+    'animalStep': (-0x27d8, 22),
+    'animalDelay': (-0x27ee, 22),
+    'minimumWeight': (-0x2804, 22),
+    'weightVariation': (-0x281a, 22),
+    'huntAttemptLimit': (-0x277c, 2),
+    'animalCount': (-0x246e, 2),
+    'huntHits': (-0x2470, 2),
+    'sceneryY': (-0x2468, 2),
+    'sceneryX': (-0x246a, 2),
+    'huntFrames': (-0x2560, 4),
+    'huntAnimator': (-0x255c, 164),
+    'huntBackground': (-0x2466, 4),
+    'lastHuntMile': (-0x248a, 2),
+    'huntDuration': (-0x24b4, 2),
+    'changeHuntScene': (-0x277a, 1),
+    'startupThird': (-0x1f8e, 14),
+    'memorySizeError': (-0x1f98, 10),
+    'heapSizeError': (-0x1fa2, 10),
+    'startupSecond': (-0x1fb0, 14),
+    'startupFirst': (-0x1fbe, 14),
+    'serialPower': (-0x2abc, 4),
+    'cpuIdle': (-0x2ab8, 4),
+    'powerManager': (-0x2ab4, 4),
+    'soundManager3': (-0x1846, 1),
+    'memoryReserve': (-0x1f68, 4),
+    'editReleaseError': (-0x208c, 28),
+    'editGetError': (-0x20a4, 24),
+    'passwordInstallError': (-0x203a, 12),
+    'passwordEdit': (-0x1ffc, 4),
+    'passwordField': (-0x1ffe, 2),
+    'emptyHint': (-0x2070, 2),
+    'highScoreCloseError': (-0x2062, 12),
+    'highScoreOpenError': (-0x206e, 12),
+    'installListError': (-0x2048, 14),
+    'listInstallError': (-0x2056, 14),
+    'activeListDefinition': (-0x1ff8, 4),
+    'legendNameWidth': (-0x2020, 2),
+    'updateTimeOnly': (-0x2006, 2),
+    'huntTimeChoice': (-0x2004, 2),
+    'timeClick': (-0x2002, 4),
+    'timeMenuBox': (-0x201e, 8),
+    'speedBox': (-0x200e, 8),
+    'huntTimeBox': (-0x2016, 8),
+    'networkAlertError': (-0x202e, 13),
+    'managementEnabled': (-0x1ff4, 1),
+    'wantedUnitKey': (-0x0c20, 4),
+    'wantedUnitSpace': (-0x0c26, 6),
+    'wantedAmountKey': (-0x0c2a, 4),
+    'priceUnitKey': (-0x0c2e, 4),
+    'priceUnitSpace': (-0x0c34, 6),
+    'priceAmountKey': (-0x0c38, 4),
+    'stockAmountKey': (-0x0c3c, 4),
+    'healthyText': (-0x0c48, 12),
+    'stockLabel': (-0x0c1c, 256),
+    'wantedItem': (-0x0b0c, 2),
+    'wantedQuantity': (-0x0b10, 4),
+    'priceItem': (-0x0b12, 2),
+    'priceQuantity': (-0x0b16, 4),
+    'noTrade': (-0x0b1a, 2),
+    'tradeOpen': (-0x0b1c, 2),
+    'restore': (-0x2e74, 4),
+    'resumeSingle': (-0x2e76, 2),
+    'restoreGame': (-0x2e7c, 4),
+    'restoreNames': (-0x2e80, 4),
+    'restoreData': (-0x2e88, 4),
+    'restoreList': (-0x2e90, 4),
+    'restoreRow': (-0x2e92, 2),
+    'restoreSlots': (-0x2eb2, 32),
+    'restorePhase': (-0x2eb4, 1),
+    'restoreCount': (-0x2eb6, 2),
+    'transferStatus': (-0x2e70, 1),
+    'exportFile': (-0x2e8a, 2),
+    'logName': (-0x2ed2, 12),
+    'exportPrompt': (-0x2ee2, 16),
+    'exportResourceError': (-0x2ef2, 16),
+    'selectedPage': (-0x34a0, 2),
+    'pageSound': (-0x34a2, 1),
+    'pageNumber': (-0x349e, 2),
+    'pageTotalSuffix': (-0x34aa, 8),
+    'pageNumberSpace': (-0x34ae, 4),
+    'pictureClick': (-0x2f26, 4),
+    'pictureEndTick': (-0x2f0a, 4),
+    'colorSlots': (-0x35a4, 38),
+    'pictureColors': (-0x35a8, 4),
+    'slowColorTick': (-0x35ac, 4),
+    'fastColorTick': (-0x35b0, 4),
+    'emptyParam3': (-0x3152, 2),
+    'emptyParam2': (-0x3154, 2),
+    'emptyParam1': (-0x3156, 2),
+    'emptyParam0': (-0x3158, 2),
+    'hasPaletteExtensions': (-0x2f62, 1),
+    'packetInitFifth': (-0x1c0c, 10),
+    'packetInitFourth': (-0x1c16, 10),
+    'packetInitFirst': (-0x1c20, 10),
+    'modelInitSecond': (-0x1d82, 12),
+    'modelInitFirst': (-0x1d8e, 12),
+    'modelInitThird': (-0x1d9a, 12),
+    'modelInitFourth': (-0x1da6, 12),
+    'dataFilesMissing': (-0x20d4, 30),
+    'getWindowError': (-0x20e2, 14),
+    'allocateWindowError': (-0x20f2, 16),
+    'initError': (-0x20fa, 8),
+    'newMenuBarError': (-0x2106, 12),
+    'configInitThird': (-0x342e, 12),
+    'configInitSecond': (-0x343a, 12),
+    'configInitFirst': (-0x3446, 12),
+    'soundBuffer': (-0x187e, 4),
+    'soundChannel': (-0x184a, 4),
+    'packetClock': (-0x1c02, 4),
+    'colorResources': (-0x2ab0, 1),
+    'priorTrailPort': (-0x20ac, 4),
+    'startupDialog': (-0x35be, 4),
+    'startupPort': (-0x35c2, 4),
+    'gameCloseError': (-0x3250, 16),
+    'wrongVersionMessage': (-0x3288, 56),
+    'loadAllocationError': (-0x3298, 16),
+    'savedGameName': (-0x32a4, 12),
+    'saveAllocationError': (-0x32b4, 16),
+    'confirmSavePrompt': (-0x3206, 24),
+    'savePrompt': (-0x321e, 24),
+    'putFileError': (-0x322e, 16),
+    'openPrompt': (-0x3230, 2),
+    'getFileError': (-0x3240, 16),
+    'gameFile': (-0x315e, 2),
+    'savedJourney': (-0x315c, 4),
+    'trailSceneFrames': (-0x2b7e, 36),
+    'nextTrailStep': (-0x0a56, 4),
+    'trailPace': (-0x0a52, 1),
+    'trailAnimator': (-0x0afa, 164),
+    'trailImages': (-0x0afe, 4),
+    'trailFrames': (-0x0b02, 4),
+    'lastLandmarkX': (-0x0b0a, 4),
+    'lastTrailTick': (-0x0b06, 4),
+    'trailMiles': (-0x0a04, 2),
+    'trailTicks': (-0x0a08, 4),
+    'trailFrameCount': (-0x0a0c, 4),
+    'trailLandmark': (-0x0a10, 4),
+    'trailColors': (-0x0a50, 64),
+    'displayedPace': (-0x1fea, 2),
+    'sceneSoundTime': (-0x1fe4, 4),
+    'openSavedJourney': (-0x2ac2, 1),
+    'journeyFile': (-0x31a4, 70),
+    'documentType': (-0x31ee, 4),
+    'appleEventsAvailable': (-0x20a8, 2),
+    'emptyArticle': (-0x1fec, 2),
+    'articleText': (-0x1ff2, 6),
+    'huntReturnKey': (-0x293e, 4),
+    'huntUnitKey': (-0x2942, 4),
+    'huntAmountKey': (-0x2946, 4),
+    'huntPartyKey': (-0x294a, 4),
+    'huntFirstValueKey': (-0x294e, 4),
+    'huntFirstNameKey': (-0x2952, 4),
+    'hunting': (-0x2450, 1),
+    'huntCarryLimit': (-0x248c, 2),
+    'foodBroughtBack': (-0x2474, 2),
+    'bulletsUsed': (-0x2476, 2),
+    'foodShot': (-0x2478, 2),
+    'configCloseError': (-0x3422, 16),
+    'configCreated': (-0x2ac4, 1),
+    'configMode': (-0x2ca2, 2),
+    'configPath': (-0x31ea, 70),
+    'config': (-0x32b8, 4),
+    'configFile': (-0x32ba, 2),
+    'configModified': (-0x32be, 4),
+    'configEnabled': (-0x32c0, 1),
+    'networkObject': (-0x32e2, 33),
+    'networkZone': (-0x3304, 33),
+    'configResponse': (-0x3338, 52),
+    'configName': (-0x3386, 78),
+    'configRequest': (-0x33ba, 52),
+    'configA5': (-0x33be, 4),
+    'configPacket': (-0x33c2, 4),
+    'registeredName': (-0x33c6, 4),
+    'serviceName': (-0x33ca, 4),
+    'serviceKnown': (-0x33cc, 1),
+    'serviceAddress': (-0x33d0, 4),
+    'configReply': (-0x33dc, 12),
+    'configLocked': (-0x33de, 1),
+    'configLockTick': (-0x33e2, 4),
+    'demoConfigReady': (-0x33ea, 1),
+    'configOpenMasterError': (-0x33f6, 12),
+    'configDelayError': (-0x3404, 14),
+    'configCreateError': (-0x3412, 14),
     'registrationState': (-0x2ac6, 2),
     'alternateCredits': (-0x35ba, 1),
     'creditArea': (-0x35ca, 8),
@@ -753,10 +1277,10 @@ GLOBALS = {
     'savedWorld': (-0x34b2, 4),
     'commandError': (-0x34c6, 10),
     'scriptError': (-0x34d0, 10),
-    'systemVersion': (-0x2aaa, 2),
-    'colorQuickDraw': (-0x2aa5, 1),
+    'systemInfo': (-0x2aae, 16),
     'imageError': (-0x232e, 14),
     'convertError': (-0x2320, 14),
+    'reverseBits': (-0x220e, 256),
     'reflectImage': (-0x210a, 1),
     'secondBuffer': (-0x2faa, 4),
     'imageBuffer': (-0x2fa6, 4),
@@ -766,7 +1290,7 @@ GLOBALS = {
     'trackedPart': (-0x3150, 2),
     'order': (-0x3494, 14),
     'storePercent': (-0x2c50, 18),
-    'basePrices': (-0x2c3e, 14),
+    'basePrices': (-0x2c3e, 16),
     'noMore': (-0x349c, 2),
     'orderItem': (-0x3496, 1),
     'orderAmount': (-0x3498, 2),
@@ -795,10 +1319,6 @@ GLOBALS = {
     'secondQueue': (-0x1ddc, 14),
     'activeJournal': (-0x1de0, 4),
     'trailPort': (-0x2a9e, 4),
-    'lastDate': (-0x1de4, 4),
-    'entryLines': (-0x1de8, 4),
-    'totalLines': (-0x1dea, 2),
-    'entryOffsets': (-0x1dee, 4),
     'journalData': (-0x1e06, 4),
     'lineOffsets': (-0x1e0a, 4),
     'recordOffsets': (-0x1e0e, 4),
@@ -860,18 +1380,14 @@ GLOBALS = {
     'dateEnd': (-0x1ea8, 4),
     'dateComma': (-0x1eac, 4),
     'dateBullet': (-0x1eb0, 4),
-    'endMessages': (-0x1dfe, 4),
     'closeRoutine': (-0x2ec6, 12),
-    'firstMessage': (-0x1e02, 4),
-    'changes': (-0x1dfa, 12),
+    'journalState': (-0x1e02, 34),
     'exportVolume': (-0x2e8c, 2),
     'lineBreak': (-0x2eba, 4),
     'nextRoutine': (-0x1ef8, 10),
     'activityDepth': (-0x2b50, 2),
     'filterRoutine': (-0x1c2e, 14),
     'startingCash': (-0x2c2e, 32),
-    'journeyNames': (-0x2d26, 128),
-    'journeyEnabled': (-0x2d2e, 8),
     'journeyIndex': (-0x1844, 2),
     'editWidth': (-0x2f82, 2),
     'limitEditWidth': (-0x2f80, 2),
@@ -894,7 +1410,7 @@ GLOBALS = {
     'wagonText': (-0x0e1a, 104),
     'talkLine2': (-0x0db2, 32),
     'talkLine1': (-0x0d92, 32),
-    'talkPrompt': (-0x0d72, 32),
+    'talkPrompt': (-0x0d72, 256),
     'speaker': (-0x0c72, 2),
     'storeMode': (-0x349a, 2),
     'displayedRations': (-0x1fe6, 2),
@@ -984,20 +1500,15 @@ GLOBALS = {
     'crossingDeath': (-0x1c92, 1),
     'skipTrade': (-0x0b18, 2),
     'dayTicks': (-0x1c30, 1),
-    'legMiles': (-0x2bc6, 68),
-    'mapSteps': (-0x2c0e, 68),
+    'legMiles': (-0x2bc6, 72),
+    'mapSteps': (-0x2c0e, 72),
     'modelUpdates': (-0x2ad2, 4),
     'receivedParts': (-0x1c38, 8),
     'fragmentSerial': (-0x1c58, 32),
     'incomingGame': (-0x1c5c, 4),
     'pendingCount': (-0x1c62, 2),
     'pendingEvents': (-0x1c66, 4),
-    'option584': (-0x2ca6, 1),
-    'option583': (-0x2d34, 1),
-    'option582': (-0x2ca3, 1),
-    'option581': (-0x2ca4, 1),
-    'option580': (-0x2ca5, 1),
-    'ticksPerDay': (-0x2d35, 1),
+    'settings': (-0x2e44, 418),
     'currentEvent': (-0x1c7a, 14),
     'chosenEvent': (-0x1c88, 14),
     'deathNotice': (-0x1c68, 2),
@@ -1027,9 +1538,23 @@ GLOBALS = {
 QUICKDRAW = -0x024c, 206
 
 
+def check_effect_index(main):
+    # Each four-byte EffectStep uses a signed index. The compiler
+    # sign-extends it before scaling for both byte and word reads.
+    offset, size = GLOBALS['effectIndex']
+    require(size == 2 and GLOBALS['effectCount'][0] + 2 == offset
+            and offset + size == GLOBALS['effectSequence'][0], 'Wrong record index position')
+    for pc in (0x2d76, 0x2d82, 0x2d9e, 0x2db6, 0x2e16):
+        require(struct.unpack_from('>HhHH', main, pc) == (0x302d, offset, 0x48c0, 0xe580),
+                f'Wrong signed record index at {pc:#x}')
+    require(struct.unpack_from('>HhHh', main, 0x2e7c) == (0x302d, offset, 0x526d, offset),
+            'Wrong record index increment')
+
+
 def check_globals(resources, modules):
     world = unpack_globals(resources['CODE', 23][1])
     require([m['name'] for m in modules] == list(GLOBALS), 'Wrong MPW data modules')
+    check_effect_index(resources['CODE', 1][1])
     end = -len(world)
     for offset, size in sorted([*GLOBALS.values(), QUICKDRAW]):
         require(end <= offset < offset + size <= 0, 'Overlapping or out-of-range A5 storage')
@@ -1040,7 +1565,40 @@ def check_globals(resources, modules):
         require(m['data'] and m['module_flags'] == 9 and m['data_size'] == size
                 and not m['labels'] and not m['refs'] and not m['gaps'] and 'size' not in m,
                 f'Unexpected data records for {name}')
-        initialized = name in ('monthDays', 'precipitation', 'temperatures', 'supplyLimits',
+        initialized = name in ('diskWriteError', 'diskReadError', 'reopenModalError',
+                               'openModalError', 'getAlertError', 'centeredAlertError',
+                               'soundResource', 'emptyTrimmed', 'panelOrange', 'displayPanels',
+                               'huntSeconds', 'singleHuntScale', 'huntYellow', 'huntGreen',
+                               'huntWhite', 'huntBlue', 'huntGray', 'animalFrameCount',
+                               'animalStartFrames', 'animalEndFrames', 'animalStep', 'animalDelay',
+                               'minimumWeight', 'weightVariation',
+                               'startupThird', 'memorySizeError', 'heapSizeError', 'startupSecond',
+                               'startupFirst', 'editReleaseError', 'editGetError',
+                               'passwordInstallError', 'highScoreCloseError', 'highScoreOpenError',
+                               'installListError', 'listInstallError', 'speedBox', 'huntTimeBox',
+                               'networkAlertError',
+                               'wantedUnitKey', 'wantedUnitSpace', 'wantedAmountKey',
+                               'priceUnitKey', 'priceUnitSpace', 'priceAmountKey',
+                               'stockAmountKey', 'healthyText', 'transferStatus',
+                               'exportFile', 'logName', 'exportPrompt',
+                               'exportResourceError', 'pageNumber', 'pageTotalSuffix',
+                               'pageNumberSpace',
+                               'emptyParam3', 'emptyParam2', 'emptyParam1', 'emptyParam0',
+                               'packetInitFifth', 'packetInitFourth', 'packetInitFirst',
+                               'modelInitSecond', 'modelInitFirst', 'modelInitThird',
+                               'modelInitFourth', 'dataFilesMissing', 'getWindowError',
+                               'allocateWindowError', 'initError', 'newMenuBarError',
+                               'configInitThird', 'configInitSecond', 'configInitFirst',
+                               'gameCloseError', 'wrongVersionMessage', 'loadAllocationError',
+                               'savedGameName', 'saveAllocationError', 'confirmSavePrompt',
+                               'savePrompt', 'putFileError', 'getFileError', 'gameFile',
+                               'trailSceneFrames', 'articleText', 'huntReturnKey', 'huntUnitKey',
+                               'huntAmountKey', 'huntPartyKey', 'huntFirstValueKey',
+                               'huntFirstNameKey',
+                               'configCloseError', 'configCreateError', 'configDelayError',
+                               'configOpenMasterError', 'networkZone', 'networkObject',
+                               'configEnabled', 'configFile',
+                               'monthDays', 'precipitation', 'temperatures', 'supplyLimits',
                                'legMiles', 'readRoutine', 'releaseRoutine', 'emptyParameter',
                                'displayDepth', 'displayColor', 'lossStyle', 'helpStyle',
                                'feetText', 'footText',
@@ -1089,6 +1647,16 @@ def check_globals(resources, modules):
             and world[-0x0dda:-0x0dd4] == b'\x04 to \x00'
             and world[-0x0dd4:-0x0dd2] == bytes(2)
             and world[-0x0dd2:-0x0db2] == bytes(32), 'Wrong wagon text storage')
+    # The short name fields, full Pascal prompt and speaker have
+    # separate addresses. CopyString also copies the length byte.
+    names = ('talkLine2', 'talkLine1', 'talkPrompt', 'speaker')
+    for left, right in zip(names, names[1:]):
+        start, size = GLOBALS[left]
+        require(start + size == GLOBALS[right][0], f'Incorrect extent for {left}')
+    prompt = resources['STR#', 3015][1]
+    require(GLOBALS['talkPrompt'][1] == 256 and len(prompt) >= 31
+            and word(prompt, 0) == 21 and prompt[2] == 28,
+            'Incorrect conversation prompt or capacity')
     # The form has one leader field and four companion fields.
     form = resources['DITL', 9020][1]
     require(word(form, 0) == 15 and all(word(form, 30 + 14*i) == 0x1000 for i in range(5)),
@@ -1096,7 +1664,13 @@ def check_globals(resources, modules):
     # Each HVof record is a signed pair of horizontal and vertical
     # offsets. Check the normal and alternate paths at all three forks.
     base, size = GLOBALS['mapSteps']
-    normal, alternate = zip(*struct.iter_unpack('>HH', world[base:base+size]))
+    end = base + size
+    miles, length = GLOBALS['legMiles']
+    require(size == length == 18*4 and end == miles
+            and miles + length == GLOBALS['trailSceneFrames'][0]
+            and world[end-4:end] == world[miles+length-4:miles+length] == bytes(4),
+            'Incorrect route table spacing or terminal pair')
+    normal, alternate = zip(*struct.iter_unpack('>HH', world[base:end]))
     paths = (sum(normal[:7]), alternate[7] + alternate[9], sum(normal[7:10]),
              sum(normal[10:14]), alternate[14], sum(normal[14:16]),
              alternate[16], normal[16])
@@ -1173,6 +1747,110 @@ def check_entry_calls(resources, targets, stubs):
 # A PEA can pass a function address to a dialog control or to the
 # display action queue. Check each operand's position and target.
 CALLBACKS = {
+    ('PlayResourceEffect', 0x003e): 'FINISHCOMMAND',
+    ('StartEffect', 0x006e): 'FINISHCOMMAND',
+    ('TrailAnimation', 0x00e4): 'AnimateTrailWagon',
+    ('TrailAnimation', 0x017a): 'AdvanceLandmark',
+    ('TrailAnimation', 0x025a): 'ScrollTrailGround',
+    ('TrailAnimation', 0x02da): 'ScrollTrailSky',
+    ('HuntIntro', 0x0070): 'HuntDialog',
+    ('RecordHunt', 0x0106): 'HuntResults',
+    ('HuntDialog', 0x002e): 'HuntPanel',
+    ('AddHuntScenery', 0x0040): 'UpdateHuntScenery',
+    ('BeginHunt', 0x073c): 'HuntIntro',
+    ('AddAnimal', 0x031a): 'MoveAnimal',
+    ('AddAnimal', 0x0344): 'MoveAnimal',
+    ('StartHuntMarker', 0x0066): 'MoveHuntMarker',
+    ('MoveAnimal', 0x0098): 'MoveAnimal',
+    ('MoveAnimal', 0x019e): 'MoveAnimal',
+    ('MoveAnimal', 0x0222): 'MoveAnimal',
+    ('MoveAnimal', 0x0294): 'MoveAnimal',
+    ('MoveAnimal', 0x0310): 'MoveAnimal',
+    ('MoveAnimal', 0x0454): 'MoveAnimal',
+    ('MoveAnimal', 0x04c6): 'MoveAnimal',
+    ('MoveAnimal', 0x0542): 'MoveAnimal',
+    ('MoveAnimal', 0x06f2): 'MoveAnimal',
+    ('HuntPanel', 0x0bc6): 'DrawHuntScene',
+    ('HuntPanel', 0x0e50): 'HuntDialog',
+    ('WindowItem', 0x0064): 'WindowItem',
+    ('PanelItem', 0x0040): 'PanelItem',
+    ('StartupAlert', 0x00c0): 'FILTERDIALOGKEYS',
+    ('EndSession', 0x00a6): 'TitleDialog',
+    ('main', 0x0058): 'TitleDialog',
+    ('CustomControl', 0x006c): 'CustomControl',
+    ('InvalidRestDays', 0x005c): 'RestDialog',
+    ('RestDialog', 0x00b4): 'InvalidRestDays',
+    ('TimeOptions', 0x00ce): 'FILTERTIMEOPTIONS',
+    ('InstallLegendList', 0x0110): 'DRAWLIST',
+    ('ManageLegends', 0x0028): 'LEGENDCELL',
+    ('ManageLegends', 0x0078): 'FILTERLEGENDLIST',
+    ('ChangePassword', 0x002e): 'FILTERCHANGEPASSWORD',
+    ('EnableManagement', 0x0194): 'FILTERPASSWORD',
+    ('MECCStartUp', 0x0152): 'RELEASERESERVE',
+    ('PersonalizeDialog', 0x0050): 'FILTERNAMEFIELD',
+    ('UnlockDialog', 0x008c): 'FILTERUNLOCKDIALOG',
+    ('OpenGuidePage', 0x012): 'TrailDialog',
+    ('EventPicture', 0x06a): 'DrawEventPicture',
+    ('EventPicture', 0x0ea): 'EventPicture',
+    ('EventPicture', 0x104): 'EventPicture',
+    ('TrailDialog', 0x062): 'DisplayPicture',
+    ('TrailDialog', 0x094): 'PatternItem',
+    ('TrailDialog', 0x0a6): 'DrawPageTitle',
+    ('TrailDialog', 0x0b8): 'DrawPageText',
+    ('TrailDialog', 0x0ca): 'DrawPageNumber',
+    ('TrailDialog', 0x1d2): 'PageIndex',
+    ('PageIndex', 0x03a): 'WagonList',
+    ('PageIndex', 0x194): 'TrailDialog',
+    ('ExitGame', 0x022): 'OccupationHelp',
+    ('ExitGame', 0x02a): 'StoreHelp',
+    ('RestoreJourney', 0x1fa): 'ChooseRestoredWagon',
+    ('ConfirmExit', 0x00e): 'ShowTrail',
+    ('ConfirmExit', 0x016): 'SaveBeforeExit',
+    ('SaveBeforeExit', 0x0f8): 'SaveAfterTravel',
+    ('SaveBeforeQuit', 0x0f8): 'SaveAfterTravel',
+    ('ConfirmQuit', 0x00e): 'ShowTrail',
+    ('ConfirmQuit', 0x016): 'SaveBeforeQuit',
+    ('SaveAfterTravel', 0x06c): 'SaveAfterTravel',
+    ('ChooseRestoredWagon', 0x054): 'WagonList',
+    ('BeginTrade', 0x022): 'RequestTrade',
+    ('TradeRefused', 0x056): 'TradeRefused',
+    ('TradeAction', 0x418): 'DisplayPicture',
+    ('TradeAction', 0x45c): 'DisplayPicture',
+    ('RequestTrade', 0x032): 'ChoiceList',
+    ('RequestTrade', 0x1d8): 'TradeRefused',
+    ('RequestTrade', 0x280): 'TradeRefused',
+    ('RequestTrade', 0x298): 'TradeAction',
+    ('HuntRequest', 0x0020): 'HuntNearTown',
+    ('HuntRequest', 0x008e): 'HuntNoBullets',
+    ('HuntResults', 0x0030): 'DrawHuntResults',
+    ('ProcessMenu', 0x00d8): 'SaveAfterTravel',
+    ('InstallAppleEvents', 0x0016): 'HANDLEOPENAPPLICATION',
+    ('InstallAppleEvents', 0x0044): 'HANDLEOPENDOCUMENTS',
+    ('InstallAppleEvents', 0x0072): 'HANDLEPRINTDOCUMENTS',
+    ('InstallAppleEvents', 0x00a0): 'HANDLEQUITAPPLICATION',
+    ('HANDLEOPENDOCUMENTS', 0x0160): 'ServiceIdle',
+    ('HANDLEPRINTDOCUMENTS', 0x0074): 'ServiceIdle',
+    ('ClearAppleAction', 0x0006): 'MessageAction',
+    ('TrailScene', 0x0036): 'DisplayPicture',
+    ('TrailScene', 0x018c): 'ShowTrail',
+    ('TrailScene', 0x0194): 'MapPanel',
+    ('PacePanel', 0x003a): 'DisplayPicture',
+    ('PacePanel', 0x0114): 'MessageAction',
+    ('PacePanel', 0x0126): 'MessageAction',
+    ('PacePanel', 0x0132): 'RestDialog',
+    ('PacePanel', 0x013a): 'ShowTrail',
+    ('PacePanel', 0x0142): 'MessageAction',
+    ('PacePanel', 0x0150): 'ChoosePace',
+    ('PacePanel', 0x0158): 'MessageAction',
+    ('PacePanel', 0x0174): 'HuntBadWeather',
+    ('ChooseSavedGame', 0x0070): 'EXCLUDEFILE',
+    ('ChooseSavedGame', 0x0090): 'EXCLUDEFILE',
+    ('ModelInit', 0x0080): 'ReceiveModel',
+    ('ModelInit', 0x008c): 'ReceiveCommand',
+    ('ModelInit', 0x0098): 'ReceiveEvent',
+    ('ModelInit', 0x00da): 'MODELRETRACE',
+    ('PktInit', 0x008e): 'PACKETRETRACE',
+    ('ListenForConfig', 0x18): 'ConfigCompletion',
     ('AboutDialog', 0xae): 'FILTERABOUTDIALOG',
     ('SetupDialog', 0x68): 'ABOUTCAPTION',
     ('LegendsDialog', 0x6c): 'TitleDialog',
@@ -1349,6 +2027,101 @@ CALLBACKS = {
 # words and five drowning flags. Perishable food is the eighth limit.
 # Pin the relative operand sites to distinguish fields of the same object.
 FIELD_OFFSETS = {
+    ('ReflectRows', 'reverseBits'): {0x048: 2, 0x04c: 1},
+    ('StartEffect', 'systemInfo'): {0x020: 6, 0x02a: 4},
+    ('ReadTrailColors', 'qd'): {0x012: 202},
+    ('UpdateTrailColors', 'qd'): {0x014: 202},
+    ('AdvanceLandmark', 'lastLandmarkX'): {0x1ea: 2, 0x1f4: 2, 0x1fc: 2},
+    ('TrailAnimation', 'qd'): {0x446: 202},
+    ('RecordHunt', 'supplyLimits'): {0x05a: 14, 0x064: 14},
+    ('BeginHunt', 'systemInfo'): {0x066: 6, 0x06e: 6},
+    ('BeginHunt', 'qd'): {0x1aa: 76, 0x2f6: 76},
+    ('MoveHuntMarker', 'huntAnimator'): {0x058: 148},
+    ('HuntPanel', 'huntLoaded'): {0x13a: 1, 0xf2a: 1, 0xf8e: 1, 0x10f0: 1},
+    ('HuntPanel', 'huntMasked'): {0x97c: 20, 0xa1a: 7, 0xafe: 9, 0xb0a: 10, 0xb16: 11, 0x1038: 20},
+    ('HuntPanel', 'huntAnimator'): {0xbca: 156},
+    ('HuntPanel', 'qd'): {0xc52: 202, 0xc82: 94, 0xeb8: 202, 0xef0: 94},
+    ('EditField', 'qd'): {0x03e: 202, 0x364: 202},
+    ('InitializeDisplay', 'qd'): {0x084: 86},
+    ('WindowItem', 'qd'): {0x130: 202, 0x1ba: 202, 0x1c4: 202},
+    ('PanelItem', 'qd'): {0x282: 178, 0x29a: 186, 0x2b8: 202},
+    ('EffectBusy', 'systemInfo'): {0x00e: 4},
+    ('CenterDialogBounds', 'qd'): {0x048: 86, 0x0d6: 92, 0x0fa: 90},
+    ('ResolveFile', 'systemInfo'): {0x03e: 4},
+    ('StopPackets', 'socketInfo'): {0x02e: 28},
+    ('ProcessEvents', 'qd'): {0x116: 86},
+    ('DrawButtonIcon', 'qd'): {0x0ca: 202},
+    ('DrawButtonText', 'qd'): {0x0f2: 178},
+    ('InitAnimator', 'systemInfo'): {0x00c: 9},
+    ('SurfaceMap', 'systemInfo'): {0x00e: 4},
+    ('DrawSprites', 'systemInfo'): {0x194: 4, 0x312: 4, 0x484: 4, 0x60a: 4},
+    ('DrawSystemInfo', 'systemInfo'): {0x0b4: 2, 0x10c: 2, 0x13e: 6, 0x17e: 6, 0x1b8: 4, 0x1cc: 4, 0x1e0: 4, 0x1f8: 4, 0x224: 12},
+    ('CreateConfig', 'systemInfo'): {0x0fc: 4},
+    ('OpenConfigNetwork', 'systemInfo'): {0x044: 12},
+    ('ConfigFolder', 'systemInfo'): {0x010: 4},
+    ('ChooseSavedGame', 'systemInfo'): {0x00c: 4, 0x068: 4},
+    ('ChooseSaveName', 'systemInfo'): {0x010: 4, 0x074: 4},
+    ('CheckColorFiles', 'systemInfo'): {0x012: 9},
+    ('HasGestalt', 'systemInfo'): {0x008: 4},
+    ('PrepareDisplay', 'systemInfo'): {0x014: 9, 0x0ca: 2},
+    ('NetworkOptions', 'settings'): {0x022: 268, 0x026: 268, 0x0f0: 268},
+    ('DrawTimeOptions', 'qd'): {0x054: 178},
+    ('TimeOptions', 'settings'): {0x038: 272, 0x040: 271, 0x2dc: 272, 0x322: 271, 0x32a: 271, 0x332: 271},
+    ('TimeOptions', 'timeClick'): {0x1e0: 2, 0x202: 2},
+    ('TimeOptions', 'huntTimeChoice'): {0x2da: 1},
+    ('ChangePassword', 'settings'): {0x054: 256, 0x0e6: 256, 0x11a: 256},
+    ('EnableManagement', 'settings'): {0x1b0: 256},
+    ('MECCStartUp', 'systemInfo'): {0x178: 4, 0x1d8: 2, 0x1f4: 6, 0x210: 4, 0x22c: 12, 0x252: 9, 0x278: 4, 0x2ce: 2},
+    ('CyclePictureColors', 'qd'): {0x00e: 202},
+    ('SaveGameColors', 'colorSlots'): {0x042: 2},
+    ('SaveGameColors', 'qd'): {0x058: 202},
+    ('TrailDialog', 'qd'): {0x090: 186},
+    ('DrawPageNumber', 'qd'): {0x02c: 202},
+    ('DrawPageText', 'qd'): {0x028: 202, 0x032: 202, 0x040: 202},
+    ('DrawPageTitle', 'qd'): {0x02c: 202},
+    ('RequestTrade', 'wantedQuantity'): {0x12a: 2},
+    ('RequestTrade', 'wantedItem'): {0x1fa: 1, 0x234: 1},
+    ('ExportMessages', 'journalState'): {0x05a: 18},
+    ('SkipMessage', 'journalState'): {0x04a: 4},
+    ('ReadRange', 'journalState'): {0x01a: 24, 0x028: 24, 0x030: 8, 0x03a: 26, 0x050: 20, 0x072: 26},
+    ('ReadFollowing', 'journalState'): {0x078: 4},
+    ('ClearJournal', 'journalState'): {0x008: 4, 0x00c: 8, 0x010: 12, 0x014: 16, 0x018: 24, 0x01e: 30},
+    ('SaveEntry', 'journalState'): {0x020: 4, 0x03e: 4, 0x04c: 4, 0x056: 4, 0x060: 18, 0x06c: 6, 0x070: 2, 0x074: 8, 0x07a: 20, 0x084: 8, 0x088: 4, 0x08c: 18},
+    ('AddHeading', 'journalState'): {0x02c: 30},
+    ('ProcessJournal', 'journalState'): {0x020: 30},
+    ('UpdateJournal', 'journalState'): {0x018: 18, 0x01c: 4, 0x052: 10, 0x05e: 18, 0x066: 12},
+    ('TrimJournal', 'journalState'): {0x00a: 8, 0x030: 20, 0x038: 26, 0x04e: 4, 0x064: 8, 0x06a: 26, 0x078: 26, 0x08c: 26, 0x096: 26, 0x0a6: 20, 0x0b0: 20, 0x0ba: 20, 0x0be: 26, 0x0c2: 8, 0x18e: 4, 0x192: 18, 0x196: 24, 0x19e: 8, 0x1a2: 10, 0x1a6: 12, 0x1aa: 14, 0x1ae: 16, 0x1ba: 16, 0x1c0: 16},
+    ('RebuildJournal', 'journalState'): {0x01a: 4, 0x026: 4, 0x032: 20, 0x038: 26, 0x042: 24, 0x046: 8, 0x04a: 18, 0x054: 18, 0x064: 2, 0x068: 8, 0x06e: 20, 0x078: 8, 0x07e: 26, 0x084: 24, 0x08a: 8, 0x092: 24, 0x096: 18, 0x0b2: 4, 0x0d4: 24, 0x0e6: 24},
+    ('AppendEntries', 'journalState'): {0x01a: 18, 0x05a: 26, 0x060: 24, 0x080: 24, 0x0a4: 4, 0x0b0: 24, 0x0be: 24, 0x1c4: 14, 0x1ca: 14, 0x1ce: 16, 0x1dc: 16, 0x228: 10, 0x22c: 14},
+    ('JournalPanel', 'journalState'): {0x04a: 4},
+    ('InitMessagePanel', 'journalState'): {0x08a: 20, 0x092: 20, 0x0ae: 26, 0x0b6: 26},
+    ('HANDLEOPENDOCUMENTS', 'configPath'): {0x0f4: 2, 0x0f8: 6},
+    ('WriteSavedGame', 'journeyFile'): {0x00e: 2, 0x012: 6, 0x020: 2, 0x024: 6, 0x0aa: 2, 0x0ae: 6},
+    ('OpenGameFile', 'journeyFile'): {0x014: 2, 0x018: 6, 0x048: 2, 0x04c: 6},
+    ('InitializeToolbox', 'qd'): {0x00a: 202},
+    ('ConfigInit', 'settings'): {0x062: 268},
+    ('OpenStartupFiles', 'configPath'): {0x01a: 2, 0x022: 6, 0x096: 2, 0x0aa: 6},
+    ('OpenStartupFiles', 'journeyFile'): {0x0e4: 2, 0x0f8: 6},
+    ('InitializeApplication', 'qd'): {0x05e: 76},
+    ('InitTravel', 'settings'): {0x00e: 271, 0x018: 415, 0x022: 416, 0x02c: 417, 0x036: 272, 0x040: 414},
+    ('SignUp', 'settings'): {0x0ca: 278, 0x1b6: 278, 0x2ea: 286, 0x302: 286},
+    ('SetConfigMode', 'settings'): {0x01a: 268},
+    ('CloseConfig', 'configName'): {0x050: 28},
+    ('CreateConfig', 'configPath'): {0x05e: 2, 0x062: 6, 0x070: 2, 0x074: 6, 0x0dc: 2, 0x0e0: 6},
+    ('OpenConfigFile', 'configPath'): {0x014: 2, 0x018: 6, 0x048: 2, 0x04c: 6},
+    ('CheckConfigFile', 'configPath'): {0x080: 2, 0x0a2: 2, 0x0c8: 6, 0x0d6: 2},
+    ('ProcessConfigRequest', 'configResponse'): {0x038: 18, 0x0b6: 36, 0x100: 36, 0x13c: 36, 0x19e: 18},
+    ('CloseMaster', 'configName'): {0x014: 12, 0x020: 30},
+    ('CloseMaster', 'configRequest'): {0x03e: 28, 0x046: 12},
+    ('FindService', 'configName'): {0x01a: 28, 0x020: 29, 0x026: 30, 0x02c: 34, 0x076: 28, 0x07c: 29, 0x084: 30, 0x088: 34, 0x08e: 38, 0x094: 40, 0x0aa: 42},
+    ('OpenConfigNetwork', 'configName'): {0x072: 28, 0x084: 29},
+    ('OpenMaster', 'settings'): {0x0b4: 268, 0x0d0: 268},
+    ('OpenMaster', 'configRequest'): {0x0f6: 28, 0x0fa: 30, 0x0fe: 32, 0x176: 28},
+    ('OpenMaster', 'configName'): {0x184: 12, 0x18a: 30, 0x190: 28, 0x196: 29, 0x19c: 34},
+    ('SendConfigReply', 'configResponse'): {0x016: 12, 0x01c: 29, 0x024: 40, 0x034: 44, 0x03a: 45},
+    ('SendConfigReply', 'configReply'): {0x028: 2},
+    ('ListenForConfig', 'configRequest'): {0x008: 36, 0x00e: 34, 0x014: 44, 0x01c: 12},
+    ('ConfigFolder', 'configPath'): {0x07a: 2},
     ('FILTERABOUTDIALOG', 'creditSource'): {0x72: 4, 0xfa: 4, 0x10a: 4, 0x114: 4},
     ('PrepareCredits', 'creditArea'): {0xcc: 4},
     ('PrepareCredits', 'creditSurface'): {0x106: 4, 0x10c: 4, 0x112: 4},
@@ -1386,28 +2159,18 @@ FIELD_OFFSETS = {
     ('ControlItem', 'qd'): {0x07e: 202, 0x0a8: 202, 0x120: 202, 0x1e6: 202},
     ('ChoiceList', 'qd'): {0x0f4: 202},
     ('WagonList', 'qd'): {0x0f0: 202, 0x1c4: 202},
-    ('ExportMessages', 'changes'): {0x05a: 10},
     ('InitJournalPanel', 'journalFont'): {0x03a: 2, 0x042: 6},
     ('InitJournalPanel', 'firstQueue'): {0x06e: 4},
     ('InitJournalPanel', 'secondQueue'): {0x074: 4},
     ('DrawJournal', 'journalFont'): {0x030: 6},
     ('FollowJournal', 'journalPage'): {0x012: 2},
-    ('ClearJournal', 'changes'): {0x010: 4, 0x014: 8},
     ('ClearJournal', 'firstQueue'): {0x024: 4},
     ('ClearJournal', 'secondQueue'): {0x02a: 4},
-    ('SaveEntry', 'changes'): {0x060: 10, 0x08c: 10},
-    ('SaveEntry', 'endMessages'): {0x06c: 2},
-    ('SaveEntry', 'firstMessage'): {0x070: 2},
     ('UpdateJournal', 'firstQueue'): {0x012: 4},
-    ('UpdateJournal', 'changes'): {0x018: 10, 0x052: 2, 0x05e: 10, 0x066: 4},
     ('UpdateJournal', 'secondQueue'): {0x03c: 4},
-    ('TrimJournal', 'changes'): {0x192: 10, 0x1a2: 2, 0x1a6: 4, 0x1aa: 6, 0x1ae: 8, 0x1ba: 8, 0x1c0: 8},
     ('TrimJournal', 'journalPage'): {0x1c8: 2, 0x1da: 2},
-    ('RebuildJournal', 'changes'): {0x04a: 10, 0x054: 10, 0x096: 10},
-    ('RebuildJournal', 'firstMessage'): {0x064: 2},
     ('RebuildJournal', 'journalPage'): {0x100: 2},
     ('ScrollAction', 'journalPage'): {0x06a: 2, 0x070: 2},
-    ('AppendEntries', 'changes'): {0x01a: 10, 0x1c4: 6, 0x1ca: 6, 0x1ce: 8, 0x1dc: 8, 0x228: 2, 0x22c: 6},
     ('AppendEntries', 'journalPage'): {0x0ac: 2, 0x0c8: 2, 0x0d6: 2, 0x1d4: 2, 0x20e: 2},
     ('JournalPanel', 'journalPage'): {0x1b4: 2, 0x1c0: 2},
     ('InitMessagePanel', 'firstQueue'): {0x02a: 8},
@@ -1471,6 +2234,21 @@ FIELD_OFFSETS = {
 # For a move between globals both operands have relocations. Pin the
 # second operand, instruction, source and destination at each site.
 GLOBAL_MOVES = {
+    ('HuntPanel', 0xe24): (0x3b6d, 'huntPounds', 'foodShot'),
+    ('HuntPanel', 0xe34): (0x3b6d, 'huntCarryLimit', 'huntPounds'),
+    ('TimeOptions', 0x2dc): (0x1b6d, 'huntTimeChoice', 'settings'),
+    ('SaveGameColors', 0x09c): (0x2b6d, 'fastColorTick', 'slowColorTick'),
+    ('PageIndex', 0x0b6): (0x3b6d, 'pageNumber', 'selectedPage'),
+    ('PageIndex', 0x180): (0x3b6d, 'selectedPage', 'pageNumber'),
+    ('PrepareDisplay', 0x010): (0x1b6d, 'colorResources', 'preferColor'),
+    ('PrepareDisplay', 0x016): (0x1b6d, 'systemInfo', 'hasColorQD'),
+    ('SetConfigMode', 0x01c): (0x3b6d, 'settings', 'configMode'),
+    ('CloseConfig', 0x050): (0x1b6d, 'configEnabled', 'configName'),
+    ('FindService', 0x026): (0x2b6d, 'serviceName', 'configName'),
+    ('FindService', 0x02c): (0x2b6d, 'serviceAddress', 'configName'),
+    ('OpenConfigNetwork', 0x086): (0x1b6d, 'configName', 'configEnabled'),
+    ('OpenMaster', 0x18a): (0x2b6d, 'registeredName', 'configName'),
+    ('ListenForConfig', 0x008): (0x2b6d, 'configPacket', 'configRequest'),
     ('BeginRafting', 0x038): (0x1b6d, 'localSlot', 'raftDamage'),
     ('LoseRaftOxen', 0x04e): (0x3b6d, 'raftParty', 'raftDamage'),
     ('FinishRafting', 0x014): (0x1b6d, 'localSlot', 'raftDamage'),
@@ -1490,12 +2268,12 @@ GLOBAL_MOVES = {
     ('RestoreDialogKeys', 0x02c): (0x3b6d, 'savedDigits', 'activeDigits'),
     ('InitJournalPanel', 0x06e): (0x2b6d, 'firstQueue', 'firstQueue'),
     ('InitJournalPanel', 0x074): (0x2b6d, 'secondQueue', 'secondQueue'),
-    ('ClearJournal', 0x008): (0x2b6d, 'firstMessage', 'endMessages'),
+    ('ClearJournal', 0x008): (0x2b6d, 'journalState', 'journalState'),
     ('ClearJournal', 0x024): (0x2b6d, 'firstQueue', 'firstQueue'),
     ('ClearJournal', 0x02a): (0x2b6d, 'secondQueue', 'secondQueue'),
-    ('RebuildJournal', 0x02c): (0x2b6d, 'journalData', 'firstMessage'),
-    ('RebuildJournal', 0x032): (0x2b6d, 'recordOffsets', 'entryOffsets'),
-    ('RebuildJournal', 0x038): (0x2b6d, 'lineOffsets', 'entryLines'),
+    ('RebuildJournal', 0x02c): (0x2b6d, 'journalData', 'journalState'),
+    ('RebuildJournal', 0x032): (0x2b6d, 'recordOffsets', 'journalState'),
+    ('RebuildJournal', 0x038): (0x2b6d, 'lineOffsets', 'journalState'),
     ('SignUp', 0x320): (0x2b6d, 'lobbyTime', 'playerSeen'),
     ('MonitorStatus', 0x0ae): (0x1b6d, 'modelUpdates', 'statusSerial'),
     ('SendCrossingLosses', 0x040): (0x1b6d, 'localSlot', 'crossing'),
@@ -1553,9 +2331,19 @@ def compare_body(module, actual, number, start, entries, targets, stubs):
             # These handlers go into an item or the animator's
             # background field. Other sites pass them with PEA.
             load = (name == 'ReadDialog' or
+                    (name, offset, symbol) == ('CustomControl', 0x6c, 'CustomControl') or
+                    (name, offset, symbol) == ('PanelItem', 0x40, 'PanelItem') or
+                    (name, offset, symbol) == ('WindowItem', 0x64, 'WindowItem') or
+                    (name, offset, symbol) == ('HuntPanel', 0xbc6, 'DrawHuntScene') or
+                    (name, offset, symbol) == ('ModelInit', 0xda, 'MODELRETRACE') or
+                    (name, offset, symbol) == ('PktInit', 0x8e, 'PACKETRETRACE') or
+                    (name, offset, symbol) == ('ListenForConfig', 0x18, 'ConfigCompletion') or
                     (name, offset, symbol) == ('CreateBanks', 0x0a, 'DrawRaftBackground') or
                     (name, offset, symbol) == ('MessageAction', 0x7c, 'ScrollAction'))
             operation = 0x41ed if load else 0x486d
+            # SetGrowZone takes its procedure pointer in A1.
+            if (name, offset, symbol) == ('MECCStartUp', 0x152, 'RELEASERESERVE'):
+                operation = 0x43ed
             require(CALLBACKS.get((name, offset)) == symbol
                     and instruction == linked == operation and stubs.get(operand) == target,
                     f'Incorrect callback in {name}')
@@ -1580,9 +2368,99 @@ def compare_body(module, actual, number, start, entries, targets, stubs):
 
 
 def check_contiguous_segments(resources, entries, targets, stubs):
-    # About, Attract, Export and Startup each run from the segment header
+    # Check each complete segment from the header
     # to the resource end. Private routines have no A5 slot.
     private = {
+        targets['RecordHunt']: [0x1870],
+        targets['PrepareHuntEffects']: [0x07f8],
+        targets['AddAnimal']: [0x1736],
+        targets['StartHuntMarker']: [0x164a],
+        targets['ResetHunt']: [0x1636, 0x1814],
+        targets['AddHuntScenery']: [0x29a4],
+        targets['OrderHuntSprite']: [0x1f68],
+        targets['IncorrectPassword']: [0x00c6, 0x0604],
+        targets['ChangePassword']: [0x1066],
+        targets['MissingPassword']: [0x00ac],
+        targets['DisableManagement']: [0x1048],
+        targets['EnableManagement']: [0x104e],
+        targets['ManageLegends']: [0x1054],
+        targets['FillLegendsList']: [0x0686, 0x08fe],
+        targets['InstallLegendList']: [0x0676],
+        targets['RemoveLegendList']: [0x096e],
+        targets['NetworkOptions']: [0x1060],
+        targets['RemovePasswordField']: [0x061e],
+        targets['InstallPasswordField']: [0x0566],
+        targets['ReadPasswordField']: [0x0582],
+        targets['ConfirmNetworkUser']: [0x1138],
+        targets['WarnNetworkUser']: [0x0630],
+        targets['DrawTimeOptions']: [0x14b6, 0x16bc],
+        targets['TimeOptions']: [0x105a],
+        targets['CyclePictureColors']: [0x0eac],
+        targets['ChoosePage']: [0x02ce],
+        targets['GetWordString']: [0x0740],
+        targets['OpenGuidePage']: [0x0f00],
+        targets['GetCornerRect']: [0x0ed2, 0x10bc],
+        targets['ClearTransfer']: [0x1144, 0x154a, 0x1590, 0x18b8],
+        targets['CancelRestore']: [0x1b28, 0x1c16],
+        targets['ConfirmExit']: [0x1188],
+        targets['ConfirmQuit']: [0x1572],
+        targets['ResumeJourney']: [0x14ce, 0x1aba, 0x1c0c],
+        targets['PrepareRestore']: [0x1358],
+        targets['FillRestoreList']: [0x1a64],
+        targets['FindScore']: [0x1e50],
+        targets['CompareNames']: [0x1d2c],
+        targets['ChangePace']: [0x1f5e],
+        targets['ChangeRations']: [0x224c],
+        targets['DrawStatusHeading']: [0x283a, 0x2908, 0x2980, 0x29aa],
+        targets['DrawAmount']: [0x2a50, 0x2aac, 0x2aec, 0x2b6a, 0x2c00, 0x2c7a, 0x2d7a],
+        targets['DrawStatusLabel']: [0x29be, 0x29ca, 0x29d6, 0x29e2, 0x29ee, 0x29fa, 0x2a06, 0x2a12],
+        targets['DrawStatus']: [0x2f2c, 0x2f3a],
+        targets['DrawOccupation']: [0x31b0],
+        targets['DrawPartyHealth']: [0x3534, 0x3540],
+        targets['DrawSupplies']: [0x3960, 0x396c],
+        targets['SetupTrade']: [0x453a],
+        targets['VisitStore']: [0x1786],
+        targets['CloseGameFile']: [0x0270, 0x0468],
+        targets['WriteSavedGame']: [0x01c8],
+        targets['OpenGameFile']: [0x0252, 0x040a],
+        targets['ReadGameData']: [0x0256],
+        targets['WriteGameData']: [0x045a],
+        targets['GameWriteError']: [0x060a, 0x064a],
+        targets['ChooseSavedGame']: [0x0202],
+        targets['ChooseSaveName']: [0x0124],
+        targets['GetFileLocation']: [0x0784, 0x0846],
+        targets['HuntRequest']: [0x1b6e],
+        targets['CheckAppleError']: [0x0fc2, 0x0ff0, 0x101e, 0x104c, 0x107a, 0x1164, 0x11d4, 0x1306],
+        targets['CheckRequiredParameters']: [0x10fa, 0x1172, 0x1314, 0x139c],
+        targets['CompletedMapSteps']: [0x22be],
+        targets['CountMapSteps']: [0x1f84],
+        targets['DrawMap']: [0x199a],
+        targets['DrawMapPath']: [0x1ec2, 0x1ee0, 0x1eee, 0x1efa, 0x1f16, 0x1f24, 0x1f40, 0x1f4e],
+        targets['MapLegMiles']: [0x22d2],
+        targets['MapLegSteps']: [0x1d1a, 0x22e0],
+        targets['CloseMapPaths']: [0x19a0],
+        targets['OpenMapPaths']: [0x1972],
+        targets['MapProgress']: [0x1d9c, 0x1db8, 0x1dd4, 0x1df0, 0x1e0a, 0x1e24, 0x1e3e, 0x1e58],
+        targets['CloseConfigFile']: [0x003e, 0x012e, 0x01b4, 0x05ba, 0x062e],
+        targets['CreateConfig']: [0x07f2, 0x0888],
+        targets['LockConfigFile']: [0x00f0, 0x01a0, 0x024c, 0x05a6, 0x0622],
+        targets['OpenConfigFile']: [0x00ec, 0x019c, 0x0248, 0x057a, 0x061e],
+        targets['ReadConfigFile']: [0x00f4, 0x01a4, 0x0250],
+        targets['UnlockConfigFile']: [0x003a, 0x012a, 0x01b0, 0x05ae, 0x062a],
+        targets['CheckConfigFile']: [0x00e4, 0x0194, 0x0244, 0x061a],
+        targets['WriteConfigFile']: [0x045a, 0x04a8, 0x05aa, 0x0626],
+        targets['CloseMaster']: [0x01d2, 0x0384, 0x09cc],
+        targets['OpenConfigNetwork']: [0x01e0],
+        targets['MasterDelay']: [0x037c],
+        targets['OpenMaster']: [0x01fa],
+        targets['SendConfigRequest']: [0x0030, 0x0078, 0x015c, 0x022e, 0x028e, 0x0332, 0x0450, 0x049e],
+        targets['SendConfigReply']: [0x09c4, 0x09e6, 0x0a06, 0x0a40, 0x0a88, 0x0ade, 0x0af0],
+        targets['ListenForConfig']: [0x0afe, 0x0f4e],
+        targets['StoreSettings']: [0x046c],
+        targets['ApplySettings']: [0x018e, 0x01a8, 0x0364],
+        targets['ConfigFolder']: [0x0838, 0x085c],
+        targets['UpdateNetworkMenu']: [0x01fe],
+        targets['ConfigWriteError']: [0x094a],
         targets['PrepareCredits']: [0x007a],
         targets['DrawAboutDialog']: [0x01ae, 0x0272],
         targets['DrawCreditPanel']: [0x010e, 0x04d4],
@@ -1591,10 +2469,45 @@ def check_contiguous_segments(resources, entries, targets, stubs):
         targets['DrawSystemInfo']: [0x05ec],
         targets['DecodeAboutString']: [0x0a12, 0x0a1c, 0x0a26, 0x0a30, 0x0b04],
         targets['InitLegends']: [0x004e],
+        targets['ShowSplash']: [0x0bbc],
+        targets['CloseSplash']: [0x0076],
+        targets['CancelStartup']: [0x0556],
+        targets['PersonalizeDialog']: [0x0510],
+        targets['Personalize']: [0x0bb8],
+        targets['RegistrationResponse']: [0x0734],
+        targets['ParseHex']: [0x059a, 0x05e0],
+        targets['FormatHex']: [0x05ee, 0x07ba],
+        targets['ValidateResponse']: [0x0840],
+        targets['ConfigInit']: [0x0bcc],
+        targets['CheckConfiguration']: [0x0aee],
+        targets['InitializeToolbox']: [0x0b88],
+        targets['InstallMenus']: [0x0bd0],
+        targets['AllocateModels']: [0x0be8],
+        targets['AllocateWindow']: [0x0bc4],
+        targets['OpenStartupFiles']: [0x0bc8],
+        targets['CheckColorFiles']: [0x0bac],
+        targets['OpenDataFiles']: [0x0ba8],
+        targets['StartPackets']: [0x0bb0],
+        targets['HasGestalt']: [0x11fe],
+        targets['TrapTypeFor']: [0x1020],
+        targets['TrapAvailable']: [0x0ff2],
+        targets['MECCStartUp']: [0x0b98],
+        targets['InitMessagePanel']: [0x0bc0],
+        targets['ModelInit']: [0x0cca],
+        targets['PktInit']: [0x0fca],
+        targets['InitSound']: [0x0be4],
+        targets['CheckCodeResources']: [0x18aa],
+        targets['CheckResourceCount']: [0x18c0],
+        targets['CodeChecksum']: [0x1736],
+        targets['CountFileResources']: [0x1856],
+        targets['CheckStartupResources']: [0x137e],
+        targets['ReportStartupError']: [0x138a],
         targets['ExportError']: [0x02b2],
     }
-    for number, base, count in ((2, 0x0460, 7), (5, 0x0660, 4),
-                                (12, 0x0aa8, 7), (20, 0x0cf0, 10)):
+    for number, base, count in ((2, 0x0460, 7), (3, 0x0498, 4), (4, 0x04b8, 53), (5, 0x0660, 4),
+                                (7, 0x0710, 29),
+                                (9, 0x0840, 15), (12, 0x0aa8, 7), (14, 0x0af0, 9),
+                                (16, 0x0b88, 7), (20, 0x0cf0, 10)):
         data = resources['CODE', number][1]
         require(struct.unpack_from('>HH', data) == (base, count),
                 f'Wrong CODE {number} header')
@@ -1612,6 +2525,46 @@ def check_contiguous_segments(resources, entries, targets, stubs):
                 exported += 1
             cursor = row['end']
         require(exported == count and cursor == len(data), f'Wrong CODE {number} extent')
+
+    # NoticeAction keeps a dead return after its switch. SetupTrade
+    # divides by 100.0 using an 80-bit constant at the end of its object.
+    require(entries[targets['NoticeAction']]['unreachable'] == [0xc54, 0xc56],
+            'Wrong NoticeAction return')
+    trade = entries[targets['SetupTrade']]
+    require(trade['code_end'] == 0x4418 and trade['extended_literals'] == [0x4418],
+            'Wrong trade literal')
+
+    # CONF 1000 contains a 38-byte header, 418 bytes of settings and
+    # two 326-byte score tables. The four network operations send these
+    # records separately, preserving the recipient's network mode.
+    default = resources['CONF', 1000][1]
+    require(len(default) == 38 + 418 + 2*326 and sha256(default).hexdigest()
+            == '0f6f9a22385d3a4dcef70ae033960429736332576eddb62a2ac805a04088b9fe',
+            'Wrong default configuration')
+
+    # Management uses the options menu, modal controls and the
+    # matching time choices in the string list and pop-up menu.
+    for key, digest in (
+            (('MENU', 1004), '6b871842957982893e96c6eebadab6053a92ab641bee49da433503a68dde7f1d'),
+            (('DITL', 2040), 'dd29c7a257d3aa343bdee7a1fee16ef299df941b0bd77f192593932511dadb98'),
+            (('DITL', 2041), '445a1c7c74abc3b942a2e29c78bdc4b975219c24dcc4ae99457224bcb7fe4d9d'),
+            (('DITL', 2042), '5c844207bf643286467212e30c6dfdf9891ad19b50d7b18ccfb295b6c3579c1e'),
+            (('DITL', 2043), '565f5a9c6461b20897a0b9a995886c97a5b975ac6f842d0135fa558892eac3c1'),
+            (('DITL', 2044), 'c16a2704245264ba3d6948dfcd498e117e57b6442676e6983f658400a8081a07'),
+            (('DITL', 2045), '779bbcdbc51293377c0169324a05adf3c7419dc11d77f0bb4081351e254c6136'),
+            (('DITL', 2047), '470d26636859e0dfc15e562d69e3ab863a10c1b92c8e1cd4b41db1e651284cd1'),
+            (('STR#', 2048), '5ce394318ed778d703baecad236654f486edc89a10df9fa93f690435eb0a987e'),
+            (('MENU', 52), '595ce551783e8de90d5689e7aaadc1afd29d522e6d85c1b6f3f90f8c1e81de4b')):
+        require(sha256(resources[key][1]).hexdigest() == digest,
+                f'Changed management resource {key}')
+
+    # Check the hunting panels and the color-depth warning used by Display.
+    for key, digest in (
+            (('DITL', 9160), 'ce77699b1da103ad342f55d959ead5e52e77f5c50d94f72aa43c85e91297e639'),
+            (('DITL', 9161), 'ac054d7d28ade5b0f476f0de7acbf67e6090b31c96126abfe6005b331a8a7d3e'),
+            (('STR#', 2049), 'a5dfd9859ce9213a2af1d3d17a92198c131c600a41be9540b169ed91ebf45a6b')):
+        require(sha256(resources[key][1]).hexdigest() == digest,
+                f'Changed panel or message resource {key}')
 
     # The panel uses styled credits, two sets of labels and a modal filter.
     for key, digest in (
@@ -1791,23 +2744,29 @@ def compare(obj, resources, rows):
             slot += 8
         cursor = row['end']
     require(slot == 0x0732 and cursor == len(code) == 0x3a40, 'Wrong Animator end')
-    # Low-level transfers have indirect jumps or a shared entry. Pin the
-    # complete intervening CD range without claiming those bytes as C.
+    # Pin the four uncompiled regions. The last includes a second
+    # selector and two private routines, each with its own graph.
     transfers = (
-        ('MASKROWS', 0x184e, 0x2aaa, 'indirect jump', 0x189c, [0x16f8],
+        ('MASKROWS', 0x184e, 0x2aaa, [0x16f8],
          '2ceb20577f0784d955feafa95024dc22d566b64c2e694fba0d59c33b807b2f48'),
-        ('COPYROWS', 0x2aaa, 0x323e, 'indirect jump', 0x2af8, [0x1840],
+        ('COPYROWS', 0x2aaa, 0x323e, [0x1840],
          '38d365973e8ef065ab7db4a86f9ae55ef3fa0ddb2dde2e783d35f3ce00bfdc6e'),
-        ('TRANSFERBITS', 0x323e, 0x3760, 'indirect jump', 0x3516,
+        ('TRANSFERBITS', 0x323e, 0x3760,
          [0x10e6, 0x1102, 0x116e, 0x118c, 0x1264, 0x1280, 0x12ec, 0x130a,
           0x13d6, 0x13f2, 0x145e, 0x147c, 0x1734, 0x177e, 0x1828],
          'f0bf51da598b21d8f0b863c6f56203c57f01d4828a8c9b17198d401213a15c8d'),
-        ('CLEARBACKGROUND', 0x3760, 0x3a38, 'gap', 0x3764, [0x101a],
+        ('CLEARBACKGROUND', 0x3760, 0x3a38, [0x101a],
          'cb19191ef554d0caf66c2a120abf142fd40362b3677e187fa23b3062731cfdca'),
     )
-    for name, start, stop, reason, site, calls, digest in transfers:
+    for name, start, stop, calls, digest in transfers:
         row = entries[6, start]
-        require(row.get('reason') == reason and row['site'] == site
+        end = stop
+        if name == 'CLEARBACKGROUND':
+            end = 0x38e2
+            require(row.get('alternate_entries') == [0x3764]
+                    and entries[6, end].get('end') == 0x397e
+                    and entries[6, 0x397e].get('end') == stop, 'Incomplete background spans')
+        require(row.get('end') == end
                 and row['stub'] is None and row['direct_calls'] == calls
                 and (6, start) not in targets.values()
                 and sha256(code[start:stop]).hexdigest() == digest,
@@ -1907,6 +2866,11 @@ def compare(obj, resources, rows):
             (('STR#', 3026), '77f4d8f87586b691677d7e403ef35e71ee2090f25e61471582a2ddca183d9f87')):
         require(sha256(resources[key][1]).hexdigest() == digest,
                 f'Changed rafting resource {key}')
+    # Display selects a palette at startup and whenever its device changes.
+    palette = entries[10, 0x06c8]
+    require(targets['SetGamePalette'] == (10, 0x06c8) and palette['stub'] is None
+            and palette['direct_calls'] == [0x012c, 0x047c, 0x05a8],
+            'Wrong palette callers')
     # The local image reader has no CODE 0 entry. Its Pascal error
     # string and the two incoming JSR sites identify the callee.
     display = resources['CODE', 10][1]
@@ -1917,14 +2881,15 @@ def compare(obj, resources, rows):
             and struct.unpack_from('>Hh', display, 0x41e4) == (0x486d, -0x232e)
             and world[-0x232e:-0x2321] == b'\x0cImagToBitMap'
             and targets['ImagToBitMap'] == (10, 0x4176), 'Wrong ImagToBitMap entry')
-    # Verify the original local callees without giving them source credit.
+    # Check these local targets even in a helpers.o-only comparison.
+    # The full link also verifies ReducePixels from application_data.o.
     row = entries[10, 0x3b52]
     require(row['stub'] is None and row['direct_calls'] == [0x435a, 0x448e]
             and row['end'] == 0x3d5e
             and sha256(display[0x3b52:0x3d5e]).hexdigest()
             == '67920da95da36379406b393c9441b0e756375d5855e510047b644ab21f32ac98'
-            and (10, 0x3b52) not in targets.values(), 'Wrong ReflectRows entry')
-    targets['ReflectRows'] = (10, 0x3b52)
+            and targets['ReflectRows'] == (10, 0x3b52)
+            and not any(world[-0x220e:-0x210e]), 'Wrong ReflectRows entry or table')
     row = entries[10, 0x4640]
     require(row['stub'] is None and row['direct_calls'] == [0x45a8, 0x45d4]
             and row['end'] == 0x46c8
@@ -1932,17 +2897,35 @@ def compare(obj, resources, rows):
             == 'b3b05234047c28bfdfe6f4ae24f562928301e7946f059539c343ea5ffb8c5ddd'
             and (10, 0x4640) not in targets.values(), 'Wrong ReducePixels entry')
     targets['ReducePixels'] = (10, 0x4640)
-    # SelectField calls the local TextEdit event handler. Verify the
-    # original range, callers and body without crediting this callee.
+    # The window and individual edit items share a single TextEdit handler.
     field = entries[10, 0x0c96]
     require(field['stub'] is None and field['end'] == 0x1188
             and field['direct_calls'] == [0x1392, 0x1d30, 0x1dd2, 0x1f16, 0x1f4a, 0x1f6c,
                                           0x267e, 0x2686, 0x26b4, 0x2706, 0x2768, 0x3272]
             and sha256(display[0x0c96:0x1188]).hexdigest()
             == 'b67c9e078cdd69d9b41590b45d664022da51b324018d8af7f6f2f924756c5499'
-            and (10, 0x0c96) not in targets.values(), 'Wrong edit handler')
-    targets['EditField'] = (10, 0x0c96)
+            and targets['EditField'] == (10, 0x0c96), 'Wrong edit handler')
     main = resources['CODE', 1][1]
+    # The handle-based path has one local caller. Both the file and
+    # resource paths install the same Pascal completion callback.
+    resource_effect = entries[1, 0x30fc]
+    require(targets['PlayResourceEffect'] == (1, 0x30fc)
+            and resource_effect['stub'] is None
+            and resource_effect['direct_calls'] == [0x2ee0]
+            and resource_effect['end'] == 0x3178
+            and targets['FINISHCOMMAND'] == stubs[0x01f2],
+            'Wrong sample callback or local resource handler')
+    # Neither the program entry nor the effect queue's local handler
+    # needs its own jump table slot.
+    require(targets['main'] == (1, 0x17b4)
+            and entries[targets['main']]['direct_calls'] == [0x4302],
+            'Wrong runtime entry')
+    queued = entries[1, 0x2d66]
+    require(queued['stub'] is None and queued['end'] == 0x2e9a
+            and queued['direct_calls'] == [0x30e6] and targets['NextEffectCommand'] == (1, 0x2d66)
+            and sha256(main[0x2d66:0x2e9a]).hexdigest()
+            == '1e8bc1d935d34f6660402c7432fc109f43c961a77e460db478c5249102a58d86',
+            'Wrong local effect handler')
     # Main's three Pascal string wrappers call the same local
     # editing routine. It has no jump slot and receives no credit.
     edit = entries[1, 0x0022]
@@ -2000,9 +2983,9 @@ def compare(obj, resources, rows):
         else:
             raw_count += 1
             raw_size += row['size']
-    require((raw_count, raw_size) == (83, 6382), 'Incorrect relocation-free coverage')
-    require((resolved_count, resolved_size) == (382, 98834), 'Incorrect resolved coverage')
-    require((local, cross, callbacks, data_refs) == (669, 1290, 168, 2574), 'Incorrect MPW reference counts')
+    require((raw_count, raw_size) == (85, 6490), 'Incorrect relocation-free coverage')
+    require((resolved_count, resolved_size) == (611, 158000), 'Incorrect resolved coverage')
+    require((local, cross, callbacks, data_refs) == (1054, 2086, 272, 4548), 'Incorrect MPW reference counts')
     return raw_count, raw_size, resolved_count, resolved_size, local, cross, callbacks, data_refs
 
 
@@ -2011,7 +2994,16 @@ def self_test(obj, resources, rows):
         return data[:at] + bytes([data[at] ^ 1]) + data[at+1:]
 
     # EncodeAboutString has a single direct call to DecodeAboutString.
-    modules = read_object(obj)
+    rejected = 0
+    # Check these operand changes independently of the full handler digest.
+    for pos in (0x2d79, 0x2d87, 0x2da5, 0x2db9, 0x2e19, 0x2e7f, 0x2e83):
+        try:
+            check_effect_index(damaged(resources['CODE', 1][1], pos))
+        except ValueError:
+            rejected += 1
+        else:
+            raise ValueError(f'Undetected change to the record index at {pos:#x}')
+    modules = read_object(obj, track_content=True)
     decoder, encoder = modules[:2]
     raft, = (m for m in modules if m['name'] == 'SetRaftFrameDelay')
     raft_end = obj.index(raft['content']) + len(raft['content']) - 1
@@ -2035,14 +3027,13 @@ def self_test(obj, resources, rows):
     # a payload byte in the newly recovered supply limits.
     def damage_operand(name, pos):
         module, = (m for m in modules if m['name'] == name)
-        # A long body can span two MPW content records. For an
-        # operand in the first, locate the unique prefix through it.
-        body = module['content']
-        if body not in obj:
-            prefix = body[:pos+1]
-            require(obj.count(prefix) == 1, f'Ambiguous content in {name}')
-            return damaged(obj, obj.index(prefix) + pos)
-        return damaged(obj, obj.index(body) + pos)
+        for offset, payload, length, count in module.get('records', []):
+            if offset <= pos < offset + length * count:
+                at = payload + (pos-offset) % length
+                require(obj[at] == module['content'][pos], f'Wrong object offset in {name}')
+                return damaged(obj, at)
+        raise ValueError(f'No content record at {name}+{pos:#x}')
+
     # Alter an alternate route and the repair call in the command switch.
     # Test a cross-segment call, a local call and two table operands.
     # Check both idle entry calls, two action pointers, a field
@@ -2096,6 +3087,19 @@ def self_test(obj, resources, rows):
                     damage_operand('RaftDialog', 0x57), damage_operand('RaftDialog', 0x2f),
                     damage_operand('CreateRock', 0xe3), damage_operand('CreateRock', 0x1a1),
                     damage_operand('CreateRock', 0x123), damage_operand('UpdateRaftMarker', 0xc1),
+                    damage_operand('NextEffectCommand', 0x2d), damage_operand('NextEffectCommand', 0x4f),
+                    damage_operand('NextEffectCommand', 0x8f), damage_operand('NextEffectCommand', 0xbd),
+                    damage_operand('NextEffectCommand', 0xc9), damage_operand('NextEffectCommand', 0x11d),
+                    damage_operand('NextEffectCommand', 0x125), damage_operand('NextEffectCommand', 0x133),
+                    damage_operand('PlayResourceEffect', 0x3f), damage_operand('StartEffect', 0x6f),
+                    damage_operand('StartEffect', 0x21), damage_operand('StartEffect', 0x2b),
+                    damage_operand('HuntPanel', 0xbc5), damage_operand('HuntPanel', 0xbc7),
+                    damage_operand('WindowItem', 0x63), damage_operand('PanelItem', 0x41),
+                    damage_operand('EditField', 0x3f), damage_operand('CustomControl', 0x6b),
+                    damage_operand('RegistrationResponse', 0x03), damage_operand('RegistrationResponse', 0x79),
+                    damage_operand('MECCStartUp', 0x151), damage_operand('MECCStartUp', 0x153),
+                    damage_operand('TimeOptions', 0x2db), damage_operand('TimeOptions', 0x2dd),
+                    damage_operand('ManageLegends', 0x29), damage_operand('NetworkOptions', 0x21),
                     damage_operand('UpdateRaftMarker', 0x4fb), damage_operand('UpdateRaftMarker', 0x505),
                     damage_operand('UpdateRaftMarker', 0x50f), damage_operand('UpdateRaftMarker', 0x519),
                     damage_operand('UpdateRaftMarker', 0x523), damage_operand('UpdateRaftMarker', 0x52d),
@@ -2191,6 +3195,7 @@ def self_test(obj, resources, rows):
                     damage_operand('BroadcastTrailAction', 0x49), damage_operand('ContinueAction', 0x45),
                     damage_operand('ResumeTravel', 0x45), damage_operand('ChooseRoute', 0x105),
                     damage_operand('ChooseRoute', 0x141), damage_operand('TimeOutAction', 0x49),
+                    damage_operand('mapSteps', 0x47), damage_operand('legMiles', 0x45),
                     damage_operand('mapSteps', 0x1f), damage_operand('CountMapSteps', 0x49),
                     damage_operand('MapProgress', 0x5d), damage_operand('MapProgress', 0x8f),
                     damage_operand('UpdateMap', 0x4d), damage_operand('MapPanel', 0x6d),
@@ -2212,6 +3217,7 @@ def self_test(obj, resources, rows):
                     damage_operand('TravelDay', 0x11), damage_operand('TravelDay', 0x1f),
                     damage_operand('ReceiveModel', 0x31), damage_operand('AcceptSender', 0x05),
                     damage_operand('LosePeople', 0x61), damage_operand('SendCrossingLosses', 0x41),
+                    damage_operand('ReflectRows', 0x49), damage_operand('ReflectRows', 0x18d),
                     damage_operand('GatherFruit', 0x0f), damage_operand('supplyLimits', 0x0f),
                     missing, damaged(obj, 18), damaged(obj, obj.index(b'ShowSprite')),
                     damaged(obj, obj.index(b'Animator')), damaged(obj, obj.index(b'PTRTOHAND')+8),
@@ -2222,6 +3228,7 @@ def self_test(obj, resources, rows):
         try:
             compare(changed, resources, rows)
         except ValueError:
+            rejected += 1
             continue
         raise ValueError('Accepted changed MPW object')
     # Include a compiled flag test and the second of three direct calls
@@ -2346,20 +3353,90 @@ def self_test(obj, resources, rows):
                         (1, 0x484c), (1, 0x5200), (1, 0x5216), (1, 0x5626),
                         (1, 0x4724), (1, 0x474a), (1, 0x476e), (1, 0x2302),
                         (17, 0x24b6), (17, 0x24ba), (3, 0x0c88), (3, 0x0c94),
+                        (9, 0x0001), (9, 0x0003), (9, 0x001b), (9, 0x0053),
+                        (9, 0x04bd), (9, 0x050d), (9, 0x0971), (9, 0x09b1),
+                        (9, 0x0a67), (9, 0x0b2d), (9, 0x0c42), (9, 0x0d4f),
+                        (9, 0x0e0f), (9, 0x0e8f), (9, 0x0f44), (9, 0x106b),
+                        (9, 0x10bd), (9, 0x10e3), (9, 0x112b), (9, 0x120b),
+                        (1, 0x0133), (1, 0x0dc5), (1, 0x154d), (1, 0x5701),
+                        (0, 16+0x152-0x22), (0, 16+0x8ba-0x22),
+                        (7, 0x09af), (7, 0x0a45), (7, 0x0baf), (7, 0x0c49), (7, 0x0d19),
+                        (7, 0x0db3), (7, 0x185f), (7, 0x0f8b), (7, 0x0f93), (7, 0x1059),
+                        (7, 0x1087), (7, 0x12bd), (7, 0x1373), (7, 0x1411), (7, 0x1421),
+                        (7, 0x15e9), (7, 0x1b87), (7, 0x01f1), (7, 0x0355), (7, 0x03cd),
+                        (7, 0x048d), (7, 0x052d), (7, 0x05c9), (7, 0x0677), (7, 0x06d5),
+                        (7, 0x0799), (7, 0x0857), (7, 0x08c9), (3, 0x0083), (3, 0x00b5),
+                        (3, 0x00d5), (3, 0x0c2f), (3, 0x0c79), (3, 0x0cd5), (3, 0x0d79),
+                        (3, 0x0ef1), (3, 0x0fdb), (3, 0x0ffb), (3, 0x1093), (3, 0x15a3),
+                        (3, 0x1687), (3, 0x16b5), (3, 0x191d), (3, 0x0b83), (3, 0x0b1f),
+                        (3, 0x0ea7), (3, 0x0fc5), (3, 0x18e7), (3, 0x0bef), (10, 0x0119),
+                        (10, 0x06a7), (10, 0x0765), (10, 0x137f), (10, 0x3021), (7, 0x0001),
+                        (7, 0x0003), (10, 0x001d), (10, 0x0031), (10, 0x2ff5), (3, 0x0b99),
+                        (3, 0x0bb9), (3, 0x1563), (3, 0x1633), (7, 0x0129), (7, 0x010d),
+                        (7, 0x17b3), (7, 0x140f), (0, 0x09c8), (0, 0x08d0),
+                        (4, 0x0005), (4, 0x0143), (4, 0x01ef), (4, 0x0419),
+                        (4, 0x05c7), (4, 0x06a9), (4, 0x07c9), (4, 0x0885),
+                        (4, 0x0bdf), (4, 0x0bfb), (4, 0x0dd5), (4, 0x0f71),
+                        (4, 0x1141), (4, 0x1193), (4, 0x12e9), (4, 0x1339),
+                        (4, 0x1545), (4, 0x158d), (4, 0x159d), (4, 0x15bf),
+                        (4, 0x16cb), (4, 0x17d7), (4, 0x17f9), (4, 0x1881),
+                        (4, 0x18c5), (4, 0x18e3), (4, 0x19d1), (4, 0x3f9f),
+                        (4, 0x4423), (4, 0x4451), (4, 0x44bf), (4, 0x4d0f),
+                        (4, 0x0001), (4, 0x0003), (4, 0x0c55), (4, 0x4283),
+                        (4, 0x428b), (4, 0x4421), (1, 0x49cd), (1, 0x4a0b),
+                        (0, 0x04c8), (0, 0x0650),
+                        (16, 0x0029), (16, 0x0389), (16, 0x03d9), (16, 0x106d), (16, 0x11ad),
+                        (16, 0x13a1), (16, 0x13d1), (16, 0x14d3), (16, 0x15f7), (16, 0x194b),
+                        (16, 0x0a3b), (16, 0x0b9d), (16, 0x0f93), (16, 0x100b), (16, 0x0e61),
+                        (16, 0x098d), (16, 0x0173), (16, 0x0363), (16, 0x130b), (16, 0x1323),
+                        (16, 0x11c1), (16, 0x12b1), (16, 0x063d), (3, 0x139b), (3, 0x027d),
+                        (3, 0x0583), (3, 0x075d), (3, 0x095f), (16, 0x0001), (16, 0x0003),
+                        (3, 0x0b99), (3, 0x0bb9), (3, 0x11e5), (3, 0x11e7), (0, 0x0b98),
+                        (0, 0x0bc8), (1, 0x48e5), (1, 0x48f7), (1, 0x496b), (1, 0x5279),
+                        (1, 0x53e3), (1, 0x486f),
+                        (1, 0x3d99), (1, 0x3f07), (1, 0x3f9d), (1, 0x402f), (1, 0x407f),
+                        (1, 0x42c5), (1, 0x3d27), (14, 0x081f), (14, 0x0935), (14, 0x0979),
+                        (14, 0x09b3), (14, 0x0a25), (14, 0x1bc1), (14, 0x29b3), (14, 0x2a8b),
+                        (14, 0x2abf), (14, 0x079d), (14, 0x1f7f), (14, 0x27cf), (14, 0x2939),
+                        (14, 0x2693), (14, 0x1b77), (10, 0x1187), (10, 0x0223), (10, 0x05f5),
+                        (10, 0x1f93), (10, 0x2373), (1, 0x3271), (1, 0x2d65), (1, 0x32bd),
+                        (1, 0x0695), (1, 0x014d), (1, 0x050d), (1, 0x05e9), (1, 0x017f),
+                        (1, 0x01fb), (1, 0x0329), (1, 0x0ae9), (1, 0x10fb), (1, 0x14cf),
+                        (1, 0x151b), (1, 0x1247), (1, 0x1093), (1, 0x0dc3), (1, 0x12d3),
+                        (1, 0x13a1), (1, 0x1163), (1, 0x0e7d), (1, 0x0f81), (1, 0x081b),
+                        (1, 0x08d3), (1, 0x2471), (1, 0x2487), (1, 0x21df), (1, 0x1835),
+                        (1, 0x1903), (1, 0x1b89), (1, 0x1bb5), (1, 0x1c29), (1, 0x1d37),
+                        (1, 0x1eff), (1, 0x1fd7), (1, 0x2785), (1, 0x2999), (1, 0x28a9),
+                        (1, 0x2ab9), (1, 0x2b0b), (1, 0x2645), (1, 0x25b9), (1, 0x2cbf),
+                        (1, 0x2c7d), (1, 0x2c4b), (1, 0x2bdd), (1, 0x3233), (1, 0x31f9),
+                        (1, 0x3021), (1, 0x30fb), (14, 0x0001), (14, 0x0003), (1, 0x1397),
+                        (1, 0x2d67), (1, 0x30e9), (0, 0x0b00), (0, 0x0b40), (1, 0x56f1),
+                        (1, 0x4f61), (1, 0x55fb),
+                        (1, 0x3177), (1, 0x2f11), (1, 0x2fed), (1, 0x2ee3), (1, 0x2f83),
+                        (1, 0x313d), (0, 0x01e3),
                         (23, 0x0a5c), (23, 0x0aa4), (23, 0x0b34)):
         key = 'CODE', number
         name, data = resources[key]
         try:
             compare(obj, {**resources, key: (name, damaged(data, pos))}, rows)
         except ValueError:
+            rejected += 1
             continue
         raise ValueError(f'Accepted changed CD code at {number}:{pos:04x}')
+    key = 'STR#', 3015
+    name, text = resources[key]
+    try:
+        compare(obj, {**resources, key: (name, damaged(text, 2))}, rows)
+    except ValueError:
+        rejected += 1
+    else:
+        raise ValueError('Accepted a changed conversation prompt length')
     key = 'HVof', 129
     name, path = resources[key]
     try:
         compare(obj, {**resources, key: (name, path[:-2])}, rows)
     except ValueError:
-        pass
+        rejected += 1
     else:
         raise ValueError('Accepted a shortened map path')
     key = 'DITL', 9020
@@ -2367,10 +3444,14 @@ def self_test(obj, resources, rows):
     try:
         compare(obj, {**resources, key: (name, damaged(form, 30+4*14))}, rows)
     except ValueError:
-        pass
+        rejected += 1
     else:
         raise ValueError('Accepted a changed fifth name field')
-    for key in (('DITL', 2001), ('TEXT', 200), ('styl', 200), ('STR#', 2112), ('STR#', 2113),
+    for key in (('DITL', 9160), ('DITL', 9161), ('STR#', 2049),
+                ('MENU', 1004), ('DITL', 2040), ('DITL', 2041), ('DITL', 2042),
+                ('DITL', 2043), ('DITL', 2044), ('DITL', 2045), ('DITL', 2047),
+                ('STR#', 2048), ('MENU', 52),
+                ('CONF', 1000), ('DITL', 2001), ('TEXT', 200), ('styl', 200), ('STR#', 2112), ('STR#', 2113),
                 ('DITL', 9000), ('DITL', 9010), ('MENU', 1003), ('DITL', 2050), ('DITL', 9030), ('Scpt', 5310),
                 ('DITL', 9200), ('DITL', 9201), ('DITL', 9202),
                 ('STR#', 3021), ('STR#', 3026),
@@ -2382,10 +3463,34 @@ def self_test(obj, resources, rows):
         try:
             compare(obj, {**resources, key: (label, damaged(data, pos))}, rows)
         except ValueError:
-            pass
+            rejected += 1
         else:
             raise ValueError(f'Accepted changed menu, dialog or script resource {key}')
-    print('589 object and CD corruption checks passed.')
+    print(f'{rejected} object and CD corruption checks passed.')
+
+
+HELPER_TEMPLATE = '6f6f5c655fac67e9e37be2c585373e40de85598002be4acbfd6862ac6fb144f5'
+
+
+def helper_source(resources):
+    """Expand the interface messages only in the local MPW input."""
+    world = unpack_globals(resources['CODE', 23][1])
+    source = (ROOT/'src/otmac/helpers.c').read_bytes().replace(b'\r\n', b'\n')
+    require(sha256(source).hexdigest() == HELPER_TEMPLATE, 'Unexpected helpers template')
+    for name in ('wrongVersionMessage', 'dataFilesMissing', 'savePrompt', 'confirmSavePrompt',
+                 'savedGameName', 'pageTotalSuffix', 'exportPrompt', 'logName', 'healthyText',
+                 'setupDialogGetError', 'setupDialogReleaseError', 'editGetError', 'editReleaseError'):
+        offset, size = GLOBALS[name]
+        start = len(world) + offset
+        slot = world[start:start+size]
+        marker = f'CD_MESSAGE({name})'.encode('ascii')
+        require(source.count(marker) == 1 and len(slot) == size and 0 < slot[0] < size-1,
+                f'Invalid CD message extent for {name}')
+        text = slot[1:1+slot[0]]
+        require(not any(slot[1+slot[0]:]) and all(32 <= b < 127 and b not in b'"\\' for b in text),
+                f'Invalid CD message text for {name}')
+        source = source.replace(marker, b'"\\p' + text + b'"')
+    return verify(source, 'helpers.c')
 
 
 def main():
@@ -2398,10 +3503,10 @@ def main():
                         default=ROOT/'Sample/Oregon Trail CD/Oregon Trail CD.exe:AFP_Resource')
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
-    source = verify((ROOT/'src/otmac/helpers.c').read_bytes().replace(b'\r\n', b'\n'), 'helpers.c')
     fork = args.fork.read_bytes()
     require(sha256(fork).hexdigest() == CD_SHA256, 'Wrong Mac application fork')
     resources = mac_resources(fork)
+    source = helper_source(resources)
     rows, _ = inventory(resources)
     check_evidence(resources, rows)
     obj = build(args.kit, source, args.output_dir) if args.kit else args.object.read_bytes()
@@ -2415,7 +3520,7 @@ def main():
     print(f'{resolved} functions match {size} CD bytes at original addresses with '
           f'{local} local calls, {cross} cross-segment calls, {callbacks} callback addresses '
           f'and {data_refs} A5 data references.')
-    print('362 A5 globals and the QuickDraw port and patterns checked, including 1511 initialized bytes.')
+    print(f'{len(GLOBALS)} A5 globals and the QuickDraw port and patterns checked, including 2829 initialized bytes.')
     print(f'{raw+resolved} complete MPW C functions cover {raw_size+size} Mac CD bytes.')
 
 

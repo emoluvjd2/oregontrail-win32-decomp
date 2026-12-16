@@ -13,6 +13,7 @@ toolchain.all := auto
 COMPILER ?= $(toolchain.$(TARGET))
 PRESERVE_SYMBOLS ?= 0
 MAC_REQUIRE_COMPLETE ?= 0
+MAC_CHECK_68K ?= 0
 
 PYTHON ?= python
 POWERSHELL ?= pwsh.exe
@@ -29,9 +30,17 @@ DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
 MPW_KIT ?= a/mpw-kit
 MPW_LIBS ?=
 MPW_CONTROLS ?=
+MAC_FORK ?=
+MAC_CD ?=
+MPW_LINK_KIT ?=
 
 ifeq ($(toolchain.$(TARGET)),)
 $(error Unknown TARGET '$(TARGET)'. Use win32, win16, win16-dll, mac or all)
+endif
+ifneq ($(MAC_CHECK_68K),0)
+ifneq ($(MAC_CHECK_68K),1)
+$(error MAC_CHECK_68K must be 0 or 1)
+endif
 endif
 ifneq ($(MAC_REQUIRE_COMPLETE),0)
 ifneq ($(MAC_REQUIRE_COMPLETE),1)
@@ -49,7 +58,7 @@ $(error PRESERVE_SYMBOLS=1 applies only to TARGET=win16)
 endif
 endif
 
-.PHONY: build all help
+.PHONY: build all help mac-animator-c mac-main-c
 all:
 	+@$(MAKE) -f "$(build_file)" TARGET=win32 COMPILER=vc4 build
 	+@$(MAKE) -f "$(build_file)" TARGET=win16 COMPILER=bc31ide build
@@ -62,11 +71,18 @@ build:
 ifeq ($(COMPILER),vc4)
 	@cd "$(repo)" && "$(POWERSHELL)" -NoProfile -ExecutionPolicy Bypass -File tools/otmatch/build-release-win32.ps1 -Python "$(PYTHON)" -VcToolsRoot "$(VC4)" -ResourceRoot "$(RESOURCES)" -OutputDirectory "$(OUT)/win32"
 else ifeq ($(COMPILER),mpwc)
-	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build-release-mac.py --kit "$(MPW_KIT)" $(if $(strip $(MPW_LIBS)),--runtime-dir "$(MPW_LIBS)") $(if $(strip $(MPW_CONTROLS)),--control-kit "$(MPW_CONTROLS)") --output-dir "$(OUT)/mac" --self-test $(if $(filter 1,$(MAC_REQUIRE_COMPLETE)),--require-complete)
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build-release-mac.py --kit "$(MPW_KIT)" $(if $(strip $(MPW_LIBS)),--runtime-dir "$(MPW_LIBS)") $(if $(strip $(MPW_CONTROLS)),--control-kit "$(MPW_CONTROLS)") $(if $(strip $(MPW_LINK_KIT)),--apple-link-kit "$(MPW_LINK_KIT)") $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") $(if $(strip $(MAC_CD)),--cd-image "$(MAC_CD)") --output-dir "$(OUT)/mac" --self-test $(if $(filter 1,$(MAC_CHECK_68K)),--check-68k) $(if $(filter 1,$(MAC_REQUIRE_COMPLETE)),--require-complete)
 else
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/win16/build-release-win16.py --bc31-lib "$(BC31_LIB)" --bc5-bin "$(BC5_BIN)" --bc5-include "$(BC5_INCLUDE)" --dosbox "$(DOSBOX)" --output-dir "$(OUT)/win16" $(if $(filter bc5,$(COMPILER)),--dll-only,--bc31-bin "$(BC31_BIN)" --bc31-include "$(BC31_INCLUDE)") $(win16_ide) $(if $(filter 1,$(PRESERVE_SYMBOLS)),--preserve-symbols)
 endif
 endif
+
+# Behavioral comparison only. This target does not build an application.
+mac-animator-c:
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/check_mac_animator_c.py --kit "$(MPW_KIT)" --runtime-dir "$(if $(strip $(MPW_LIBS)),$(MPW_LIBS),a/mpw-libs)" $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") --output-dir "$(OUT)/mac-animator-c" --self-test
+
+mac-main-c:
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/check_mac_main_c.py --kit "$(MPW_KIT)" $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") --output-dir "$(OUT)/mac-main-c" --self-test
 
 help:
 	@echo make -f MAKEFILE all
@@ -75,5 +91,11 @@ help:
 	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31ide BC31_IDE_KIT="$(BC31_IDE_KIT)"
 	@echo make -f MAKEFILE TARGET=win16-dll   COMPILER=bc5
 	@echo make -f MAKEFILE TARGET=mac         COMPILER=mpwc MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
+	@echo make -f MAKEFILE mac-animator-c MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs
+	@echo make -f MAKEFILE mac-main-c MPW_KIT=a/mpw-kit
+	@echo Set MPW_LINK_KIT with MPW_LIBS to check the Mac link and initializer using Apple Link.
+	@echo Set MAC_FORK to a separately preserved raw application resource fork.
+	@echo Set MAC_CD to OTCD.chd to read the Macintosh partition directly.
+	@echo Set MAC_CHECK_68K=1 to exercise the linked routines with Unicorn.
 	@echo Set MAC_REQUIRE_COMPLETE=1 to fail on any missing Mac program bytes.
 	@echo See src/README.MD for tools and local paths.

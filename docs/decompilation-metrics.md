@@ -12,7 +12,7 @@ Each Windows target is compared against the full original files. The Win95 execu
 | OREGONSP.DLL | `54de3d5145545683510b84cc42396ec7ac675724536cbfc601458c58bfa6143b` |
 | Mac application resource fork | `833c67b5b21dad4fa7a466958e3b4067f7ec7402e0ba683dca871a1a7594a72c` |
 
-The [full-file checker](../tools/otmatch/verify_cd_images.py) accepts paths to the four Windows products. The [Mac build](recovery/mac-build.md) reports each resource and every missing interval separately.
+The [full-file checker](../tools/otmatch/verify_cd_images.py) accepts paths to the four Windows products. The [Mac build](recovery/mac-build.md#verified-coverage) checks the full resource fork. All 28 program resources match, including 709 game routines occupying 172,044 bytes. The 395 remaining resources come from the original disc and have no effect on the program total.
 
 ## Borland debug records
 
@@ -24,7 +24,7 @@ The [pre-link step](../tools/otmatch/win16/link_bc31_declarations.py) works on p
 
 The Win16 debug records identify many original names and source locations. The OREGON.RC text embedded in the Win95 executable also preserves resource names. A matching output can arise from different identifiers, equivalent compiler flags and different C expressions. Comments document behavior and reconstruction choices.
 
-The Windows [three sprite loops](recovery/win95-sprite-loops-2026-12-14.md) use readable inline assembly in both ports. C++ owns clipping and setup. Each Mac control has its own linked copy of the required MPW library routines. [Four low-level transfer ranges](recovery/mac-animator-transfers.md) remain outside Mac coverage. No Mac assembly was added.
+The Windows [three sprite loops](recovery/win95-sprite-loops-2026-12-14.md) use readable inline assembly in both ports. C++ owns clipping and setup. Each Mac control has its own linked copy of the required MPW library routines. MPW C supplies 697 game routines and six pixel tables. The remaining [12 assembly procedures](recovery/mac-assembly-review.md) cover 7,418 bytes, including the [four Animator transfers](recovery/mac-animator-transfers.md). The C alternatives remain available for behavioral checks.
 
 ## Local audits
 

@@ -14,39 +14,11 @@
 #define calcCntlRgn 10
 enum { kDisabled = 255 };
 
-/* The Page and Index controls search backwards for a pen or background
-   color. ctSize is the last valid index. Use entry zero as the fallback. */
-RGBColor *GetColor(AuxCtlPtr control, short part)
-{
-    CCTabPtr colors = *control->acCTable;
-    short count = colors->ctSize + 1;
-    ColorSpec *color = &colors->ctTable[count];
-
-    while (count--) {
-        --color;
-        if (color->value == part)
-            return &color->rgb;
-    }
-    return &colors->ctTable[0].rgb;
-}
-
-/* Walk a Picture button's Pascal title from the end, one line per call.
-   The cursor skips the carriage return, reaching -1 after the first line. */
-short Pt2Next(unsigned char *title, short *cursor)
-{
-    enum { carriageReturn = 13 };
-    short length = 0;
-    short position = *cursor;
-
-    title += position;
-    while (position && *title-- != carriageReturn) {
-        length++;
-        position--;
-    }
-    position--;
-    *cursor = position;
-    return length;
-}
+/* The Control Manager enters each resource at offset zero. MPW Link
+   keeps the compiler's procedure order, so define the callbacks before
+   their helpers. Both Page and Index need a local copy of GetColor. */
+RGBColor *GetColor(AuxCtlPtr control, short part);
+short Pt2Next(unsigned char *title, short *cursor);
 
 enum { kLowerLeft = 1, kUpperRight = 2 };
 
@@ -366,8 +338,7 @@ pascal long IndexCDEF(short variant, ControlHandle control, short message, long 
 
 enum { faceWidth = 42, faceHeight = 46, monoIconSize = 128 };
 
-/* The build fills these rows from CDEF 10 on the supplied CD.
-   Each 42-pixel row has six blank bits at the right. */
+/* Each 42-pixel row has six blank bits at the right to align the next row. */
 const unsigned short buttonDown[faceHeight][3] = {
     CD_BITMAP(buttonDown)
 };
@@ -375,6 +346,8 @@ const unsigned short buttonDown[faceHeight][3] = {
 const unsigned short buttonUp[faceHeight][3] = {
     CD_BITMAP(buttonUp)
 };
+
+
 
 /* Draw and track the Picture button with a multiline title over an icon. */
 pascal long IconPushButton(short variant, ControlHandle handle, short message, long parameter)
@@ -543,4 +516,38 @@ pascal long IconPushButton(short variant, ControlHandle handle, short message, l
         SetPenState(&pen);
     }
     return result;
+}
+
+/* The Page and Index controls search backwards for a pen or background
+   color. ctSize is the last valid index. Use entry zero as the fallback. */
+RGBColor *GetColor(AuxCtlPtr control, short part)
+{
+    CCTabPtr colors = *control->acCTable;
+    short count = colors->ctSize + 1;
+    ColorSpec *color = &colors->ctTable[count];
+
+    while (count--) {
+        --color;
+        if (color->value == part)
+            return &color->rgb;
+    }
+    return &colors->ctTable[0].rgb;
+}
+
+/* Walk a Picture button's Pascal title from the end, one line per call.
+   The cursor skips the carriage return, reaching -1 after the first line. */
+short Pt2Next(unsigned char *title, short *cursor)
+{
+    enum { carriageReturn = 13 };
+    short length = 0;
+    short position = *cursor;
+
+    title += position;
+    while (position && *title-- != carriageReturn) {
+        length++;
+        position--;
+    }
+    position--;
+    *cursor = position;
+    return length;
 }

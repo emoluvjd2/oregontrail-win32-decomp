@@ -4,15 +4,15 @@ import json
 from pathlib import Path
 import struct
 
-from check_mac_mpw import ROOT, read_object, require, word
+from check_mac_mpw import ROOT, read_object, require, segment_constants, word
 from check_mac_runtime import layout, link_segment, load
 from check_mac_scopes import inventory
 from mac_mpw_guest import compile_unit
 
 
-TEMPLATE = '1c1265d0160e4ac5a573f3778e25fc68cd1bb7e211525b147b7454649ff51e40'
-SOURCE = 'd7ccc014b84e5421147178e631567f90c4239510333bd6cb2c8723fffebc4d5b'
-OBJECT = 'e2d4c7708a58c9270c4659784f00b3a277536f85fd4bda1170aadce4c7cea2b0'
+TEMPLATE = '3adf62ae4468ac1b0d561a0589bea9e55aa1bd1d8c6f348218351f3f5b91a4b7'
+SOURCE = '2c0e5173035afeab7c0644138bc8a493b08d1fd0d6635b95ff121e16d0ba8f1f'
+OBJECT = '6cc53b221a68c3248c5532e753792a2057bd41bc30a19effcdd020eb8c6a935a'
 # Each entry point is followed by its helper and any local artwork.
 # The same compiled GetColor module belongs in two independent resources.
 CONTROLS = {
@@ -20,6 +20,21 @@ CONTROLS = {
     10: ('ICONPUSHBUTTON', 'Pt2Next', 'buttonUp', 'buttonDown'),
     14: ('INDEXCDEF', 'GetColor'),
 }
+
+
+def picture_storage(raw):
+    """Put only the two compiled bitmap arrays in the movable Controls segment.
+
+    MPW Link treats ordinary C data as A5 globals. Here it needs local
+    addresses. A separate MPW v2 object gives the arrays named segment
+    storage. Apple Lib keeps the original code and all its references.
+    """
+    require(sha256(raw).hexdigest() == OBJECT, 'Unexpected controls.o')
+    arrays = [m for m in read_object(raw) if m['data']]
+    names = CONTROLS[10][2:]
+    require(tuple(m['name'] for m in arrays) == names, 'Wrong Picture arrays')
+    require(all(m['data_size'] == 46*6 for m in arrays), 'Unexpected Picture bitmap')
+    return segment_constants('Controls', arrays)
 
 
 def local_references(module, pictures):
@@ -96,7 +111,7 @@ def build_controls(directory, media, libraries, kit, obj, tests):
     source = control_source(media)
     directory.mkdir()
     raw = (obj.read_bytes() if obj else
-           compile_unit(directory, kit, 'controls', source, SOURCE, 4586))
+           compile_unit(directory, kit, 'controls', source, SOURCE, 4592))
     require(sha256(raw).hexdigest() == OBJECT, 'Wrong MPW 3.1 controls object')
     (directory/'controls.o').write_bytes(raw)
     objects = read_object(raw)

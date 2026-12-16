@@ -59,6 +59,25 @@ The Win95 code saves and restores ESI and EDI both at function scope and again a
 
 The earlier C++ experiments also checked 74 local libraries. Those experiments predate the matched build. C++ can express the same pixel operations. The remaining question is which source would make VC4 emit every original instruction.
 
+### Cross-check after completing the Macintosh build
+
+Recompiling the two current methods with VC4 `/O1` reproduced all 496
+and 699 bytes in their object sections. A second trial replaced just
+the three loops with C++ written using increasing counters, array
+indices or decreasing counters. Each form was compiled with `/O1`,
+`/O2`, `/O1 /Ob2` and `/O1 /G5`. None of the 24 method comparisons
+matched. Each C++ method pushed ESI and EDI once each. The CD contains
+two pushes of each in ClearOffscreen and three of each in CopyObject,
+including one pair for each direction.
+
+The Borland 3.1 audit of the same build verified all 189 Win16 bytes and
+93 source lines, and rejected 20 altered controls. Rechecking the
+earlier Borland 5 C++ comparison object gave 894 and 932 bytes against
+842 and 999 on the CD. Neither method emitted the inner saves of DS,
+SI, DI and ES. The Borland 5 trial uses a different compiler from the
+Win16 release. The instruction-level evidence in the original Borland
+3.1 line table is stronger.
+
 ## Which compiler settings matter
 
 The product compiles [the sprite file](../../src/otwin32/graphics/sprite_blitter_runtime.cpp) with VC4 `/nologo /c /Gd /Zl /O1`. Its local `optimize` directives turn off the preference for size and turn on the preference for speed. To isolate that effect, compile copies of the same source, replacing just the indicated directive lines with blank lines. Leave the three pixel loops intact. Compare the five COFF code sections in order, before linking. The table lists the three methods most relevant to the test, in bytes.

@@ -26,18 +26,74 @@ def longword(raw, offset):
     return struct.unpack_from('>I', raw, offset)[0]
 
 
-def read_object(raw):
-    """Read version 2 MPW objects from the libraries and the C compiler."""
-    require(raw[:4] == b'\x01\x01\x00\x02', 'Expected an MPW 68K object')
+def segment_constants(segment, arrays):
+    """Pack complete MPW data initializers as named, segment-local constants."""
+    names = tuple(m['name'] for m in arrays)
+    require(names and len(set(names)) == len(names) and segment not in names,
+            'Invalid names for local segment storage')
+    dictionary = bytearray()
+    for name in (segment, *names):
+        dictionary.append(len(name))
+        dictionary.extend(name.encode('ascii'))
+    # First and Dictionary records. Symbol 1 is the containing segment.
+    result = bytearray(struct.pack('>BBH', 1, 1, 2))
+    result.extend(struct.pack('>BBHH', 4, 0, 6+len(dictionary), 1))
+    result.extend(dictionary)
+    if len(dictionary) % 2:
+        result.append(0)
+    for symbol, module in enumerate(arrays, 2):
+        data = module['content']
+        require(module['data'] and not module['refs'] and not module['labels'] and not module['gaps']
+                and len(data) == module['data_size'] > 0 and not len(data) % 2, 'Unexpected constant data')
+        # One Module and one Contents record per named constant.
+        result.extend(struct.pack('>BBHH', 5, 8, symbol, 1))
+        result.extend(struct.pack('>BBHI', 8, 8, 8+len(data), 0))
+        result.extend(data)
+    result.extend(struct.pack('>BB', 2, 0))  # Last record
+    decoded = read_object(result)
+    require(len(decoded) == len(arrays) and all(
+        m['name'] == src['name'] and m['content'] == src['content']
+        and m['segment'] == segment and not m['refs'] and not m['labels']
+        for m, src in zip(decoded, arrays)), 'Invalid segment storage')
+    return bytes(result)
+
+
+def read_object(raw, *, track_content=False, assembler=False):
+    """Read version 2 MPW objects with the observed producer flags."""
+    # MPW Asm 3.2.2 writes a different First record from C 3.2.4.
+    # Keep the library/C check strict and require explicit Asm input.
+    expected = b'\x01\x00\x00\x02' if assembler else b'\x01\x01\x00\x02'
+    require(raw[:4] == expected, 'Expected an MPW 68K object')
     fixed = {2: 2, 5: 6, 6: 8, 7: 6, 11: 8}
     pos = 4
     names = {0: ''}
     modules = []
+    module = None
     while pos < len(raw):
+        require(pos + 2 <= len(raw), 'Truncated MPW record header')
         tag, flags = raw[pos:pos+2]
         require(2 <= tag <= 11, f'Unexpected record type {tag}')
+        if assembler:
+            # Only the v2 non-SADE record subset is supported here.
+            require(tag in (2, 4, 5, 6, 7, 8, 9, 10), 'Unsupported Asm record')
+            require(tag != 4 or flags == 0, 'Unsupported Asm dictionary flags')
+            require(tag != 2 or flags == 0, 'Unexpected Asm end flags')
+            require(tag < 6 or module is not None, 'Asm record before module')
+        require(tag in fixed or pos + 4 <= len(raw), 'Truncated MPW record size')
         size = fixed[tag] if tag in fixed else word(raw, pos+2)
         require(2 <= size <= len(raw)-pos, 'Invalid MPW record size')
+        if assembler:
+            require(size + size % 2 <= len(raw)-pos, 'Truncated Asm record padding')
+            if tag == 4:
+                require(size >= 7, 'Truncated Asm dictionary')
+            elif tag == 8:
+                header = 4 + (4 if flags & 8 else 0) + (2 if flags & 16 else 0)
+                require(size >= header, 'Truncated Asm content record')
+            elif tag in (9, 10):
+                header = 6 if tag == 9 else 8
+                step = 4 if flags & 8 else 2
+                require(size > header and (size-header) % step == 0,
+                        'Malformed Asm reference list')
         record = raw[pos:pos+size]
         pos += size + size % 2
         if tag == 2:
@@ -45,6 +101,16 @@ def read_object(raw):
             # MPW C may write library names after the last code module.
             # Resolve references once the entire dictionary is available.
             for module in modules:
+                if assembler:
+                    size = module.get('size')
+                    length = len(module['content'])
+                    require(size is not None and (length <= size if module['data'] else length == size),
+                            'Wrong Asm module extent')
+                    require(all(offset < size for offset in module['labels'].values()),
+                            'Asm entry outside module')
+                    for offset, flags, _, _ in module['refs']:
+                        require(offset + (2 if flags & 16 else 4) <= length,
+                                'Asm reference outside module')
                 refs = []
                 for offset, flags, index, other in module['refs']:
                     require(index in names and (other is None or other in names),
@@ -60,6 +126,8 @@ def read_object(raw):
             while i < size:
                 end = i+1+record[i]
                 require(end <= size, 'Truncated symbol')
+                if assembler:
+                    require(index <= 65535 and index not in names, 'Invalid Asm dictionary id')
                 names[index] = record[i+1:end].decode('mac_roman')
                 i = end
                 index += 1
@@ -67,6 +135,9 @@ def read_object(raw):
             # For a data module the second word is a length, not a
             # dictionary index. Long sizes can follow in a tag 7 record.
             data = bool(flags & 1)
+            if assembler:
+                require(word(record, 2) in names and (data or word(record, 4) in names),
+                        'Unknown Asm module or segment')
             module = dict(name=names[word(record, 2)], dictionary_id=word(record, 2),
                           segment='' if data else names.get(word(record, 4), ''),
                           data=data, content=bytearray(), gaps=[], refs=[], labels={})
@@ -75,8 +146,14 @@ def read_object(raw):
                 module['module_flags'] = flags
             modules.append(module)
         elif tag == 6:
+            if assembler:
+                index = word(record, 2)
+                require(index in names and names[index] not in module['labels'],
+                        'Unknown or duplicate Asm entry')
             module['labels'][names[word(record, 2)]] = longword(record, 4)
         elif tag == 7:
+            if assembler:
+                require('size' not in module, 'Duplicate Asm module size')
             module['size'] = longword(record, 2)
         elif tag == 8:
             offset = longword(record, 4) if flags & 8 else 0
@@ -89,6 +166,11 @@ def read_object(raw):
             if offset > len(content):
                 module['gaps'].append((len(content), offset))
                 content.extend(bytes(offset-len(content)))
+            if track_content and start < size:
+                # Tests must change the literal at the specified module
+                # offset even when MPW splits a procedure between records.
+                payload = pos - size - size % 2 + start
+                module.setdefault('records', []).append((offset, payload, size-start, count))
             content.extend(record[start:] * count)
         elif tag in (9, 10):  # Symbol reference, or difference between two symbols
             index = word(record, 4)
@@ -98,6 +180,11 @@ def read_object(raw):
                 offset = word(record, i) if step == 2 else longword(record, i)
                 module['refs'].append((offset, flags, index, other))
     raise ValueError('Missing MPW end record')
+
+
+def read_comparison_object(raw):
+    """Only for independent candidate objects, never the application build."""
+    return read_object(raw, assembler=raw[:4] == b'\x01\x00\x00\x02')
 
 
 def unpack_globals(code):

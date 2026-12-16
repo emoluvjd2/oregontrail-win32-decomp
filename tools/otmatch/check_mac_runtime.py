@@ -58,6 +58,7 @@ PLOOKUPNAME PREGISTERNAME NBPSETENTITY NBPSETNTE MPPOPEN ATPLOAD NBPEXTRACT
 
 MAIN_START = 0x42c6
 GAME_MAIN = 0x17b4
+CONTROL_SIZES = {8: 0x492, 10: 0x820, 14: 0x63a}
 A5_SIZE = 0x372e
 STUB_BASE = 0x22
 SANE_STUB = 0x0d72
@@ -205,7 +206,7 @@ def link_controls(interface, libraries):
             require(symbols['LDIVT'] == {8: 0x3d8, 10: 0x732, 14: 0x580}[number],
                     f'Unexpected CDEF {number} arithmetic layout')
         if 'COMPACTMEM' in symbols:
-            require(end == {8: 0x492, 10: 0x820, 14: 0x63a}[number],
+            require(end == CONTROL_SIZES[number],
                     f'Unexpected CDEF {number} library extent')
         sections[number] = (start, link_segment(parts, symbols, {}, {}))
         names[number] = symbols

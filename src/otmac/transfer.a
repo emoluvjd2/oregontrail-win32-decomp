@@ -1,0 +1,606 @@
+        ; Copy a rectangle of packed QuickDraw pixels without scaling.
+        ; The source rectangle supplies the starting point. The clipped
+        ; destination supplies the extent and pixel depth for both maps.
+        ; See experimental/animator_transfers.c for the C comparison.
+        ;
+        ; A1 and A3 walk the two rows, A2 and A4 hold their strides.
+        ; The fast paths read up to five groups before the first store.
+        ; The general path calculates one entry address for all rows.
+        ; Ordinary MPW C switches use a different base for the offsets.
+        ; Symantec C emits comparisons for a switch with four cases.
+
+        SEG     'Animator'
+
+        ; Pascal parameters, in reverse order. The mask region is unused.
+maskRgn         EQU     8
+mode            EQU     12
+dstRect         EQU     14
+srcRect         EQU     18
+dstBits         EQU     22
+srcBits         EQU     26
+argBytes        EQU     22
+
+        ; Fields in BitMap, PixMap, GrafPort and Region.
+rowBytes        EQU     4
+pixelSize       EQU     32
+portBits        EQU     2
+clipRgn         EQU     28
+rgnBBox         EQU     2
+strideMask      EQU     $3FFF
+beforeHandle    EQU     $BFFF
+
+        ; Local points and rectangles use QuickDraw order (v,h).
+readLeadWord    EQU     -2
+modeIndex       EQU     -4
+srcTop          EQU     -12
+srcLeft         EQU     -10
+srcBottom       EQU     -8
+srcRight        EQU     -6
+dstTop          EQU     -20
+dstLeft         EQU     -18
+dstBottom       EQU     -16
+dstRight        EQU     -14
+clipTop         EQU     -28
+clipLeft        EQU     -26
+clipBottom      EQU     -24
+clipRight       EQU     -22
+readTop         EQU     -32
+readLeft        EQU     -30
+boundsTop       EQU     -40
+boundsBottom    EQU     -36
+depth           EQU     -42
+savedRightMask  EQU     -44             ; reuses depth after setup
+frameBytes      EQU     46
+
+        ; Blend a rotated group with its predecessor. D2 selects the
+        ; new bits. The previous group supplies the bits across the seam.
+        MACRO
+        JoinGroups &previous,&current
+        EOR.L   &previous,&current
+        AND.L   D2,&current
+        EOR.L   &previous,&current
+        ENDM
+
+        ; Advance the stream while retaining the rotated input for
+        ; the next group. A final group needs no saved copy.
+        MACRO
+        ReadGroup
+        MOVE.L  (A1)+,D1
+        ROR.L   D3,D1
+        MOVE.L  D1,D0
+        JoinGroups D4,D1
+        MOVE.L  D0,D4
+        ENDM
+
+        MACRO
+        ReadLast
+        MOVE.L  (A1)+,D1
+        ROR.L   D3,D1
+        JoinGroups D4,D1
+        ENDM
+
+        ; Write only the selected bits of a partial group. XOR with
+        ; the destination again to leave its unselected bits intact.
+        MACRO
+        WriteEdge &input,&mask
+        MOVE.L  (A3),D0
+        EOR.L   D0,&input
+        AND.L   &mask,&input
+        EOR.L   &input,(A3)+
+        ENDM
+
+        ; For a multiple-register store, preserve the untouched bits
+        ; in the result register before writing the entire row.
+        MACRO
+        MergeEdge &input,&mask,&offset
+        MOVE.L  &offset(A3),D0
+        EOR.L   D0,&input
+        AND.L   &mask,&input
+        EOR.L   D0,&input
+        ENDM
+
+TRANSFERBITS PROC EXPORT
+        IMPORT  transferEdges
+        LINK    A6,#-frameBytes
+        MOVEM.L D3-D7/A2-A4,-(SP)
+
+        ; Work on local rectangles so clipping leaves the caller's
+        ; coordinates alone.
+        MOVEA.L dstRect(A6),A0
+        LEA     dstTop(A6),A1
+        MOVE.L  (A0)+,(A1)+
+        MOVE.L  (A0),(A1)
+        MOVEA.L srcRect(A6),A0
+        LEA     srcTop(A6),A1
+        MOVE.L  (A0)+,(A1)+
+        MOVE.L  (A0),(A1)
+
+        ; A BitMap is monochrome. A negative rowBytes denotes color.
+        ; If both high bits are set, follow the port's PixMap handle.
+        MOVEA.L dstBits(A6),A0
+        MOVE.W  #1,depth(A6)
+        MOVE.W  rowBytes(A0),D0
+        BPL.S   haveDest
+        CMPI.W  #beforeHandle,D0
+        BLS.S   destPixmap
+        MOVEA.L (A0),A0
+        MOVEA.L (A0),A0
+        MOVE.W  rowBytes(A0),D0
+destPixmap
+        MOVE.W  pixelSize(A0),depth(A6)
+        ANDI.W  #strideMask,D0
+haveDest
+        MOVEA.L (A0)+,A3
+        MOVEA.W D0,A4
+        ADDQ.W  #2,A0
+        MOVE.L  (A0)+,boundsTop(A6)
+        MOVE.L  (A0)+,boundsBottom(A6)
+        MOVE.L  -(A0),clipBottom(A6)
+        MOVE.L  -(A0),clipTop(A6)
+
+        ; Use the current port's clip box only when its pixels are
+        ; the destination. Otherwise keep the destination bounds.
+        MOVEA.L (A5),A0
+        MOVEA.L (A0),A0
+        MOVE.W  portBits+rowBytes(A0),D0
+        BPL.S   monoPort
+        MOVEA.L portBits(A0),A0
+        MOVEA.L (A0),A0
+        CMPA.L  (A0),A3
+        BNE.S   checkOverlap
+        BRA.S   portClip
+monoPort
+        CMPA.L  portBits(A0),A3
+        BNE.S   checkOverlap
+portClip
+        MOVEA.L (A5),A0
+        MOVEA.L (A0),A0
+        MOVEA.L clipRgn(A0),A0
+        MOVEA.L (A0),A0
+        MOVE.L  rgnBBox(A0),clipTop(A6)
+        MOVE.L  rgnBBox+4(A0),clipBottom(A6)
+
+        ; Test the original edges for separation before clipping.
+checkOverlap
+        MOVE.L  clipTop(A6),D0
+        CMP.W   dstRight(A6),D0
+        BGE.W   done
+        SWAP    D0
+        CMP.W   dstBottom(A6),D0
+        BGE.W   done
+        MOVE.L  clipBottom(A6),D0
+        CMP.W   dstLeft(A6),D0
+        BLE.W   done
+        SWAP    D0
+        CMP.W   dstTop(A6),D0
+        BLE.W   done
+
+        ; Convert the source rectangle to coordinates relative to
+        ; the map's top left. Only its origin is used from here on.
+        MOVEA.L srcBits(A6),A0
+        MOVE.W  rowBytes(A0),D0
+        CMPI.W  #beforeHandle,D0
+        BLS.S   haveSource
+        MOVEA.L (A0),A0
+        MOVEA.L (A0),A0
+        MOVE.W  rowBytes(A0),D0
+haveSource
+        ANDI.W  #strideMask,D0
+        MOVEA.L (A0)+,A1
+        MOVEA.W D0,A2
+        ADDQ.W  #2,A0
+        MOVE.L  (A0),D0
+        BEQ.S   clipArea
+        SUB.W   D0,srcLeft(A6)
+        SUB.W   D0,srcRight(A6)
+        SWAP    D0
+        SUB.W   D0,srcTop(A6)
+        SUB.W   D0,srcBottom(A6)
+
+        ; Advance the read origin by the amount removed on the left
+        ; and top. Right and bottom only limit the destination.
+clipArea
+        MOVE.L  srcTop(A6),readTop(A6)
+        MOVE.L  clipTop(A6),D0
+        SUB.W   dstLeft(A6),D0
+        BLE.S   checkTop
+        ADD.W   D0,readLeft(A6)
+        MOVE.W  clipLeft(A6),dstLeft(A6)
+checkTop
+        SWAP    D0
+        SUB.W   dstTop(A6),D0
+        BLE.S   checkRight
+        ADD.W   D0,readTop(A6)
+        MOVE.W  clipTop(A6),dstTop(A6)
+checkRight
+        MOVE.L  clipBottom(A6),D0
+        CMP.W   dstRight(A6),D0
+        BGE.S   checkBottom
+        MOVE.W  D0,dstRight(A6)
+checkBottom
+        SWAP    D0
+        CMP.W   dstBottom(A6),D0
+        BGE.S   countRows
+        MOVE.W  D0,dstBottom(A6)
+countRows
+        MOVE.W  dstBottom(A6),D3
+        SUB.W   dstTop(A6),D3
+        BLE.W   done
+        SUBQ.W  #1,D3
+
+        ; Remove the destination origin and convert horizontal pixel
+        ; counts to bit positions using the destination's depth.
+        MOVE.L  boundsTop(A6),D0
+        SUB.W   D0,dstLeft(A6)
+        SUB.W   D0,dstRight(A6)
+        SWAP    D0
+        SUB.W   D0,dstTop(A6)
+        SUB.W   D0,dstBottom(A6)
+        MOVE.W  depth(A6),D0
+        CMPI.W  #1,D0
+        BEQ.S   locateWords
+        MOVE.W  readLeft(A6),D1
+        MULU.W  D0,D1
+        MOVE.W  D1,readLeft(A6)
+        MOVE.W  dstLeft(A6),D1
+        MULU.W  D0,D1
+        MOVE.W  D1,dstLeft(A6)
+        MOVE.W  dstRight(A6),D1
+        MULU.W  D0,D1
+        MOVE.W  D1,dstRight(A6)
+
+        ; Start each row on a 16-bit boundary. The original treats
+        ; the read position as unsigned and the write position as signed.
+locateWords
+        MOVE.W  readTop(A6),D0
+        MOVE.W  A2,D1
+        MULU.W  D1,D0
+        ADDA.L  D0,A1
+        MOVE.W  readLeft(A6),D0
+        LSR.W   #4,D0
+        LSL.W   #1,D0
+        ADDA.W  D0,A1
+        MOVE.W  dstTop(A6),D0
+        MOVE.W  A4,D1
+        MULU.W  D1,D0
+        ADDA.L  D0,A3
+        MOVE.W  dstLeft(A6),D0
+        ASR.W   #4,D0
+        ASL.W   #1,D0
+        ADDA.W  D0,A3
+
+        ; Pack the row countdown above the rotation count in D3.
+        ; A negative difference consumes one extra source word.
+        SWAP    D3
+        CLR.W   readLeadWord(A6)
+        MOVE.W  #15,D0
+        MOVE.W  dstLeft(A6),D3
+        AND.W   D0,D3
+        AND.W   readLeft(A6),D0
+        SUB.W   D0,D3
+        BPL.S   leftMask
+        ADDI.W  #16,D3
+        SUBQ.W  #1,readLeadWord(A6)
+        SUBQ.W  #2,A2
+
+        ; Each word in transferEdges has the first n high bits set.
+        ; D5 selects bits from the left edge to the end of a group.
+leftMask
+        MOVE.W  dstLeft(A6),D5
+        ANDI.W  #15,D5
+        LSL.W   #1,D5
+        LEA     transferEdges(PC),A0
+        MOVE.W  (A0,D5.W),D5
+        NOT.W   D5
+        SWAP    D5
+        MOVE.W  #$FFFF,D5
+
+        ; D6 selects bits through the final pixel. If it lands in
+        ; the second word of its group, keep the whole first word.
+        MOVEQ   #0,D6
+        MOVE.W  dstRight(A6),D6
+        MOVE.W  dstLeft(A6),D0
+        ANDI.W  #$FFF0,D0
+        SUB.W   D0,D6
+        SUBQ.W  #1,D6
+        BTST    #4,D6
+        BEQ.S   rightMask
+        SWAP    D6
+        SUBQ.W  #1,D6
+        SWAP    D6
+rightMask
+        ANDI.W  #15,D6
+        LSL.W   #1,D6
+        LEA     transferEdges+2(PC),A0
+        MOVE.W  (A0,D6.W),D6
+        TST.L   D6
+        BMI.S   countGroups
+        SWAP    D6
+
+        ; Round up to 32-bit groups in a word. Combine the masks if
+        ; the two ends meet. D7 holds the number of interior groups,
+        ; negative for a single group (also for a wrapped count of zero).
+countGroups
+        MOVE.W  dstLeft(A6),D0
+        ANDI.W  #$FFF0,D0
+        MOVE.W  dstRight(A6),D7
+        ADDI.W  #31,D7
+        SUB.W   D0,D7
+        LSR.W   #5,D7
+        SUBQ.W  #1,D7
+        BNE.S   splitMask
+        AND.L   D6,D5
+splitMask
+        SUBQ.W  #1,D7
+        MOVE.W  D3,D2
+        LSL.W   #1,D2
+        LEA     transferEdges(PC),A0
+        MOVE.W  (A0,D2.W),D2
+        NOT.W   D2
+        SWAP    D2
+        MOVE.W  #$FFFF,D2
+
+        ; Only the low two QuickDraw mode bits matter. Small copies
+        ; that start without a leading word can preload the entire row.
+        MOVE.W  mode(A6),D0
+        ANDI.W  #3,D0
+        ADD.W   D0,D0
+        MOVE.W  D0,modeIndex(A6)
+        BNE.S   longRows
+        TST.W   readLeadWord(A6)
+        BNE.S   longRows
+        CMPI.W  #3,D7
+        BLE.W   smallCopy
+
+        ; Subtract the bytes consumed by postincrement on every row.
+longRows
+        MOVE.W  D7,D0
+        ADDQ.W  #2,D0
+        LSL.W   #2,D0
+        SUBA.W  D0,A2
+        SUBA.W  D0,A4
+        TST.W   modeIndex(A6)
+        BNE.S   selectMode
+        TST.W   D3
+        BNE.S   selectMode
+
+        ; Aligned srcCopy needs no rotation. The entire interior
+        ; reduces to a load and store in one instruction per group.
+        SWAP    D3
+alignedRow
+        MOVE.L  (A1)+,D1
+        WriteEdge D1,D5
+        MOVE.W  D7,D1
+        BEQ.S   alignedLast
+        BMI.S   alignedNext
+        SUBQ.W  #1,D1
+alignedMiddle
+        MOVE.L  (A1)+,(A3)+
+        DBRA    D1,alignedMiddle
+alignedLast
+        MOVE.L  (A1)+,D1
+        WriteEdge D1,D6
+alignedNext
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        DBRA    D3,alignedRow
+        BRA.W   done
+
+        ; Hold the selected routine in A0 and the count on the stack
+        ; between rows. D4 carries the previous rotated input.
+selectMode
+        SWAP    D3
+        MOVE.W  modeIndex(A6),D1
+        MOVE.W  modes(PC,D1.W),D1
+        LEA     modes(PC,D1.W),A0
+        MOVE.W  D7,-(SP)
+generalRow
+        SWAP    D3
+        MOVEQ   #0,D4
+        TST.W   readLeadWord(A6)
+        BEQ.S   firstGroup
+        MOVE.W  (A1)+,D4
+        ROR.L   D3,D4
+firstGroup
+        ReadGroup
+        JMP     (A0)
+modes
+        DC.W    copyBitsRow-modes,orBitsRow-modes
+        DC.W    xorBitsRow-modes,bicBitsRow-modes
+
+        ; srcOr sets destination bits wherever the source is one.
+orBitsRow
+        AND.L   D5,D1
+        OR.L    D1,(A3)+
+        MOVE.W  (SP),D7
+        BEQ.S   orLast
+        BMI.W   nextRow
+        SUBQ.W  #1,D7
+orMiddle
+        ReadGroup
+        OR.L    D1,(A3)+
+        DBRA    D7,orMiddle
+orLast
+        ReadLast
+        AND.L   D6,D1
+        OR.L    D1,(A3)+
+        BRA.W   nextRow
+
+        ; srcXor toggles each selected bit.
+xorBitsRow
+        AND.L   D5,D1
+        EOR.L   D1,(A3)+
+        MOVE.W  (SP),D7
+        BEQ.S   xorLast
+        BMI.W   nextRow
+        SUBQ.W  #1,D7
+xorMiddle
+        ReadGroup
+        EOR.L   D1,(A3)+
+        DBRA    D7,xorMiddle
+xorLast
+        ReadLast
+        AND.L   D6,D1
+        EOR.L   D1,(A3)+
+        BRA.S   nextRow
+
+        ; srcBic clears the destination under the source mask.
+bicBitsRow
+        AND.L   D5,D1
+        NOT.L   D1
+        AND.L   D1,(A3)+
+        MOVE.W  (SP),D7
+        BEQ.S   bicLast
+        BMI.S   nextRow
+        SUBQ.W  #1,D7
+bicMiddle
+        ReadGroup
+        NOT.L   D1
+        AND.L   D1,(A3)+
+        DBRA    D7,bicMiddle
+bicLast
+        ReadLast
+        AND.L   D6,D1
+        NOT.L   D1
+        AND.L   D1,(A3)+
+        BRA.S   nextRow
+
+        ; Unaligned srcCopy replaces selected bits with the source.
+copyBitsRow
+        WriteEdge D1,D5
+        MOVE.W  (SP),D7
+        BEQ.S   copyLast
+        BMI.S   nextRow
+        SUBQ.W  #1,D7
+copyMiddle
+        ReadGroup
+        MOVE.L  D1,(A3)+
+        DBRA    D7,copyMiddle
+copyLast
+        ReadLast
+        WriteEdge D1,D6
+nextRow
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        SWAP    D3
+        DBRA    D3,generalRow
+        ADDQ.W  #2,SP
+        BRA.W   done
+
+        ; Short copies read all source groups before changing any
+        ; pixels, which matters when source and destination overlap.
+        ; D4 can count the rows when only one or two groups are needed.
+smallCopy
+        SWAP    D3
+        TST.W   D7
+        BPL.S   checkTwo
+        MOVE.W  D3,D4
+        SWAP    D3
+oneGroup
+        MOVE.L  (A1),D1
+        ROR.L   D3,D1
+        MOVE.L  (A3),D0
+        EOR.L   D0,D1
+        AND.L   D5,D1
+        EOR.L   D1,(A3)
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        DBRA    D4,oneGroup
+        BRA.W   done
+
+checkTwo
+        BNE.S   checkThree
+        MOVE.W  D3,D4
+        SWAP    D3
+        SUBQ.W  #8,A4
+twoGroups
+        MOVEM.L (A1),D1/D7
+        ROR.L   D3,D1
+        ROR.L   D3,D7
+        JoinGroups D1,D7
+        WriteEdge D1,D5
+        WriteEdge D7,D6
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        DBRA    D4,twoGroups
+        BRA.W   done
+
+        ; With three or more groups join from right to left before
+        ; merging both edges. The following store writes a whole row.
+checkThree
+        SUBQ.W  #1,D7
+        BNE.S   checkFour
+threeGroups
+        MOVEM.L (A1),D1/D4/D7
+        SWAP    D3
+        ROR.L   D3,D1
+        ROR.L   D3,D4
+        ROR.L   D3,D7
+        JoinGroups D4,D7
+        JoinGroups D1,D4
+        MergeEdge D1,D5,0
+        MergeEdge D7,D6,8
+        MOVEM.L D1/D4/D7,(A3)
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        SWAP    D3
+        DBRA    D3,threeGroups
+        BRA.W   done
+
+        ; Borrow D5 for another group and keep the left mask on the stack.
+checkFour
+        MOVE.L  D5,-(SP)
+        SUBQ.W  #1,D7
+        BNE.S   saveRight
+fourGroups
+        MOVEM.L (A1),D1/D4-D5/D7
+        SWAP    D3
+        ROR.L   D3,D1
+        ROR.L   D3,D4
+        ROR.L   D3,D5
+        ROR.L   D3,D7
+        JoinGroups D5,D7
+        JoinGroups D4,D5
+        JoinGroups D1,D4
+        MergeEdge D1,(SP),0
+        MergeEdge D7,D6,12
+        MOVEM.L D1/D4-D5/D7,(A3)
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        SWAP    D3
+        DBRA    D3,fourGroups
+        ADDQ.W  #4,SP
+        BRA.S   done
+
+        ; Five groups need D6 too. The pixel depth is no longer live.
+saveRight
+        MOVE.L  D6,savedRightMask(A6)
+fiveGroups
+        MOVEM.L (A1),D1/D4-D7
+        SWAP    D3
+        ROR.L   D3,D1
+        ROR.L   D3,D4
+        ROR.L   D3,D5
+        ROR.L   D3,D6
+        ROR.L   D3,D7
+        JoinGroups D6,D7
+        JoinGroups D5,D6
+        JoinGroups D4,D5
+        JoinGroups D1,D4
+        MergeEdge D1,(SP),0
+        MergeEdge D7,savedRightMask(A6),16
+        MOVEM.L D1/D4-D7,(A3)
+        ADDA.W  A2,A1
+        ADDA.W  A4,A3
+        SWAP    D3
+        DBRA    D3,fiveGroups
+        ADDQ.W  #4,SP
+
+done
+        MOVEM.L (SP)+,D3-D7/A2-A4
+        UNLK    A6
+        MOVEA.L (SP)+,A0
+        LEA     argBytes(SP),SP
+        JMP     (A0)
+
+        END

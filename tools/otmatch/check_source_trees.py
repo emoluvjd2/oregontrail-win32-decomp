@@ -10,6 +10,7 @@ from pathlib import Path
 import re
 import subprocess
 
+from check_readability import project_include
 from win16.win16_sources import unit_source
 
 
@@ -87,13 +88,22 @@ def check_local(tree, path):
 def check_tree(tree):
     # Also check inactive conditional arms, which dependency reports omit.
     pattern = re.compile(r'^\s*#\s*include\s*"([^"]+)"', re.M)
+    # MPW Asm accepts a quoted or bare file name after INCLUDE.
+    asm_includes = re.compile(r'''^\s*INCLUDE[ \t]+(?:["']([^"'\r\n]+)["']|([^\s;]+))''',
+                              re.I | re.M)
     sources = 0
     for path in tree.rglob('*'):
-        if path.suffix.lower() not in ('.c', '.cpp', '.h', '.hpp', '.inl'):
+        assembly = tree == MAC and path.suffix.lower() == '.a'
+        rez = tree == MAC and path.suffix.lower() == '.r'
+        if not (assembly or rez) and path.suffix.lower() not in ('.c', '.cpp', '.h', '.hpp', '.inl'):
             continue
         check_local(tree, path.resolve())
-        for target in pattern.findall(path.read_text('latin1')):
-            check_local(tree, (path.parent / target).resolve())
+        source = path.read_text('latin1')
+        if assembly:
+            for quoted, bare in asm_includes.findall(source):
+                check_local(tree, (path.parent / (quoted or bare)).resolve())
+        for target in pattern.findall(source):
+            check_local(tree, project_include(path, target))
         sources += 1
     if not sources:
         raise ValueError(f'Empty source tree: {tree}')

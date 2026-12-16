@@ -1,0 +1,58 @@
+        ; The system passes an ATP request or VBL task in A0. It may
+        ; interrupt a different process, so the incoming A5 cannot
+        ; identify our globals. OpenMaster and the two timer installers
+        ; store the application's A5 immediately before each record.
+        ;
+        ; MPW C 3.2.4 passes an ordinary argument on the stack and its
+        ; procedure generator excludes A6 from multiple-register saves.
+        ; These three short entries bridge the system convention to C.
+        ; All actual request, message and clock work stays in helpers.c.
+
+        SEG     'Main'
+
+ConfigCompletion PROC EXPORT
+        IMPORT  ProcessConfigRequest
+
+        ; ATP completion has no frame. Preserve D3-D7 and A2-A6,
+        ; including the interrupted process's A5, around the C call.
+        MOVEM.L D3-D7/A2-A6,-(SP)
+        MOVE.L  -4(A0),A5
+        MOVE.L  A0,-(SP)
+        JSR     ProcessConfigRequest
+        ADDQ.W  #4,SP
+        MOVEM.L (SP)+,D3-D7/A2-A6
+        RTS
+
+PACKETRETRACE PROC EXPORT
+        IMPORT  DispatchMessages
+
+        ; The VBL entries establish a frame and preserve D2 as well.
+        ; PktInit installed this task with its own saved application A5.
+        LINK    A6,#0
+        MOVEM.L D2-D7/A2-A6,-(SP)
+        MOVE.L  -4(A0),A5
+        MOVE.L  A0,-(SP)
+        JSR     DispatchMessages
+        ADDQ.W  #4,SP
+        MOVEM.L (SP)+,D2-D7/A2-A6
+        UNLK    A6
+        RTS
+
+        SEG     'Model'
+
+MODELRETRACE PROC EXPORT
+        IMPORT  AdvanceClock
+
+        ; ModelInit installs the clock task. Keeping its entry with
+        ; AdvanceClock lets the timer call the resident worker directly.
+        LINK    A6,#0
+        MOVEM.L D2-D7/A2-A6,-(SP)
+        MOVE.L  -4(A0),A5
+        MOVE.L  A0,-(SP)
+        JSR     AdvanceClock
+        ADDQ.W  #4,SP
+        MOVEM.L (SP)+,D2-D7/A2-A6
+        UNLK    A6
+        RTS
+
+        END

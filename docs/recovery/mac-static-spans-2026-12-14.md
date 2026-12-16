@@ -12,18 +12,47 @@ Use `--fork` for a preserved raw fork and `--output` for a new JSON inventory. O
 
 `CODE 0` contains 428 distinct loader targets. Each eight-byte entry identifies the segment and its offset past the four-byte segment header. Each of the 23 segment headers independently specifies the first slot and count. All 2,088 reached A5-relative calls resolve to those stubs.
 
-Function lengths require additional evidence. For example, `Model` has consecutive loader targets at `2f20` and `2fce`. The temperature routine returns at `2f88`. A local call from `3936` targets `2f8a`, the start of a separate routine in that interval. The [calendar comparison](mac-build.md) uses another local target at `24ae`, reached from `2182`.
+Function lengths require additional evidence. For example, `Model` has consecutive loader targets at `2f20` and `2fce`. The temperature routine returns at `2f88`. A local call from `3936` targets `2f8a`, the start of a separate routine in that interval. The calendar comparison uses another local target at `24ae`, reached from `2182`.
 
 | Resources | Entry evidence | Bounded spans | Span bytes | Inline table bytes included |
 | --- | --- | ---: | ---: | ---: |
-| `CODE 1–23` | 428 loader targets and 378 additional local call targets | 744 | 166,892 | 992 |
+| `CODE 1–23` | 428 loader targets and 378 additional local call targets | 757 | 177,726 | 3,094 |
 | `CDEF 8, 10, 14` | 3 control entries and 24 additional local call targets | 6 | 3,530 | 22 |
 
-The checker follows reachable branches, including 49 guarded indexed jumps. It treats calls and Toolbox traps as returning. A bounded span requires continuous coverage, no shared branches, a path to a recognized return from every instruction, and an adjoining entry, symbol or resource end. Eleven in-memory tests change loader or call targets, symbols, initializer data, switches and the special cases below independently of the fork digest.
+The checker follows reachable branches, including 49 guarded indexed jumps and five computed jumps in Animator. It treats calls and Toolbox traps as returning. A bounded span requires continuous coverage, no shared branches, a path to a recognized return from every reached instruction, and an adjoining entry, symbol or resource end. Thirty-eight in-memory tests change loader or call targets, symbols, initializer data, switches and the special cases below independently of the fork digest.
 
-Four more boundaries now have independent evidence. Attract `011c` is a four-byte unreachable branch to the common exit at `02aa` immediately after the six-way jump table. In Raft, the branch at `01b0` skips a two-byte return-value assignment at `01b2`. The C compiler reproduces both. The two Raft procedures starting at `0780` and `0f08` read ten-byte SANE extended constants through PC-relative addresses. The checker follows each address and requires two long copies followed by a word copy. These reads cover the six constants at `0c72–0cae` and the one at `10a0–10aa` exactly. The inventory records the six unreachable bytes and 70 literal bytes apart from the reached instructions. It leaves other gaps unresolved.
+### Pixel transfers and embedded tables
 
-These counts give a provisional inventory. The total number of functions remains unknown. Static boundaries earn no byte-match credit. The checker leaves 62 `CODE` and 21 `CDEF` entries open. Shared tails, indirect jumps and gaps prevent a unique extent. The 33 indirect calls, address-taken callbacks and unreachable code may hide additional entries. The six-byte `LDEF 1` trampoline is outside the inventory.
+[The pixel checks](../../tools/otmatch/mac_pixel_flow.py) account for eight spans
+totalling 9,098 bytes. Two are in Main and six are in Animator. The checks
+trace the addresses of all six [compiled tables](mac-code-link.md#pixel-lookup-tables)
+back to their users. Table bytes include 1,022 bytes of ordinary switches,
+2,064 bytes of compiled pixel tables and eight bytes of mode offsets.
+The last eight come from four label differences in [TransferBits](../../src/otmac/transfer.a).
+
+In Main, UnpackFields ends at `1626` and its tables extend to `16be`.
+ExpandPaletteIndices ends at `17ac`, followed by eight masks up to `17b4`.
+The checker generates both sets from the field widths. It records each
+table's bounds and the instructions that address it.
+
+In Animator the five jumps reach 966 distinct targets. The two row
+tables select 459 positions each. TransferBits selects four modes.
+Each background routine has 21 targets in the repeated stores and
+one at the row countdown when the group count wraps to zero. The first
+operation in each indexed row has no table entry. The checker accounts
+for those ten bytes as `unused_prefix` and excludes them from the reached
+instruction counts. FillBackground at `3764` is a second entry into the
+same frame as ClearBackground. The checker records it under
+`alternate_entries` and makes no assumption about a game caller.
+The [68000 comparison](mac-animator-c.md) exercises all five jumps.
+
+### Other boundary evidence
+
+MPW C reproduces fourteen unreachable bytes in six functions. After the six-way jump tables in Attract and Display, the compiler emits a branch that no case can reach. Attract `011c` branches to `02aa`. Display `2ffc` branches to `301c` in UserItem. In Main3's LandmarkCaption and Raft's RaftDialog, a return of zero skips the assignment of one at `1854` and `01b2` respectively. In Main2, NoticeAction returns one and skips a second return of one at `0c54`. In Main, NewGameHandle at `12d4` returns the result of NewHandle and skips a second return of zero at `1396`. The checker verifies the surrounding branches and each skipped instruction.
+
+The two Raft procedures starting at `0780` and `0f08` read ten-byte SANE extended constants through PC-relative addresses. The checker follows each address and requires two long copies followed by a word copy. These reads cover the six constants at `0c72–0cae` and the one at `10a0–10aa` exactly. SetupTrade in Main2 takes the address of a single extended 100.0 at `4418` and passes it to the SANE divide operation. The checker follows the PC-relative operand at `4282` and checks the operation and all ten bytes of the constant. The inventory records the fourteen unreachable bytes and 80 literal bytes separately from the reached instructions. It leaves other gaps unresolved.
+
+These counts give a provisional inventory. The total number of functions remains unknown. Static boundaries earn no byte-match credit. The checker leaves 49 `CODE` and 21 `CDEF` entries open. All 49 open `CODE` entries lie in the linked library portion of Main starting at `42c6`. Of those, 33 involve indirect jumps, 13 have shared branches and three have no adjoining boundary. The 33 indirect calls, address-taken callbacks and unreachable code may hide additional entries. The [six-byte `LDEF 1` trampoline](mac-build.md#building-the-list-definition) builds separately and is outside the static CODE inventory.
 
 ## Names and toolchain
 
@@ -135,11 +164,13 @@ The checker pins the CD fork by SHA-256 and checks the scoped entries. It execut
 
 The event test runs from the caller's argument setup at each direct call site. It invokes the helper directly for index 6 as a separate synthetic case. The three dates include leap day in 1848. For each date the test places 0, 0x5a or 0xff in the previous stack contents and in the host adapter's initialized detail field. The host passes a reusable DatedEvent by reference so that the C++ helper overwrites just the date and event without reading uninitialized memory. This storage parameter exists only in the host model. It represents a local stack slot in the original.
 
-All 126 calls agree on the five other arguments and all six payload bytes after big-endian serialization. The checker compares the queued payload with the host record. Separately it supplies the event field to Message 14ac and verifies the parameters passed to the string selector at Main 5232. This checks message selection, leaving network delivery and rendering outside the test. These results measure Mac behavior. The [separate MPW C comparison](mac-mpw-2026-12-14.md) verifies 465 complete functions against 105,216 stored CD bytes. The object matches 83 functions directly. The other 382 match at CD addresses after resolving 669 local calls, 1,290 cross-segment calls, 168 callback addresses and 2,574 A5 data references. The 1,511 initialized bytes of tables, strings, shared wagon text, colors, depths and styles are counted separately. Neither result changes the Windows counts.
+All 126 calls agree on the five other arguments and all six payload bytes after big-endian serialization. The checker compares the queued payload with the host record. Separately it supplies the event field to Message 14ac and verifies the parameters passed to the string selector at Main 5232. This checks message selection, leaving network delivery and rendering outside the test. These results measure Mac behavior.
+
+The [separate MPW C comparison](mac-mpw-2026-12-14.md) verifies 696 complete functions against 164,490 stored CD bytes. The object matches 85 functions directly. The other 611 match at CD addresses after resolving 1,054 local calls, 2,086 cross-segment calls, 272 callback addresses and 4,548 A5 data references. The helper object's 2,829 initialized data bytes are [counted separately](mac-runtime.md). The second MPW object adds ReducePixels at Display 4640, with 136 code bytes and one A5 reference. The [three assembled callbacks](mac-callbacks.md#building-the-entries) add 78 bytes. The nine [string and graphics procedures](mac-assembly-review.md) add 7,340 bytes. The full [application link](mac-build.md) has 709 game functions. Neither result changes the Windows counts.
 
 ## Macintosh river crossings
 
-**A ford has no minimum depth check.** At 1.0 ft, the Mac accepts a ford and rejects floating the wagon. This confirms the [CD river comparison](mac-build.md). The [Windows calculation](../../src/otwin32/river/river_conditions.h) interprets the first two depth bases as whole feet and gives a minimum of 2.0 ft there.
+**A ford has no minimum depth check.** At 1.0 ft, the Mac accepts a ford and rejects floating the wagon. The [Windows calculation](../../src/otwin32/river/river_conditions.h) interprets the first two depth bases as whole feet and gives a minimum of 2.0 ft there.
 
 ### Dimensions and choices
 

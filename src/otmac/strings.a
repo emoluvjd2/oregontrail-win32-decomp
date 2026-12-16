@@ -1,0 +1,122 @@
+        ; Pascal strings store their byte length before the characters.
+        ; MPW C produces the same edits, but the tested compilers do
+        ; not reproduce these byte copies with DBRA and this stack layout.
+        ; See experimental/main_helpers.c for the portable algorithms.
+
+        SEG     'Main'
+
+COPYSTRING PROC EXPORT
+copySource      EQU     12
+copyDestination EQU     8
+
+        LINK    A6,#0
+        MOVE.L  copySource(A6),A0
+        MOVE.L  copyDestination(A6),A1
+        MOVEQ   #0,D0
+        MOVE.B  (A0),D0
+
+        ; Copy the length first. DBRA then copies exactly that many
+        ; characters, so even an empty string writes its length byte.
+copyByte
+        MOVE.B  (A0)+,(A1)+
+        DBRA    D0,copyByte
+        UNLK    A6
+        MOVE.L  (SP)+,A0
+        ADDQ.W  #8,SP
+        JMP     (A0)
+
+EDITSTRING PROC EXPORT
+editText        EQU     16
+prefixLength    EQU     14
+removedLength   EQU     12
+replacement     EQU     8
+
+        ; D5 counts characters to keep at the start of the string.
+        ; D3 counts characters to remove. Each occupies the high byte
+        ; of a stack word. The other byte may contain arbitrary data.
+        LINK    A6,#0
+        MOVEM.L D3-D7/A2-A4,-(SP)
+        MOVE.L  editText(A6),A2
+        MOVE.L  replacement(A6),A3
+        MOVEQ   #0,D5
+        MOVE.B  prefixLength(A6),D5
+        MOVEQ   #0,D3
+        MOVE.B  removedLength(A6),D3
+
+        ; D4 is the signed length change. A null replacement deletes
+        ; the selected characters without reading a second string.
+        MOVE.W  D3,D4
+        NEG.W   D4
+        MOVE.L  A3,D0
+        BEQ.S   checkShrink
+        MOVEQ   #0,D4
+        MOVE.B  (A3),D4
+        SUB.W   D3,D4
+        BLE.S   findInsertEnd
+
+        ; Make room by shifting the suffix backward from its end.
+        ; D6 holds the original length. D7 counts suffix characters.
+        ; Enter each loop at DBRA to allow a count of zero.
+        MOVEQ   #0,D6
+        MOVE.B  (A2),D6
+        MOVE.W  D6,D7
+        SUB.W   D5,D7
+        SUB.W   D3,D7
+        ADD.B   D4,(A2)+
+        ADDA.W  D6,A2
+        MOVE.L  A2,A4
+        ADDA.W  D4,A4
+        BRA.S   checkTail
+moveTail
+        MOVE.B  -(A2),-(A4)
+checkTail
+        DBRA    D7,moveTail
+        BRA.S   insertText
+
+findInsertEnd
+        ; Without expansion, A4 still needs to be positioned just
+        ; beyond the replacement. Skip the length byte as well.
+        MOVE.L  A2,A4
+        ADDA.W  D5,A4
+        ADDA.W  D3,A4
+        ADDA.W  D4,A4
+        ADDQ.W  #1,A4
+insertText
+        ; Copy only the replacement characters, starting at the end.
+        MOVEQ   #0,D7
+        MOVE.B  (A3)+,D7
+        ADDA.W  D7,A3
+        BRA.S   checkInsert
+insertByte
+        MOVE.B  -(A3),-(A4)
+checkInsert
+        DBRA    D7,insertByte
+
+checkShrink
+        TST.W   D4
+        BGE.S   editDone
+        ; Close the gap by copying the suffix forward. Both pointers
+        ; refer to the same string, so the direction matters here too.
+        MOVEQ   #0,D7
+        MOVE.B  (A2),D7
+        SUB.W   D5,D7
+        SUB.W   D3,D7
+        ADD.B   D4,(A2)
+        ADDA.W  D5,A2
+        ADDA.W  D3,A2
+        ADDQ.W  #1,A2
+        MOVE.L  A2,A4
+        ADDA.W  D4,A4
+        BRA.S   checkGap
+closeGap
+        MOVE.B  (A2)+,(A4)+
+checkGap
+        DBRA    D7,closeGap
+editDone
+        MOVEM.L (SP)+,D3-D7/A2-A4
+        UNLK    A6
+        MOVE.L  (SP)+,A0
+        LEA     12(SP),SP
+        JMP     (A0)
+
+        END

@@ -34,12 +34,27 @@ KIT = {
     'Types.h': '04e65a67711155be8c5fb6eef4d5ecf90e23c20593554a81ba6cc6af43caa11b',
     'Windows.h': '35175ba0bf14bf49acf333c0eecf4609216e8443b15d263a51a478c33e8d1897',
 }
-SOURCE = '27176c0bec12cb9307c06a8967842eda3d15cfbf0aaef3278c83c70244f6bef8'
+SOURCE = 'b0c798467a4404835d78f2d139c2770bc6fc4e95c09c404bf6ac1e5ca04943dc'
 
 
 # The main unit uses SANE extended decimal literals in the Raft segment.
 # Only this profile needs the separately audited decimal rounding change.
 GAME_KIT = dict(KIT)
+GAME_KIT.update({
+    'DiskInit.h': 'dc42886e840e4a2d6802ac3f1dcf5fb39421e522ec20c92652afdd24ffae0cb6',
+    'Power.h': '1e22b43eef3cde50d3cae8b17bff2f10424a64ffa13d6edc6fb2b41a948dcab5',
+    'Aliases.h': 'a8df19770e276a52b7ffceb6cc04eb4074c71e336cec3b00ac145ec497b9eac9',
+    'GestaltEqu.h': 'bba04ef21e75d4f4a13e79d031065fe32f214cafd957cf0402d633ca88f40759',
+    'Errors.h': 'dc7b1d020e39d69d2b54f24c558fa84b777ae80f62f9f271e8d655c31197fd75',
+    'Desk.h': '43dcb0fb1062e54b9c58c16cf2000bda77116a5cd0d737b6f00d2acbd12e0871',
+    'StandardFile.h': '2a9d32afca5a15b4adcd0725faa34310d783360980a4c215e98be4885f79c964',
+    'Fonts.h': '66eaffd75d327c24eaa758e56248c26fa3cf45555f8b8cc29d819ab951c2e943',
+    'OSEvents.h': '0d8440053a0abf8ecfc3bf8f61ef50aa55f0caa4a743d7c150dd20e677b783a9',
+    'Scrap.h': '32dbf2a4ca42c81be4ab58634d11aef16f6f650a294770089f8f0e42b0452d09',
+    'Sound.h': 'e17157a6565700d8a4c0f23cf37c8e2b79d7751a3676cd38adbd037d9f4c03f2',
+    'Traps.h': '3e3c99e8b8064c3735cb74f90e494ccba7869bbb4725d7064ab7445a4eead162',
+    'Palettes.h': '2f3676842a4114bac9c3207cd9f4df367f3bf37afe6171db32d66afe31e6ef9e',
+})
 GAME_KIT['mps-runner'] = '9957c6787e19faf67a72614e3e69c0e12d5f395d79d38fc84117fd1ada7108d6'
 
 
@@ -58,8 +73,37 @@ CONTROL_KIT = {
 }
 
 
-UNIT_KITS = {'helpers': GAME_KIT, 'decimals': GAME_KIT,
-             'controls': CONTROL_KIT, 'application_data': KIT}
+# The Main comparison and the separate production table unit include
+# the same local definitions. They are independent MPW Link inputs.
+UNPACK_HEADER = 'c3e03b1dcc678f8b248a18f285a5f28b18234ea33c6b2bae59487d917a6589de'
+TABLE_UNITS = ('main_helpers', 'pixel_tables')
+
+
+# MPW 3.2.3 ships Asm 3.2.2 alongside MPW C 3.2.4. The system
+# callbacks, string helpers and graphics loops need no include files.
+ASM_KIT = {
+    'mps-runner': KIT['mps-runner'],
+    'ToolServer.rsrc': KIT['ToolServer.rsrc'],
+    'Asm.data': 'fa84125c5756db02c0007e297e3dd6db1433a5b950e648bae73bbab84d53e3d9',
+    'Asm.rsrc': 'e19ce58ab948c9fde283100c4a5381a3a0663b1725862067842b26423ac5a193',
+}
+
+
+REZ_KIT = {
+    'mps-runner': KIT['mps-runner'],
+    'ToolServer.rsrc': KIT['ToolServer.rsrc'],
+    'Rez.rsrc': '1763f2a2123af756bfe9f8418d688dad43632041680903b636f3908f21ea2ee5',
+}
+
+
+UNIT_KITS = {'callback_entries': ASM_KIT, 'strings': ASM_KIT, 'rows': ASM_KIT,
+             'transfer': ASM_KIT, 'background': ASM_KIT, 'unpack': ASM_KIT,
+             'program': REZ_KIT,
+             'helpers': GAME_KIT, 'decimals': GAME_KIT,
+             'animator_transfers': GAME_KIT, 'main_helpers': GAME_KIT,
+             'row_operations': GAME_KIT,
+             'controls': CONTROL_KIT, 'application_data': KIT, 'pixel_tables': KIT,
+             'callbacks': KIT, 'layout': KIT}
 
 
 def verify(data, name, kit=KIT):
@@ -69,24 +113,69 @@ def verify(data, name, kit=KIT):
     return data
 
 
-def compile_unit(directory, kit, filename, source, digest, size):
-    """Compile a pinned C unit in a disposable guest and return its MPW object."""
+def source_path(filename):
+    suffix = '.a' if UNIT_KITS[filename] is ASM_KIT else '.r' if filename == 'program' else '.c'
+    return Path(filename + suffix)
+
+
+def check_payload_name(name):
+    import re
+
+    if not re.fullmatch(r'(?:CODE|CDEF|LDEF)-[0-9]{1,2}\.bin', name):
+        raise ValueError('Invalid resource file name')
+
+
+# Alternate switches are for the standalone C comparison only. Release
+# units always use the original command and their pinned object sizes.
+COMPARISON_OPTIONS = {
+    'default': (), 'off': ('-opt', 'off'), 'full': ('-opt', 'full'),
+    'nopeep': ('-opt', 'on,nopeep'), 'nocse': ('-opt', 'on,nocse'),
+    'near': ('-model', 'near', '-opt', 'on'), 'bigseg': ('-bigseg',), 'b': ('-b',),
+}
+
+
+def comparison_options(filename, profile):
+    if profile is None:
+        return ()
+    if filename not in ('callbacks', 'main_helpers', 'animator_transfers'):
+        raise ValueError('Only experimental C units accept comparison options')
+    if profile not in COMPARISON_OPTIONS:
+        raise ValueError('Unknown MPW C comparison profile')
+    return COMPARISON_OPTIONS[profile]
+
+
+def compile_unit(directory, kit, filename, source, digest, size, *, payloads=None, profile=None):
+    """Run a pinned C, Asm or Rez source unit in a disposable guest."""
     import shutil
     import tempfile
 
     if filename not in UNIT_KITS or sha256(source).hexdigest() != digest:
         raise ValueError('Unexpected MPW source unit')
+    comparison_options(filename, profile)
     manifest = UNIT_KITS[filename]
     work = Path(tempfile.mkdtemp(prefix='mpw-unit-', dir=directory)).resolve()
     try:
         for name in manifest:
             filename_in_kit = 'mps-nearest' if manifest is GAME_KIT and name == 'mps-runner' else name
             (work/name).write_bytes(verify((kit/filename_in_kit).read_bytes(), name, manifest))
-        (work/f'{filename}.c').write_bytes(source)
+        if filename in TABLE_UNITS:
+            header = Path(__file__).resolve().parents[2]/'src/otmac/unpack_tables.h'
+            data = header.read_bytes().replace(b'\r\n', b'\n')
+            if sha256(data).hexdigest() != UNPACK_HEADER:
+                raise ValueError('Changed unpacking tables')
+            (work/'unpack_tables.h').write_bytes(data)
+        if (manifest is REZ_KIT) != bool(payloads):
+            raise ValueError('Only Rez accepts linked resource inputs')
+        pins = {}
+        for name, data in (payloads or {}).items():
+            check_payload_name(name)
+            (work/name).write_bytes(data)
+            pins[name] = sha256(data).hexdigest()
+        (work/source_path(filename)).write_bytes(source)
         shutil.copyfile(Path(__file__).with_name('mac_mpw_guest.py'), work/'guest.py')
         (work/'compile.py').write_text(
             "from runpy import run_path\n"
-            f"run_path('guest.py')['run']('{filename}', '{digest}', {size})\n",
+            f"run_path('guest.py')['run']('{filename}', '{digest}', {size}, {pins!r}, {profile!r})\n",
             encoding='ascii')
         command = ['/usr/bin/env', '-i', 'PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'LANG=C',
                    '/usr/bin/unshare', '--mount', '--propagation', 'private', '--net',
@@ -94,19 +183,25 @@ def compile_unit(directory, kit, filename, source, digest, size):
         if os.name == 'nt':
             command = ['wsl.exe', '--exec', *command]
         subprocess.run(command, cwd=work, check=True, timeout=120)
-        return (work/f'{filename}.o').read_bytes()
+        result = 'program.rdump' if manifest is REZ_KIT else f'{filename}.o'
+        return (work/result).read_bytes()
     finally:
-        # WSL can briefly retain the Windows working directory after exit.
-        # Retry a sharing violation only, keeping any other error visible.
-        import time
-        for attempt in range(8):
-            try:
-                shutil.rmtree(work)
-                break
-            except PermissionError as exc:
-                if getattr(exc, 'winerror', None) != 32 or attempt == 7:
-                    raise
-                time.sleep(0.05 * (attempt+1))
+        remove_work_directory(work)
+
+
+def remove_work_directory(work):
+    """Retry only when WSL briefly retains the Windows working directory after exit."""
+    import shutil
+    import time
+
+    for attempt in range(8):
+        try:
+            shutil.rmtree(work)
+            return
+        except PermissionError as exc:
+            if getattr(exc, 'winerror', None) != 32 or attempt == 7:
+                raise
+            time.sleep(0.05 * (attempt+1))
 
 
 def isolate():
@@ -126,7 +221,7 @@ def isolate():
     os.setuid(65534)
 
 
-def run(filename='helpers', digest=SOURCE, size=156556):
+def run(filename='helpers', digest=SOURCE, size=249032, pins=None, profile=None):
     """Compile a single pinned MPW source in the isolated guest."""
     if not filename.isidentifier() or not filename.isascii():
         raise ValueError('Expected a local source name without an extension')
@@ -135,11 +230,20 @@ def run(filename='helpers', digest=SOURCE, size=156556):
     if Path('/proc/net/route').read_text().splitlines()[1:]:
         raise RuntimeError('Unexpected network route')
     kit = UNIT_KITS[filename]
+    options = comparison_options(filename, profile)
     mbg = 'on' if filename == 'controls' else 'off'
     inputs = {name: verify(Path(name).read_bytes(), name, kit) for name in kit}
-    source = Path(filename + '.c').read_bytes()
+    if filename in TABLE_UNITS:
+        header = Path('unpack_tables.h').read_bytes()
+        if sha256(header).hexdigest() != UNPACK_HEADER:
+            raise ValueError('Wrong unpacking tables in compiler guest')
+        inputs['unpack_tables.h'] = header
+    assembling = kit is ASM_KIT
+    rez = kit is REZ_KIT
+    path = source_path(filename)
+    source = path.read_bytes()
     if sha256(source).hexdigest() != digest:
-        raise ValueError(f'Wrong MPW trial input {filename}.c')
+        raise ValueError(f'Wrong MPW trial input {path}')
     root = Path('guest')
     root.mkdir()
     subprocess.run(['mount', '-t', 'tmpfs', '-o', 'mode=755,size=64m,nosuid,nodev',
@@ -152,26 +256,53 @@ def run(filename='helpers', digest=SOURCE, size=156556):
         dest.chmod(mode)
 
     put('mps', inputs['mps-runner'], 0o555)
-    for tool, info in [('C', b'MPSTMPS '), ('ToolServer', b'APPLMPSX')]:
-        put('MPW/' + tool, b'')
+    compiler = 'Rez' if rez else 'Asm' if assembling else 'C'
+    for tool, info in [(compiler, b'MPSTMPS '), ('ToolServer', b'APPLMPSX')]:
+        put('MPW/' + tool, inputs.get(tool+'.data', b''))
         put('MPW/RESOURCE.FRK/' + tool, inputs[tool+'.rsrc'])
         put('MPW/FINDER.DAT/' + tool, info + bytes(8))
     for name, data in inputs.items():
         if name.endswith('.h'):
             put('MPW/Headers/' + name, data)
             put('MPW/Headers/FINDER.DAT/' + name, b'TEXTMPS ' + bytes(8))
-    put('work/test.c', source)
+    if rez:
+        put('work/program.r', source)
+        put('work/FINDER.DAT/program.r', b'TEXTMPS ' + bytes(8))
+        for name in pins:
+            check_payload_name(name)
+            put('work/' + name, verify(Path(name).read_bytes(), name, pins))
+            put('work/FINDER.DAT/' + name, b'BINAMPS ' + bytes(8))
+        for subdir in ('work/FINDER.DAT', 'work/RESOURCE.FRK'):
+            (root/subdir).mkdir(exist_ok=True)
+            os.chown(root/subdir, 65534, 65534)
+        command = ['FS:MPW:Rez', '-o', 'Program', 'program.r']
+    elif assembling:
+        assembly = 'callbacks.a' if filename == 'callback_entries' else path.name
+        put('work/'+assembly, source)
+        put('work/FINDER.DAT/'+assembly, b'TEXTMPS ' + bytes(8))
+        command = ['FS:MPW:Asm', '-case', 'obj', '-model', 'near', '-sym', 'off',
+                   '-o', 'test.o', assembly]
+    else:
+        put('work/test.c', source)
+        command = ['FS:MPW:C', '-i', 'FS:MPW:Headers:', '-mbg', mbg, *options,
+                   '-o', 'test.o', 'test.c']
     (root/'tmp').mkdir()
     for subdir in ('tmp', 'work'):
         os.chown(root/subdir, 65534, 65534)
     env = dict(PATH='', HOME='/work', MPW='/MPW', TMPDIR='/tmp', GOMAXPROCS='2', LANG='C')
-    subprocess.run(['/mps', 'FS:MPW:C', '-i', 'FS:MPW:Headers:', '-mbg', mbg,
-                    '-o', 'test.o', 'test.c'], env=env, preexec_fn=isolate,
-                   stdin=subprocess.DEVNULL, check=True, timeout=30)
-    output = root/'work/test.o'
-    if output.is_symlink() or not output.is_file() or output.stat().st_size != size:
-        raise RuntimeError('No complete test.o produced by MPW')
-    with Path(filename + '.o').open('xb') as f:
+    result = subprocess.run(['/mps', *command], env=env, preexec_fn=isolate,
+                            stdin=subprocess.DEVNULL, check=True, timeout=30,
+                            capture_output=assembling or rez)
+    if (assembling or rez) and (result.stdout or result.stderr):
+        raise RuntimeError(f'Unexpected MPW {compiler} diagnostic: {result.stdout + result.stderr!r}')
+    output = root/'work'/('Program.rdump' if rez else 'test.o')
+    if output.is_symlink() or not output.is_file():
+        raise RuntimeError(f'Missing MPW {compiler} output')
+    length = output.stat().st_size
+    if not 0 < length <= 2 << 20 or (not rez and length != size):
+        raise RuntimeError(f'Wrong MPW {compiler} output size')
+    target = 'program.rdump' if rez else filename + '.o'
+    with Path(target).open('xb') as f:
         f.write(output.read_bytes())
 
 

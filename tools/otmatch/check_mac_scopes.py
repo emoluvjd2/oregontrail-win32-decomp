@@ -4,7 +4,7 @@ Loader targets and CODE segment headers establish entry points, not lengths.
 Use direct calls from reached code to discover further entries. Report a span
 only when every byte has an owner, all branches are accounted for, and
 the end meets another entry, a validated symbol or EOF. Report unreachable
-instructions and PC-relative floating-point literals separately.
+instructions, pixel tables and PC-relative floating-point literals separately.
 Calls and Toolbox traps are assumed to resume at the next instruction. This
 is static evidence only and does not measure completeness or match credit.
 """
@@ -19,6 +19,7 @@ import struct
 import capstone
 
 from check_mac_comparison import mac_resources
+from mac_pixel_flow import LAYOUT, animator_jumps, check_main_tables, check_references
 from recover_rc import require
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -140,7 +141,7 @@ def flow(data, pc, decoder):
     return ins.size, (after,), None
 
 
-def trace(data, roots, first, decoder):
+def trace(data, roots, first, decoder, jumps):
     pending = list(roots)
     successors, calls, errors, sizes = {}, defaultdict(set), {}, {}
     while pending:
@@ -149,7 +150,15 @@ def trace(data, roots, first, decoder):
             continue
         require(not pc % 2 and first <= pc <= len(data)-2, 'Invalid local control transfer')
         try:
-            size, dests, call = flow(data, pc, decoder)
+            if pc in jumps:
+                # The four mode words immediately follow JMP (A0).
+                # Row suffixes use separate trailing tables, and the
+                # two background routines calculate the address directly.
+                dests = jumps[pc]
+                size = 2 + (2*len(dests) if pc == 0x3516 else 0)
+                call = None
+            else:
+                size, dests, call = flow(data, pc, decoder)
         except (ValueError, struct.error) as error:
             errors[pc] = str(error)
             continue
@@ -197,15 +206,28 @@ def validate_graph(data, starts, stubs, edges, sizes, counts):
 
 
 def dead_statement(data, segment, start, gap, resume, edges):
-    """Two narrow compiler artifacts, confirmed by recompiling the owners."""
+    """Narrow compiler artifacts, confirmed by recompiling the owners."""
+    if (segment, start, gap, resume) == (1, 0x12d4, 0x1396, 0x1398):
+        # NewGameHandle returns the result of NewHandle before a dead return 0.
+        return (edges.get(gap-2) == (resume,) and word(data, gap-6) == 0xa122
+                and word(data, gap-4) == 0x2008 and word(data, gap) == 0x7000
+                and word(data, resume) == 0x4cee)
     if (segment, start, gap, resume) == (5, 0xe2, 0x11c, 0x120):
         # A break immediately after the six-way dispatch in DrawLegends.
         # The table can jump to the shared exit, never to this branch.
         return (edges.get(0x10c) == (0x2aa, 0x120, 0x136, 0x13c, 0x2aa, 0x2aa)
                 and word(data, gap) == 0x6000 and gap+2+word(data, gap+2) == 0x2aa)
-    if (segment, start, gap, resume) == (18, 0x15c, 0x1b2, 0x1b4):
-        # The default case in RaftDialog returns zero before a dead return 1.
-        return (edges.get(gap-2) == (resume,) and word(data, gap-4) == 0x7000
+    if (segment, start, gap, resume) == (10, 0x2fd2, 0x2ffc, 0x2ffe):
+        # UserItem has a six-way table and a dead break to its final return.
+        return (edges.get(0x2fec) == (0x301c, 0x2ffe, 0x3014, 0x301c, 0x301c, 0x301c)
+                and word(data, gap) == 0x601e and word(data, 0x301c) == 0x7001)
+    if (segment, start, gap, resume) in ((4, 0xbfa, 0xc54, 0xc56),
+                                        (7, 0x17a0, 0x1854, 0x1856),
+                                        (18, 0x15c, 0x1b2, 0x1b4)):
+        # NoticeAction returns one from the default case, LandmarkCaption
+        # and RaftDialog return zero. All preserve a dead return one.
+        result = 1 if segment == 4 else 0
+        return (edges.get(gap-2) == (resume,) and word(data, gap-4) == 0x7000 + result
                 and word(data, gap) == 0x7001 and word(data, resume) == 0x4cee)
     return False
 
@@ -228,9 +250,9 @@ def raft_literals(data, start, end, limit, seen):
     return sorted(targets) if targets == required else []
 
 
-def extent(data, start, limit, edges, sizes, errors, incoming, segment=None):
+def extent(data, start, limit, edges, sizes, errors, incoming, segment, jumps, other_entries):
     """Require a contiguous, independently bounded control-flow graph."""
-    seen, pending = set(), [start]
+    seen, pending = set(), [start, *other_entries]
     while pending:
         pc = pending.pop()
         if pc in seen:
@@ -243,17 +265,30 @@ def extent(data, start, limit, edges, sizes, errors, incoming, segment=None):
     end = start
     tables = []
     details = {}
+    if other_entries:
+        details['alternate_entries'] = list(other_entries)
     for pc in sorted(seen):
         if pc != end:
-            if not dead_statement(data, segment, start, end, pc, edges):
+            if end-2 in jumps and (end, pc) in ((0x189e, 0x18a6), (0x2afa, 0x2afc)):
+                # The validated rows have 460 operations. Only the final
+                # 459 have table entries. Keep the first operation outside
+                # the count of instructions reached by those entries.
+                require(min(jumps[end-2]) == pc, 'Unexpected indexed row entry')
+                details['unused_prefix'] = [end, pc]
+            elif dead_statement(data, segment, start, end, pc, edges):
+                details['unreachable'] = [end, pc]
+            else:
                 return {'reason': 'gap', 'site': end}
-            details['unreachable'] = [end, pc]
             end = pc
         if incoming[pc] - seen:
             return {'reason': 'shared branch', 'site': pc}
         end += sizes[pc]
         if word(data, pc) == 0x4efb:
             tables.append([pc + 4, end])
+        elif pc in jumps:
+            details['dispatch'] = dict(site=pc, targets=list(jumps[pc]))
+            if sizes[pc] > 2:
+                tables.append([pc + 2, end])
 
     # Every instruction must have a path to a recognized return.
     returning = set()
@@ -265,10 +300,30 @@ def extent(data, start, limit, edges, sizes, errors, incoming, segment=None):
             pending.extend(incoming[pc])
     if seen != returning or edges[max(seen)]:
         return {'reason': 'no terminal return'}
+    if segment in (1, 6) and end < limit:
+        # An edge table used by the common background setup is stored
+        # after the final fill routine. Record its users independently.
+        for label, (number, address, length, sites) in LAYOUT.items():
+            if segment == number and end == address and limit == end + length:
+                details.update(code_end=end, pixel_table=label,
+                               table_references=[pc for pc, _, _ in sites])
+                tables.append([end, limit])
+                end = limit
+                break
     if segment == 18 and end < limit:
         literals = raft_literals(data, start, end, limit, seen)
         if literals:
             details.update(code_end=end, extended_literals=literals)
+            end = limit
+    if (segment, start, end, limit) == (4, 0x3f9e, 0x4418, 0x4422):
+        # SetupTrade divides a percentage by 100.0. The source operand
+        # of the SANE extended divide addresses the sole trailing literal.
+        pc = 0x4280
+        if ({pc, pc+4, pc+8, pc+12} <= seen and word(data, pc) == 0x487a
+                and pc+2+struct.unpack_from('>h', data, pc+2)[0] == end
+                and struct.unpack_from('>5H', data, pc+4) == (0x486e, 0xff9c, 0x3f3c, 6, 0xa9eb)
+                and struct.unpack_from('>HQ', data, end) == (16383+6, 100 << 57)):
+            details.update(code_end=end, extended_literals=[end])
             end = limit
     tag = debug_name(data, end) if end < limit else None
     if (tag and tag[1] > limit) or (not tag and end != limit):
@@ -279,6 +334,8 @@ def extent(data, start, limit, edges, sizes, errors, incoming, segment=None):
 
 def inventory(resources):
     stubs = jump_table(resources)
+    check_references(resources)
+    check_main_tables(resources['CODE', 1][1])
     decoder = capstone.Cs(capstone.CS_ARCH_M68K, capstone.CS_MODE_M68K_000)
     counts = Counter()
     rows = []
@@ -289,7 +346,20 @@ def inventory(resources):
             roots = {0: None}
         else:
             continue
-        edges, calls, sizes, errors = trace(data, roots, 4 if kind == 'CODE' else 0, decoder)
+        animator = (kind, number) == ('CODE', 6)
+        jumps = animator_jumps(data) if animator else {}
+        # Fill and clear have distinct selectors but the same stack
+        # frame and return. The second selector has no direct callers.
+        alternates = {0x3760: (0x3764,)} if animator else {}
+        seeds = set(roots)
+        for sites in alternates.values():
+            seeds.update(sites)
+        edges, calls, sizes, errors = trace(data, seeds, 4 if kind == 'CODE' else 0, decoder, jumps)
+        require(all(edges.get(site) == targets for site, targets in jumps.items()),
+                'Unreached pixel dispatch')
+        if animator:
+            counts['pixel_jumps'] += len(jumps)
+            counts['pixel_targets'] += sum(map(len, jumps.values()))
         starts = sorted(roots.keys() | calls.keys())
         incoming = validate_graph(data, starts, stubs, edges, sizes, counts)
         for i, start in enumerate(starts):
@@ -297,7 +367,7 @@ def inventory(resources):
             row = dict(kind=kind, resource=number, segment=segment, start=start,
                        stub=roots.get(start), direct_calls=sorted(calls[start]))
             row.update(extent(data, start, limit, edges, sizes, errors, incoming,
-                              number if kind == 'CODE' else None))
+                              number if kind == 'CODE' else None, jumps, alternates.get(start, ())))
             rows.append(row)
     return rows, counts
 
@@ -305,10 +375,38 @@ def inventory(resources):
 def check_evidence(resources, rows):
     indexed = {(r['kind'], r['resource'], r['start']): r for r in rows}
     require(len(indexed) == len(rows), 'Duplicate entry')
-    for number, start, end, gap in ((5, 0xe2, 0x2b6, [0x11c, 0x120]),
+    for number, start, end, gap in ((1, 0x12d4, 0x13a2, [0x1396, 0x1398]),
+                                     (4, 0xbfa, 0xc60, [0xc54, 0xc56]),
+                                     (5, 0xe2, 0x2b6, [0x11c, 0x120]),
+                                     (7, 0x17a0, 0x1860, [0x1854, 0x1856]),
+                                     (10, 0x2fd2, 0x3022, [0x2ffc, 0x2ffe]),
                                      (18, 0x15c, 0x1be, [0x1b2, 0x1b4])):
         row = indexed['CODE', number, start]
         require(row.get('end') == end and row.get('unreachable') == gap, 'Changed dead code')
+    # Bound the two Main table users and all six local Animator entries
+    # separately. Each dispatch count is independent of the table length.
+    for n, start, end, instructions, targets in (
+            (1, 0x158e, 0x16be, 54, 0), (1, 0x1744, 0x17b4, 37, 0),
+            (6, 0x184e, 0x2aaa, 1871, 459), (6, 0x2aaa, 0x323e, 494, 459),
+            (6, 0x323e, 0x3760, 484, 4), (6, 0x3760, 0x38e2, 121, 0),
+            (6, 0x38e2, 0x397e, 67, 22), (6, 0x397e, 0x3a38, 65, 22)):
+        row = indexed['CODE', n, start]
+        destinations = row.get('dispatch', {}).get('targets', ())
+        require(row.get('end') == end and row['instructions'] == instructions
+                and len(destinations) == len(set(destinations)) == targets,
+                f'Incomplete pixel routine at {n}:{start:#x}')
+    require(indexed['CODE', 6, 0x3760].get('alternate_entries') == [0x3764]
+            and indexed['CODE', 6, 0x323e]['tables'][0] == [0x3518, 0x3520],
+            'Missing fill selector or transfer mode table')
+    for label, (number, address, length, sites) in LAYOUT.items():
+        owners = [r for r in rows if r.get('pixel_table') == label]
+        require(len(owners) == 1 and owners[0]['resource'] == number
+                and owners[0]['code_end'] == address and owners[0]['end'] == address+length
+                and owners[0]['table_references'] == [pc for pc, _, _ in sites],
+                f'Unbounded pixel table {label}')
+    trade = indexed['CODE', 4, 0x3f9e]
+    require(trade.get('end') == 0x4422 and trade.get('code_end') == 0x4418
+            and trade.get('extended_literals') == [0x4418], 'Unverified trade literal')
     for start, pool, end in ((0x780, 0xc72, 0xcae), (0xf08, 0x10a0, 0x10aa)):
         row = indexed['CODE', 18, start]
         require(row.get('end') == end and row.get('extended_literals') == list(range(pool, end, 10)),
@@ -339,7 +437,9 @@ def summary(rows, kind):
                 bounded=len(closed), labels=sum(bool(r['name']) for r in closed),
                 bytes=sum(r['size'] for r in closed),
                 table_bytes=sum(b-a for r in closed for a, b in r['tables']),
-                literal_bytes=sum(r['end']-r.get('code_end', r['end']) for r in closed),
+                literal_bytes=sum(r['end']-r['code_end'] for r in closed if 'extended_literals' in r),
+                unused_row_bytes=sum(r['unused_prefix'][1]-r['unused_prefix'][0]
+                                     for r in closed if 'unused_prefix' in r),
                 unreachable_bytes=sum(r['unreachable'][1]-r['unreachable'][0] for r in closed
                                       if 'unreachable' in r),
                 unresolved=Counter(r['reason'] for r in entries if 'reason' in r))
@@ -352,8 +452,15 @@ def self_test(resources):
         changed = data[:pos] + bytes([data[pos] ^ 1]) + data[pos+1:]
         return {**resources, key: (name, changed)}
 
-    for number, pos in ((0, 23), (1, 3), (17, 0x2f73), (1, 0x440d), (23, 0xd1f),
-                        (5, 0x11f), (18, 0x1b3), (18, 0x7cd), (18, 0xfb3)):
+    checks = ((0, 23), (1, 3), (17, 0x2f73), (1, 0x440d), (23, 0xd1f),
+              (1, 0x1391), (1, 0x1393), (1, 0x1395), (1, 0x1397), (1, 0x1399),
+              (4, 0xc55), (4, 0x4283), (4, 0x428b), (4, 0x4421),
+              (5, 0x11f), (7, 0x1855), (10, 0x2ffd), (18, 0x1b3), (18, 0x7cd), (18, 0xfb3),
+              (1, 0x15b9), (1, 0x1631), (1, 0x176f), (1, 0x17b3),
+              (6, 0x186d), (6, 0x189f), (6, 0x2715), (6, 0x2af8),
+              (6, 0x3491), (6, 0x34f7), (6, 0x351b), (6, 0x3765),
+              (6, 0x38d5), (6, 0x3927), (6, 0x39c7), (6, 0x3a37))
+    for number, pos in checks:
         probe = altered(('CODE', number), pos)
         try:
             rows, _ = inventory(probe)
@@ -366,7 +473,7 @@ def self_test(resources):
         rows, _ = inventory(altered(('CDEF', 10), pos))
         entry = next(r for r in rows if (r['kind'], r['resource'], r['start']) == ('CDEF', 10, 0))
         require(entry.get('reason') == 'unresolved switch', 'Unsafe CDEF switch accepted')
-    print('Eleven in-memory controls passed.')
+    print(f'{len(checks)+2} in-memory controls passed.')
 
 
 def main():
@@ -384,11 +491,13 @@ def main():
     check_evidence(resources, rows)
     totals = {kind: summary(rows, kind) for kind in ('CODE', 'CDEF')}
     # Pin this inventory separately from the fork so decoder changes are visible.
-    for kind, expected in (('CODE', (806, 428, 744, 21, 166892, 992)),
-                           ('CDEF', (27, 0, 6, 6, 3530, 22))):
-        fields = ('entries', 'loader_stubs', 'bounded', 'labels', 'bytes', 'table_bytes')
+    for kind, expected in (('CODE', (806, 428, 757, 21, 177726, 3094, 80, 14, 10)),
+                           ('CDEF', (27, 0, 6, 6, 3530, 22, 0, 0, 0))):
+        fields = ('entries', 'loader_stubs', 'bounded', 'labels', 'bytes', 'table_bytes',
+                  'literal_bytes', 'unreachable_bytes', 'unused_row_bytes')
         require(tuple(totals[kind][f] for f in fields) == expected, f'Changed {kind} coverage')
-    require(counts == {'switches': 49, 'a5_calls': 2088, 'indirect_calls': 33},
+    require(counts == {'switches': 49, 'a5_calls': 2088, 'indirect_calls': 33,
+                       'pixel_jumps': 5, 'pixel_targets': 966},
             'Changed 68000 dispatch coverage')
     print('Static Mac spans only. The total function count remains unknown.')
     for kind, info in totals.items():

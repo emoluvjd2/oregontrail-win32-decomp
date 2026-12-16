@@ -33,6 +33,19 @@ def inspect_source(text):
     return {k: v for k, v in hits.items() if v}, INCLUDE.findall(code)
 
 
+def project_include(path, name):
+    """Resolve quoted headers as the corresponding compiler guest does."""
+    dependency = path.parent / name
+    mac = ROOT / 'src/otmac'
+    if name == 'unpack_tables.h' and path.is_relative_to(mac):
+        # Both C units see the same header in MPW's include directory.
+        header = (mac / name).resolve()
+        if dependency.exists() and dependency.resolve() != header:
+            raise ValueError(f'Shadowed MPW input: {dependency}')
+        return header
+    return dependency.resolve()
+
+
 def source_files(units):
     files = {}
     includes = {}
@@ -43,7 +56,7 @@ def source_files(units):
             continue
         hits, names = inspect_source(path.read_text(encoding='latin1'))
         files[path] = hits
-        includes[path] = [(path.parent / name).resolve() for name in names]
+        includes[path] = [project_include(path, name) for name in names]
         pending.update(includes[path])
 
     return files, includes

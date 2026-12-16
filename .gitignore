@@ -82,3 +82,22 @@ __pycache__/
 *.bin
 *.rsrcfork
 otwin.local.mk
+
+# Macintosh media, tool forks, Resource Manager output and archives.
+*.chd
+*.cue
+*.aif
+*.aifc
+*.pict
+*.rdump
+*.data
+*.hfs
+*.sitx
+*.dmg
+*.a
+!/src/otmac/background.a
+!/src/otmac/callbacks.a
+!/src/otmac/rows.a
+!/src/otmac/strings.a
+!/src/otmac/transfer.a
+!/src/otmac/unpack.a

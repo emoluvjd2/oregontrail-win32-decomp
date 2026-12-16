@@ -1,6 +1,6 @@
 # GNU Make entry point for the standalone decompilation.
 .DEFAULT_GOAL := build
-.PHONY: build all help resources report
+.PHONY: build all help mac-main-c mac-animator-c resources report
 -include a/otwin.local.mk
 
 CXX ?= g++
@@ -10,7 +10,7 @@ CD32 := Sample/Oregon Trail CD/OTWIN32
 DUMPER := a/host/otresdump.exe
 SOURCES := tools/otresdump/main.cpp tools/otresdump/pe_resources.cpp tools/otresdump/raw_resource_dump.cpp
 
-build all help:
+build all help mac-main-c mac-animator-c:
 	+@$(MAKE) -f src/MAKEFILE $@
 
 # Preserve physical resource order, including the DLL's original alignment.

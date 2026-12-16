@@ -15,13 +15,13 @@ Sample/Oregon Trail CD/
     Oregon Trail CD.exe
 ```
 
-The last file is the classic Mac application. Its data fork is empty. On Windows the build reads the 499,083-byte `AFP_Resource` stream. If only a separate raw resource fork is available, use the [Mac build driver](../tools/otmatch/build-release-mac.py) with `--fork`.
+The last file is the classic Mac application. Its data fork is empty. On Windows the build reads the 499,083-byte `AFP_Resource` stream. Alternatively, set `MAC_FORK` to a separately preserved raw application fork or `MAC_CD` to your [hybrid disc image](../docs/recovery/mac-build.md#reading-the-macintosh-partition) in the supported CHD format. Only the image includes the extra HFS graphics files used in the optional decoder tests.
 
 ## Tool paths
 
 Make looks for the Windows tools under `a/toolchains/`. Git ignores the entire `a/` directory. To use existing installations, set the variables below in the environment, in `a/otwin.local.mk` or on the Make command line. The local file overrides environment variables and command-line values take precedence over both. Relative paths start at the repository root. Leave spaces unquoted in the local file. The recipes quote the paths.
 
-This example uses the default Windows paths and supplies both optional Mac kits.
+This example uses the default Windows paths and sets all three Mac kit paths.
 
 ```make
 VC4 := a/toolchains/vc4
@@ -40,7 +40,7 @@ MPW_CONTROLS := a/mpw31-kit
 
 ### Text and artwork
 
-Both Windows builds resolve the 74 `OT_TEXT_` names for their version from the matching executable with [cd_messages.py](../tools/otmatch/cd_messages.py). The Mac compiler gets its two button bitmaps and two application alerts from the original resource fork. The release drivers do this automatically. These inputs stay in the local build directory.
+Both Windows builds resolve the 74 `OT_TEXT_` names for their version from the matching executable with [cd_messages.py](../tools/otmatch/cd_messages.py). The Mac build takes [two button images, a palette table and 13 messages](../docs/recovery/mac-build.md#data-read-from-the-supplied-cd) from the verified resource fork. The release drivers do this automatically. These inputs stay in the local build directory.
 
 ### Windows 95
 
@@ -68,13 +68,29 @@ The complete build uses the [debug declaration conversion](../docs/decompilation
 
 ### Macintosh
 
-Install Python Capstone. The [MPW C build notes](../docs/recovery/mac-mpw-2026-12-14.md#build-inputs) give the exact offline compiler, WSL and emulator inputs. Use both mps runners. The main game's extended constants require the patched runner. Put the [Apple object files](../docs/recovery/mac-runtime.md) in `MPW_LIBS` and the [MPW 3.1 control kit](../docs/recovery/mac-build.md#the-three-control-manager-resources) in `MPW_CONTROLS`.
+Install Python Capstone and Unicorn with M68K support. Follow the [WSL and MPW setup](../docs/recovery/mac-mpw-2026-12-14.md#build-inputs). The complete build uses the following kits.
+
+| Setting | Contents |
+| --- | --- |
+| `MPW_KIT` | MPW C 3.2.4, headers, ToolServer and both mps runners. Add both MPW Asm 3.2.2 forks as `Asm.data` and `Asm.rsrc`. |
+| `MPW_LIBS` | The [five MPW library files](../docs/recovery/mac-runtime.md#reproduce-the-build) and the [MacApp 3.0.1 library](../docs/recovery/mac-build.md#building-the-list-definition) as `MacApp.lib`. |
+| `MPW_CONTROLS` | The separate [MPW C 3.1 control kit](../docs/recovery/mac-build.md#the-three-control-manager-resources). |
 
 ```powershell
-mingw32-make -f MAKEFILE TARGET=mac
+mingw32-make -f MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1
 ```
 
-Use `MAC_REQUIRE_COMPLETE=1` to require a full resource fork. Leaving either optional kit path blank produces a comparison of only the available components. Supplying an incomplete or different kit can fail the input checks.
+The strict build checks all 499,083 bytes against the original. Omitting the strict flag allows a partial comparison with fewer kits. The build rejects incorrect inputs. A partial fork omits unfinished resources and is for inspection only.
+
+For optional [68000 tests](../docs/recovery/mac-build.md), add `MAC_CHECK_68K=1`. Supplying `MAC_CD` also tests 1,400 color frames and 676 additional monochrome records. To compare the linked resources with Apple tools, put the Rez 3.2.1 resource fork in `MPW_KIT` as `Rez.rsrc` and set `MPW_LINK_KIT` to the separate [Link kit](../docs/recovery/mac-build.md#checking-the-objects-with-apple-link). The project linker reproduces the disc layout.
+
+```powershell
+mingw32-make -f MAKEFILE TARGET=mac MAC_CD=a/input/OTCD.chd MAC_CHECK_68K=1 MAC_REQUIRE_COMPLETE=1
+mingw32-make -f MAKEFILE mac-main-c
+mingw32-make -f MAKEFILE mac-animator-c
+```
+
+The last two commands run the [Main](../docs/recovery/mac-main-c.md) and [Animator](../docs/recovery/mac-animator-c.md) C comparisons separately. They read the default application stream or `MAC_FORK`. To test all 12 assembly entries under eight MPW C configurations, follow the [compiler comparison](../docs/recovery/mac-assembly-review.md#repeat-the-compiler-comparison).
 
 ## Combined build and outputs
 
@@ -87,7 +103,8 @@ After extracting the Windows 95 resources, use `mingw32-make -f MAKEFILE all` or
 | Win95 function comparison | `win32/cd-pair.csv` |
 | Win16 EXE with complete debug records | `win16/ide-*/abi/OREGON.EXE` |
 | Win16 DLL | `win16/ne-*/dll/OREGON.DLL` |
-| Mac inspection fork | `mac/mac-*/Oregon Trail.partial.rsrc` |
+| Complete Mac application fork | `mac/mac-*/Oregon Trail CD.rsrc` |
+| Partial Mac inspection fork | `mac/mac-*/Oregon Trail.partial.rsrc` |
 | Mac linked and missing ranges | `mac/mac-*/resource-map.json` |
 
-The drivers test static output. DOSBox-X runs the Borland build tools. The MPW emulator runs the Mac compiler. Neither comparison includes a gameplay session.
+The release checks compare files byte for byte. DOSBox-X runs the Borland build tools and the MPW emulator runs the Macintosh toolchain. The optional 68000 tests exercise individual routines. They do not run a full gameplay session.
