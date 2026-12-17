@@ -2220,9 +2220,9 @@ if ($FocusedChangedSource) {
         $focusedObjectReuseCount, $compiledCount)
 }
 
-# Detect graph edits made after an early cache hit and before link. This matters
-# in multi-agent sessions where another process can modify a TU during the
-# 500-object scan even though source-shape runners cooperate via the graph lock.
+# Recheck cached inputs before linking. Another process can edit a source
+# file after its object passes the cache check while the scan is still running.
+# The graph lock only protects against writers that also take the lock.
 if (-not $FocusedGraphAlreadyValidated) {
     Assert-CandidateCompileInputsStable
 }

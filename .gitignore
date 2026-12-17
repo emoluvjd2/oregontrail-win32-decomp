@@ -42,7 +42,7 @@ tools/ghidra/
 # MSVC /FA compiler listings (transient match-attempt artifacts)
 *.asm
 
-# Editors, assistants, worktrees, and local environment
+# Local tool settings, worktrees and environment files
 .*/
 !/.github/
 .env
