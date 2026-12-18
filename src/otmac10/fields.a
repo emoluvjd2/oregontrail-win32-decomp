@@ -1,0 +1,235 @@
+        ; Main decodes packed image fields, runs and palette indices.
+        ; The three Pascal entries save the full integer register set,
+        ; including A6 and SP. MPW C's ordinary procedure generator
+        ; excludes A6 from the save list. The C algorithms are in
+        ; ../otmac/experimental/main_helpers.c. The tables stay in C.
+
+        ; The diskette uses ADDA.W to discard the Pascal arguments.
+        ; OPT NONE prevents MPW Asm from substituting the CD's LEA.
+        ; Restore normal optimization immediately after each addition.
+        SEG     'Main'
+
+UNPACKFIELDS PROC EXPORT
+        IMPORT  unpackTables
+fieldInput      EQU     16
+fieldOutput     EQU     12
+lastIndex       EQU     10
+fieldBits       EQU     8
+groupStride     EQU     -2
+
+        ; FieldTables has eight masks, two arrays of eight words and
+        ; two arrays of seven rows, with eight bytes in each row.
+fieldMask       EQU     0
+groupBytes      EQU     fieldMask+8
+groupFields     EQU     groupBytes+16
+byteOffset      EQU     groupFields+16
+rightShift      EQU     byteOffset+7*8
+
+        LINK    A6,#-2
+        MOVEM.L D0-D7/A0-A7,-(SP)
+        MOVEA.L fieldInput(A6),A4
+        MOVEA.L fieldOutput(A6),A3
+
+        ; D4 is the address of the final output byte, inclusive.
+        MOVE.L  A3,D4
+        MOVEQ   #0,D0
+        MOVE.W  lastIndex(A6),D0
+        ADD.L   D0,D4
+        MOVEQ   #0,D6
+        MOVEQ   #0,D5
+        MOVEQ   #0,D3
+        MOVEQ   #0,D2
+        MOVEQ   #0,D1
+
+        ; Select the mask and sizes for one byte-aligned group.
+        MOVE.W  fieldBits(A6),D0
+        LEA     unpackTables+fieldMask(PC),A0
+        MOVE.B  (A0,D0.W),D1
+        ASL.W   #1,D0
+        LEA     unpackTables+groupBytes(PC),A0
+        MOVE.W  (A0,D0.W),groupStride(A6)
+        LEA     unpackTables+groupFields(PC),A0
+        MOVE.W  (A0,D0.W),D2
+
+        ; The first offset and shift rows describe one-bit fields.
+        MOVE.W  fieldBits(A6),D0
+        SUBQ.W  #1,D0
+        ASL.W   #3,D0
+        LEA     unpackTables+byteOffset(PC),A1
+        ADDA.W  D0,A1
+        LEA     unpackTables+rightShift(PC),A2
+        ADDA.W  D0,A2
+        MOVE.W  groupStride(A6),D0
+nextField
+        CMP.L   A3,D4
+        BLT.S   fieldsDone
+
+        ; D6 is the signed input offset of the current group. D5
+        ; indexes the fields within it. Read the little-endian pair
+        ; one byte at a time because it can begin on an odd address.
+        MOVE.B  (A1,D5.W),D3
+        MOVEA.L A4,A0
+        ADDA.W  D6,A0
+        ADDA.W  D3,A0
+        CLR.W   D7
+        MOVE.B  1(A0),D7
+        LSL.W   #8,D7
+        OR.B    (A0),D7
+        MOVE.B  (A2,D5.W),D3
+        LSR.W   D3,D7
+        AND.B   D1,D7
+        MOVE.B  D7,(A3)+
+        ADDQ.W  #1,D5
+        CMP.W   D2,D5
+        BNE.S   nextField
+        MOVEQ   #0,D5
+        ADD.W   D0,D6
+        BRA.S   nextField
+fieldsDone
+        MOVEM.L (SP)+,D0-D7/A0-A7
+        UNLK    A6
+        MOVEA.L (SP)+,A0
+        OPT     NONE
+        ADDA.W  #12,SP
+        OPT     ALL
+        JMP     (A0)
+
+UNPACKRUNS PROC EXPORT
+runResult       EQU     22
+runInput        EQU     18
+runOutput       EQU     14
+outputCount     EQU     12
+runLength       EQU     10
+previousCount   EQU     8
+
+        ; The last parameter is unused. Return the actual number of
+        ; bytes consumed, including each packet marker, in runResult.
+        LINK    A6,#0
+        MOVEM.L D0-D7/A0-A7,-(SP)
+        MOVEQ   #0,D5
+        MOVEQ   #0,D6
+        MOVEQ   #0,D2
+        MOVEQ   #0,D7
+        MOVEQ   #0,D1
+        MOVEA.L runInput(A6),A2
+        MOVEA.L runOutput(A6),A1
+        MOVE.W  outputCount(A6),D2
+        MOVEA.L A1,A3
+        ADDA.W  D2,A3
+        MOVE.W  runLength(A6),D1
+
+nextPacket
+        ; A3 is the output limit. Always finish the current packet
+        ; before testing it. D5 advances once per input packet.
+        CMPA.L  A1,A3
+        BLE.S   runsDone
+        MOVEA.L A2,A4
+        ADDA.W  D5,A4
+        MOVE.B  (A4),D6
+        CMPI.W  #127,D6
+        BLE.S   repeatedRun
+
+        ; High bit set. Copy the following 1 to 128 literal bytes.
+        MOVE.B  D6,D7
+        SUBI.B  #127,D7
+        CLR.W   D3
+literalByte
+        MOVEA.L A4,A0
+        ADDA.W  D3,A0
+        MOVE.B  1(A0),(A1)+
+        ADDQ.W  #1,D3
+        CMP.W   D3,D7
+        BGT.S   literalByte
+        ADD.W   D3,D5
+        ADDQ.W  #1,D5
+        BRA.S   nextPacket
+
+repeatedRun
+        ; Otherwise the marker counts repetitions minus one. Read
+        ; the same run of D1 bytes after the marker on each pass.
+        MOVE.B  D6,D7
+        ADDQ.B  #1,D7
+        CLR.W   D3
+repeatGroup
+        CLR.W   D4
+repeatByte
+        MOVEA.L A4,A0
+        ADDA.W  D4,A0
+        MOVE.B  1(A0),(A1)+
+        ADDQ.W  #1,D4
+        CMP.W   D4,D1
+        BGT.S   repeatByte
+        ADDQ.W  #1,D3
+        CMP.W   D3,D7
+        BGT.S   repeatGroup
+        ADD.W   D4,D5
+        ADDQ.W  #1,D5
+        BRA.S   nextPacket
+runsDone
+        MOVE.W  D5,runResult(A6)
+        MOVEM.L (SP)+,D0-D7/A0-A7
+        UNLK    A6
+        MOVEA.L (SP)+,A0
+        OPT     NONE
+        ADDA.W  #14,SP
+        OPT     ALL
+        JMP     (A0)
+
+EXPANDPALETTEINDICES PROC EXPORT
+        IMPORT  indexContinuation
+indexResult     EQU     24
+indexInput      EQU     20
+indexOutput     EQU     16
+pixelCount      EQU     14
+indexBits       EQU     12
+palette         EQU     8
+
+        LINK    A6,#0
+        MOVEM.L D0-D7/A0-A7,-(SP)
+        MOVEQ   #0,D1
+        MOVEQ   #0,D2
+        MOVEQ   #0,D3
+        MOVEQ   #0,D4
+        MOVEQ   #0,D5
+        MOVEQ   #0,D6
+        MOVEQ   #0,D0
+        MOVEA.L palette(A6),A3
+        MOVEA.L indexInput(A6),A2
+        MOVEA.L indexOutput(A6),A1
+        MOVE.W  pixelCount(A6),D6
+        MOVE.W  indexBits(A6),D0
+        LEA     indexContinuation(PC),A0
+        MOVE.B  (A0,D0.W),D1
+        CLR.W   D4
+
+        ; D5 counts input fields and D4 counts completed pixels. An
+        ; all-ones field adds its value and continues the same index.
+        ; Accumulate in a byte so long chains wrap at 256.
+nextIndex
+        CLR.B   D3
+        MOVE.B  (A2,D5.W),D2
+        ADDQ.W  #1,D5
+checkPart
+        CMP.B   D2,D1
+        BNE.S   writePixel
+        ADD.B   D2,D3
+        MOVE.B  (A2,D5.W),D2
+        ADDQ.W  #1,D5
+        BRA.S   checkPart
+writePixel
+        ; Emit at least one pixel before testing the requested count.
+        ADD.B   D2,D3
+        MOVE.B  (A3,D3.W),(A1)+
+        ADDQ.W  #1,D4
+        CMP.W   D4,D6
+        BGT.S   nextIndex
+        MOVE.W  D5,indexResult(A6)
+        MOVEM.L (SP)+,D0-D7/A0-A7
+        UNLK    A6
+        MOVEA.L (SP)+,A0
+        OPT     NONE
+        ADDA.W  #16,SP
+        OPT     ALL
+        JMP     (A0)
+
+        END

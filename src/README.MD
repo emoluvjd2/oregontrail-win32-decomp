@@ -1,12 +1,34 @@
-# Building the three versions
+# Building the game
 
-Use GNU Make on Windows. Run the commands here from the repository root with PowerShell 7 and Python 3.10 or later. Each release owns its own project headers and implementation. Compare behavior and symbols between ports, then verify any change with the compiler and CD for that port.
+For CD 1.2, choose the platform you want to rebuild. Each has its own source, original files
+and compiler. You can build one without setting up the other compilers.
 
-The [source guide](../docs/recovery/source-hygiene.md) explains which names survive on the CD, how to read the hunting scene IDs and where compiler matching still affects the code.
+| Build | Files from the reference CD | Tools to supply |
+| --- | --- | --- |
+| [Windows 95](#windows-95) | Both files in `OTWIN32` listed below | Visual C++ 4.0 and a modern C++20 compiler |
+| [Windows 3.1](#windows-31) | Both files in `OTWIN` plus `Oregon32.exe` for shared resource sizes | Borland C++ 3.1 with the DOS IDE, Borland C++ 5.0 and DOSBox-X SDL2 |
+| [Macintosh](#macintosh) | The Mac application's resource fork, or a supported disc image | WSL 2, two MPW compiler kits, MPW Asm, Apple libraries and two Python packages |
+
+Run the commands in PowerShell 7 on Windows, from the folder containing the
+top-level [MAKEFILE](../MAKEFILE). Use GNU Make (`mingw32-make` in these
+examples) and Python 3.10 or later. Check that the commands are available
+before setting up the older compilers.
+
+```powershell
+mingw32-make --version
+python --version
+pwsh --version
+```
+
+## Earlier releases and the demo
+
+For a **Mac diskette** (1.0 or 1.2), the **Mac 1.3 demo** or **CD 1.1**, start with the [edition guide](../docs/recovery/mac-diskette.md). It lists their media, compiler files and separate targets. The diskette commands support `CHECK_INPUTS=1` to find missing files before a build. The `all` command below covers only the three reference CD platforms.
 
 ## Original inputs
 
-Preserve the CD layout below. Only the targets you build need their original files. Windows 3.1 also uses the Windows 95 EXE to check sizes of shared resources.
+Copy the files for your target into this layout. Keep the original names and
+use [the reference hashes](../docs/decompilation-metrics.md#cd-hashes) to
+check the edition. The build uses your copy for text, artwork and verification.
 
 ```text
 Sample/Oregon Trail CD/
@@ -17,13 +39,19 @@ Sample/Oregon Trail CD/
     Oregon Trail CD.exe
 ```
 
-The last file is the classic Mac application. Its data fork is empty. On Windows the build reads the 499,083-byte `AFP_Resource` stream. Alternatively, set `MAC_FORK` to a separately preserved raw application fork or `MAC_CD` to your [hybrid disc image](../docs/recovery/mac-build.md#reading-the-macintosh-partition) in the supported CHD format. Only the image includes the extra HFS graphics files used in the optional decoder tests.
+**Mac users** can skip this directory if using `MAC_FORK` or `MAC_CD`.
+The last file above is a classic Macintosh application. Its ordinary file
+contents are empty. The program and assets live in a second part called the
+*resource fork*. A normal Windows copy can lose it.
+[Choose a Mac input](../docs/recovery/mac-build.md#choose-one-copy-of-the-application)
+before building.
 
 ## Tool paths
 
-Make looks for the Windows tools under `a/toolchains/`. Git ignores the entire `a/` directory. To use existing installations, set the variables below in the environment, in `a/otwin.local.mk` or on the Make command line. The local file overrides environment variables and command-line values take precedence over both. Relative paths start at the repository root. Leave spaces unquoted in the local file. The recipes quote the paths.
-
-This example uses the default Windows paths and sets all three Mac kit paths.
+The build reads `a/otwin.local.mk` if present. Create that file to point at
+your own tools. Copy only the settings you need. The Windows lines below show
+the defaults. For a complete Mac build **set all three MPW paths**. Only
+`MPW_KIT` has a default.
 
 ```make
 VC4 := a/toolchains/vc4
@@ -40,73 +68,126 @@ MPW_LIBS := a/mpw-libs
 MPW_CONTROLS := a/mpw31-kit
 ```
 
-### Text and artwork
+Paths start at the repository root. Leave spaces unquoted in the local file.
+On the command line quote the whole setting if it contains spaces, for example
+`"VC4=a/tools/Visual C++ 4"`. Command-line settings take priority over the
+local file, which takes priority over environment variables. You can also set
+`PYTHON`, `POWERSHELL` and `CXX` to specific executables.
 
-Both Windows builds resolve the 74 `OT_TEXT_` names for their version from the matching executable with [cd_messages.py](../tools/otmatch/cd_messages.py). The Mac build takes [two button images, a palette table and 13 messages](../docs/recovery/mac-build.md#data-read-from-the-supplied-cd) from the verified resource fork. The release drivers do this automatically. These inputs stay in the local build directory.
+Git ignores `a/` and `Sample/`. Keep compilers, original files and generated
+outputs there. The Windows builds [read 74 text entries](../tools/otmatch/cd_messages.py)
+per version from their respective executables. The Mac build reads
+[two button images, a palette and 13 messages](../docs/recovery/mac-build.md#data-read-from-the-supplied-cd)
+from the fork. These steps are automatic.
 
-### Windows 95
+## Windows 95
 
-Use Visual C++ 4.0 and its original include and library directories. The host resource extractor uses a current C++20 compiler. The default is MinGW g++. Set `CXX` to the compiler executable if needed.
+Keep the Visual C++ 4.0 `BIN`, `INCLUDE` and `LIB` directories together under
+`VC4`. The compiler and linker use additional programs and DLLs in `BIN`.
+A separate modern compiler builds the resource extractor. The default is
+MinGW `g++`. Other compilers need to accept the same C++20 command-line flags.
 
 ```powershell
 mingw32-make -f MAKEFILE resources
 mingw32-make -f MAKEFILE TARGET=win32
-mingw32-make -f MAKEFILE report
 ```
 
-The first command writes the two resource files from the original CD in physical order. The second builds the comparison DLLs and the two products. The last command regenerates the Win32 progress report after checking the products. It requires the default output path. For a custom build use `python -B tools/otmatch/gen_decomp_dev_report.py --results PATH/TO/cd-pair.csv`.
+The first command extracts the two Windows resource files in CD order.
+Run it once for a given disc and `RESOURCES` directory. The second command
+builds the review DLLs, links the final executable and DLL, and compares both
+files and all 857 tracked functions against the CD.
 
-When running the PowerShell tools directly, set `$env:VC4` to the directory containing `BIN`, `INCLUDE` and `LIB` or use the default `a/toolchains/vc4`. The standalone scripts do not read Make variables from `a/otwin.local.mk`. The optional modern compiler comparison accepts `-DevShell` or `$env:OTWIN_VS_DEVSHELL` for the path to `Launch-VsDevShell.ps1`. It also recognizes `$env:VSINSTALLDIR`.
+**Optional report.** After a successful default build, run
+`mingw32-make -f MAKEFILE report` to regenerate the Windows 95 progress report.
+For a custom `OUT` directory such as `a/test`, use
+`python -B tools/otmatch/gen_decomp_dev_report.py --results a/test/win32/cd-pair.csv`.
 
-### Windows 3.1
+When calling the [release script](../tools/otmatch/build-release-win32.ps1)
+directly, supply `-VcToolsRoot`, `-ResourceRoot` and `-OutputDirectory`.
+Standalone PowerShell scripts do not read `a/otwin.local.mk`.
+The optional modern compiler comparison accepts `-DevShell` or
+`$env:OTWIN_VS_DEVSHELL` for the path to `Launch-VsDevShell.ps1`. It also
+recognizes `$env:VSINSTALLDIR`.
 
-Use the Borland C++ 3.1 DOS toolchain, the matching IDE kit ZIP, Borland C++ 5.0 and DOSBox-X SDL2. The 3.1 BIN folder needs BCC, TLINK, DPMI16BI.OVL, DPMILOAD.EXE and DPMIMEM.DLL. Keep the matching headers and libraries. BC5 provides the resource linker, headers and the compiler for the small DLL runtime.
+## Windows 3.1
+
+The complete build uses both generations of Borland tools. DOSBox-X runs the
+DOS tools, including the original development environment (IDE).
+Keep the matching header and library directories from each installation.
+
+| Setting | Required files for the reference build |
+| --- | --- |
+| `BC31_BIN` | `BCC.EXE`, `TLINK.EXE`, `DPMI16BI.OVL`, `DPMILOAD.EXE`, `DPMIMEM.DLL` |
+| `BC31_INCLUDE` | Borland C++ 3.1 headers |
+| `BC31_LIB` | `C0DL.OBJ`, `C0WL.OBJ`, `CWL.LIB`, `IMPORT.LIB` |
+| `BC31_IDE_KIT` | Original ZIP containing `BIN/BC.EXE` and `BIN/TCHELP.TCH` |
+| `BC5_BIN` | Borland C++ 5.0 tools including `BCC.EXE`, `TLINK.EXE`, `RLINK.EXE`, `RTM.EXE`, `DPMI16BI.OVL` |
+| `BC5_INCLUDE` | Borland C++ 5.0 headers, including `DOS.H` |
+| `DOSBOX` | Path to the DOSBox-X SDL2 executable |
 
 ```powershell
 mingw32-make -f MAKEFILE TARGET=win16 COMPILER=bc31ide
 ```
 
-The complete build uses the [debug declaration conversion](../docs/decompilation-metrics.md#borland-debug-records). `TARGET=win16` alone runs the command-line compiler comparison through all bytes before the debug directory. `TARGET=win16-dll` stops after checking the entire DLL. Leave `PRESERVE_SYMBOLS=0` for the full IDE build. The optional archival copy with original symbols is excluded from these results.
+This command verifies the DLL, builds the EXE with the command-line compiler
+and the IDE, and checks the [debug declaration conversion](../docs/decompilation-metrics.md#borland-debug-records).
+Use the EXE in the IDE run's **`abi`** folder for the full match.
+The default `PRESERVE_SYMBOLS=0` leaves the optional archival copy disabled.
 
-### Macintosh
+For a shorter check, `TARGET=win16` without the IDE option verifies the DLL
+and the EXE through the last byte before its debug directory.
+`TARGET=win16-dll` stops after checking the entire DLL. It still uses the
+three original files, Borland 3.1 libraries, Borland 5 tools and headers,
+and DOSBox-X. Neither command needs the IDE ZIP.
 
-Install Python Capstone and Unicorn with M68K support. Follow the [WSL and MPW setup](../docs/recovery/mac-mpw-2026-12-14.md#build-inputs). The complete build uses the following kits.
+## Macintosh
 
-| Setting | Contents |
-| --- | --- |
-| `MPW_KIT` | MPW C 3.2.4, headers, ToolServer and both mps runners. Add both MPW Asm 3.2.2 forks as `Asm.data` and `Asm.rsrc`. |
-| `MPW_LIBS` | The [five MPW library files](../docs/recovery/mac-runtime.md#reproduce-the-build) and the [MacApp 3.0.1 library](../docs/recovery/mac-build.md#building-the-list-definition) as `MacApp.lib`. |
-| `MPW_CONTROLS` | The separate [MPW C 3.1 control kit](../docs/recovery/mac-build.md#the-three-control-manager-resources). |
+Follow the [Mac setup checklist](../docs/recovery/mac-build.md#prepare-the-tools)
+for WSL 2, Python packages, exact kit versions and folder contents.
+Set the three MPW paths in the local file as shown above.
+Then run the **complete** comparison.
 
 ```powershell
 mingw32-make -f MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1
 ```
 
-The strict build checks all 499,083 bytes against the original. Omitting the strict flag allows a partial comparison with fewer kits. The build rejects incorrect inputs. A partial fork omits unfinished resources and is for inspection only.
+A successful strict build verifies all 499,083 bytes in the application's
+resource fork. Without `MAC_REQUIRE_COMPLETE=1`, the command can also succeed
+with an [incomplete inspection file](../docs/recovery/mac-build.md#how-to-read-a-build).
+A wrong file or a missing file inside a selected kit can still stop the build.
 
-For optional [68000 tests](../docs/recovery/mac-build.md), add `MAC_CHECK_68K=1`. Supplying `MAC_CD` also tests 1,400 color frames and 676 additional monochrome records. To compare the linked resources with Apple tools, put the Rez 3.2.1 resource fork in `MPW_KIT` as `Rez.rsrc` and set `MPW_LINK_KIT` to the separate [Link kit](../docs/recovery/mac-build.md#checking-the-objects-with-apple-link). The project linker reproduces the disc layout.
-
-```powershell
-mingw32-make -f MAKEFILE TARGET=mac MAC_CD=a/input/OTCD.chd MAC_CHECK_68K=1 MAC_REQUIRE_COMPLETE=1
-mingw32-make -f MAKEFILE mac-main-c
-mingw32-make -f MAKEFILE mac-animator-c
-```
-
-The last two commands run the [Main](../docs/recovery/mac-main-c.md) and [Animator](../docs/recovery/mac-animator-c.md) C comparisons separately. They read the default application stream or `MAC_FORK`. To test all 12 assembly entries under eight MPW C configurations, follow the [compiler comparison](../docs/recovery/mac-assembly-review.md#repeat-the-compiler-comparison).
+For optional [68000 behavior tests](../docs/recovery/mac-build.md#optional-checks),
+add `MAC_CHECK_68K=1`. The [Apple Link comparison](../docs/recovery/mac-build.md#checking-the-objects-with-apple-link)
+and [Rez check](../docs/recovery/mac-build.md#program-resource-declarations)
+are independent of the full-file comparison.
 
 ## Combined build and outputs
 
-After extracting the Windows 95 resources, use `mingw32-make -f MAKEFILE all` or `mingw32-make -f MAKEFILE TARGET=all`. The [source makefile](MAKEFILE) also works from this directory with the same target flags. Use a fresh `OUT` directory under `a/` to keep runs separate. The default is `a/release`.
+With all three toolchains configured, the following commands build and
+verify the three reference CD targets in order.
 
-| Target | Output relative to OUT |
+```powershell
+mingw32-make -f MAKEFILE resources
+mingw32-make -f MAKEFILE all MAC_REQUIRE_COMPLETE=1
+```
+
+The [source makefile](MAKEFILE) also accepts the target flags from this folder.
+Use the top-level makefile for `resources` and `report`.
+The default output directory is `a/release`. Set `OUT=a/test` for a separate
+run. Each `*` below stands for a unique run identifier printed during the build.
+
+| Result | Path under `OUT` |
 | --- | --- |
-| Win95 EXE | `win32/products/cd-order/OREGON.cd.exe` |
-| Win95 DLL | `win32/products/OREGON32-DLL-repro.dll` |
-| Win95 function comparison | `win32/cd-pair.csv` |
-| Win16 EXE with complete debug records | `win16/ide-*/abi/OREGON.EXE` |
-| Win16 DLL | `win16/ne-*/dll/OREGON.DLL` |
-| Complete Mac application fork | `mac/mac-*/Oregon Trail CD.rsrc` |
+| Windows 95 EXE | `win32/products/cd-order/OREGON.cd.exe` |
+| Windows 95 DLL | `win32/products/OREGON32-DLL-repro.dll` |
+| Windows 95 function comparison | `win32/cd-pair.csv` |
+| Windows 3.1 EXE with debug records | `win16/ide-*/abi/OREGON.EXE` |
+| Windows 3.1 DLL | `win16/ne-*/dll/OREGON.DLL` |
+| Complete Mac resource fork | `mac/mac-*/Oregon Trail CD.rsrc` |
 | Partial Mac inspection fork | `mac/mac-*/Oregon Trail.partial.rsrc` |
-| Mac linked and missing ranges | `mac/mac-*/resource-map.json` |
+| Mac resource coverage and gaps | `mac/mac-*/resource-map.json` |
 
-The release checks compare files byte for byte. DOSBox-X runs the Borland build tools and the MPW emulator runs the Macintosh toolchain. The optional 68000 tests exercise individual routines. They do not run a full gameplay session.
+These comparisons check the files. They do not run a gameplay session.
+See [how the results are measured](../docs/decompilation-metrics.md) or the
+[source guide](../docs/recovery/source-hygiene.md) for names, comments and
+compiler-specific choices.

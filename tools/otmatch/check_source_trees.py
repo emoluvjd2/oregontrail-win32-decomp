@@ -93,7 +93,7 @@ def check_tree(tree):
                               re.I | re.M)
     sources = 0
     for path in tree.rglob('*'):
-        assembly = tree == MAC and path.suffix.lower() == '.a'
+        assembly = path.suffix.lower() == '.a'
         rez = tree == MAC and path.suffix.lower() == '.r'
         if not (assembly or rez) and path.suffix.lower() not in ('.c', '.cpp', '.h', '.hpp', '.inl'):
             continue
@@ -118,6 +118,8 @@ def main():
     args = parser.parse_args()
     for tree in (WIN16, WIN32, MAC):
         check_tree(tree)
+    for tree in ('otmac10', 'otmac12'):
+        check_tree(ROOT/'src'/tree)
     reports = {}
     if args.build:
         reports[WIN16] = borland_includes(args.build)

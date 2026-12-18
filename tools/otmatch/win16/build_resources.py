@@ -125,6 +125,37 @@ def preload_sizes(entries, pe):
     return sizes
 
 
+def cd11_preload_sizes(entries):
+    """Recover the 1995 preload lengths without a Win95 executable.
+
+    NE resources occupy whole 512-byte sectors. The 8-bit pictures in
+    this release end with a nonempty DWORD. Their final pixel row can
+    have up to three pad bytes. Bitmap descriptors and raised rectangles
+    are fixed records of five and four words respectively. These rules
+    reproduce all 190 lengths independently recorded by the later PE.
+    """
+    sizes = {}
+    counts = Counter()
+    for key, (flags, payload) in entries.items():
+        if not flags & 0x40:
+            continue
+        kind, _ = key
+        counts[kind] += 1
+        if kind == 10:  # RT_RCDATA, DWORD-aligned pixel rows
+            size = (len(payload.rstrip(b'\0')) + 3) & ~3
+        elif kind == 2002:  # bitmap position, dimensions and resource ID
+            size = 10
+        elif kind == 2010:  # raised panel rectangle
+            size = 8
+        else:
+            raise ValueError(f'Unexpected Win16 preload type {kind}')
+        check(len(payload)-512 < size <= len(payload) and not any(payload[size:]),
+              f'Unexpected CD 1.1 preload extent for {key}')
+        sizes[key] = size
+    check(counts == {10: 106, 2002: 83, 2010: 1}, 'Unexpected CD 1.1 preload inventory')
+    return sizes
+
+
 def compare_layout(original, linked, entries, reference, offsets):
     """Check resource positions and all inter-resource gaps, allowing one base shift."""
     start = min(reference.values())
@@ -227,8 +258,11 @@ def main():
                         help='Borland headers for callback registration (default: BIN/../INCLUDE)')
     parser.add_argument('--dosbox', type=Path, required=True, help='DOSBox-X SDL2 executable')
     parser.add_argument('--original-dir', type=Path, default=ROOT/'Sample/Oregon Trail CD/OTWIN')
-    parser.add_argument('--win95-exe', type=Path,
-                        help='Verify shared preloads against Oregon32.exe and recover their byte lengths')
+    preloads = parser.add_mutually_exclusive_group()
+    preloads.add_argument('--cd11-preloads', action='store_true',
+                          help='Read the Win16 preloads directly from CD 1.1')
+    preloads.add_argument('--win95-exe', type=Path,
+                          help='Verify shared preloads against Oregon32.exe and recover their byte lengths')
     parser.add_argument('--output-dir', type=Path, default=ROOT/'a/otwin16')
     startup_options = parser.add_mutually_exclusive_group()
     startup_options.add_argument('--medium-model', action='store_true',
@@ -324,7 +358,17 @@ def main():
             win95 = args.win95_exe.read_bytes()
             sizes = preload_sizes(entries, pe_resources(win95)[0])
             report['win95_exe_sha256'] = digest(win95)
+        if label == 'exe-probe' and args.cd11_preloads:
+            from check_bc31_link import CD_EXE
+            check(digest(original) == CD_EXE, 'Unexpected CD 1.1 executable')
+            sizes = cd11_preload_sizes(entries)
         write_res(entries, directory/'oregon.res', sizes)
+        if label == 'exe-probe' and args.cd11_preloads:
+            # Require the complete resource stream from the independent
+            # Win95 length check, including zero pixels and row padding.
+            check(digest((directory/'oregon.res').read_bytes()) ==
+                  'f5e6b999b5f8376dd9cad61051252a417aa965a555829b21c1391aa4ad6a1def',
+                  'CD 1.1 resources differ from the shared Win16 stream')
         linked = run_linker(dosbox, directory, model, units, args.fileless_first,
                             args.fileless_after_exit, args.cd_link and label == 'dll')
         rebuilt, offsets = read_resources(linked)

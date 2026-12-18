@@ -1,37 +1,109 @@
 # Building the Macintosh resource fork
 
-The Mac application on the CD has an empty data fork. The 499,083-byte resource fork contains the program and its assets. A copy made without preserving the named stream can lose the whole application. The [build driver](../../tools/otmatch/build-release-mac.py) accepts a preserved raw fork through `--fork`. The default input is `Sample/Oregon Trail CD/Oregon Trail CD.exe:AFP_Resource`.
+This page covers the **reference CD** (`TARGET=mac`). The file you are
+rebuilding holds the game code, text, pictures and other resources. The
+complete build verifies **499,083 bytes**. You need your own copy of the
+game and the original Apple development tools.
 
-From the repository root, run GNU Make with the local kit paths set in [the build guide](../../src/README.MD).
+## Choose one copy of the application
+
+| What you have | What to set |
+| --- | --- |
+| A Windows copy with its named stream preserved | Leave both options empty. The [driver](../../tools/otmatch/build-release-mac.py) reads `Sample/Oregon Trail CD/Oregon Trail CD.exe:AFP_Resource`. |
+| The application resource fork extracted as raw bytes | Set `MAC_FORK=a/input/application.rsrc`. Use the root application from the disc. |
+| The [supported hybrid CD image](#reading-the-macintosh-partition) | Set `MAC_CD=a/input/OTCD.chd`. This also supplies the extra graphics for optional tests. |
+
+The normal data fork is empty. A zero-byte Windows file without its named
+stream has lost the application. The build checks the [resource fork hash](#verified-coverage)
+before compiling. If the hash differs, check the edition, the selected
+copy and whether the extraction tool added an AppleDouble or MacBinary wrapper.
+
+## Prepare the tools
+
+1. Set up [GNU Make and Python on Windows](../../src/README.MD).
+   Install Capstone and Unicorn with 68000 support in the **same Python**
+   that Make will use. The commands below use versions tested with this build.
+   Unicorn is required for the [list definition](#building-the-list-definition)
+   even when the optional behavior checks are off.
+2. Prepare a [WSL 2 Linux distribution](mac-mpw-2026-12-14.md#rebuild) with
+   `/usr/bin/python3`, `mount` and `unshare`. The guest needs permission to
+   create private mount, network and process namespaces, mount a temporary
+   filesystem and drop privileges. The build invokes the default WSL
+   distribution with `wsl.exe --exec` and runs the compiler offline.
+3. Prepare the three folders below. The kit files go directly in their
+   respective folders. Use a fork-aware extractor for the Apple tools.
+   Preserve the original bytes of every header and library, including line
+   endings. The [guest](../../tools/otmatch/mac_mpw_guest.py) checks the
+   input hashes before compiling.
 
 ```powershell
-mingw32-make -f src/MAKEFILE TARGET=mac
-mingw32-make -f src/MAKEFILE TARGET=all
-mingw32-make -f src/MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1
+python -m pip install capstone==5.0.7 unicorn==2.1.4
 ```
 
-The first two commands verify available inputs and report any gaps. The last command also requires every program resource and an identical full fork. The Mac build runs compilers in an offline guest. It does not run the game.
+| Make setting | Required for the complete reference fork |
+| --- | --- |
+| `MPW_KIT` | The [MPW 3.2.3 kit](mac-mpw-2026-12-14.md#build-inputs) including MPW C **3.2.4** as `C.rsrc`, its 36 headers, `ToolServer.rsrc`, `mps-runner` and `mps-nearest`. Include [both forks of Asm 3.2.2](mac-callbacks.md#building-the-entries) as `Asm.data` and `Asm.rsrc`. |
+| `MPW_CONTROLS` | A [separate MPW 3.1 kit](#the-three-control-manager-resources) with its own `C.rsrc`, its six control headers, and copies of `mps-runner` and `ToolServer.rsrc`. |
+| `MPW_LIBS` | The [five library data forks](mac-runtime.md#reproduce-the-build) named `Runtime323.o`, `Interface323.o`, `CInterface310.o`, `Runtime310.o` and `Interface310.o`, plus [MacApp 3.0.1](#building-the-list-definition) as `MacApp.lib`. |
 
-Use `MAC_FORK` to override the raw fork location. Set `MAC_CHECK_68K=1`
-to exercise [the timer, request and list callbacks](mac-callbacks.md)
-and [Display routines](mac-mpw-2026-12-14.md#display-images) using Unicorn.
-The same option is `--check-68k` when calling the Python driver directly.
-With application_data.o the test also checks palette conversion and
-[all 253 monochrome records](mac-mpw-2026-12-14.md#image-records-and-palette-conversion)
-from the original application's Imag resources.
-A kit build with the runtime libraries exercises the complete
-[UnpackImage caller](mac-main-c.md#testing-the-image-decoder). It
-also runs the [five Main procedures](mac-main-c.md) and
-[Animator transfers](mac-animator-c.md) separately, then tests the
-[clipped row calls](mac-animator-c.md#clipping-before-row-dispatch)
-from the matched C callers. The Main and Animator reports go
-under `comparisons` in that build's directory. The three
-system callbacks use the [assembled entries](mac-callbacks.md#building-the-entries)
-when supplied. Without Asm the test uses the original CD entries. Adding the Apple
+The two compilers have the same local filename. Keep them in separate
+directories. The [runner instructions](mac-mpw-2026-12-14.md#build-inputs)
+explain how to build the two versions of the MPW emulator.
+
+## Build and verify
+
+From the repository root, use the folder names from the
+[local settings example](../../src/README.MD#tool-paths). If these paths are
+already in `a/otwin.local.mk`, run only the first line without its final backtick.
+
+```powershell
+mingw32-make -f MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1 `
+    MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
+```
+
+Add your chosen `MAC_FORK` or `MAC_CD` setting to the command or local file.
+The build prints a unique directory under `a/release/mac` by default.
+Look for **`Oregon Trail CD.rsrc`** and a report of **28/28** complete
+program resources. The project linker produces the application layout.
+Apple Link and Rez are optional cross-checks.
+
+For an inspection build, omit `MAC_REQUIRE_COMPLETE=1`. You still need
+the application input, WSL and the C portion of `MPW_KIT`. You may omit both
+Asm forks, leave `MPW_CONTROLS` empty or omit `MacApp.lib`. If you leave
+`MPW_LIBS` empty, leave `MPW_CONTROLS` and `MPW_LINK_KIT` empty as well.
+The build validates the supplied files in either mode. A partial result
+uses a different filename and [lists every gap](#how-to-read-a-build).
+
+## Optional checks
+
+Use `MAC_CHECK_68K=1` (or `--check-68k` with the Python driver) to test
+selected routines in a 68000 emulator. This checks their behavior without
+starting a game. The tests use [timer and list callbacks](mac-callbacks.md),
+[Display routines](mac-mpw-2026-12-14.md#display-images) and, with the
+runtime libraries, [palette conversion and 253 monochrome records](mac-mpw-2026-12-14.md#image-records-and-palette-conversion).
+A full kit build also checks the [image decoder](mac-main-c.md#testing-the-image-decoder),
+the five [Main routines](mac-main-c.md), the [Animator transfers](mac-animator-c.md)
+and [clipped row calls](mac-animator-c.md#clipping-before-row-dispatch).
+The Main and Animator reports go under `comparisons` in the run directory.
+
+The callback test uses the [assembled entries](mac-callbacks.md#building-the-entries)
+when available and the original CD entries otherwise. Adding the
 [802 LAP utility object](mac-callbacks.md#c-callback-comparison) enables
 the corresponding C comparison. The list check uses the CD definition
-and repeats with the rebuilt definition when available. None of these
-emulator comparisons supplies application bytes.
+and repeats with the rebuilt definition when available. The application
+build takes no program bytes from these tests.
+
+To run only the C alternatives, use these targets with the configured
+kits. They read `MAC_FORK` or the default application stream. They do not
+accept `MAC_CD` directly.
+
+```powershell
+mingw32-make -f MAKEFILE mac-main-c
+mingw32-make -f MAKEFILE mac-animator-c
+```
+
+The [assembly review](mac-assembly-review.md#repeat-the-compiler-comparison)
+explains the separate eight-configuration test of all 12 assembly entries.
 
 ## Reading the Macintosh partition
 
@@ -40,7 +112,7 @@ directory. To use that volume directly, pass the path of the original
 `OTCD.chd`. The Python driver calls the same option `--cd-image`.
 
 ```powershell
-mingw32-make -f src/MAKEFILE TARGET=mac MAC_CD=a/input/OTCD.chd MAC_CHECK_68K=1
+mingw32-make -f MAKEFILE TARGET=mac MAC_CD=a/input/OTCD.chd MAC_CHECK_68K=1 MAC_REQUIRE_COMPLETE=1
 ```
 
 [The image reader](../../tools/otmatch/mac_cd_hfs.py) expects the CHD v5
@@ -189,7 +261,11 @@ separate intervals in the link map.
 
 The [game](mac-mpw-2026-12-14.md) and [A5 declarations](mac-runtime.md) use MPW C 3.2.4 with `-mbg off`. The [control definitions](../../src/otmac/controls.c) use MPW C 3.1 with `-mbg on`. The two toolchains came from different SDK releases. Both use ToolServer. The game uses the [extended rounding change](../../tools/otmatch/prepare_mps.py) to the mps emulator. The palette conversion unit and control definitions retain the unmodified runner. Header versions matter. For example, the MPW 3.1 OSUtils.h version of SetCurrentA5 returns the saved A5 on the stack, matching the Index control.
 
-For a controlled comparison I held the 426-function game source, headers and emulator fixed. The reference was the verified 137,306-byte object with SHA-256 `d75ccc5a7c1f88ad5670c039694bbfe1b51cad38669543136feac961ad88749d`. The figures here count functions with identical object code and relocation records. They describe this historical comparison set only.
+### Earlier compiler comparisons
+
+These trials used two earlier snapshots of the source. The counts below describe compiler behavior. For the current build totals, see [verified coverage](#verified-coverage).
+
+The first comparison held the 426-function game source, headers and emulator fixed. The reference was the verified 137,306-byte object with SHA-256 `d75ccc5a7c1f88ad5670c039694bbfe1b51cad38669543136feac961ad88749d`. The figures here count functions with identical object code and relocation records.
 
 | MPW C trial | Same functions out of 426 |
 | --- | ---: |
@@ -203,7 +279,7 @@ For a controlled comparison I held the 426-function game source, headers and emu
 | 3.2.4 `-mbg on` | 0 |
 | 3.3.2 | 399 |
 
-The three 426-function results were also byte-identical as whole objects. That agreement establishes a compatible compiler configuration. It cannot distinguish default options from explicit equivalents or identify the compiler for an unrecovered routine. In separate tests, 192 MPW C variants of the timer entry used a stack argument. The CD receives a pointer in A0 and saves a different set of registers. A positive control using the SDK's VInstall declaration passed an argument in A0 at the call site. This explains why changing a prototype alone does not establish the callback entry convention. The SDK generates the list definition separately.
+The three 426-function results were also byte-identical as whole objects. That agreement establishes a compatible compiler configuration. The object alone cannot distinguish defaults from explicit options that produce the same instructions. In separate tests, 192 MPW C variants of the timer entry used a stack argument. The CD receives a pointer in A0 and saves a different set of registers. A positive control using the SDK's VInstall declaration passed an argument in A0 at the call site. This explains why changing a prototype alone does not establish the callback entry convention. The SDK generates the list definition separately.
 
 Repeating the comparison with the earlier 695-function source, headers
 and runner gives the following counts. Only `-mbg on` changes the default
@@ -339,7 +415,7 @@ To check an existing build, set `$run` to the directory containing `resource-map
 a kit build with the MPW runtime, pixel tables and Asm. The first command
 needs only that build, the Link kit and libraries. The second adds a comparison
 of the global initializer and checks the experimental C objects. For that
-run build with `MAC_CHECK_68K=1`. For a C-only build omit `--callbacks-object` and `--routines-dir`
+comparison, build with `MAC_CHECK_68K=1`. For a C-only build omit `--callbacks-object` and `--routines-dir`
 and supply the [LAP utility](mac-callbacks.md#c-callback-comparison) for the second check.
 With all these inputs, the normal kit build runs both links automatically.
 The following example takes the Animator object from the build's own
@@ -481,8 +557,9 @@ E.T.O. 13 the location is
 
 The archive is 723,746 bytes with SHA-256
 `60ee8456b60b33f4c4bac1958b2983eb9b03ddad8f1fc176f6f8d8057c060383`.
-The driver uses it automatically when present. Without that archive the
-same build verifies 184,396 bytes and completes 23 resources.
+The driver uses it automatically when present. If this is the only
+missing input, the six bytes of LDEF 1 are the sole gap. The resulting
+inspection fork contains 27 of the 28 program resources.
 
 The [builder](../../tools/otmatch/build_mac_list.py) links five MacApp
 modules and three interface modules into a private 302-byte program.
@@ -560,7 +637,7 @@ reserved space and map state.
 
 ## How to read a build
 
-The output directory contains a fresh `mac-*` folder. Keep the whole folder together.
+The driver creates a new `mac-*` folder for each run. Keep its contents together. Begin with `resource-map.json` and check the `complete` field.
 
 * `archive-map.bin` contains the complete target map. A partial inspection fork has a smaller map containing only its actual resources.
 * [code/link.json](mac-code-link.md) lists procedures, library ranges, loader slots, gaps and references to missing functions. Complete CODE payloads and individual verified fragments have separate files.
@@ -572,7 +649,7 @@ The [resource writer](../../tools/otmatch/mac_resource_fork.py) rebuilds the ref
 
 **Oregon Trail.partial.rsrc is for inspection only.** It omits each incomplete program resource, even when most of its routines match. It has a rebuilt map and cleared reserved fields. Calls to absent segments can still appear in complete resources. A complete build includes the rebuilt header and original map state, compares every byte, and writes `Oregon Trail CD.rsrc` only if the comparison succeeds.
 
-To repeat the comparisons without running MPW, point the driver at its previous objects and a fresh output folder. Use a set of objects from the current sources.
+To repeat the comparisons without running MPW, use objects from a complete build of the current sources. Replace `mac-EXAMPLE` with its folder name. If you supplied a fork or image when compiling, pass the same file again with `--fork` or `--cd-image`.
 
 ```powershell
 $run = 'a/release/mac/mac-EXAMPLE'

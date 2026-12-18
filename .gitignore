@@ -101,3 +101,7 @@ otwin.local.mk
 !/src/otmac/strings.a
 !/src/otmac/transfer.a
 !/src/otmac/unpack.a
+!/src/otmac10/background.a
+!/src/otmac10/fields.a
+!/src/otmac10/strings.a
+!/src/otmac10/transfer.a

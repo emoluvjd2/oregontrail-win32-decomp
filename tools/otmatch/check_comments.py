@@ -87,9 +87,13 @@ def inspect(parser, path, text):
 
 def summarize(label, rows, files):
     active = [row for row in rows if row['lines'] >= 10]
+    medium = [row for row in rows if row['lines'] >= 50]
     long_rows = [row for row in rows if row['lines'] >= 100]
     print(f"{label}: {len(active)} definitions of 10+ lines, "
+          f"{sum(bool(r['leading']) or r['inside'] for r in active)} with any comment, "
           f"{sum(r['inside'] for r in active)} with an internal comment.")
+    print(f"  {len(medium)} definitions of 50+ lines, "
+          f"{sum(r['inside'] for r in medium)} with an internal comment.")
     print(f"  {len(long_rows)} definitions of 100+ lines, "
           f"{sum(r['inside'] for r in long_rows)} with an internal comment.")
     for row in long_rows:
@@ -112,7 +116,9 @@ def main():
     products, win16 = source_units()
     groups = [('Win95', products), ('Win16', win16)]
     if args.all:
-        groups.append(('Mac', directory_units('otmac')))
+        groups.append(('Mac CD', directory_units('otmac')))
+        groups.append(('Mac diskette 1.0', directory_units('otmac10')))
+        groups.append(('Mac diskette 1.2 and demo 1.3', directory_units('otmac12')))
     parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_cpp.language()))
     rows = []
     files = {}

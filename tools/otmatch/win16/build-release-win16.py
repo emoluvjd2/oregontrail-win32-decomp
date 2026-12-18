@@ -39,9 +39,9 @@ def build(script, output, *args):
     return directory
 
 
-def verify_exe(directory):
+def verify_exe(directory, original):
     exe = directory/'link/OREGON.EXE'
-    run('check_bc31_link.py', exe, '--browser-dir', directory/'modules',
+    run('check_bc31_link.py', exe, '--original', original, '--browser-dir', directory/'modules',
         '--require-recovered-debug')
     report = json.loads((directory/'build.json').read_text(encoding='utf-8'))
     linked = report['linked']
@@ -68,6 +68,7 @@ def main():
     parser.add_argument('--bc5-include', type=Path, required=True)
     parser.add_argument('--dosbox', type=Path, required=True, help='DOSBox-X SDL2 executable')
     parser.add_argument('--output-dir', type=Path, required=True)
+    parser.add_argument('--cd11-dir', type=Path, help='OTWIN folder on the 1995 CD without Win95')
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument('--dll-only', action='store_true', help='Stop after the resource DLL check')
     mode.add_argument('--preserve-symbols', action='store_true',
@@ -83,11 +84,15 @@ def main():
             parser.error(f'Borland IDE kit not found at {args.ide_kit}')
 
     output = (ROOT/args.output_dir).resolve()
-    # The shared Win95 resources establish the original Win16 preload lengths.
+    originals = args.cd11_dir or CD/'OTWIN'
+    exe_reference = originals/'OREGON.EXE'
+    # The 1995 CD lacks Win95. Verify its resource lengths against the
+    # same complete .res digest instead of requiring a later disc.
+    preloads = ['--cd11-preloads'] if args.cd11_dir else ['--win95-exe', CD/'OTWIN32/Oregon32.exe']
     resources = build('build_resources.py', output, '--bc31', '--cd-link', '--require-exact',
                       '--bin-dir', args.bc5_bin, '--include-dir', args.bc5_include,
                       '--lib-dir', args.bc31_lib, '--dosbox', args.dosbox,
-                      '--win95-exe', CD/'OTWIN32/Oregon32.exe')
+                      '--original-dir', originals, *preloads)
     dll = resources/'dll/OREGON.DLL'
     check(digest(dll.read_bytes()) == CD_DLL, 'Unexpected Win16 resource DLL')
     print(f'Verified {dll} against the complete CD DLL.', flush=True)
@@ -98,35 +103,36 @@ def main():
                       '--bin-dir', args.bc31_bin, '--include-dir', args.bc31_include,
                       '--lib-dir', args.bc31_lib, '--bc5-include-dir', args.bc5_include,
                       '--rlink', args.bc5_bin/'RLINK.EXE', '--dosbox', args.dosbox,
-                      '--res', resources/'exe-probe/oregon.res')
-    verify_exe(directory)
+                      '--original-dir', originals, '--res', resources/'exe-probe/oregon.res')
+    verify_exe(directory, exe_reference)
     for profile, image, objects in (('link', 'link', 'modules'),
                                     ('names', 'names', 'names'),
                                     ('globals', 'globals/link', 'globals/modules')):
-        run('check_bc31_types.py', directory/image/'OREGON.EXE', '--objects', directory/objects,
+        run('check_bc31_types.py', directory/image/'OREGON.EXE', '--original', exe_reference,
+            '--objects', directory/objects,
             '--report', directory/(profile+'-types.json'), '--require-recovered',
             'globals' if profile == 'globals' else 'standard')
     run(TOOLS.parent/'check_readability.py', '--bc31-modules', directory/'modules',
         '--output', directory/'readability.json')
     run(TOOLS.parent/'check_readability.py', '--bc31-modules', directory/'globals/modules',
         '--output', directory/'globals/readability.json')
-    run('check_bc31_names.py', directory, '--self-test')
-    run('check_bc31_globals.py', directory, '--self-test')
+    run('check_bc31_names.py', directory, '--original', exe_reference, '--self-test')
+    run('check_bc31_globals.py', directory, '--original', exe_reference, '--self-test')
     if args.ide_kit is not None:
         # The DOS IDE records a single uppercase spelling of each source
         # name. Compare every object against the BCC run before linking it.
         ide = build('check_bc31_ide.py', output, directory/'globals',
-                    '--kit', args.ide_kit, '--dosbox', args.dosbox)
+                    '--kit', args.ide_kit, '--dosbox', args.dosbox, '--original-dir', originals)
         exe = ide/'link/OREGON.EXE'
-        run('check_bc31_types.py', exe, '--objects', ide/'modules', '--report',
+        run('check_bc31_types.py', exe, '--original', exe_reference, '--objects', ide/'modules', '--report',
             ide/'globals-types.json', '--require-recovered', 'globals')
-        run('check_bc31_layout.py', exe, '--report', ide/'debug-layout.json')
+        run('check_bc31_layout.py', exe, '--original', exe_reference, '--report', ide/'debug-layout.json')
         print(f'Verified {exe} with DOS IDE symbols.', flush=True)
         run('check_bc31_declarations.py', ide, '--self-test')
         print(f"Verified complete CD match with C declarations: {ide/'abi/OREGON.EXE'}", flush=True)
     if args.preserve_symbols:
         symbols = directory/'OREGON.TDS'
-        run('package_bc31_symbols.py', 'extract', CD/'OTWIN/OREGON.EXE', symbols)
+        run('package_bc31_symbols.py', 'extract', exe_reference, symbols)
         run('package_bc31_symbols.py', 'package', directory, symbols)
 
 

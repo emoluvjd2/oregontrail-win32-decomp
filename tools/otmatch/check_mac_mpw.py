@@ -58,13 +58,17 @@ def segment_constants(segment, arrays):
     return bytes(result)
 
 
-def read_object(raw, *, track_content=False, assembler=False):
+def read_object(raw, *, track_content=False, assembler=False, literal_prefix=''):
     """Read version 2 MPW objects with the observed producer flags."""
     # MPW Asm 3.2.2 writes a different First record from C 3.2.4.
     # Keep the library/C check strict and require explicit Asm input.
     expected = b'\x01\x00\x00\x02' if assembler else b'\x01\x01\x00\x02'
     require(raw[:4] == expected, 'Expected an MPW 68K object')
     fixed = {2: 2, 5: 6, 6: 8, 7: 6, 11: 8}
+    # C 3.1 numbers unnamed local initializers down from 12000. Their
+    # module has no dictionary entry or declared size. The Contents
+    # record carries the complete constant, including its padding.
+    next_literal = 12000
     pos = 4
     names = {0: ''}
     modules = []
@@ -101,6 +105,10 @@ def read_object(raw, *, track_content=False, assembler=False):
             # MPW C may write library names after the last code module.
             # Resolve references once the entire dictionary is available.
             for module in modules:
+                if module.get('literal'):
+                    require(not module['refs'] and not module['gaps'] and module['content'],
+                            'Invalid anonymous MPW initializer')
+                    module['data_size'] = len(module['content'])
                 if assembler:
                     size = module.get('size')
                     length = len(module['content'])
@@ -138,9 +146,17 @@ def read_object(raw, *, track_content=False, assembler=False):
             if assembler:
                 require(word(record, 2) in names and (data or word(record, 4) in names),
                         'Unknown Asm module or segment')
-            module = dict(name=names[word(record, 2)], dictionary_id=word(record, 2),
+            index = word(record, 2)
+            literal = (not assembler and flags == 1 and index == next_literal
+                       and index not in names and not word(record, 4))
+            if literal:
+                names[index] = f'{literal_prefix}#{index:04x}'
+                next_literal -= 1
+            module = dict(name=names[index], dictionary_id=index,
                           segment='' if data else names.get(word(record, 4), ''),
                           data=data, content=bytearray(), gaps=[], refs=[], labels={})
+            if literal:
+                module['literal'] = True
             if data:
                 module['data_size'] = word(record, 4)
                 module['module_flags'] = flags

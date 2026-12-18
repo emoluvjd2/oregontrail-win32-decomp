@@ -132,6 +132,8 @@ def main():
         products, win16 = source_units()
         results = dict(win95_exe=audit(products), win31=audit(win16),
                        mac=audit(directory_units('otmac')))
+        for tree in ('otmac10', 'otmac12'):
+            results[tree[2:]] = audit(directory_units(tree))
     for name, info in results.items():
         print(f"{name}  {info['blocked_units']}/{info['units']} units contain or include "
               f"excluded constructs. Project tokens {info['project_tokens']}")

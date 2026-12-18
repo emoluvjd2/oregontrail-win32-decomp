@@ -6,6 +6,8 @@
 /docs/recovery/** text eol=lf
 /src/otwin32/** text eol=lf
 /src/otmac/** text eol=lf
+/src/otmac10/** text eol=lf
+/src/otmac12/** text eol=lf
 /src/MAKEFILE text eol=lf
 /src/README.MD text eol=lf
 /src/otwin16/** text eol=lf

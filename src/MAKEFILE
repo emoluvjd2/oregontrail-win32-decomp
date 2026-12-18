@@ -9,6 +9,11 @@ toolchain.win32 := vc4
 toolchain.win16 := bc31
 toolchain.win16-dll := bc5
 toolchain.mac := mpwc
+toolchain.mac10 := mpwc31
+toolchain.mac12 := mpwc31
+toolchain.mac13 := mpwc31
+disk_target := $(subst mac,MAC,$(TARGET))
+toolchain.cd11 := auto
 toolchain.all := auto
 COMPILER ?= $(toolchain.$(TARGET))
 PRESERVE_SYMBOLS ?= 0
@@ -28,14 +33,20 @@ BC5_BIN ?= a/toolchains/bc5/BIN
 BC5_INCLUDE ?= a/toolchains/bc5/INCLUDE
 DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
 MPW_KIT ?= a/mpw-kit
+ifneq ($(filter mac10 mac12 mac13 cd11,$(TARGET)),)
+MPW_LIBS ?= a/mpw-libs
+MPW_CONTROLS ?= a/mpw31-kit
+else
 MPW_LIBS ?=
 MPW_CONTROLS ?=
+endif
+CD11 ?= a/media/cd11
 MAC_FORK ?=
 MAC_CD ?=
 MPW_LINK_KIT ?=
 
 ifeq ($(toolchain.$(TARGET)),)
-$(error Unknown TARGET '$(TARGET)'. Use win32, win16, win16-dll, mac or all)
+$(error Unknown TARGET '$(TARGET)'. Use win32, win16, win16-dll, mac, mac10, mac12, mac13, cd11 or all)
 endif
 ifneq ($(MAC_CHECK_68K),0)
 ifneq ($(MAC_CHECK_68K),1)
@@ -64,16 +75,21 @@ all:
 	+@$(MAKE) -f "$(build_file)" TARGET=win16 COMPILER=bc31ide build
 	+@$(MAKE) -f "$(build_file)" TARGET=mac COMPILER=mpwc build
 
+recursive_make := $(MAKE)
 ifeq ($(TARGET),all)
 build: all
 else
 build:
-ifeq ($(COMPILER),vc4)
+ifeq ($(TARGET),cd11)
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build_cd11.py --make "$(recursive_make)" --output-dir "$(OUT)/cd11" --runtime-dir "$(MPW_LIBS)" $(if $(strip $(CD11)),--disc "$(CD11)")
+else ifeq ($(COMPILER),mpwc31)
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build_mac10.py --edition $(TARGET) $(if $(filter 1,$(CHECK_INPUTS)),--check-inputs) --asm-kit "$(MPW_KIT)" --kit "$(MPW_CONTROLS)" --runtime-dir "$(MPW_LIBS)" --output-dir "$(OUT)/$(TARGET)" $(if $(strip $($(disk_target)_FORK)),--fork "$($(disk_target)_FORK)") $(if $(strip $($(disk_target)_COLOR)),--color "$($(disk_target)_COLOR)") $(if $(filter 1,$(MAC_CHECK_68K)),--check-68k)
+else ifeq ($(COMPILER),vc4)
 	@cd "$(repo)" && "$(POWERSHELL)" -NoProfile -ExecutionPolicy Bypass -File tools/otmatch/build-release-win32.ps1 -Python "$(PYTHON)" -VcToolsRoot "$(VC4)" -ResourceRoot "$(RESOURCES)" -OutputDirectory "$(OUT)/win32"
 else ifeq ($(COMPILER),mpwc)
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build-release-mac.py --kit "$(MPW_KIT)" $(if $(strip $(MPW_LIBS)),--runtime-dir "$(MPW_LIBS)") $(if $(strip $(MPW_CONTROLS)),--control-kit "$(MPW_CONTROLS)") $(if $(strip $(MPW_LINK_KIT)),--apple-link-kit "$(MPW_LINK_KIT)") $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") $(if $(strip $(MAC_CD)),--cd-image "$(MAC_CD)") --output-dir "$(OUT)/mac" --self-test $(if $(filter 1,$(MAC_CHECK_68K)),--check-68k) $(if $(filter 1,$(MAC_REQUIRE_COMPLETE)),--require-complete)
 else
-	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/win16/build-release-win16.py --bc31-lib "$(BC31_LIB)" --bc5-bin "$(BC5_BIN)" --bc5-include "$(BC5_INCLUDE)" --dosbox "$(DOSBOX)" --output-dir "$(OUT)/win16" $(if $(filter bc5,$(COMPILER)),--dll-only,--bc31-bin "$(BC31_BIN)" --bc31-include "$(BC31_INCLUDE)") $(win16_ide) $(if $(filter 1,$(PRESERVE_SYMBOLS)),--preserve-symbols)
+	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/win16/build-release-win16.py $(if $(strip $(WIN16_CD11)),--cd11-dir "$(WIN16_CD11)") --bc31-lib "$(BC31_LIB)" --bc5-bin "$(BC5_BIN)" --bc5-include "$(BC5_INCLUDE)" --dosbox "$(DOSBOX)" --output-dir "$(OUT)/win16" $(if $(filter bc5,$(COMPILER)),--dll-only,--bc31-bin "$(BC31_BIN)" --bc31-include "$(BC31_INCLUDE)") $(win16_ide) $(if $(filter 1,$(PRESERVE_SYMBOLS)),--preserve-symbols)
 endif
 endif
 
@@ -90,6 +106,11 @@ help:
 	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31  PRESERVE_SYMBOLS=0
 	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31ide BC31_IDE_KIT="$(BC31_IDE_KIT)"
 	@echo make -f MAKEFILE TARGET=win16-dll   COMPILER=bc5
+	@echo make -f MAKEFILE TARGET=cd11
+	@echo make -f MAKEFILE TARGET=mac10       COMPILER=mpwc31
+	@echo make -f MAKEFILE TARGET=mac12       COMPILER=mpwc31
+	@echo make -f MAKEFILE TARGET=mac13       COMPILER=mpwc31
+	@echo For mac10, mac12 and mac13, set CHECK_INPUTS=1 to verify kits and media without compiling.
 	@echo make -f MAKEFILE TARGET=mac         COMPILER=mpwc MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
 	@echo make -f MAKEFILE mac-animator-c MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs
 	@echo make -f MAKEFILE mac-main-c MPW_KIT=a/mpw-kit

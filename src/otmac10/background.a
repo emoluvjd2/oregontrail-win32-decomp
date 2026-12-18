@@ -1,0 +1,298 @@
+        ; Both entries live in Main here and in Animator on the CD.
+        ; Clear a rectangle in the current QuickDraw port.
+        ; The second entry fills it with ones. Both use the same clip,
+        ; row addresses and masks. The two local subroutines also share
+        ; the caller's stack frame and registers. The C comparison in
+        ; ../otmac/experimental/animator_transfers.c uses ordinary calls
+        ; and loops in place of these jumps into the row stores.
+
+        SEG     'Main'
+
+box             EQU     8
+areaTop         EQU     -8
+areaLeft        EQU     -6
+areaBottom      EQU     -4
+areaRight       EQU     -2
+clipTopLeft     EQU     -16
+clipBottomRight EQU     -12
+mapTopLeft      EQU     -24
+mapBottomRight  EQU     -20
+pixelDepth      EQU     -26
+fillFlag        EQU     -28
+frameBytes      EQU     28
+
+        ; QuickDraw field offsets from the port, region and bitmap.
+portClipRgn     EQU     28
+portBits        EQU     2
+regionBounds    EQU     2
+mapRowBytes     EQU     4
+mapBounds       EQU     6
+mapPixelSize    EQU     32
+
+        ; A3 points at the first longword of the row. A4 is the byte
+        ; stride left after writing all groups. D3 counts rows minus one.
+        ; D5 and D6 mark the bits to change at the left and right edges.
+        ; D7 holds the number of 32-bit groups, including both edges.
+        MACRO
+        PaintRows &mode,&edge
+        LCLA    &group
+        SUBQ.W  #1,D7
+        BNE.S   separate&mode
+
+        ; A single group needs the intersection of both masks. For a
+        ; clear operation AND keeps the bits outside the rectangle.
+        AND.L   D6,D5
+        IF      &mode = 'Clear' THEN
+        NOT.L   D5
+        ENDIF
+one&mode
+        &edge   D5,(A3)+
+        ADDA.W  A4,A3
+        DBRA    D3,one&mode
+        BRA.W   done&mode
+
+separate&mode
+        IF      &mode = 'Clear' THEN
+        NOT.L   D5
+        NOT.L   D6
+        ENDIF
+        CMPI.W  #1,D7
+        BNE.S   middle&mode
+two&mode
+        &edge   D5,(A3)+
+        &edge   D6,(A3)+
+        ADDA.W  A4,A3
+        DBRA    D3,two&mode
+        BRA.S   done&mode
+
+middle&mode
+        IF      &mode = 'Fill' THEN
+        MOVEQ   #-1,D0
+        ENDIF
+        SUBQ.W  #2,D7
+        BNE.S   several&mode
+three&mode
+        &edge   D5,(A3)+
+        IF      &mode = 'Clear' THEN
+        CLR.L   (A3)+
+        ELSE
+        MOVE.L  D0,(A3)+
+        ENDIF
+        &edge   D6,(A3)+
+        ADDA.W  A4,A3
+        DBRA    D3,three&mode
+        BRA.S   done&mode
+
+several&mode
+        ; D7 now counts the interior groups minus one. For rows with
+        ; 4 to 24 groups, skip the unused two-byte stores at the front
+        ; of the block. Keep that entry address in A0 for every row.
+        ; If 16-bit rounding wrapped the group count to zero, the
+        ; same jump lands on DBRA just after the row adjustment.
+        CMPI.W  #21,D7
+        BGT.S   wide&mode
+        SUBI.W  #21,D7
+        NEG.W   D7
+        ADD.W   D7,D7
+        LEA     stores&mode(PC,D7.W),A0
+row&mode
+        &edge   D5,(A3)+
+        JMP     (A0)
+stores&mode
+&group SETA     0
+        WHILE   &group < 22 DO
+          IF    &mode = 'Clear' THEN
+        CLR.L   (A3)+
+          ELSE
+        MOVE.L  D0,(A3)+
+          ENDIF
+&group SETA     &group+1
+        ENDWHILE
+        &edge   D6,(A3)+
+        ADDA.W  A4,A3
+        DBRA    D3,row&mode
+        BRA.S   done&mode
+
+wide&mode
+        ; More than 22 whole groups between the edges need a loop.
+        &edge   D5,(A3)+
+        MOVE.W  D7,D1
+next&mode
+        IF      &mode = 'Clear' THEN
+        CLR.L   (A3)+
+        ELSE
+        MOVE.L  D0,(A3)+
+        ENDIF
+        DBRA    D1,next&mode
+        &edge   D6,(A3)+
+        ADDA.W  A4,A3
+        DBRA    D3,wide&mode
+done&mode
+        RTS
+        ENDM
+
+CLEARBACKGROUND PROC EXPORT
+        IMPORT  backgroundEdges
+        MOVEQ   #0,D0
+        BRA.S   paintBox
+FILLBACKGROUND
+        MOVEQ   #1,D0
+paintBox
+        LINK    A6,#-frameBytes
+        MOVE.W  D0,fillFlag(A6)
+        MOVEM.L D3-D7/A2-A4,-(SP)
+
+        ; Save the requested rectangle and the bounding rectangle of
+        ; the current clip region. The QuickDraw globals lead to thePort.
+        MOVEA.L box(A6),A0
+        MOVE.L  (A0)+,areaTop(A6)
+        MOVE.L  (A0)+,areaBottom(A6)
+        MOVEA.L (A5),A0
+        MOVEA.L (A0),A0
+        MOVEA.L portClipRgn(A0),A0
+        MOVEA.L (A0),A0
+        MOVE.L  regionBounds(A0),clipTopLeft(A6)
+        MOVE.L  regionBounds+4(A0),clipBottomRight(A6)
+
+        ; A color port holds a PixMap handle instead of an inline BitMap.
+        ; Its rowBytes field uses the top two bits as flags.
+        MOVEA.L (A5),A0
+        MOVEA.L (A0),A0
+        LEA     portBits(A0),A0
+        MOVE.W  #1,pixelDepth(A6)
+        MOVE.W  mapRowBytes(A0),D0
+        BPL.S   mapReady
+        MOVEA.L (A0),A0
+        MOVEA.L (A0),A0
+        MOVE.W  mapRowBytes(A0),D0
+        ANDI.W  #$3FFF,D0
+        MOVE.W  mapPixelSize(A0),pixelDepth(A6)
+mapReady
+        MOVEA.L (A0),A3
+        MOVEA.W D0,A4
+        MOVE.L  mapBounds(A0),mapTopLeft(A6)
+        MOVE.L  mapBounds+4(A0),mapBottomRight(A6)
+
+        ; Clip each coordinate and reject an empty intersection.
+        MOVE.L  clipTopLeft(A6),D0
+        CMP.W   areaLeft(A6),D0
+        BLE.S   leftReady
+        MOVE.W  D0,areaLeft(A6)
+leftReady
+        SWAP    D0
+        CMP.W   areaTop(A6),D0
+        BLE.S   topReady
+        MOVE.W  D0,areaTop(A6)
+topReady
+        MOVE.L  clipBottomRight(A6),D0
+        CMP.W   areaRight(A6),D0
+        BGE.S   rightReady
+        MOVE.W  D0,areaRight(A6)
+rightReady
+        SWAP    D0
+        CMP.W   areaBottom(A6),D0
+        BGE.S   bottomReady
+        MOVE.W  D0,areaBottom(A6)
+bottomReady
+        MOVE.W  areaRight(A6),D0
+        CMP.W   areaLeft(A6),D0
+        BLE.W   finished
+        MOVE.W  areaBottom(A6),D3
+        SUB.W   areaTop(A6),D3
+        BLE.W   finished
+        SUBQ.W  #1,D3
+
+        ; Translate to bitmap coordinates, then convert X to bit offsets.
+        MOVE.L  mapTopLeft(A6),D0
+        SUB.W   D0,areaLeft(A6)
+        SUB.W   D0,areaRight(A6)
+        SWAP    D0
+        SUB.W   D0,areaTop(A6)
+        SUB.W   D0,areaBottom(A6)
+        MOVE.W  pixelDepth(A6),D0
+        CMPI.W  #1,D0
+        BEQ.S   firstRow
+        MOVE.W  areaLeft(A6),D1
+        MULU.W  D0,D1
+        MOVE.W  D1,areaLeft(A6)
+        MOVE.W  areaRight(A6),D1
+        MULU.W  D0,D1
+        MOVE.W  D1,areaRight(A6)
+
+firstRow
+        ; Begin on the 16-bit word containing the first pixel. Round
+        ; the remaining span up to a count of 32-bit groups in D7.
+        MOVE.W  areaTop(A6),D0
+        MOVE.W  A4,D1
+        MULU.W  D1,D0
+        ADDA.L  D0,A3
+        MOVE.W  areaLeft(A6),D0
+        ASR.W   #4,D0
+        ASL.W   #1,D0
+        ADDA.W  D0,A3
+        MOVE.W  areaLeft(A6),D0
+        ANDI.W  #$FFF0,D0
+        MOVE.W  areaRight(A6),D7
+        ADDI.W  #31,D7
+        SUB.W   D0,D7
+        LSR.W   #5,D7
+
+        ; Each table word sets the indicated number of leading bits.
+        ; Invert it for the first group and include its entire low half.
+        MOVE.W  areaLeft(A6),D5
+        ANDI.W  #15,D5
+        LSL.W   #1,D5
+        LEA     backgroundEdges(PC),A0
+        MOVE.W  (A0,D5.W),D5
+        NOT.W   D5
+        SWAP    D5
+        MOVE.W  #-1,D5
+
+        ; Locate the last included bit. If it falls in the low half,
+        ; include all 16 bits in the high half. Otherwise shift the
+        ; table mask into the high half and leave the low half clear.
+        MOVEQ   #0,D6
+        MOVE.W  areaRight(A6),D6
+        MOVE.W  areaLeft(A6),D0
+        ANDI.W  #$FFF0,D0
+        SUB.W   D0,D6
+        SUBQ.W  #1,D6
+        BTST    #4,D6
+        BEQ.S   lastWord
+        SWAP    D6
+        SUBQ.W  #1,D6
+        SWAP    D6
+lastWord
+        ANDI.W  #15,D6
+        LSL.W   #1,D6
+        LEA     backgroundEdges+2(PC),A0
+        MOVE.W  (A0,D6.W),D6
+        TST.L   D6
+        BMI.S   masksReady
+        SWAP    D6
+
+masksReady
+        ; Each local routine advances A3 four bytes per group. Leave
+        ; only the remaining adjustment to the next scan line in A4.
+        MOVE.W  D7,D0
+        LSL.W   #2,D0
+        SUBA.W  D0,A4
+        TST.W   fillFlag(A6)
+        BEQ.S   doClear
+        JSR     fillRows(PC)
+        BRA.S   finished
+doClear
+        JSR     clearRows(PC)
+finished
+        MOVEM.L (SP)+,D3-D7/A2-A4
+        UNLK    A6
+        MOVEA.L (SP)+,A0
+        ADDQ.W  #4,SP
+        JMP     (A0)
+
+clearRows
+        PaintRows Clear,AND.L
+fillRows
+        PaintRows Fill,OR.L
+
+        END

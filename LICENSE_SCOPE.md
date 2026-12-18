@@ -25,7 +25,8 @@ project for the following material.
 - generated exports or files containing material from the target
 - material carrying a separate third-party notice.
 
-This includes the recovered sources under `src/otwin32/`, `src/otwin16/` and `src/otmac/`, the function manifest under
+This includes the recovered sources under `src/otwin32/`, `src/otwin16/`,
+`src/otmac/`, `src/otmac10/` and `src/otmac12/`, the function manifest under
 `tools/otmatch/`, and the addresses and sizes reported in `build/report.json`,
 all of which are derived from the shipped binaries.
 

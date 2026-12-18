@@ -1,34 +1,40 @@
 # The Oregon Trail for Windows and Macintosh
 
-This project reconstructs the Windows 95, Windows 3.1 and classic Macintosh releases of *The Oregon Trail* from the same CD. The public repository started with the Windows 95 version. Each platform now has an independent source tree and a common [GNU Make entry point](MAKEFILE).
+This project reconstructs the source code for several releases of *The Oregon Trail*. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub. You do not need to install anything to read the code.
 
-| Version | Verified result |
-| --- | --- |
-| [Windows 95](src/otwin32/) | **Both files match the CD.** All 857 tracked functions match at their original addresses. |
-| [Windows 3.1](src/otwin16/) | **Both files match the CD.** The full IDE build verifies 545 functions, 12,185 source-line records and all 10,815 definitions. |
-| [Macintosh](src/otmac/) | **The complete resource fork matches the CD.** All 709 game routines and 28 program resources match, covering 191,944 program bytes. |
+**Every game listed below rebuilds byte for byte.** We compile the reconstructed code, add the artwork, text and other resources from an original copy, then compare the complete application files with that copy. A match confirms what the compiler produced. The original authors may have used different names, comments or source files.
 
-The Macintosh application stores everything in its 499,083-byte resource fork. The build links the game, runtime and controls, then combines them with the 395 non-program resources from your disc. Both Windows builds also need original resources. The Windows 3.1 build uses a [pre-link conversion](docs/decompilation-metrics.md#borland-debug-records) of compiler debug records.
+## Which version do I have?
 
-The [source guide](docs/recovery/source-hygiene.md) explains which names survive on the CD, how to read the hunting scene IDs and where compiler matching still affects the code.
+| Original media | What’s on it | Build target |
+| --- | --- | --- |
+| Macintosh diskette 1.0 | [The early Mac game](src/otmac10/) | `mac10` |
+| Macintosh diskette 1.2, two disks | [The later Mac game](src/otmac12/) and a separate color graphics file | `mac12` |
+| CD 1.1, 1995 | [Windows 3.1](src/otwin16/) and the [full Macintosh CD game](src/otmac/) | `cd11` |
+| Mac demo on the 1995 CD | [The 1.3 demonstration](src/otmac12/), separate from the full game | `mac13` |
+| CD 1.2, 1996 and 1997 pressings | [Windows 95](src/otwin32/), [Windows 3.1](src/otwin16/) and [Macintosh CD](src/otmac/) | `win32`, `win16`, `mac` |
 
-## Build from your own CD
+The numbers on the disc and inside the games can differ. The full Mac game on CD 1.1 identifies itself as CD 1.2. *Oregon Color 1.1* holds pictures. The 1.3 demo has the same 679 game routines as diskette 1.2, so the two builds use the same source. Their dialog boxes, registration information and other resources are verified against each copy separately.
 
-Read the [build guide](src/README.MD) first. It lists the exact disc layout, compiler kits and local configuration. From the repository root on Windows, use PowerShell and GNU Make.
+## What do I need to build it?
 
-```powershell
-mingw32-make -f MAKEFILE resources
-mingw32-make -f MAKEFILE TARGET=win32
-mingw32-make -f MAKEFILE TARGET=win16 COMPILER=bc31ide
-mingw32-make -f MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1
-```
+You need **your own copy of the game**, a Windows build computer and the original development tools for the version you choose. This repository contains no playable download or compiler installation. The build checks the game files. It does not recreate an installer or an entire CD.
 
-After resource extraction, run `mingw32-make -f MAKEFILE all MAC_REQUIRE_COMPLETE=1` to build all three in order. The strict Mac check requires every program byte and an identical resource fork. With incomplete kits, omit `MAC_REQUIRE_COMPLETE=1` to inspect the available components.
+- For **Windows or the full Mac CD game**, start with the [build guide](src/README.MD). It lists the original files, compilers and commands for each platform.
+- For **Mac diskettes, the 1.3 demo or the 1995 CD**, use the [edition guide](docs/recovery/mac-diskette.md). It explains how to preserve the Mac files and check the required inputs.
+- To **understand the reconstruction**, see the [source guide](docs/recovery/source-hygiene.md). The technical reports are optional reading.
 
-## What the checks establish
+## How complete is each build?
 
-The [Windows verification notes](docs/decompilation-metrics.md) explain how the link, comparison and source audits work. The [Mac build notes](docs/recovery/mac-build.md) account for each program component. The [assembly review](docs/recovery/mac-assembly-review.md) explains why 12 Mac routines still use 68000 assembly and how to repeat the C comparisons. Matching files establish the output bytes. They cannot prove every recovered identifier, source expression, compiler option or comment.
+| Game | Game routines matched | Files checked |
+| --- | ---: | --- |
+| Windows 95 | 857 / 857 | Executable and resource DLL |
+| Windows 3.1 | 545 / 545 | Executable including Borland debug information, and resource DLL |
+| Macintosh CD | 709 / 709 | 499,083 bytes |
+| Macintosh diskette 1.0 | 675 / 675 | 475,442 bytes |
+| Macintosh diskette 1.2 | 679 / 679 | 482,262 bytes |
+| Macintosh 1.3 demo | 679 / 679 | 482,262 bytes |
 
-The [decomp.dev report](build/report.json) tracks **Win32 only** using the original denominator of 64,499 instructions and 207,728 function-body bytes. The [report generator](tools/otmatch/gen_decomp_dev_report.py) checks the two final image hashes, function addresses and raw bytes before assigning credit. The GitHub workflow validates this report. It has no access to the private build inputs.
+Each Mac application stores the whole game file in its **resource fork**, a part of classic Mac files that some copying tools discard. Its ordinary data fork is empty. The [Windows checks](docs/decompilation-metrics.md), [Mac CD checks](docs/recovery/mac-build.md) and [diskette checks](docs/recovery/mac-diskette.md#accounting-for-every-program-byte) explain the comparisons. The [automated progress report](build/report.json) covers Windows 95 only.
 
-This is an unofficial research project. It has no affiliation with MECC, The Learning Company, Houghton Mifflin Harcourt, Microsoft or any other rights holder. See [license scope and third-party notices](LICENSE_SCOPE.md). The build reads the disc resources, button images, palette data and user-facing messages from your local CD. Game executables, disc images, extracted resources, compiler installations and SDK binaries are excluded. The reconstructed code still contains program identifiers, short interface labels, constants and data tables derived from the game.
+This is an unofficial preservation project. Original game media, extracted artwork, SDKs and build products stay local. The reconstruction includes game-derived identifiers, constants, short labels and tables. See [license scope and third-party notices](LICENSE_SCOPE.md).

@@ -6,7 +6,7 @@ A CD match establishes what the build produced. Multiple spellings, source file 
 
 * **Windows 3.1** has the best evidence. The Borland records identify 33 application modules, source lines, types and many local names. Even very short names can be authentic. For example, the local `cb` appears in `HUNTING.CPP` at lines 437 and 649. Win16 retains it and explains its use. The records do not say what the letters stood for.
 * **Windows 95** preserves resource names in the embedded `OREGON.RC`. Its 27 includes give useful leads, but it contains no pragmas and cannot establish the C++ compiler options. The [176 compiled units](../../tools/otmatch/vc4-exe-product-sources.txt) reflect our reconstruction and link order. Fourteen file names with recovery dates have been replaced with names based on the code. For instance, [init_raft_dialog.cpp](../../src/otwin32/river/init_raft_dialog.cpp) creates the rafting dialog state. Its old name referred to a trade list.
-* **Macintosh** preserves [named CODE resources](../../src/otmac/program.r). The large [helpers.c](../../src/otmac/helpers.c) groups code for the MPW build. Segment names provide stronger evidence than the boundaries of individual C files.
+* **Macintosh CD** preserves [named CODE resources](../../src/otmac/program.r). The large [helpers.c](../../src/otmac/helpers.c) groups code for the MPW build. Segment names provide stronger evidence than the boundaries of individual C files.
 
 Use original names where a record identifies the same entity. Give inferred names a clear purpose and units. Keep dates in historical reports. Describe decisions, lifetimes, timing and unexpected branches near the statements that need them.
 
@@ -58,15 +58,25 @@ The 138 source pragmas comprise 134 compiler options and four startup directives
 
 The production sources use 67 typedefs for structures, a union, handles and a callback. The observed offsets, copies and calling conventions support the layouts. The 105 segment pragmas distribute functions among 21 named segments. This affects [local calls and jump-table references](mac-code-link.md). The 22 `unused` directives identify unused arguments. The only `opt full` pragma belongs to an [experimental row routine](../../src/otmac/experimental/row_operations.c). The comparison sources add seven pragmas and one typedef to the production counts.
 
+### MPW C for the diskettes and demo
+
+Both diskette trees have 110 `typedef` declarations apiece, including repeated declarations in separate C files. These give names to records, handles and a callback. Neither tree uses a type declaration as a layout assertion. Each C file has one `segment` directive, 21 in all, which selects the output segment. The other pragmas identify unused parameters in fixed signatures, 25 in 1.0 and 24 in 1.2. There are no local optimization pragmas in these C files. The [assembly notes](mac-diskette.md#why-ten-procedures-still-use-assembly) explain the ten shared routines and the assembler's instruction choices.
+
+The [journal](../../src/otmac12/message.c) uses names for the 19 string lists, so a reader can distinguish a pace label from a supply name or a trade message. An event byte selects a template. In many entries the next byte packs a wagon slot into the low five bits and another value into the high three. The [wagon record](../../src/otmac12/wagon.h) names quantities by unit. A few unresolved fields still have offset names. For example, we can see the word at byte 12 of a packet change from 2 to 4 between editions. We have no evidence for a more specific name.
+
 ## How much of the code has an explanation?
 
-The table counts functions with at least one comment **inside** the body. The same parser measured the trees before and after this review. New comments can move a function across a length threshold.
+The table counts functions with at least one comment **inside** the body. The first three rows have a baseline from before the comment review. The diskette trees were added later. New comments can move a function across a length threshold.
 
 | Platform | 50+ lines before | 50+ lines now | 100+ lines now |
 | --- | ---: | ---: | ---: |
 | Windows 95 | 69/119 | 118/118 | 64/64 |
 | Windows 3.1 | 115/120 | 120/120 | 55/55 |
-| Macintosh | 50/106 | 103/106 | 29/29 |
+| Macintosh CD | 50/106 | 103/106 | 29/29 |
+| Macintosh diskette 1.0 | — | 95/95 | 24/24 |
+| Macintosh diskette 1.2 and demo 1.3 | — | 99/99 | 24/24 |
+
+Counting an explanation immediately above a function as well as one inside it, all 546 diskette 1.0 definitions of ten lines or more have a comment. All 551 in the later tree do too. The number of definitions in a source inventory can differ from the count of linked procedures because of short functions, assembly and shared source files.
 
 The inventory covers implementation files and included fragments, including Mac C comparison models. It omits header-only functions and assembly bodies. A comment can explain only one step of a long method. These numbers measure coverage, leaving the usefulness of individual explanations for human review.
 

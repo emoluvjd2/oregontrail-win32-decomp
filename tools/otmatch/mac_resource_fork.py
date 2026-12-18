@@ -26,9 +26,10 @@ class Entry:
     data_order: int
     name_order: int
     size: int
+    handle: int = 0
 
 
-def catalog(fork):
+def catalog(fork, *, keep_handles=False):
     """Extract order, attributes, lengths and names. Never retain program bodies."""
     parsed = mac_resources(fork)
     base, index, data_size, _ = unpack_from('>4I', fork)
@@ -42,8 +43,11 @@ def catalog(fork):
             number, text, flags, handle = unpack_from('>hhII', fork, types+offset+j*12)
             key = kind.decode('mac_roman'), number
             name, data = parsed[key]
-            require(not handle and (name is None) == (text == -1), f'Bad reference {key}')
-            entries.append(Entry(key, flags >> 24, name, flags & 0xffffff, text, len(data)))
+            # Some releases saved Resource Manager handles in the map.
+            # They are archival fields only, never pointers to follow.
+            require((keep_handles or not handle) and (name is None) == (text == -1),
+                    f'Bad reference {key}')
+            entries.append(Entry(key, flags >> 24, name, flags & 0xffffff, text, len(data), handle))
     # Store ranks only. Every actual offset must be calculated by the writer.
     by_data = {e.key: i for i, e in enumerate(sorted(entries, key=lambda r: r.data_order))}
     named = sorted((r for r in entries if r.name is not None), key=lambda r: r.name_order)
@@ -83,7 +87,7 @@ def layout(entries, housekeeping):
         types.extend(pack('>4sHH', kind.encode('mac_roman'), len(group)-1, first+len(references)))
         for e in group:
             location = (e.attributes << 24) | offsets[e.key]
-            references.extend(pack('>hhII', e.key[1], name_offsets.get(e.key, -1), location, 0))
+            references.extend(pack('>hhII', e.key[1], name_offsets.get(e.key, -1), location, e.handle))
     # Four offsets/lengths, eight housekeeping bytes, two table offsets.
     name_start = 28 + len(types) + len(references)
     header = pack('>4I', DATA_START, DATA_START+data_size, data_size, name_start+len(names))

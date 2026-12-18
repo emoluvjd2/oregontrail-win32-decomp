@@ -73,6 +73,194 @@ CONTROL_KIT = {
 }
 
 
+# The diskette family uses the same C 3.1 kit as the CD controls. Its menu
+# and journal units need additional CIncludes from that release.
+DISK_KIT = {**CONTROL_KIT,
+    'Fonts.h': 'df0b9c1dad877a8b652086ef3fb925cf9c5f41fda1ef27909089d89a3622d954',
+    'Sound.h': 'e40d6b389c2fec25369f4b285a96edc68989bfe9d9dffc2051c1829d3413cab9',
+    'OSEvents.h': 'eef6e28652f68f142e54ec5f14c956f72287482befcdf00d316cbf638dfd06da',
+    'QDOffscreen.h': '905c6e570fb3d1eae81238cb68e2ecb5c37bcad1af982711781c37475f481258',
+    'Scrap.h': 'd9f3c91b6a50589f3c51da813e6a811b7e915c9d822de5222045b09e29a62591',
+    'Palettes.h': '23a014648b51c56f8f28d597b595154aeb10323a6e324a070e018966259ae25d',
+    'Dialogs.h': '0c44d21a5e584e70883a8d90b1d4dcacba1a227a3603c3c6724821087ffbd784',
+    'Menus.h': '228c86d618637fb33f94e3530ad91536936f1625fd75e85971761ac099e0ae61',
+    'Events.h': '7275f685e9ab93026ad5a4ad5ee2d575c680698ff0eaaf530399d422c64384dd',
+    'ToolUtils.h': 'dde0080447bb45dfbba6235dbae2f64ae02c9547557b31b695e667fbe2b8e3b4',
+    'TextEdit.h': '38bf38a418ac8f268b4ba9baf74dbbaf1db7ecd0301335a956703c6f9b7f2ce9',
+    'Windows.h': '5cd83645b56920172dab0681d8f07017d2663e05f7fc91a4dc4ef3ef842939ed',
+    'Files.h': 'a3727e36c1c86b8ebae95e4c27126bc786bf87a0e3c555acdcd51d807d92634e',
+    'SegLoad.h': '985a00c7e52a43be3994b0ec06229893c525a734d19f2558ca974f4c301a77a7',
+    'Errors.h': '8532fb9cab09882af51946fb7f1a35e021773d41e42d89a708bdace1801e6e84',
+}
+
+# The earlier C header declares external Memory Manager procedures. The
+# Pascal SDK also supplies inline declarations for the same procedures.
+# Keep the original kit on disk intact when testing that interface.
+DISK_MEMORY = {**DISK_KIT,
+    'Memory323.p': 'f1b84b83e4cfb1ded1c95a3a923bc00f290134ed84577300d0d59940f8e2c15c',
+}
+
+DISK_CONFIG = {**DISK_MEMORY,
+    'Types323.h': '04e65a67711155be8c5fb6eef4d5ecf90e23c20593554a81ba6cc6af43caa11b',
+    'AppleTalk323.h': '6afc0a6fd2acef64b1d89313b82eece92ee3d1d21f19b34c26b56b390bdc2e38',
+    'Memory323.h': '19c382ac133719c76ab4f56a064e64d2b982d4402775cb090f0f919034e63ad9',
+    'OSUtils323.h': '59bc4b9f482eb967f7c9536f9128c9b9169dd471b1436d83a2a1b3f3cb7d2f8e',
+}
+
+SYSTEM_SEVEN = ('StandardFile', 'AppleEvents', 'Notification', 'EPPC',
+                'PPCToolBox', 'Processes', 'Aliases', 'Desk')
+DISK_FILES = {**DISK_CONFIG,
+              **{name+'323.h': GAME_KIT[name+'.h'] for name in (*SYSTEM_SEVEN, 'Files')}}
+DISK_LISTS = {**DISK_CONFIG,
+              'Lists.h': 'c87beaf6487594863df76cfd9cd8e08e758066f0a9f8b996a3d380735d5b3a29'}
+
+DISK_INIT = {**DISK_FILES,
+    'Traps323.h': '3e3c99e8b8064c3735cb74f90e494ccba7869bbb4725d7064ab7445a4eead162',
+    'GestaltEqu323.h': 'bba04ef21e75d4f4a13e79d031065fe32f214cafd957cf0402d633ca88f40759',
+    'Retrace.h': '55642061a626904c8a756edd8f80e0133fd31cdd03ebbf9865b91e3eca098a46',
+    'Retrace323.p': '0ef87586b1ec095ba0e9799b0866051331770677520475e3ac5d3b53acaa27d8',
+}
+
+DISK_MAIN2 = {**DISK_FILES, 'Lists.h': DISK_LISTS['Lists.h']}
+DISK_MAIN = {**DISK_INIT,
+             'Lists.h': DISK_LISTS['Lists.h'],
+             'DiskInit.h': 'dd5ca0b7d751f40ac33534add36e910bd2d340f8912c0390af85beab9dbf227a'}
+DISK_DISPLAY = {**DISK_CONFIG, 'Lists323.h': GAME_KIT['Lists.h']}
+
+
+def main_interface(inputs):
+    """Reconstruct the grow-zone API used by the diskette callback."""
+    import re
+
+    macro, = re.findall(rb'#define GZSaveHnd\(\)[^\r\n]*', inputs['Memory323.h'])
+    inputs['Memory.h'], count = re.subn(
+        rb'pascal Handle GZSaveHnd\(void\)[^;]*;', macro, inputs['Memory.h'])
+    if count != 1:
+        raise ValueError('Unexpected grow-zone declaration')
+    # The caller passes a long on the stack and reclaims it itself.
+    # Use the C convention with the complete 3.1 inline definition.
+    # Neither unmodified SDK has this combination. See mac-diskette.md.
+    declaration = b'pascal long SetA5(long newA5)'
+    if inputs['OSUtils.h'].count(declaration) != 1:
+        raise ValueError('Unexpected SetA5 declaration')
+    inputs['OSUtils.h'] = inputs['OSUtils.h'].replace(declaration, declaration[len(b'pascal '):])
+
+
+def init_interface(inputs):
+    """Use the vendor Pascal declarations for the inline Toolbox calls.
+
+    Complete Apple interfaces supply the words here. Copy the 3.2.3
+    ApplicationZone macro verbatim alongside the older ApplicZone entry.
+    """
+    import re
+
+    inputs['Traps.h'] = inputs.pop('Traps323.h')
+    inputs['GestaltEqu.h'] = inputs.pop('GestaltEqu323.h')
+    zone, = re.findall(rb'#define ApplicationZone\(\)[^\r\n]*', inputs['Memory323.h'])
+    inputs['Memory.h'] += b'\r' + zone + b'\r'
+    memory = inputs['Memory323.p']
+    retrace = inputs.pop('Retrace323.p')
+    for header, unit, pascal, declaration in (
+        ('Memory.h', memory, b'PROCEDURE MoreMasters;', b'pascal void MoreMasters(void)'),
+        ('Memory.h', memory, b'PROCEDURE MaxApplZone;', b'pascal void MaxApplZone(void)'),
+        ('Memory.h', memory, b'PROCEDURE SetGrowZone(growZone: ProcPtr);',
+         b'pascal void SetGrowZone(GrowZoneProcPtr growZone)'),
+        ('Retrace.h', retrace, b'FUNCTION VInstall(vblTaskPtr: QElemPtr): OSErr;',
+         b'pascal OSErr VInstall(QElemPtr vblTaskPtr)'),
+        ('Retrace.h', retrace, b'FUNCTION VRemove(vblTaskPtr: QElemPtr): OSErr;',
+         b'pascal OSErr VRemove(QElemPtr vblTaskPtr)'),
+    ):
+        pattern = re.escape(pascal) + rb'\s+INLINE ((?:\$[0-9A-F]{4},)*\$[0-9A-F]{4});'
+        values, = re.findall(pattern, unit)
+        if inputs[header].count(declaration + b';') != 1:
+            raise ValueError(f'Unexpected {header} declaration')
+        inputs[header] = inputs[header].replace(
+            declaration + b';', declaration + b' = {' + values.replace(b'$', b'0x') + b'};')
+
+
+DISK_HEADERS = {
+    'items.h': '6cf5b081f7da371cc5aefb24dc8f330a36af8da08990a19309548022a69e28f1',
+    'wagon.h': 'd450010bce49823863d2199fea2ae7d261750aa5eebb13ac35493817435032ca',
+    'images.h': 'c9779d961e81f1874723fa4f7cfb6857f18e62d43ea4ae01b7fed2152285ae71',
+}
+
+
+LATER_HEADERS = {**DISK_HEADERS,
+                 'wagon.h': '0e0a41b927abb4d7bf2a83bd0a60724a96e8f6fb76f637d89cae2d64e2be30d9'}
+
+
+def disk_headers(filename):
+    if filename.startswith('disk_'):
+        return 'otmac10', DISK_HEADERS
+    if filename.startswith('later_'):
+        return 'otmac12', LATER_HEADERS
+    return None, {}
+
+
+def memory_interface(header, pascal, display=False):
+    """Translate complete Apple Pascal procedures for the older C compiler."""
+    import re
+
+    names = (b'HPurge', b'HNoPurge', b'HLock', b'HUnlock', b'MoveHHi', b'DisposPtr', b'DisposHandle')
+    if display:
+        names += (b'ResrvMem', b'EmptyHandle')
+    for name in names:
+        arg, typ = (b'p', b'Ptr') if name == b'DisposPtr' else (b'h', b'Handle')
+        if name == b'ResrvMem':
+            arg, typ = b'cbNeeded', b'Size'
+        declaration = b'pascal void ' + name + b'(' + typ + b' ' + arg + b')'
+        if header.count(declaration + b';') != 1:
+            raise ValueError('Unexpected Memory.h declaration')
+        pattern = (rb'PROCEDURE ' + name + rb'\(' + arg + b': ' + typ +
+                   rb'\);\s+INLINE ((?:\$[0-9A-F]{4},)*\$[0-9A-F]{4});')
+        values, = re.findall(pattern, pascal)
+        header = header.replace(declaration + b';', declaration + b' = {' + values.replace(b'$', b'0x') + b'};')
+    return header
+
+
+def config_interface(inputs):
+    """The application's ATP and MPP records occupy 52 and 78 bytes.
+
+    AppleTalk.h in MPW 3.1 defines shorter records. Use Apple's later
+    types and the two newer system declarations that compile with C 3.1.
+    Its parser rejects the later headers' full set of parameter pragmas.
+    """
+    import re
+
+    inputs['Types.h'] = inputs.pop('Types323.h')
+    inputs['AppleTalk.h'] = inputs.pop('AppleTalk323.h')
+    for name, before, after in (
+        ('OSUtils', rb'pascal long SetCurrentA5\(void\)[^;]*;', rb'long SetCurrentA5\(void\)[^;]*;'),
+        ('Memory', rb'pascal OSErr MemError\(void\)[^;]*;', rb'#define MemError\(\)[^\r]*'),
+    ):
+        declaration, = re.findall(after, inputs.pop(name+'323.h'))
+        header = name+'.h'
+        inputs[header], count = re.subn(before, declaration, inputs[header])
+        if count != 1:
+            raise ValueError(f'Unexpected {header} declarations')
+
+
+def files_interface(inputs):
+    """The save dialog supports both System 6 and System 7.
+
+    Keep the 3.1 File Manager and import Apple's FSSpec declarations
+    and the newer Standard File and Apple Event interfaces. MPW 3.1
+    spells the argument registers in parameter pragmas without '__'.
+    """
+    import re
+
+    block, = re.findall(rb'struct FSSpec \{.*?typedef FSSpecPtr FSSpecArrayPtr;',
+                        inputs.pop('Files323.h'), re.S)
+    header = inputs['Files.h']
+    pos = header.rindex(b'#endif')
+    inputs['Files.h'] = header[:pos] + block + b'\r' + header[pos:]
+    for name in SYSTEM_SEVEN:
+        inputs[name+'.h'] = inputs.pop(name+'323.h')
+    for name in (*SYSTEM_SEVEN, 'Types', 'AppleTalk'):
+        key = name+'.h'
+        inputs[key] = re.sub(rb'\b__([AD][0-7])\b', rb'\1', inputs[key])
+
+
 # The Main comparison and the separate production table unit include
 # the same local definitions. They are independent MPW Link inputs.
 UNPACK_HEADER = 'c3e03b1dcc678f8b248a18f285a5f28b18234ea33c6b2bae59487d917a6589de'
@@ -96,14 +284,33 @@ REZ_KIT = {
 }
 
 
-UNIT_KITS = {'callback_entries': ASM_KIT, 'strings': ASM_KIT, 'rows': ASM_KIT,
+UNIT_KITS = {'floppy_strings': ASM_KIT, 'floppy_transfer': ASM_KIT,
+             'floppy_fields': ASM_KIT, 'floppy_background': ASM_KIT,
+             'callback_entries': ASM_KIT, 'strings': ASM_KIT, 'rows': ASM_KIT,
              'transfer': ASM_KIT, 'background': ASM_KIT, 'unpack': ASM_KIT,
              'program': REZ_KIT,
+             'disk_game': DISK_MEMORY, 'disk_export': DISK_KIT, 'disk_unpack': DISK_KIT,
+             'disk_init': DISK_INIT, 'disk_buy': DISK_KIT,
+             'disk_main': DISK_MAIN, 'disk_main2': DISK_MAIN2, 'disk_display': DISK_DISPLAY,
+             'disk_model': DISK_INIT, 'disk_sound': DISK_INIT,
+             'disk_about': DISK_CONFIG,
+             'disk_river': DISK_MEMORY, 'disk_raft': DISK_MEMORY, 'disk_config': DISK_CONFIG,
+             'disk_hunt': DISK_MEMORY, 'disk_startup': DISK_KIT, 'disk_files': DISK_FILES,
+             'disk_attract': DISK_MEMORY, 'disk_ending': DISK_KIT, 'disk_message': DISK_MEMORY, 'disk_management': DISK_LISTS,
              'helpers': GAME_KIT, 'decimals': GAME_KIT,
              'animator_transfers': GAME_KIT, 'main_helpers': GAME_KIT,
              'row_operations': GAME_KIT,
              'controls': CONTROL_KIT, 'application_data': KIT, 'pixel_tables': KIT,
              'callbacks': KIT, 'layout': KIT}
+
+
+# The second diskette and the demo use the same compiler profiles.
+# New APIs are supplied by the same 3.2.3 interfaces as the CD build.
+UNIT_KITS.update({'later_' + key[5:]: value for key, value in UNIT_KITS.items()
+                  if key.startswith('disk_')})
+UNIT_KITS['later_main'] = {**DISK_MAIN, 'Power323.h': GAME_KIT['Power.h']}
+UNIT_KITS['later_display'] = {**DISK_DISPLAY, 'QDOffscreen323.h': KIT['QDOffscreen.h']}
+UNIT_KITS['later_raft'] = {**DISK_MEMORY, 'mps-runner': GAME_KIT['mps-runner']}
 
 
 def verify(data, name, kit=KIT):
@@ -144,6 +351,14 @@ def comparison_options(filename, profile):
     return COMPARISON_OPTIONS[profile]
 
 
+def kit_filename(manifest, name):
+    # The guest always calls its executable mps-runner. Some units
+    # need the version with round-to-nearest extended arithmetic.
+    if name == 'mps-runner' and manifest[name] == GAME_KIT[name]:
+        return 'mps-nearest'
+    return name
+
+
 def compile_unit(directory, kit, filename, source, digest, size, *, payloads=None, profile=None):
     """Run a pinned C, Asm or Rez source unit in a disposable guest."""
     import shutil
@@ -156,8 +371,13 @@ def compile_unit(directory, kit, filename, source, digest, size, *, payloads=Non
     work = Path(tempfile.mkdtemp(prefix='mpw-unit-', dir=directory)).resolve()
     try:
         for name in manifest:
-            filename_in_kit = 'mps-nearest' if manifest is GAME_KIT and name == 'mps-runner' else name
+            filename_in_kit = kit_filename(manifest, name)
             (work/name).write_bytes(verify((kit/filename_in_kit).read_bytes(), name, manifest))
+        tree, headers = disk_headers(filename)
+        for name in headers:
+            header = Path(__file__).resolve().parents[2]/'src'/tree/name
+            data = header.read_bytes().replace(b'\r\n', b'\n')
+            (work/name).write_bytes(verify(data, name, headers))
         if filename in TABLE_UNITS:
             header = Path(__file__).resolve().parents[2]/'src/otmac/unpack_tables.h'
             data = header.read_bytes().replace(b'\r\n', b'\n')
@@ -233,6 +453,32 @@ def run(filename='helpers', digest=SOURCE, size=249032, pins=None, profile=None)
     options = comparison_options(filename, profile)
     mbg = 'on' if filename == 'controls' else 'off'
     inputs = {name: verify(Path(name).read_bytes(), name, kit) for name in kit}
+    _, headers = disk_headers(filename)
+    for name in headers:
+        inputs[name] = verify(Path(name).read_bytes(), name, headers)
+    if 'Power323.h' in inputs:
+        # Include only the two inline Power Manager declarations. The
+        # full newer header also brings in incompatible system types.
+        import re
+        power = inputs.pop('Power323.h')
+        for name in (b'EnableIdle', b'DisableIdle'):
+            declaration, = re.findall(rb'pascal void ' + name + rb'\(void\)[^;]*;', power)
+            inputs['DiskInit.h'] += b'\r' + declaration + b'\r'
+    if 'QDOffscreen323.h' in inputs:
+        inputs['QDOffscreen.h'] = inputs.pop('QDOffscreen323.h')
+    if 'Retrace323.p' in inputs:
+        init_interface(inputs)
+    if 'DiskInit.h' in inputs and 'OSUtils323.h' in inputs:
+        main_interface(inputs)
+    display = 'Lists323.h' in inputs
+    if display:
+        inputs['Lists.h'] = inputs.pop('Lists323.h')
+    if 'Memory323.p' in inputs:
+        inputs['Memory.h'] = memory_interface(inputs['Memory.h'], inputs.pop('Memory323.p'), display)
+    if 'Types323.h' in inputs:
+        config_interface(inputs)
+    if 'Files323.h' in inputs:
+        files_interface(inputs)
     if filename in TABLE_UNITS:
         header = Path('unpack_tables.h').read_bytes()
         if sha256(header).hexdigest() != UNPACK_HEADER:

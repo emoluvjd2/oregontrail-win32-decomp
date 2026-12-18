@@ -254,7 +254,8 @@ def data_map(modules):
     return storage
 
 
-def relocate(module, number, start, names, storage, slots, uses):
+def relocate(module, number, start, names, storage, slots, uses, *, indexed_bases=False,
+             pixel_layout=mac_pixel_tables.LAYOUT):
     """Resolve MPW word references. Only cross-segment calls change addressing mode."""
     name = module['name']
     code = bytearray(module['content'])
@@ -264,10 +265,10 @@ def relocate(module, number, start, names, storage, slots, uses):
         require(other is None and 2 <= site <= len(code)-2 and site % 2 == 0 and site >= cursor,
                 f'Invalid relocation in {name} at {site:#x}')
         addend = word(code, site)
-        if symbol in mac_pixel_tables.LAYOUT:
+        if symbol in pixel_layout:
             # MPW Asm supplies the addend for each named field. The
             # displacement is relative to its own word on the 68000.
-            n, address, size, sites = mac_pixel_tables.LAYOUT[symbol]
+            n, address, size, sites = pixel_layout[symbol]
             operation = word(code, site-2)
             require(mac_routines.TABLES.get(name) == symbol and n == number
                     and flags == 0x10 and cursor <= site-2 and addend < size
@@ -278,6 +279,14 @@ def relocate(module, number, start, names, storage, slots, uses):
             kind = 'table'
         elif symbol in storage:
             base, size = storage[symbol]
+            # For an indexed expression such as party.names[i-1], MPW
+            # can put the negative bias into LEA before adding i*16.
+            # The bias is signed and the resulting address is a base,
+            # not a direct load from before the object's storage.
+            if indexed_bases and addend >= 0x8000:
+                addend -= 0x10000
+                require(-size <= addend and word(code, site-2) & 0xf1ff == LEA_A5,
+                        f'Bad indexed base for {symbol} in {name}')
             # MPW may take the address just past a record then read
             # through it using a predecrement operation.
             require(flags == 0x90 and addend <= size, f'Bad A5 reference to {symbol} in {name}')
