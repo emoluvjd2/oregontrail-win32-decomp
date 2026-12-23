@@ -2,8 +2,8 @@
 from dataclasses import dataclass
 from hashlib import sha256
 
-from check_mac_mpw import read_object
-from check_mac_scopes import ROOT, require
+from check_mac_mpw import historical_template, read_object
+from check_mac_scopes import require
 from mac_mpw_guest import compile_unit
 
 
@@ -54,7 +54,7 @@ def build(root, kit):
     if not any((kit/name).exists() for name in ('Asm.data', 'Asm.rsrc')):
         print('MPW Asm absent. Leaving the three system callbacks open.')
         return None
-    source = (ROOT/'src/otmac/callbacks.a').read_bytes().replace(b'\r\n', b'\n')
+    source = historical_template('callbacks.a')
     directory = root/'entries'
     directory.mkdir()
     raw = compile_unit(directory, kit, 'callback_entries', source, SOURCE, 294)

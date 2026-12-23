@@ -8,7 +8,8 @@ The linker obtains its program code and initializer from the new objects.
 from functools import lru_cache
 from hashlib import sha256
 
-from check_mac_scopes import ROOT, mac_resources, require
+from check_mac_mpw import historical_template
+from check_mac_scopes import mac_resources, require
 import mac10_layout
 import mac12_layout
 from mac10_runtime import DISK10, DISK12, decode_globals
@@ -79,7 +80,7 @@ def source(tree, unit, fork):
     """Expand the selected .c template in memory, using LF line endings."""
     world, symbols = _storage(tree, fork)
     require(unit.isidentifier(), 'Invalid source unit')
-    template = (ROOT/'src'/tree/f'{unit}.c').read_bytes().replace(b'\r\n', b'\n')
+    template = historical_template(f'{unit}.c', tree)
     for name in MESSAGES[tree].get(unit, ()):
         offset, size = symbols[LITERALS.get(name, name)]
         start = len(world) + offset

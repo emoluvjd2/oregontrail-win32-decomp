@@ -1,14 +1,7 @@
 /* Macintosh diskette About panel, system information and owner name.
    DLOG 2001 holds both the About panel and the first-run form. */
-#include <Dialogs.h>
-#include <Events.h>
-#include <Files.h>
-#include <Memory.h>
-#include <OSUtils.h>
-#include <Resources.h>
-#include <SegLoad.h>
-#include <TextEdit.h>
-#include <ToolUtils.h>
+#include "application.h"
+#include "startup_data.h"
 
 #pragma segment About
 
@@ -19,6 +12,7 @@ enum { aboutDialog = 2001, colorPicture = 10256,
        machineNames = 2000, processorNames = 2001,
        creditsNames = 2003, systemLabels = 2004, applicationStrings = 3000 };
 enum { registrationID = 4, personalizedCopy = 0xe3, anonymousCopy = 0x2f };
+enum { sharedApplicationFlag = 0x0040 };
 
 /* MECC 4 holds three Pascal strings and a format tag on diskette. */
 typedef struct {
@@ -32,21 +26,14 @@ typedef struct {
 #define ApplLimit (*(Ptr *)0x0130)
 #define ApplZone (*(Ptr *)0x02aa)
 
-unsigned char registrationCaption[16] = DISK_MESSAGE(registrationCaption);
-unsigned char getUserError[14] = "\pGetUserInfo";
-unsigned char releaseUserError[32] = DISK_MESSAGE(releaseUserError);
-char getVersionError[14] = "GetVersNumber";
-char releaseVersionError[34] = DISK_MESSAGE(releaseVersionError);
-unsigned char changeKeyError[34] = DISK_MESSAGE(changeKeyError);
-unsigned char updateKeyError[32] = DISK_MESSAGE(updateKeyError);
-
-Str255 applicationName;
-short showOwner, applicationVolume, applicationFile;
-short applicationLocked, diskLocked, pendingRegistration;
-short showSystemInfo;
-Rect creditArea;
-Boolean colorDisplay;
-SysEnvRec systemInfo;
+/* Standard item text and errors specific to owner registration. */
+#define registrationCaption DISK_MESSAGE(registrationCaption)
+#define getUserError "\pGetUserInfo"
+#define releaseUserError DISK_MESSAGE(releaseUserError)
+#define getVersionError "GetVersNumber"
+#define releaseVersionError DISK_MESSAGE(releaseVersionError)
+#define changeKeyError DISK_MESSAGE(changeKeyError)
+#define updateKeyError DISK_MESSAGE(updateKeyError)
 
 void CenterDialog(DialogPtr dialog);
 void CenterDialogBounds(Rect *bounds);
@@ -604,7 +591,9 @@ void AddKeyResource(Registration **registration)
     UseResFile(saved);
     if (error == 0) {
         GetFInfo(applicationName, applicationVolume, &info);
-        info.fdFlags |= 0x40;
+        /* System 6 opens shared applications read-only. Set this only
+           after the Resource Manager has saved the owner's name. */
+        info.fdFlags |= sharedApplicationFlag;
         SetFInfo(applicationName, applicationVolume, &info);
     }
 }

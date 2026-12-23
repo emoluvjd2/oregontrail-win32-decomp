@@ -1,5 +1,4 @@
 #include "../app/main.h"
-
 #include "rafting.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../graphics/sprite_blitter_runtime.h"
@@ -128,4 +127,50 @@ Rafting::Rafting()
     little_raft->SetDirection(0);
     little_raft->SetCurrentFrame(0);
     little_raft->InitFrameBits();
+}
+
+// The progress marker uses a fifth image outside the raft and rock array.
+// Stop playback before releasing the crash sound.
+Rafting::~Rafting()
+{
+    sndPlaySoundA(0, 0);
+    for (int remaining = raft_num_objects; remaining; --remaining) {
+        delete object[(int)raft_num_objects - remaining];
+        FreeResource(hImage[(int)raft_num_objects - remaining]);
+    }
+
+    delete little_raft;
+    FreeResource(hImage[raft_marker]);
+
+    GlobalUnlock(hoffscreen);
+    GlobalFree(hoffscreen);
+    GlobalUnlock(hcliffbi);
+    GlobalFree(hcliffbi);
+
+    FreeResource(hCliffs);
+    FreeResource(hCrash);
+
+    delete background;
+}
+
+// RAFTING.CPP, lines 148-161. Rebuild the changed rectangle from the
+// background, then draw the rocks in reverse order and the raft last.
+void Rafting::RefreshObjects(HDC raftDC, int obj)
+{
+    AnimationObject** selected = &object[obj];
+
+    (*selected)->ClearOffscreen(background, offscreen);
+
+    int j = rock3;
+    AnimationObject** current = &object[rock3];
+    do {
+        if ((*current)->GetStatus() != 0) {
+            (*current)->CopyObject(*selected, offscreen, background);
+        }
+
+        --current;
+        --j;
+    } while (j >= 0);
+
+    (*selected)->DrawAnimationObject(raftDC, background, offscreen);
 }

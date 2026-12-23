@@ -100,7 +100,6 @@ frameBytes      EQU     46
         ENDM
 
 TRANSFERBITS PROC EXPORT
-        IMPORT  transferEdges
         LINK    A6,#-frameBytes
         MOVEM.L D3-D7/A2-A4,-(SP)
 
@@ -602,5 +601,8 @@ done
         MOVEA.L (SP)+,A0
         LEA     argBytes(SP),SP
         JMP     (A0)
+
+transferEdges
+        INCLUDE 'transferEdges.inc'
 
         END

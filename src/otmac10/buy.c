@@ -16,7 +16,6 @@ enum { broadcast = 255 };
 enum { oxenPerYoke = 2, roundsPerBox = 20 };
 enum { enterStore = 7, leaveStore = 8, buyGoods = 20, purchaseNotice = 67 };
 enum { landmarkNames = 3002, supplyNames = 3011, storeStrings = 3016 };
-enum { storeStyle = 0x010d, noticeStyle = 0x020d };
 
 typedef struct {
     unsigned char status, occupation;
@@ -56,21 +55,19 @@ long lobbyTime;
 short activityDepth;
 /* Nonzero while outfitting a new party, zero at later stops. */
 unsigned short storeMode;
-short activeDigits, displayDepth = 1;
+short activeDigits;
+short displayDepth;
 signed char localSlot;
 
 /* Capacity is measured in wagon units. For example, 40 oxen are
    20 yokes and 1,980 rounds are 99 boxes. Prices are cents per selling
    unit. Independence is landmark -1 and uses the first percentage. */
-unsigned short supplyLimits[] = {40, 50, 1980, 3, 3, 3, 2000};
-unsigned short basePrices[] = {2000, 1000, 200, 1000, 1000, 1000, 20};
-unsigned char storePercent[] = {
-    100, 100, 100, 125, 125, 150, 150, 150, 175,
-    175, 175, 200, 200, 225, 250, 250, 250, 250
-};
+unsigned short supplyLimits[supplyCount];
+unsigned short basePrices[supplyCount];
+unsigned char storePercent[18];
 short order[supplyCount], orderAmount;
 unsigned char orderItem;
-unsigned char noMore[2] = "\p";
+unsigned char noMore[2];
 
 pascal void AppendString(Str255 suffix, Str255 text);
 pascal void NumToString(long number, Str255 text);
@@ -88,7 +85,7 @@ void ClearDialogKeys(void);
 void QueueAction(ItemAction action);
 void CloseAction(ItemAction action);
 void SetItemAction(ItemHandle item, short index, ItemAction action);
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message);
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void SetItemPicture(ItemHandle, short, short, short, short, short, Boolean);
 unsigned long DisplayPicture(ItemHandle, ItemEvent *);
 void SuspendIndexedItem(ItemHandle item, short index);
@@ -150,15 +147,15 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
             style.alignment = 1;
             style.size = 14;
             ApplyItemStyle(item, 2, &style);
-            SetItemHandler(item, stockColumn, DrawStock, 0);
-            SetItemHandler(item, orderPanel, OrderPanel, 0);
-            SetItemHandler(item, priceColumn, DrawPrices, 0);
+            SetDPItem(item, stockColumn, DrawStock, 0);
+            SetDPItem(item, orderPanel, OrderPanel, 0);
+            SetDPItem(item, priceColumn, DrawPrices, 0);
             if (storeMode)
                 SetDialogKeys(0, 0, 0, 0, 1, 2, 7, 0);
             else
                 SetDialogKeys(0, 0, 0, 2, 1, 2, 7, 0);
             /* Every stop uses the same pair of store pictures. */
-            SetItemHandler(item, storePicture, DisplayPicture, 0);
+            SetDPItem(item, storePicture, DisplayPicture, 0);
             SetItemPicture(item, storePicture, 9030, 19030, 0, displayDepth, false);
             if (storeMode)
                 SuspendIndexedItem(item, cancelButton);
@@ -186,7 +183,7 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
             }
             ParamText(place, text, heading, 0);
         }
-        return DIALOG_RESOURCE(storeStyle, 9030);
+        return DIALOG_RESOURCE(fullWindowStyle, 9030);
     case clickItem:
         /* The startup store offers Help in place of Cancel. */
         switch (event->detail.where.h) {
@@ -309,7 +306,7 @@ unsigned long NeedFunds(ItemHandle item, ItemEvent *event)
     case openItem:
         if ((**item).data)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, -1);
-        return DIALOG_RESOURCE(noticeStyle, 9032);
+        return DIALOG_RESOURCE(overlayStyle, 9032);
     case clickItem:
         RestoreDialogKeys();
         CloseAction(NeedFunds);
@@ -325,7 +322,7 @@ unsigned long NeedOxenOrFood(ItemHandle item, ItemEvent *event)
     case openItem:
         if ((**item).data)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, -1);
-        return DIALOG_RESOURCE(noticeStyle, 9035);
+        return DIALOG_RESOURCE(overlayStyle, 9035);
     case clickItem:
         RestoreDialogKeys();
         CloseAction(NeedOxenOrFood);
@@ -434,7 +431,7 @@ unsigned long StoreHelp(ItemHandle item, ItemEvent *event)
     case openItem:
         if ((**item).data)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, -1);
-        return DIALOG_RESOURCE(noticeStyle, 9031);
+        return DIALOG_RESOURCE(overlayStyle, 9031);
     case clickItem:
         RestoreDialogKeys();
         CloseAction(StoreHelp);
@@ -555,8 +552,8 @@ unsigned long TooMuch(ItemHandle item, ItemEvent *event)
             }
         }
         if ((long)orderItem == oxen)
-            return DIALOG_RESOURCE(noticeStyle, 9034);
-        return DIALOG_RESOURCE(noticeStyle, 9033);
+            return DIALOG_RESOURCE(overlayStyle, 9034);
+        return DIALOG_RESOURCE(overlayStyle, 9033);
     case clickItem:
         RestoreDialogKeys();
         CloseAction(TooMuch);

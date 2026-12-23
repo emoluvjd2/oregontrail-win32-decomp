@@ -16,27 +16,11 @@ enum { blockEncoding = 7 };
    bits per sample, eight values fill three bytes. The third starts at
    bit 6 of byte 0 and crosses into byte 1. fieldByte and fieldShift
    locate its first bit before fieldMask selects the three bits. */
-short fieldShift[8][8] = {
-    {0},
-    {0, 1, 2, 3, 4, 5, 6, 7},
-    {0, 2, 4, 6},
-    {0, 3, 6, 1, 4, 7, 2, 5},
-    {0, 4},
-    {0, 5, 2, 7, 4, 1, 6, 3},
-    {0, 6, 4, 2},
-    {0, 7, 6, 5, 4, 3, 2, 1}
-};
-short fieldByte[8][8] = {
-    {0}, {0}, {0},
-    {0, 0, 0, 1, 1, 1, 2, 2},
-    {0},
-    {0, 0, 1, 1, 2, 3, 3, 4},
-    {0, 0, 1, 2},
-    {0, 0, 1, 2, 3, 4, 5, 6}
-};
-short fieldsPerGroup[8] = {0, 8, 4, 8, 2, 8, 4, 8};
-short bytesPerGroup[8] = {0, 1, 1, 3, 1, 5, 3, 7};
-short fieldMask[8] = {0, 1, 3, 7, 15, 31, 63, 127};
+short fieldShift[8][8];
+short fieldByte[8][8];
+short fieldsPerGroup[8];
+short bytesPerGroup[8];
+short fieldMask[8];
 unsigned char paletteCount;
 unsigned char paletteIndex[256];
 

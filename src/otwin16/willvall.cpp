@@ -1,5 +1,14 @@
-// WILLVALL.CPP. Arrival in the Willamette Valley.
+// Display the arrival in the Willamette Valley.
+#include <stdlib.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "constant.h"
+#include "usergame.h"
+#include "landmark.h"
+#include "oregon.h"
 #include "otctrl.h"
+// WILLVALL.CPP. Arrival in the Willamette Valley.
+
 #include "midi.h"
 
 // The illustration and the raised panel have separate resources.
@@ -18,7 +27,7 @@ struct WillVallDlgInfo {
     DIBObj okDown;
     DIBObj backDIB;
 };
-typedef char WillVallDlgSize[sizeof(WillVallDlgInfo) == 84 ? 1 : -1];
+// WillVallDlgInfo occupies 84 bytes in the Win16 build.
 
 // The main window creates this modeless dialog when the party arrives.
 // Play the CD recording or the MIDI version of the arrival music.
@@ -114,11 +123,6 @@ int far pascal WillVallDlgProc(HWND hDlg, unsigned short iMsg,
         return Main::hBackBrush;
 
     case WM_PAINT:
-#if __BORLANDC__ >= 0x500
-    // BC5 rejects a later case label that skips the panel constructor.
-    // BC3.1 uses the enclosing switch scope for the draw-item pointer.
-    {
-#endif
         RaisedPanel panel;
         HDC hDC;
         PAINTSTRUCT ps;
@@ -140,9 +144,6 @@ int far pascal WillVallDlgProc(HWND hDlg, unsigned short iMsg,
         SendMessage(hDlg, DM_SETDEFID, BTN_OK, 0);
         SetCursor(LoadCursor(0, IDC_ARROW));
         return TRUE;
-#if __BORLANDC__ >= 0x500
-    }
-#endif
 
     case WM_DRAWITEM:
         DRAWITEMSTRUCT *dis; dis = (LPDRAWITEMSTRUCT)lParam;

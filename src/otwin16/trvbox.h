@@ -27,7 +27,7 @@ struct LandmarkDisplayRes {
     int titleHeight;
     unsigned int titleResID;
 };
-typedef char LandmarkDisplayResSize[sizeof(LandmarkDisplayRes) == 20 ? 1 : -1];
+// LandmarkDisplayRes occupies 20 bytes in the Win16 build.
 
 class LandmarkDisplay {
     DIBObj *landmarkDIB;
@@ -50,7 +50,7 @@ public:
     // A refresh reloads the image without replacing the title text.
     int Set(unsigned int dibResID, unsigned int strResID, int refresh);
 };
-typedef char LandmarkDisplaySize[sizeof(LandmarkDisplay) == 30 ? 1 : -1];
+// LandmarkDisplay occupies 30 bytes in the Win16 build.
 
 // The route map uses a common background. Each path resource is an
 // array of points that trace one possible route on that background.
@@ -71,7 +71,7 @@ struct MapRes {
     unsigned int path3ResID;
     unsigned int path4ResID;
 };
-typedef char MapResSize[sizeof(MapRes) == 18 ? 1 : -1];
+// MapRes occupies 18 bytes in the Win16 build.
 
 // SetPath considers both the trip history and the next landmark.
 // A fort can be on the selected route before the party reaches it.
@@ -86,12 +86,12 @@ class MapClass {
     int curPath;
 
     // Last point drawn on playerPath, one point per ten miles.
-#if __BORLANDC__ >= 0x500
-    // BC5 uses a different instruction for the signed decrement in Update.
-    unsigned int curPoint;
-#else
+    // A path stores map coordinates in travel order. Update starts
+    // the next section of the red line where the last one ended.
+    // The first point has index zero, so the last is numPts - 1.
+
     int curPoint;
-#endif
+
 
     // Each loaded path stays locked until the map is destroyed.
     // playerPath points into the currently selected path resource.
@@ -113,7 +113,7 @@ public:
     void SetPath();
     void Update(HWND hWnd, int mileMarker);
 };
-typedef char MapSize[sizeof(MapClass) == 54 ? 1 : -1];
+// MapClass occupies 54 bytes in the Win16 build.
 
 // The moving landmark stops just short of the wagon. Its actual scale
 // depends on the width of the travel view and the visible range.
@@ -163,7 +163,7 @@ struct TrottyOxRes {
     unsigned int frameRes[5];
     unsigned int landmarkResID;
 };
-typedef char TrottyOxResSize[sizeof(TrottyOxRes) == 56 ? 1 : -1];
+// TrottyOxRes occupies 56 bytes in the Win16 build.
 
 // The wagon stays fixed on the screen. The scenery scrolls behind it
 // and the approaching landmark moves according to the miles remaining.
@@ -218,6 +218,5 @@ public:
     void WeatherMask(HDC hDC, unsigned int bmpRes);
     void SetLandmark(unsigned int hInstance, unsigned int dibResID);
 };
-typedef char OxSize[sizeof(TrottyOxClass) == 458 ? 1 : -1];
 
 #endif

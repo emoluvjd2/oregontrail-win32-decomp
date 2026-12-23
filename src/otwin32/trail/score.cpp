@@ -257,87 +257,87 @@ void InitScoreDlg(HWND hDlg)
     SetWindowTextA(GetDlgItem(hDlg, 7003), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->PeopleCount(), text, 10);
+    itoa(CUserGame::usergame->PeopleCount(), text, 10);
     LoadStringA(Main::hInstance, 531, text + strlen(text), 99 - strlen(text));
     LoadStringA(Main::hInstance, (short)CUserGame::usergame->GetGroupHealthID() + 176,
                 text + strlen(text), 99 - strlen(text));
     LoadStringA(Main::hInstance, 532, text + strlen(text), 99 - strlen(text));
-    _itoa(peopleBonus, text + strlen(text), 10);
+    itoa(peopleBonus, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7004), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(points[0], text, 10);
+    itoa(points[0], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7012), text);
 
     memset(text, 0, sizeof(text));
     LoadStringA(Main::hInstance, 538, text, 99);
-    _itoa(50, text + strlen(text), 10);
+    itoa(50, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7005), text);
-    _itoa(points[1], text, 10);
+    itoa(points[1], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7013), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetOxen(), text, 10);
+    itoa(CUserGame::usergame->GetOxen(), text, 10);
     LoadStringA(Main::hInstance, 533, text + strlen(text), 99 - strlen(text));
-    _itoa(4, text + strlen(text), 10);
+    itoa(4, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7006), text);
-    _itoa(points[2], text, 10);
+    itoa(points[2], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7014), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetWheels() + CUserGame::usergame->GetAxles() + CUserGame::usergame->GetTongues(),
+    itoa(CUserGame::usergame->GetWheels() + CUserGame::usergame->GetAxles() + CUserGame::usergame->GetTongues(),
           text, 10);
     LoadStringA(Main::hInstance, 534, text + strlen(text), 99 - strlen(text));
-    _itoa(2, text + strlen(text), 10);
+    itoa(2, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7007), text);
-    _itoa(points[3], text, 10);
+    itoa(points[3], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7015), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetClothing(), text, 10);
+    itoa(CUserGame::usergame->GetClothing(), text, 10);
     LoadStringA(Main::hInstance, 535, text + strlen(text), 99 - strlen(text));
-    _itoa(2, text + strlen(text), 10);
+    itoa(2, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7008), text);
-    _itoa(points[4], text, 10);
+    itoa(points[4], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7016), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetBullets(), text, 10);
+    itoa(CUserGame::usergame->GetBullets(), text, 10);
     LoadStringA(Main::hInstance, 536, text + strlen(text), 99 - strlen(text));
-    _itoa(50, text + strlen(text), 10);
+    itoa(50, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7009), text);
-    _itoa(points[5], text, 10);
+    itoa(points[5], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7017), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetTotalFood(), text, 10);
+    itoa(CUserGame::usergame->GetTotalFood(), text, 10);
     LoadStringA(Main::hInstance, 537, text + strlen(text), 99 - strlen(text));
-    _itoa(25, text + strlen(text), 10);
+    itoa(25, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7010), text);
-    _itoa(points[6], text, 10);
+    itoa(points[6], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7018), text);
 
     memset(text, 0, sizeof(text));
     text[0] = '$';
-    _itoa(CUserGame::usergame->GetMoney() / 100, text + 1, 10);
+    itoa(CUserGame::usergame->GetMoney() / 100, text + 1, 10);
     strcat(text, ".");
-    _itoa(CUserGame::usergame->GetMoney() % 100, text + strlen(text), 10);
+    itoa(CUserGame::usergame->GetMoney() % 100, text + strlen(text), 10);
     strcat(text, " / ");
-    _itoa(5, text + strlen(text), 10);
+    itoa(5, text + strlen(text), 10);
     strcat(text, "  =  ");
     SetWindowTextA(GetDlgItem(hDlg, 7011), text);
-    _itoa(points[7], text, 10);
+    itoa(points[7], text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 7019), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(subTotal, text, 10);
+    itoa(subTotal, text, 10);
     SetWindowTextA(GetDlgItem(hDlg, kSubtotal), text);
 
     memset(text, 0, sizeof(text));
@@ -346,15 +346,15 @@ void InitScoreDlg(HWND hDlg)
     SetWindowTextA(GetDlgItem(hDlg, 7021), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(bonus / 10, text, 10);
+    itoa(bonus / 10, text, 10);
     if (bonus % 10 != 0) {
         strcat(text, ".");
-        _itoa(bonus % 10, text + strlen(text), 10);
+        itoa(bonus % 10, text + strlen(text), 10);
     }
     SetWindowTextA(GetDlgItem(hDlg, 7024), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(totalScore, text, 10);
+    itoa(totalScore, text, 10);
     SetWindowTextA(GetDlgItem(hDlg, kFinalScore), text);
 
     ScoreDlgInfo* dlgInfo = new ScoreDlgInfo;

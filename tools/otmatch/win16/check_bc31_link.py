@@ -15,6 +15,21 @@ from match_win16 import EVENT_PUBLICS, MEMBER_NAMES, ROOT, check, digest, scope_
 
 CD_EXE = '23adb17ea40a7590593b188d789ddc54d4af9dead4546b310b92bf9edc81a724'
 
+# Previous direct builds used static members for these globals. Keep
+# their names for diagnostics only. An alias never counts as a match.
+PERIOD_MEMBERS = {
+    **MEMBER_NAMES,
+    '_exe_path': '@MCI@exe_path',
+    **{'_' + field: '@MCI@' + field for field in (
+        'mci_status', 'mci_play', 'mci_gen', 'mci_open',
+        'midi_status', 'midi_play', 'midi_gen', 'midi_available')},
+    '_video_256': '@Media@video_256',
+    '_mci_playing': '@Media@mci_playing',
+    '_midi_open': '@Media@midi_open',
+    '_midi_playing': '@Media@midi_playing',
+    '_crossinganimation': '@Events@crossinganimation',
+}
+
 
 def verify_browser(debug, folder):
     """Check each -R definition against the staged source, including SDK headers."""
@@ -46,8 +61,10 @@ def verify_browser(debug, folder):
 
 
 def read_scopes(data, linked, *, browser=False):
-    debug = BorlandDebug(data, command_link=linked and digest(data) != CD_EXE,
-                         browser_link=browser)
+    # A rebuilt file can have the CD digest. Still check its -R records
+    # against the staged sources when the caller requests a browser build.
+    command_link = linked and (browser or digest(data) != CD_EXE)
+    debug = BorlandDebug(data, command_link=command_link, browser_link=browser)
     result = {}
     for fn in debug.functions():
         name = scope_name(fn)
@@ -108,35 +125,69 @@ def symbol_blocks(debug):
     return order if next_index == len(debug.symbols) else None
 
 
-def compare_file_symbols(cd, linked):
+def lcs_length(a, b):
+    """Longest common subsequence, counting each occurrence at most once."""
+    # An insertion shifts positions without changing relative order.
+    remaining = iter(b)
+    if all(x in remaining for x in a):
+        return len(a)
+    row = [0] * (len(b)+1)
+    for x in a:
+        previous = row
+        row = [0]
+        for j, y in enumerate(b):
+            row.append(previous[j] + 1 if x == y else max(previous[j+1], row[-1]))
+    return row[-1]
+
+
+def compare_file_symbols(cd, linked, members=MEMBER_NAMES):
     """Compare file variables, constants, aliases and tags, including those without lines."""
-    owners = {member.split('@')[1] for member in MEMBER_NAMES.values()}
+    owners = {member.split('@')[1] for member in members.values()}
 
     def entries(debug, module):
         start, size = module[2:4]
         for n, t, value, segment, flags in debug.symbols[start:start+size]:
             name = debug.names[n]
-            # The additional owner tags have no storage. Keep malformed
-            # tags and any same-named variable in the ordinary comparison.
-            if (debug is not cd and name in owners and (value, segment, flags) == (0, 0, 7)
-                    and debug.types[t][0] == 0x2e and debug.describe(t) == name):
-                continue
             yield name, debug.describe(t), value, segment, flags
+
+    def owner_tag(row, symbol):
+        # Only the older reconstruction check sets these tags aside.
+        # Keep malformed tags and any same-named variable in that check.
+        name, description, value, segment, flags = row
+        return (name in owners and (value, segment, flags) == (0, 0, 7)
+                and linked.types[symbol[1]][0] == 0x2e and description == name)
 
     def bounds(row):
         return row[0] in ('firstevent', 'lastevent')
 
     positions = {}
+    changes = {}
+    same_position = common = ordered = 0
     original = rebuilt = compared = matching = 0
     same_order = True
     for left, right in zip(cd.modules[1:], linked.modules[1:], strict=True):
         name = cd.names[left[0]]
-        before, after = list(entries(cd, left)), list(entries(linked, right))
+        before, complete = list(entries(cd, left)), list(entries(linked, right))
         original += left[3]
         rebuilt += right[3]
+        # Resolve types but keep every symbol, including all new classes.
+        # A match cannot cross a module boundary.
+        same_module = name == linked.names[right[0]]
+        shared = (Counter(before) & Counter(complete)).total() if same_module else 0
+        sequence = lcs_length(before, complete) if same_module else 0
+        if same_module:
+            same_position += sum(a == b for a, b in zip(before, complete))
+        common += shared
+        ordered += sequence
+        if not same_module or before != complete:
+            changes[name] = dict(moved=shared - sequence, missing=len(before) - shared,
+                                 extra=len(complete) - shared)
+
+        after = [row for i, row in enumerate(complete, right[2])
+                 if not owner_tag(row, linked.symbols[i])]
         compared += len(after)
         matching += (Counter(before) & Counter(after)).total()
-        same_order &= name == linked.names[right[0]]
+        same_order &= same_module
         if before != after:
             positions[name] = max(len(before), len(after)) - sum(a == b for a, b in zip(before, after))
             # Permit the pair to move only within the event module. The
@@ -147,6 +198,9 @@ def compare_file_symbols(cd, linked):
 
     layout = symbol_blocks(cd)
     return dict(original=original, rebuilt=rebuilt, compared=compared, matching=matching,
+                unfiltered=dict(same_position=same_position, matching=common, lcs=ordered,
+                                moved=common - ordered, missing=original - common,
+                                extra=rebuilt - common, changes_by_module=changes),
                 owner_tags=rebuilt - compared, displaced_by_module=positions,
                 same_except_event_bounds=same_order,
                 same_block_order=layout is not None and layout == symbol_blocks(linked))
@@ -296,13 +350,40 @@ def member_lists(debug):
     return result
 
 
+def static_index_changes(before, after):
+    """Explain a changed list only if every difference is a static symbol index."""
+    if before[:4] != after[:4] or before[5] != after[5] or len(before[4]) != len(after[4]):
+        return []
+    changes = []
+    for old, new in zip(before[4], after[4], strict=True):
+        if old == new:
+            continue
+        if old[0] != 0x60 or old[:2] != new[:2] or not old[2] or not new[2]:
+            return []
+        # member_lists checked each symbol name. Also require identical
+        # type, segment, address and flags before reporting a moved index.
+        if old[2][1:] != new[2][1:]:
+            return []
+        changes.append(new[2][0] - old[2][0])
+    return changes
+
+
 def compare_members(cd, linked):
     original, rebuilt = member_lists(cd), member_lists(linked)
     matches = [key for key, row in original.items()
                if key in rebuilt and row[:-1] == rebuilt[key][:-1]]
+    moved = 0
+    shifts = Counter()
+    for key in original.keys() & rebuilt.keys():
+        changes = static_index_changes(original[key], rebuilt[key])
+        if changes:
+            moved += 1
+            shifts.update(changes)
     owners = Counter(kind for key, row in rebuilt.items() if not key[1]
                      for kind, _, _ in row[4])
     return dict(original=len(original), rebuilt=len(rebuilt), matching=len(matches),
+                lists_with_only_static_indexes_changed=moved,
+                static_index_deltas=dict(shifts),
                 owner_statics=owners[0x60], owner_typedefs=owners[0x71],
                 original_members=sum(len(row[4]) for row in original.values()),
                 original_bases=sum(len(row[2]) for row in original.values()),
@@ -344,7 +425,17 @@ def method_links(debug):
 
 def compare_method_links(cd, linked):
     original, rebuilt = method_links(cd), method_links(linked)
+    # method_links verifies each nonzero index against the method name.
+    # Keep moved references out of the strict matching count.
+    shifts = Counter()
+    for key, (owner, attr, index, flags) in original.items():
+        if not index or key not in rebuilt:
+            continue
+        new_owner, new_attr, target, new_flags = rebuilt[key]
+        if target and target != index and (owner, attr, flags) == (new_owner, new_attr, new_flags):
+            shifts[target - index] += 1
     return dict(original=len(original), rebuilt=len(rebuilt),
+                public_index_deltas=dict(shifts),
                 linked=sum(bool(row[2]) for row in rebuilt.values()),
                 matching=sum(rebuilt.get(key) == row for key, row in original.items()),
                 changed=sorted(key for key, row in original.items() if rebuilt.get(key) != row),
@@ -367,7 +458,7 @@ def compare_sources(cd, linked):
                 matches_with_selector_header=expected == rebuilt)
 
 
-def compare_publics(cd, linked):
+def compare_publics(cd, linked, *, period=False):
     """Report name changes separately from import order, storage and type differences."""
     def entries(debug):
         result = {}
@@ -383,10 +474,26 @@ def compare_publics(cd, linked):
             result[name] = (segment, value, row['flags'], row['type'])
         return result
 
+    def imports(entries):
+        # A method or static member can refer to a public by its position.
+        # Compare targets there even when the compiler decorated the name.
+        return {i: (value, segment & 0x3fff)
+                for i, (segment, value, flags, kind) in enumerate(entries.values(), 1)
+                if segment >= 0xc000}
+
     original, rebuilt = entries(cd), entries(linked)
-    aliases = {**MEMBER_NAMES, **{cd_name: name for name, cd_name in EVENT_PUBLICS.items()}}
+    before, after = imports(original), imports(rebuilt)
+    changed = {i: (before.get(i), after.get(i)) for i in sorted(before.keys() | after.keys())
+               if before.get(i) != after.get(i)}
+    slots = dict(original=len(before), rebuilt=len(after), changed=changed,
+                 matching=sum(i not in changed for i in before))
+    members = PERIOD_MEMBERS if period else MEMBER_NAMES
+    aliases = {**members, **{cd_name: name for name, cd_name in EVENT_PUBLICS.items()}}
+    if period:
+        aliases['__AHINCR'] = '@__AHINCR$QV'
     order = {name: i for i, name in enumerate(rebuilt, 1)}
     renamed, moved, storage, types = {}, {}, [], {}
+    exact = set()
     matched = 0
     for i, (name, record) in enumerate(original.items(), 1):
         actual = name if name in rebuilt else aliases.get(name, name)
@@ -403,9 +510,48 @@ def compare_publics(cd, linked):
             types[name] = (record[3], rebuilt[actual][3])
         if actual == name and rebuilt[actual] == record:
             matched += 1
-    return dict(original=len(original), rebuilt=len(rebuilt), matching_by_name=matched,
-                renamed=renamed, changed_order=moved, missing_or_changed_storage=storage,
-                changed_types=types)
+            # A resolved type or DLL name can look identical after an index
+            # moves. Also compare the stored record in its original slot.
+            if order[name] == i and cd.symbols[i] == linked.symbols[i]:
+                exact.add(name)
+    result = dict(original=len(original), rebuilt=len(rebuilt), matching_by_name=matched,
+                  extra=sorted(rebuilt.keys() - original.keys() - set(renamed.values())),
+                  renamed=renamed, changed_order=moved, missing_or_changed_storage=storage,
+                  changed_types=types, import_slots=slots)
+    if period:
+        groups = dict(globals=set(PERIOD_MEMBERS), functions=set(EVENT_PUBLICS.values()),
+                      selectors={'__AHSHIFT', '__AHINCR'})
+        result['exact_records'] = len(exact)
+        result['declaration_groups'] = {
+            group: dict(original=len(names), matching=len(names & exact),
+                        changed=sorted(names - exact))
+            for group, names in groups.items()
+        }
+    return result
+
+
+def compare_name_pool(cd, linked, publics):
+    """Explain the change in string storage independently of the order of names."""
+    def pool(debug):
+        # NB02 uses one-based indexes and one terminating zero per Latin-1 name.
+        names = Counter(debug.names[1:])
+        start, end = debug.spans['names']
+        check(sum((len(s) + 1) * n for s, n in names.items()) == end - start,
+              'Incomplete NB02 name table')
+        return names
+
+    original, rebuilt = pool(cd), pool(linked)
+    removed, added = original - rebuilt, rebuilt - original
+    # A declaration can change spelling without changing the pool if another
+    # symbol still uses the old name. Count only strings that actually changed.
+    spelling = {}
+    for old, new in publics['renamed'].items():
+        if removed[old] and added[new]:
+            spelling[old] = len(new) - len(old)
+            removed[old] -= 1
+            added[new] -= 1
+    return dict(original=sum(original.values()), rebuilt=sum(rebuilt.values()),
+                spelling_deltas=spelling, other_added=dict(+added), other_removed=dict(+removed))
 
 
 def check_publics(rows, *, cd_names=False):
@@ -479,10 +625,18 @@ def compare_function_lines(original, rebuilt):
 
 def compare_line_table(cd, linked):
     """Compare all physical rows, including the boundaries between source groups."""
+    def locations(debug):
+        for module, source, first, count in debug.groups[1:]:
+            unit = debug.names[debug.modules[module][0]]
+            filename = debug.names[debug.sources[source][0]]
+            for line, offset in debug.lines[first:first+count]:
+                yield unit, filename, line, offset
+
     before, after = cd.lines[1:], linked.lines[1:]
     bounds = lambda debug: [group[2:] for group in debug.groups[1:]]
     return dict(original=len(before), rebuilt=len(after),
                 same_group_bounds=bounds(cd) == bounds(linked),
+                matching_locations=sum(a == b for a, b in zip(locations(cd), locations(linked))),
                 matching=sum(a == b for a, b in zip(before, after)),
                 changes=[dict(row=i, original=list(a), rebuilt=list(b))
                          for i, (a, b) in enumerate(zip(before, after), 1) if a != b])
@@ -537,7 +691,7 @@ def definition_order(before, after, common):
                 same_except_event_bounds=without_bounds(original) == without_bounds(rebuilt))
 
 
-def compare_headers(cd, linked):
+def compare_headers(cd, linked, member_names=MEMBER_NAMES):
     """Compare recorded definitions, independent of symbol and type numbering."""
     def records(debug):
         return [(r['module'], r['source'], r['line'], r['name'], r['type'],
@@ -584,7 +738,7 @@ def compare_headers(cd, linked):
         public[sym['name'], sym['type'], sym['segment'], sym['value'], sym['flags']] += 1
     members = {}
     for _, name, *details in unmatched.elements():
-        member = MEMBER_NAMES.get(name)
+        member = member_names.get(name)
         if member:
             actual = name if public[(name, *details)] else member
             if public[(actual, *details)] == 1:
@@ -601,7 +755,7 @@ def compare_headers(cd, linked):
     # another routine must never conceal a newly displaced declaration.
     moved = sorted((source, line, name)
                    for _, source, line, name, *_ in (original - matches).elements()
-                   if source in IMPLEMENTATIONS and name not in MEMBER_NAMES)
+                   if source in IMPLEMENTATIONS and name not in member_names)
     expected_sdk, actual_sdk = source_dates(cd, sdk=True), source_dates(linked, sdk=True)
     project, actual = source_dates(cd, sdk=False), source_dates(linked, sdk=False)
     selector_dates = [item['modified'] for unit in linked.source_units() for item in unit['headers']
@@ -790,7 +944,7 @@ def check_recovered_debug(report, *, cd_names=False, file_globals=False):
           order['same_except_event_bounds'], 'Changed definition order')
 
 
-def compare(reference, image, *, browser=None):
+def compare(reference, image, *, browser=None, period=False):
     check(digest(reference) == CD_EXE, 'Unexpected Win16 CD EXE')
     original, cd = read_scopes(reference, False)
     rebuilt, debug = read_scopes(image, True, browser=browser is not None)
@@ -812,26 +966,38 @@ def compare(reference, image, *, browser=None):
                 same_address_and_bytes=len(hits), matching_bytes=sum(r['original_size'] for r in hits),
                 lexical_debug=compare_debug(original, rebuilt), functions=rows)
     result['lexical_debug'].update(compare_scope_tables(cd, debug))
-    result['file_symbols'] = compare_file_symbols(cd, debug)
-    result['public_symbols'] = compare_publics(cd, debug)
+    members = PERIOD_MEMBERS if period else MEMBER_NAMES
+    result['file_symbols'] = compare_file_symbols(cd, debug, members)
+    result['public_symbols'] = compare_publics(cd, debug, period=period)
     result['instance_fields'] = compare_classes(cd, debug)
     result['class_members'] = compare_members(cd, debug)
     result['method_links'] = compare_method_links(cd, debug)
+    if period:
+        from check_bc31_types import period_types
+        result['type_declarations'] = period_types(cd, debug)
+        result['name_pool'] = compare_name_pool(cd, debug, result['public_symbols'])
     result['compiler_coverage'] = compare_coverage(cd, debug)
     result['raw_tables'] = compare_raw_tables(cd, debug, reference, image)
     result['source_paths'] = compare_sources(cd, debug)
     result['header_lines'] = compare_header_lines(cd, debug)
     result['line_table'] = compare_line_table(cd, debug)
+    # The loader records are outside function scopes. Include all bytes up
+    # to the CD debug boundary, even if the rebuilt boundary has moved.
+    result['before_debug'] = dict(original=cd.start, rebuilt=debug.start,
+        differences=sum(a != b for a, b in zip(reference[:cd.start], image))
+                    + max(0, cd.start - len(image)))
     result['function_lines'] = compare_function_lines(original, rebuilt)
     if browser is not None:
         result['browser'] = verify_browser(debug, browser)
-        result['headers'] = compare_headers(cd, debug)
+        result['headers'] = compare_headers(cd, debug, members)
     return result
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('image', type=Path, help='Unmodified EXE generated by build_bc31.py')
+    parser.add_argument('image', type=Path, help='Unmodified Borland 3.1 EXE')
+    parser.add_argument('--period', action='store_true',
+                        help='Check the staged sources beside the EXE and fail on any byte difference')
     parser.add_argument('--original', type=Path, default=ROOT/'Sample/Oregon Trail CD/OTWIN/OREGON.EXE')
     parser.add_argument('--report', type=Path)
     parser.add_argument('--browser-dir', type=Path, help='Staged modules directory from a -R build')
@@ -842,6 +1008,10 @@ def main():
     parser.add_argument('--require-recovered-debug', action='store_true',
                         help='Require original ordered locals, scopes and recovered header records')
     args = parser.parse_args()
+    if args.period:
+        if args.browser_dir or args.require_recovered_debug:
+            parser.error('--period uses the EXE directory and compares the entire file')
+        args.browser_dir = args.image.parent
     if (args.cd_names or args.cd_globals) and not args.require_recovered_debug:
         parser.error('--cd-names and --cd-globals need --require-recovered-debug')
     if args.require_recovered_debug and not args.browser_dir:
@@ -849,7 +1019,11 @@ def main():
     if args.report and args.report.suffix.lower() != '.json':
         parser.error('Expected JSON output path')
     check(not args.image.samefile(args.original), 'Supply a separate rebuilt image')
-    report = compare(args.original.read_bytes(), args.image.read_bytes(), browser=args.browser_dir)
+    reference, image = args.original.read_bytes(), args.image.read_bytes()
+    report = compare(reference, image, browser=args.browser_dir, period=args.period)
+    if args.period:
+        from verify_cd_images import compare_bytes
+        report['file'] = compare_bytes(reference, image)
     if args.require_recovered_debug:
         check_recovered_debug(report, cd_names=args.cd_names, file_globals=args.cd_globals)
         print('Matched 1,172 scopes, 3,225 ordered locals, all 416 recorded class field lists '
@@ -865,7 +1039,7 @@ def main():
               f"{table['matching']:,}/{table['original']:,} ordered line and offset pairs match.")
         files = report['file_symbols']
         displaced = sum(files['displaced_by_module'].values())
-        print(f"{files['matching']:,} file symbols match, {displaced} out of order. "
+        print(f"{files['matching']:,} file symbols match, {displaced} differing positions. "
               f"{files['owner_tags']} extra class tags counted separately.")
         headers = report['headers']
         order = headers['definition_order']
@@ -882,7 +1056,63 @@ def main():
           f"{report['same_bytes']} with identical complete bodies.")
     print(f"{report['same_address_and_bytes']}/{report['scopes']} have both "
           f"({report['matching_bytes']} bytes). Check loader records separately.")
+    if args.period:
+        table = report['line_table']
+        headers = report['headers']
+        classes = report['class_members']
+        prefix = report['before_debug']
+        whole = report['file']
+        print(f"{table['matching_locations']:,}/{table['original']:,} ordered statement records "
+              f"match by module, file, line and code offset. Rebuilt count {table['rebuilt']:,}.")
+        files = report['file_symbols']
+        symbols = files['unfiltered']
+        print(f"{symbols['matching']:,}/{files['original']:,} file symbols match in content. "
+              f"{symbols['same_position']:,} at the same module position, "
+              f"{symbols['lcs']:,} in relative order, {symbols['moved']} moved, "
+              f"{symbols['missing']} missing, {symbols['extra']} extra "
+              f"({files['owner_tags']} class tags).")
+        print(f"{headers['matching_definitions']:,}/{headers['original_definitions']:,} definitions "
+              f"including file and line. Rebuilt count {headers['rebuilt_definitions']:,}.")
+        print(f"{classes['matching']}/{classes['original']} class member lists match. "
+              f"Rebuilt count {classes['rebuilt']}.")
+        if classes['static_index_deltas']:
+            print(f"{classes['lists_with_only_static_indexes_changed']} lists differ only in "
+                  f"{sum(classes['static_index_deltas'].values()):,} static symbol indexes.")
+        links = report['method_links']
+        print(f"{links['matching']:,}/{links['original']:,} method records match. "
+              f"{sum(links['public_index_deltas'].values()):,} differ only in the public index.")
+        types = report['type_declarations']['totals']
+        print(f"{types['same_position']:,}/{types['original']:,} type signatures at the same "
+              f"module position. {types['lcs']:,} in relative order by target name, "
+              f"{types['displaced']} displaced, {types['missing']} missing, {types['extra']} extra.")
+        publics = report['public_symbols']
+        print(f"{publics['matching_by_name']:,}/{publics['original']:,} public symbols match "
+              f"by name, type, storage and flags. Rebuilt count {publics['rebuilt']:,}.")
+        groups = publics['declaration_groups']
+        print(f"{publics['exact_records']:,}/{publics['original']:,} public records also match "
+              "at the same index, including stored name and type indexes.")
+        for key, label in [('globals', 'shared variables'), ('functions', 'C linkage functions'),
+                           ('selectors', 'selector imports')]:
+            group = groups[key]
+            print(f"  {group['matching']}/{group['original']} {label}.")
+        slots = publics['import_slots']
+        print(f"{slots['matching']}/{slots['original']} imported DLLs and ordinals match at "
+              f"their public indexes. Rebuilt count {slots['rebuilt']}.")
+        names = report['name_pool']
+        delta = report['raw_tables']['names']['delta']
+        spelling = names['spelling_deltas']
+        print(f"Name table {delta:+,} bytes. {len(spelling)} public name changes account for "
+              f"{sum(spelling.values()):+,} bytes. Other strings account for "
+              f"{delta - sum(spelling.values()):+,} bytes.")
+        dates = headers['matching_project_files'] + headers['matching_sdk_headers']
+        total = headers['original_project_files'] + headers['original_sdk_headers']
+        print(f"{dates}/{total} module, filename and date combinations match. "
+              f"Rebuilt count {report['browser']['sources']}.")
+        print(f"{prefix['differences']:,} differences in the first {prefix['original']:,} bytes.")
+        print(f"Whole file {whole['status']}. {whole['different_bytes']:,} differing bytes "
+              f"including length difference {whole['length_delta']:+,}.")
+        return int(not whole['exact'])
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

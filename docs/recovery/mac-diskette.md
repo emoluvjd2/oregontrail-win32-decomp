@@ -1,5 +1,9 @@
 # Building the Mac diskettes, Mac demo and 1995 CD
 
+The commands here use the modern reconstruction tools. To run the Apple and Borland tools directly, see the [period build guide](../../tools/period/README.md).
+
+The historical comparison uses 21 C files per edition and four shared assembly files from [revision 3804a4e](https://github.com/emoluvjd2/oregontrail-win32-decomp/tree/3804a4ed4a62166add902931974264e8255628c7/src). It reads them from local Git history. For a shallow clone or source archive, put those original source directories under `a/historical/otmac10/` and `a/historical/otmac12/`. The comparison also needs the [historical shared Mac routines](mac-build.md). The current period builds read the working source trees and need no Git history.
+
 Choose **one** game below. You need only the original files and development tools for that target. For the two full games on CD 1.1, skip to [CD 1.1](#cd-11). For Windows 95 or the later CD, see the [reference CD guide](../../src/README.MD).
 
 ## Find the Mac application
@@ -26,8 +30,8 @@ Use PowerShell 7 on Windows with GNU Make, Python 3.10 or newer, Capstone and Un
 Set up the [compiler files](#diskette-compiler-inputs) once. From the repository root, check paths and file hashes before starting a build. Substitute `mac10` or `mac13` to check another edition.
 
 ```powershell
-mingw32-make -f MAKEFILE TARGET=mac12 CHECK_INPUTS=1
-mingw32-make -f MAKEFILE TARGET=mac12
+mingw32-make -f MAKEFILE reconstruct TARGET=mac12 CHECK_INPUTS=1
+mingw32-make -f MAKEFILE reconstruct TARGET=mac12
 ```
 
 The first command checks the local files. The second runs the compilers and verifies every byte. An input error usually means a missing resource fork, a file from the wrong SDK, or a text editor that changed Mac line endings. The file check does not run WSL or test its permissions.
@@ -71,7 +75,7 @@ a/media/cd11/
     Macintosh/resource/Oregon Trail CD
 ```
 
-Run `mingw32-make -f MAKEFILE TARGET=cd11`. Set `CD11` to a different root folder if needed. Look under `a/release/cd11/cd11-*/game/` for the verified copies and `comparison.json`.
+Run `mingw32-make -f MAKEFILE reconstruct TARGET=cd11`. Set `CD11` to a different root folder if needed. Look under `a/release/cd11/cd11-*/game/` for the verified copies and `comparison.json`.
 
 The Windows resource builder derives 190 preload lengths from this disc’s own bitmap data and fixed-size records. The Mac verifier generates a temporary copy with the later Finder position so it can use the same checks as CD 1.2. It then writes the 1995 position into the new archive header and checks the result against the original 1995 fork.
 
@@ -81,11 +85,15 @@ The Windows resource builder derives 190 preload lengths from this disc’s own 
 | `OTWIN/OREGONSP.DLL` | 23,676,416 | `54de3d5145545683510b84cc42396ec7ac675724536cbfc601458c58bfa6143b` |
 | `Macintosh/resource/Oregon Trail CD` | 499,083 | `6e1753f7f4360a44a45fbdfdb10d4be1ba79e7e9fe20fc4b3dc80fd89bb93564` |
 
-The [CD build](../../tools/otmatch/build_cd11.py) compares all three files including the Windows debugging records. The two Windows files agree across all three CDs. The Mac CD application has 28 program resources and 395 other resources with identical contents across the discs. Six bytes outside the resources differ between 1995 and 1997. Both saved copies of the Finder icon location changed from unplaced (−1, −1) to (6, 106). The final comparison includes these bytes.
+The [CD build](../../tools/otmatch/build_cd11.py) compares all three files including the Windows debugging records. The two Windows files agree across all four CDs. The Mac CD application has 28 program resources and 395 other resources with identical contents across the discs. Six bytes outside the resources differ between 1995 and 1997. Both saved copies of the Finder icon location changed from unplaced (−1, −1) to (6, 106). The [four CD comparisons](../decompilation-metrics.md#where-was-the-cd-icon-before-distribution) include these bytes.
 
 ## Why the demo and diskette share source
 
 The 1.2 diskette and 1.3 demo have 415 resources each. All 22 CODE resources, three controls and the list definition agree. The [registration code](../../src/otmac12/about.c) and [configuration code](../../src/otmac12/config.c) already contain branches for a demonstration. Only six resource payloads differ. They are `vers` 1, `ORGN` 0, `MECC` 4 and the dialog item lists `DITL` 2001, 2006 and 2101. The two files also have distinct Finder records and saved handles. Comparing just the instructions would miss these differences.
+
+A separate application copy reports version 1.1 in both `vers` 1 and `ORGN` 0. Its 406 resources include the same 22 `CODE` resources as 1.2. Of the 397 identical payloads, all retain their relative order. The nine changed entries cover three dialogs, their item lists, registration and version information. Version 1.2 adds nine dialog appearance resources.
+
+This is evidence for a 1.1 **game**, separate from the 1.1 *Oregon Color* graphics. The catalog dates the surviving file to 1998 and a date in the reserved header points to 2010. Every resource has a saved handle. The copy does not establish a release date or the contents of a factory diskette. It is outside the build totals.
 
 The 1.0 diskette has a separate [source tree](../../src/otmac10/). For example, the later game adds a two-byte sender route to each message, reducing the maximum fragment payload from 572 to 570 bytes. The temporary display record used to wrap a journal entry grows from 238 to 272 bytes. Those sizes describe a screen buffer. Saved journals use variable-length entries.
 

@@ -1,10 +1,40 @@
-#include "gamevars.h"
-#include "trade/store_prices.h"
+// Track quantities and prices as the player fills a shopping list.
+
+#include <stdlib.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <windows.h>
+#include <mmsystem.h>
+
+// Store prices depend on the current landmark.
+// The wagon keeps quantities in the units used by the party.
+
+#include "usergame.h"
+#include "constant.h"
+// USERGAME.CPP owns the base prices. Each stop sets a multiplier.
 #include "landmark.h"
+#include "oregon.h"
 #include "otctrl.h"
 #include "usermsg.h"
-#include <stdlib.h>
-#include <string.h>
+#include "log.h"
+
+// The store works in cents. GetCost applies the local multiplier
+// to one item, discards any fraction of a cent and then multiplies
+// by quantity. Rounding the whole purchase would give a different
+// price at some stops.
+//
+// A box holds twenty bullets. The quantity and inventory columns
+// show boxes, but the price table and the wagon count bullets.
+// Even a partly used box counts as one in the inventory display.
+//
+// The dialog builds a supply list from the controls when the player
+// confirms the purchase. AddToWagon transfers the supplies and the
+// message records the items bought on this visit.
+
+// The purchase list is shared by the controls in the store dialog.
+// The displayed totals change as the player edits each quantity.
+
 static CSupplyList *slist = 0;
 
 // The store and its instructions each keep their bitmaps in DWL_USER.
@@ -15,7 +45,7 @@ struct StoreDlgInfo {
     DIBObj backDIB;
     RaisedPanel panel;
 };
-typedef char StoreDialogSize[sizeof(StoreDlgInfo) == 204 ? 1 : -1];
+// StoreDlgInfo occupies 204 bytes in the Win16 build.
 
 // The two audio buttons are available on the CD release only.
 
@@ -24,20 +54,17 @@ struct StoreExDlgInfo {
     DIBObj stopUp, stopDown;
     DIBObj okUp, okDown;
 };
-typedef char StoreExDialogSize[sizeof(StoreExDlgInfo) == 168 ? 1 : -1];
+// StoreExDlgInfo occupies 168 bytes in the Win16 build.
 
 void FillStoreFields(HWND hDlg, int firstShop);
 int GetStoreInfo(HWND hDlg, int firstShop);
 void InitStoreDlg(HWND hDlg, int firstShop);
 void MapStoreControls(HWND hDlg, int firstShop);
 void UpdateStoreTotals(HWND hDlg);
-#if __BORLANDC__ >= 0x500
-int atoi(const signed char *s);
-#endif
 
-// Some switch labels jump past local declarations. BC5 requires the
-// assignments to be separate in these cases, even when both statements
-// belong to the same source line in the 3.1 debugger.
+// WM_COMMAND can bypass other case labels in this procedure. Keep
+// assignments next to the messages that supply their values.
+//
 // Recalculate the bill as quantities change. The first store visit has
 // different exit rules from purchases along the trail.
 int far pascal StoreDlgProc(HWND hDlg, unsigned short iMsg,
@@ -237,10 +264,115 @@ int far pascal StoreDlgProc(HWND hDlg, unsigned short iMsg,
     return FALSE;
 }
 
-#include "trail/route.h"
-#include "trade/store_fields.inl"
+// The store uses the record that InitData loaded for the current
+// landmark. Each item has a base price in cents. The landmark's
+// multiplier sets the local price, which the dialog displays in
+// dollars and cents.
+//
+// The inventory column has two meanings. At the start of the trip
+// it shows how much the party can carry. Later it shows what the
+// party already has. Ammunition is stored by the round, but both
+// prices and quantities in the store are for boxes of twenty.
+//
+// Cash is the last field. Its value comes from the party record.
 
-#include "trail/messages.h"
+// STORE.CPP. Prices and inventory for the current landmark.
+void FillStoreFields(HWND hDlg, int firstShop)
+{
+    char text[100];
+    int i;
+    int argList[2];
+
+    // A named landmark replaces the generic store title.
+    if (landmark->GetName() != landmark->GetName(0)) {
+        memset(text, 0, sizeof text);
+        LoadString(Main::hSuppInst, landmark->GetName(), text, sizeof text - 1);
+        strcat(text, " General Store");
+        SetWindowText(GetDlgItem(hDlg, STORE_TITLE), text);
+    }
+
+    // The first shop shows capacity instead of current supplies.
+    if (firstShop)
+    {
+        memset(text, 0, sizeof text);
+        itoa(oxenmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + ox), text);
+        memset(text, 0, 10);
+        itoa(clothesmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + clothes), text);
+        memset(text, 0, 10);
+        itoa(bulletsmax / 20, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + bullet), text);
+        memset(text, 0, 10);
+        itoa(wheelmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + wheel), text);
+        memset(text, 0, 10);
+        itoa(axlemax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + axle), text);
+        memset(text, 0, 10);
+        itoa(tonguemax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + tongue), text);
+        memset(text, 0, 10);
+        itoa(foodmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + food), text);
+    } else {
+        // Later stores display the supplies already on the wagon.
+        SetWindowText(GetDlgItem(hDlg, STORE_HEADING), "Have");
+        memset(text, 0, sizeof text);
+        itoa(usergame->GetOxen(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + ox), text);
+        memset(text, 0, sizeof text);
+        itoa(usergame->GetClothing(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + clothes), text);
+        memset(text, 0, sizeof text);
+        // Count a partially filled box as a whole one.
+        itoa((usergame->GetBullets() + 19) / 20, text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + bullet), text);
+        memset(text, 0, sizeof text);
+        itoa(usergame->GetWheels(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + wheel), text);
+        memset(text, 0, sizeof text);
+        itoa(usergame->GetAxles(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + axle), text);
+        memset(text, 0, sizeof text);
+        itoa(usergame->GetTongues(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + tongue), text);
+        memset(text, 0, sizeof text);
+        itoa(usergame->GetTotalFood(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, STORE_INVENTORY + food), text);
+    }
+
+    // Display the local price in dollars and cents.
+    for (i = 0; i < numsupplies; ++i)
+    {
+        LoadString(Main::hInstance, 500 + i, text, sizeof text);
+        SetWindowText(GetDlgItem(hDlg, STORE_ITEM_NAME + i), text);
+
+        if (i == bullet) {
+            // Ammunition is sold by the box of twenty.
+            argList[0] = landmark->GetCost(i, 20) / 100;
+            argList[1] = landmark->GetCost(i, 20) % 100;
+        } else {
+            argList[0] = landmark->GetCost(i, 1) / 100;
+            argList[1] = landmark->GetCost(i, 1) % 100;
+        }
+        wvsprintf(text, "%4d.%02d", (char *)argList);
+        SetWindowText(GetDlgItem(hDlg, STORE_UNIT_PRICE + i), text);
+    }
+
+    // Savings are stored in cents.
+    argList[0] = usergame->GetMoney() / 100;
+    argList[1] = usergame->GetMoney() % 100;
+    wvsprintf(text, "$%4d.%02d", (char *)argList);
+    SetWindowText(GetDlgItem(hDlg, STORE_CASH), text);
+}
+
+// A first purchase must leave the party with oxen. On later visits
+// the party can have supplies on hand before placing an order.
+// Check the total stock, including any partial box of ammunition,
+// against the wagon limits before changing the party record.
+//
+// The same message formatter is used for the dialog and journal.
 // Check each capacity and the party cash before adding anything to the wagon.
 int GetStoreInfo(HWND hDlg, int firstShop)
 {
@@ -251,7 +383,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     signed char caption[30];
 
     // At the first store the party needs at least one ox to leave.
-    if (Game::usergame->GetOxen() +
+    if (usergame->GetOxen() +
         GetDlgItemInt(hDlg, STORE_QUANTITY + ox, &trans, FALSE) > oxenmax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
@@ -270,7 +402,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // Only the first store refuses a purchase that leaves the team empty.
-    else if (firstShop && Game::usergame->GetOxen() + GetDlgItemInt(hDlg, STORE_QUANTITY + ox, &trans, FALSE) == 0) {
+    else if (firstShop && usergame->GetOxen() + GetDlgItemInt(hDlg, STORE_QUANTITY + ox, &trans, FALSE) == 0) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
         LoadString(Main::hSuppInst, 0x63b, text, sizeof text - 1);
@@ -281,7 +413,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // Clothing is counted in sets, including those already on the wagon.
-    if (Game::usergame->GetClothing() +
+    if (usergame->GetClothing() +
         GetDlgItemInt(hDlg, STORE_QUANTITY + clothes, &trans, FALSE) > clothesmax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
@@ -300,7 +432,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // Compare rounds against the limit and quote the maximum in boxes.
-    if (Game::usergame->GetBullets() +
+    if (usergame->GetBullets() +
         GetDlgItemInt(hDlg, STORE_QUANTITY + bullet, &trans, FALSE) * 20 > bulletsmax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
@@ -319,7 +451,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // Each kind of spare wagon part has a separate limit.
-    if (Game::usergame->GetWheels() + GetDlgItemInt(hDlg, STORE_QUANTITY + wheel, &trans, FALSE) > wheelmax) {
+    if (usergame->GetWheels() + GetDlgItemInt(hDlg, STORE_QUANTITY + wheel, &trans, FALSE) > wheelmax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
         LoadString(Main::hSuppInst, 0x63a, text, sizeof text - 1);
@@ -337,7 +469,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // Check spare axles independently of the wheel count.
-    if (Game::usergame->GetAxles() + GetDlgItemInt(hDlg, STORE_QUANTITY + axle, &trans, FALSE) > axlemax) {
+    if (usergame->GetAxles() + GetDlgItemInt(hDlg, STORE_QUANTITY + axle, &trans, FALSE) > axlemax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
         LoadString(Main::hSuppInst, 0x63a, text, sizeof text - 1);
@@ -355,7 +487,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // The tongue warning alone uses the full caption buffer length.
-    if (Game::usergame->GetTongues() + GetDlgItemInt(hDlg, STORE_QUANTITY + tongue, &trans, FALSE) > tonguemax) {
+    if (usergame->GetTongues() + GetDlgItemInt(hDlg, STORE_QUANTITY + tongue, &trans, FALSE) > tonguemax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
         LoadString(Main::hSuppInst, 0x63a, text, sizeof text - 1);
@@ -373,7 +505,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
     }
 
     // Both fresh and stored food count toward capacity.
-    if (Game::usergame->GetTotalFood() + GetDlgItemInt(hDlg, STORE_QUANTITY + food, &trans, FALSE) > foodmax) {
+    if (usergame->GetTotalFood() + GetDlgItemInt(hDlg, STORE_QUANTITY + food, &trans, FALSE) > foodmax) {
         memset(text, 0, sizeof text);
         memset(caption, 0, sizeof caption);
         LoadString(Main::hSuppInst, 0x63a, text, sizeof text - 1);
@@ -398,7 +530,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
         tempPtr = tempPtr + 1;
         long cost = atoi((const signed char *)tempPtr);
         cost += (long)GetDlgItemInt(hDlg, STORE_TOTAL, &trans, FALSE) * 100;
-        if (cost > Game::usergame->GetMoney()) {
+        if (cost > usergame->GetMoney()) {
             memset(text, 0, sizeof text);
             memset(caption, 0, sizeof caption);
             LoadString(Main::hSuppInst, 0x63d, text, sizeof text - 1);
@@ -407,7 +539,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
             SetFocus(GetDlgItem(hDlg, STORE_QUANTITY + ox));
             retval = FALSE;
         } else {
-            Game::usergame->SetMoney(Game::usergame->GetMoney() - cost);
+            usergame->SetMoney(usergame->GetMoney() - cost);
         }
     }
 
@@ -434,7 +566,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
             slist->sl[axle] != 0 ||
             slist->sl[tongue] != 0 ||
             slist->sl[food] != 0) {
-            Messages::usermessage.FillInMessage(str);
+            usermessage.FillInMessage(str);
         }
     }
 
@@ -444,11 +576,11 @@ int GetStoreInfo(HWND hDlg, int firstShop)
 
 // Only the opening store offers instructions and shows wagon capacity.
 
-// Build the controls before loading their images. Keep the two constructor
-// return paths distinct, as in InitWelcomeDlg. Borland's optimizer would
-// otherwise combine the allocation failure with the normal return.
+// Fill the controls and calculate the initial bill before loading the
+// artwork. The first visit shows the opening inventory. Later visits
+// use the quantities that survived the journey to the current stop.
 
-#pragma option -Od
+// The background image depends on the current landmark.
 void InitStoreDlg(HWND hDlg, int firstShop)
 {
     RECT parentRect;
@@ -487,14 +619,145 @@ void InitStoreDlg(HWND hDlg, int firstShop)
     dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
 
     dlgInfo->backDIB.LoadRes(Main::hSuppInst, 0x5dd);
-    dlgInfo->backDIB.LoadDIB(Main::hSuppInst, Route::landmark->GetStoreBmpID(), 0, 0, 0, 0);
+    dlgInfo->backDIB.LoadDIB(Main::hSuppInst, landmark->GetStoreBmpID(), 0, 0, 0, 0);
     dlgInfo->panel.LoadRes(Main::hSuppInst, 0x5de);
     SetWindowLong(hDlg, DWL_USER, (LONG)dlgInfo);
 }
-#pragma option -O-
+
 
 // Size the columns using the parent dialog font.
-#include "trade/store_controls.inl"
+// STORE.CPP. Field layout and purchase totals.
+// The quantity column stays editable. Other columns are read-only.
+
+void MapStoreControls(HWND hDlg, int firstShop)
+{
+    int i;
+    int dlgXUnit, dlgYUnit;
+
+    dlgXUnit = LOWORD(GetDialogBaseUnits());
+    dlgYUnit = HIWORD(GetDialogBaseUnits());
+
+    MapDlgControl(hDlg, STORE_TITLE, dlgXUnit, dlgYUnit);
+
+    MapDlgControl(hDlg, STORE_HEADING, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_HEADING + 1, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_HEADING + 2, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_HEADING + 3, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_HEADING + 4, dlgXUnit, dlgYUnit);
+    for (i = 0; i < numsupplies; ++i) {
+        MapDlgControl(hDlg, STORE_INVENTORY + i, dlgXUnit, dlgYUnit);
+        SendMessage(GetDlgItem(hDlg, STORE_INVENTORY + i), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+        SetWindowLong(GetDlgItem(hDlg, STORE_INVENTORY + i), GWL_STYLE,
+                      WS_CHILD | WS_VISIBLE | WS_BORDER | ES_READONLY | ES_RIGHT);
+
+        MapDlgControl(hDlg, STORE_ITEM_NAME + i, dlgXUnit, dlgYUnit);
+        SendMessage(GetDlgItem(hDlg, STORE_ITEM_NAME + i), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+        SetWindowLong(GetDlgItem(hDlg, STORE_ITEM_NAME + i), GWL_STYLE,
+                      WS_CHILD | WS_VISIBLE | WS_BORDER | ES_READONLY);
+
+        MapDlgControl(hDlg, STORE_UNIT_PRICE + i, dlgXUnit, dlgYUnit);
+        SendMessage(GetDlgItem(hDlg, STORE_UNIT_PRICE + i), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+        SetWindowLong(GetDlgItem(hDlg, STORE_UNIT_PRICE + i), GWL_STYLE,
+                      WS_CHILD | WS_VISIBLE | WS_BORDER | ES_READONLY | ES_RIGHT);
+
+        MapDlgControl(hDlg, STORE_ITEM_TOTAL + i, dlgXUnit, dlgYUnit);
+        SendMessage(GetDlgItem(hDlg, STORE_ITEM_TOTAL + i), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+        SetWindowLong(GetDlgItem(hDlg, STORE_ITEM_TOTAL + i), GWL_STYLE,
+                      WS_CHILD | WS_VISIBLE | WS_BORDER | ES_READONLY | ES_RIGHT);
+    }
+
+    // The field length follows the full capacity of the wagon.
+    char text[10];
+    // GetStoreInfo checks how much room is actually left.
+    MapDlgControl(hDlg, STORE_QUANTITY + ox, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + ox), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(oxenmax, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + ox), EM_LIMITTEXT, strlen(text), 0L);
+
+    MapDlgControl(hDlg, STORE_QUANTITY + clothes, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + clothes), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(clothesmax, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + clothes), EM_LIMITTEXT, strlen(text), 0L);
+
+    MapDlgControl(hDlg, STORE_QUANTITY + bullet, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + bullet), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(bulletsmax / 20, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + bullet), EM_LIMITTEXT, strlen(text), 0L);
+
+    MapDlgControl(hDlg, STORE_QUANTITY + wheel, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + wheel), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(wheelmax, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + wheel), EM_LIMITTEXT, strlen(text), 0L);
+
+    MapDlgControl(hDlg, STORE_QUANTITY + axle, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + axle), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(axlemax, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + axle), EM_LIMITTEXT, strlen(text), 0L);
+
+    MapDlgControl(hDlg, STORE_QUANTITY + tongue, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + tongue), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(tonguemax, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + tongue), EM_LIMITTEXT, strlen(text), 0L);
+
+    MapDlgControl(hDlg, STORE_QUANTITY + food, dlgXUnit, dlgYUnit);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + food), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
+    memset(text, 0, sizeof text);
+    itoa(foodmax, text, 10);
+    SendMessage(GetDlgItem(hDlg, STORE_QUANTITY + food), EM_LIMITTEXT, strlen(text), 0L);
+
+    // Only the first store offers the explanation dialog.
+    MapDlgControl(hDlg, STORE_TOTAL_LABEL, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_TOTAL, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_CASH_LABEL, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, STORE_CASH, dlgXUnit, dlgYUnit);
+    if (firstShop)
+        MapDlgControl(hDlg, BTN_EXPLAIN, dlgXUnit, dlgYUnit);
+    else
+        ShowWindow(GetDlgItem(hDlg, BTN_EXPLAIN), SW_HIDE);
+    MapDlgControl(hDlg, BTN_BUY, dlgXUnit, dlgYUnit);
+    MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
+}
+
+// Add up the bill in cents. The item and store totals both use
+// the two words in argList to display dollars and cents.
+
+void UpdateStoreTotals(HWND hDlg)
+{
+    BOOL trans;
+    int i;
+    long subTotals[numsupplies];
+    long total;
+    int argList[2];
+    char text[9];
+
+    total = 0;
+    for (i = 0; i < numsupplies; ++i) {
+        if (i == bullet)
+            // GetCost expects individual units, but the dialog counts boxes.
+            subTotals[i] =
+                landmark->GetCost(i, GetDlgItemInt(hDlg, STORE_QUANTITY + i, &trans, FALSE) * 20);
+        else
+            subTotals[i] =
+                landmark->GetCost(i, GetDlgItemInt(hDlg, STORE_QUANTITY + i, &trans, FALSE));
+
+        memset(text, 0, sizeof text);
+        argList[0] = subTotals[i] / 100;
+        argList[1] = subTotals[i] % 100;
+        wvsprintf(text, "%4d.%02d", (char *)argList);
+        SetWindowText(GetDlgItem(hDlg, STORE_ITEM_TOTAL + i), text);
+        total += subTotals[i];
+    }
+    argList[0] = total / 100;
+    argList[1] = total % 100;
+    wvsprintf(text, "%4d.%02d", (char *)argList);
+    SetWindowText(GetDlgItem(hDlg, STORE_TOTAL), text);
+}
 
 // The instructions run in a second modeless dialog. The store keeps
 // its own selection and bill while this window has the focus.

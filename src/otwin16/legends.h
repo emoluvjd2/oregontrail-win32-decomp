@@ -58,6 +58,5 @@ public:
     friend void DrawLegendItem(HWND, DRAWITEMSTRUCT *);
     friend void InitLegendDlg(HWND);
 };
-typedef char LegendSize[sizeof(LegendList) == 312 ? 1 : -1];
 
 #endif

@@ -20,7 +20,6 @@ rowPixels       EQU     460
         MACRO
         DrawRows &mode,&offsets
         LCLA    &column
-        IMPORT  &offsets
         LINK    A6,#0
         MOVEM.L D3-D7/A2-A4,-(SP)
         MOVE.W  width(A6),D1
@@ -87,7 +86,13 @@ done
 MASKROWS PROC EXPORT
         DrawRows Mask,maskRowOffsets
 
+maskRowOffsets
+        INCLUDE 'maskRowOffsets.inc'
+
 COPYROWS PROC EXPORT
         DrawRows Copy,copyRowOffsets
+
+copyRowOffsets
+        INCLUDE 'copyRowOffsets.inc'
 
         END

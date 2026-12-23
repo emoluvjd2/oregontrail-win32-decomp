@@ -21,6 +21,8 @@
 #include <Sound.h>
 #include <Retrace.h>
 #include "wagon.h"
+#include "journal.h"
+#include "config.h"
 
 #pragma segment Init
 
@@ -32,39 +34,8 @@ enum { resourceMissing = 1, resourceChanged = 2 };
 enum { minimumSystem = 0x0602, firstGestaltSystem = 0x0605 };
 enum { modelInterval = 75, packetInterval = 10, gameSocket = 66 };
 enum { modelPacket = 1, commandPacket = 2, eventPacket = 7 };
-enum { journalBytes = 10240, cacheEntries = 18, indexBytes = 2100 };
+enum { indexBytes = 2100 };
 enum { packetCount = 16, maxPayload = 572, maxPlayers = 32, eventCount = 8 };
-
-/* Config owns the settings and score file format. */
-typedef struct {
-    Str255 passwordHint;
-    unsigned char password[12];
-    short network;
-    Boolean unknown270;
-    unsigned char ticksPerDay, huntTimeIndex;
-    unsigned char unknown273[5];
-    Boolean journeyEnabled[8];
-    Str15 journeyNames[8];
-    unsigned char allowWagonTalk, option580, option581, option582;
-} ConfigSettings;
-
-typedef struct {
-    Str27 name;
-    long points;
-} ScoreEntry;
-
-typedef struct {
-    short count, capacity, unknown4;
-    ScoreEntry entries[10];
-} ScoreList;
-
-typedef struct {
-    OSType signature;
-    short version;
-    Str31 title;
-    ConfigSettings settings;
-    ScoreList scores[2];
-} Configuration;
 
 typedef struct {
     unsigned char status, occupation;
@@ -75,33 +46,6 @@ typedef struct {
     unsigned char unknown37;
     Str15 names[5];
 } LobbyMessage;
-
-typedef struct {
-    short entryIndex;
-    short firstLine;
-    char *data;
-    unsigned char text[222];
-    short lineCount;
-    unsigned char lineStart[5];
-    unsigned char face;
-} Message;
-
-typedef struct {
-    char *firstMessage, *endMessages;
-    struct {
-        short indexCount, discardedBytes, discardedEntries;
-        short discardedLines, previousLine, messageCount;
-    } changes;
-    short *entryOffsets;
-    short totalLines;
-    short *entryLines;
-    long lastDate;
-} JournalState;
-
-typedef struct {
-    char *start, *next, *limit;
-    short dropped;
-} JournalQueue;
 
 /* Each vertical retrace callback finds the application's A5 in the
    long word immediately preceding its VBL task. */
@@ -228,132 +172,81 @@ unsigned char packetInitFirst[];
 unsigned char packetInitFourth[];
 unsigned char packetInitFifth[];
 
-/* Try the game directory first. The second string gives the path
-   through the Oregon Trail Color folder or volume.
-   Leave the file open so Display can find its Imag resources. */
-void OpenColorFile(void)
-{
-    Str255 name;
-    short file;
+Boolean CheckConfiguration(void);
+void InitializeToolbox(void);
+void InstallMenus(void);
+void AllocateModels(void);
+void AllocateWindow(void);
+void OpenStartupFiles(void);
+void OpenColorFile(void);
+void StartPackets(void);
+void InitMessagePanel(void);
+void InitSound(void);
+short CodeChecksum(Handle code);
 
-    hasColorFile = false;
-    if (systemInfo.hasColorQD) {
-        GetIndString(name, applicationStrings, colorFile);
-        file = OpenRFPerm(name, 0, fsRdPerm);
-        if (file == -1) {
-            GetIndString(name, applicationStrings, colorInFolder);
-            file = OpenResFile(name);
-        }
-        hasColorFile = file != -1;
+/* Start in local mode to read this Mac's preferences before using
+   them to choose a network role. A newer file version has a separate
+   warning from an unrecognized signature or application name. */
+void ConfigInit(void)
+{
+    config = (Configuration *)NewPtr(sizeof(Configuration));
+    if (!config)
+        ReportError(MemError(), configInitFirst);
+    configPacket = NewPtr(configPacketBytes);
+    if (!configPacket)
+        ReportError(MemError(), configInitSecond);
+    settings.network = singleUser;
+    configMode = 0;
+    LoadConfiguration();
+    if (!CheckConfiguration()) {
+        if (config->version > configVersion)
+            ConfigFailure(newerConfig);
+        else
+            ConfigFailure(invalidConfig);
     }
+    SetConfigMode();
 }
 
-/* Bit 11 in a Macintosh trap word selects the Toolbox trap table. */
-TrapType TrapTypeFor(short trap)
+/* Check the signature and supported version before matching the
+   application title. The comparison includes the Pascal length byte. */
+Boolean CheckConfiguration(void)
 {
-    if (trap & 0x0800)
-        return ToolTrap;
-    return OSTrap;
-}
-
-/* The caller reads entry->count and handles CODE resources separately.
-   Return the next table entry. The caller stops if the error flag is set. */
-ResourceCount *CheckResourceCount(ResourceCount *entry, short expected, short *error)
-{
-    if (Count1Resources(entry->type) != expected)
-        *error = resourceChanged;
-    return ++entry;
-}
-
-/* The Resource Manager's "1" calls search only the current resource file.
-   Resource type indices start at one. */
-short CountFileResources(void)
-{
-    ResType type;
-    short index;
-    short total = 0;
-
-    for (index = Count1Types(); index > 0; index--) {
-        Get1IndType(&type, index);
-        total += Count1Resources(type);
-    }
-    return total;
-}
-
-/* Read a resident resource as unsigned bytes. The sum wraps at 16 bits. */
-short CodeChecksum(Handle code)
-{
-    unsigned short sum = 0;
-    Size size;
-    unsigned char *end;
-    unsigned char *p;
-
-    size = GetHandleSize(code);
-    end = (unsigned char *)*code + size;
-    for (p = (unsigned char *)*code; p < end; ++p)
-        sum += *p;
-    return sum;
-}
-
-/* Look up each resource without loading it. Check the sum only for
-   resident code. Allow a four-byte difference from MaxSizeRsrc.
-   Return the next table entry, including after a failed lookup. */
-CodeEntry *CheckCodeResources(CodeEntry *entry, short count, short *error)
-{
-    short difference;
+    Str255 text;
     short i;
-    Handle code;
 
-    if (Count1Resources('CODE') != count)
-        *error = resourceChanged;
-    else {
-        for (i = 0; i < count && !*error; i++, entry++) {
-            SetResLoad(false);
-            code = Get1Resource('CODE', entry->id);
-            SetResLoad(true);
-            if (!code)
-                *error = resourceMissing;
-            else {
-                if ((difference = entry->size - MaxSizeRsrc(code)) > 4 || difference < -4)
-                    *error = resourceChanged;
-                else if (*code && CodeChecksum(code) != entry->checksum)
-                    *error = resourceChanged;
-            }
-            if (code && !*code)
-                ReleaseResource(code);
-        }
+    if (config->signature == 'MECC' && config->version <= configVersion) {
+        GetIndString(text, applicationStrings, applicationName);
+        for (i = 0; i <= text[0]; i++)
+            if (text[i] != config->title[i])
+                return false;
+        return true;
     }
-    return entry;
+    return false;
 }
 
-/* Each queue feeds the same journal. The byte and line indices let the
-   display find a message without scanning the journal from the start. */
-void InitMessagePanel(void)
+/* Establish system capabilities before opening the color resources.
+   Finder launch files can select a different configuration, so read
+   them before ConfigInit. The clock seeds QuickDraw's random sequence. */
+void InitializeApplication(void)
 {
-    enum { primaryBytes = 1024, secondaryBytes = 256 };
-
-    firstQueue.start = (char *)NewPtr(primaryBytes);
-    if (!firstQueue.start)
-        ReportError(1, firstQueueError);
-    firstQueue.limit = &firstQueue.start[primaryBytes];
-    secondQueue.start = (char *)NewPtr(secondaryBytes);
-    if (!secondQueue.start)
-        ReportError(2, secondQueueError);
-    secondQueue.limit = &secondQueue.start[secondaryBytes];
-    activeJournal = &firstQueue;
-    journalData = journalState.firstMessage = (char *)NewPtr(journalBytes);
-    if (!journalState.firstMessage)
-        ReportError(3, dataError);
-    recordOffsets = journalState.entryOffsets = (short *)NewPtr(indexBytes);
-    if (!journalState.entryOffsets)
-        ReportError(4, offsetError);
-    lineOffsets = journalState.entryLines = (short *)NewPtr(indexBytes);
-    if (!journalState.entryLines)
-        ReportError(5, lineError);
-    visibleEntries = (Message *)NewPtr(cacheEntries * sizeof(Message));
-    if (!visibleEntries)
-        ReportError(6, cacheError);
-    ClearJournal();
+    InitializeToolbox();
+    MPPOpen();
+    InitCursor();
+    /* Save the clipboard to disk and free its handle before the
+       first-run dialog asks for memory. The clipboard stays available. */
+    UnloadScrap();
+    MECCStartUp();
+    StartPackets();
+    OpenColorFile();
+    PrepareDisplay();
+    InitMessagePanel();
+    AllocateWindow();
+    OpenStartupFiles();
+    ConfigInit();
+    InstallMenus();
+    GetDateTime((unsigned long *)&qd.randSeed);
+    InitSound();
+    AllocateModels();
 }
 
 /* Initialize QuickDraw before the window and dialog managers.
@@ -426,6 +319,71 @@ void AllocateWindow(void)
     InitializeDisplay(trailPort, hasColorFile, true);
 }
 
+/* On systems without Apple events, read Finder launch documents here.
+   A configuration overrides the default pathname. A saved journey is
+   recorded for Main to open once startup has finished. */
+void OpenStartupFiles(void)
+{
+    long process;
+    short count;
+    AppFile file;
+    short action;
+    Str255 message, volumeName;
+    short i;
+    OSErr error;
+
+    HGetVol(volumeName, &configPath.vRefNum, &configPath.parID);
+    GetIndString(configPath.name, applicationStrings, configFileName);
+    if (!appleEventsAvailable) {
+        CountAppFiles(&action, &count);
+        if (action == appPrint) {
+            GetIndString(message, applicationStrings, cannotPrint);
+            ShowWarning(message);
+            ExitToShell();
+        }
+        openSavedJourney = false;
+        for (i = 1; i <= count; i++) {
+            GetAppFiles(i, &file);
+            ClrAppFiles(i);
+            if (file.fType == 'ORCF') {
+                error = GetWDInfo(file.vRefNum, &configPath.vRefNum,
+                    &configPath.parID, &process);
+                BlockMove(file.fName, configPath.name, file.fName[0] + 1);
+                break;
+            }
+            if (file.fType == 'WWDC' || file.fType == 'ORDC') {
+                ClrAppFiles(i);
+                error = GetWDInfo(file.vRefNum, &journeyFile.vRefNum,
+                    &journeyFile.parID, &process);
+                BlockMove(file.fName, journeyFile.name, file.fName[0] + 1);
+                documentType = file.fType;
+                openSavedJourney = true;
+                break;
+            }
+        }
+    }
+}
+
+/* Try the game directory first. The second string gives the path
+   through the Oregon Trail Color folder or volume.
+   Leave the file open so Display can find its Imag resources. */
+void OpenColorFile(void)
+{
+    Str255 name;
+    short file;
+
+    hasColorFile = false;
+    if (systemInfo.hasColorQD) {
+        GetIndString(name, applicationStrings, colorFile);
+        file = OpenRFPerm(name, 0, fsRdPerm);
+        if (file == -1) {
+            GetIndString(name, applicationStrings, colorInFolder);
+            file = OpenResFile(name);
+        }
+        hasColorFile = file != -1;
+    }
+}
+
 void StartPackets(void)
 {
     if (PktInit() != noErr) {
@@ -439,6 +397,14 @@ Boolean HasGestalt(void)
     if (systemInfo.systemVersion < firstGestaltSystem)
         return false;
     return TrapAvailable(_Gestalt);
+}
+
+/* Bit 11 in a Macintosh trap word selects the Toolbox trap table. */
+TrapType TrapTypeFor(short trap)
+{
+    if (trap & 0x0800)
+        return ToolTrap;
+    return OSTrap;
 }
 
 Boolean TrapAvailable(short number)
@@ -459,6 +425,114 @@ Boolean TrapAvailable(short number)
             number = _Unimplemented;
     }
     return NGetTrapAddress(number, type) != NGetTrapAddress(_Unimplemented, ToolTrap);
+}
+
+/* SysEnvRec also supplies the data shown in the system information panel. */
+void MECCStartUp(void)
+{
+    enum { minimumHeap = 300L * 1024, reserveSize = 20L * 1024 };
+    long contiguous;
+    Handle firstResource, secondResource;
+    long available;
+    long response;
+    Handle preload;
+    Str255 text;
+    long result;
+    short problem;
+
+    Personalize();
+    CouldAlert(1000);
+    CouldAlert(2003);
+    /* Both lookups really request the same string list. */
+    firstResource = GetResource('STR#', 1000);
+    secondResource = GetResource('STR#', 1000);
+    preload = GetResource('MECC', 2);
+    if (!firstResource || !secondResource || !preload)
+        ReportError(ResError(), startupFirst);
+    HNoPurge(firstResource);
+    HNoPurge(secondResource);
+    HNoPurge(preload);
+
+    if ((unsigned long)(ApplicationZone()->bkLim - (Ptr)ApplicationZone()) < minimumHeap)
+        ReportError(memFullErr, heapSizeError);
+    PurgeSpace(&available, &contiguous);
+    if (available < minimumHeap)
+        ReportError(memFullErr, memorySizeError);
+    /* The grow-zone callback releases this handle when memory is low. */
+    memoryReserve = NewHandle(reserveSize);
+    if (!memoryReserve)
+        ReportError(memFullErr, startupSecond);
+    SetGrowZone(ReleaseReserve);
+
+    /* SysEnvirons fills the initial record. Where Gestalt is available,
+       the game refreshes individual fields and still accepts System 6.0.2. */
+    SysEnvirons(1, &systemInfo);
+    if (!HasGestalt()) {
+        if (systemInfo.systemVersion < minimumSystem) {
+            GetIndString(text, 1001, 4);
+            ShowWarning(text);
+            ExitToShell();
+        }
+    } else {
+        result = Gestalt(gestaltAppleEventsAttr, &response);
+        appleEventsAvailable = response & (1 << gestaltAppleEventsPresent);
+        result = Gestalt(gestaltMachineType, &response);
+        systemInfo.machineType = response - 2;
+        result = Gestalt(gestaltProcessorType, &response);
+        systemInfo.processor = response;
+        result = Gestalt(gestaltSystemVersion, &response);
+        systemInfo.systemVersion = response;
+        result = Gestalt(gestaltAppleTalkVersion, &response);
+        systemInfo.atDrvrVersNum = response;
+        result = Gestalt(gestaltQuickdrawVersion, &response);
+        systemInfo.hasColorQD = response >= gestalt8BitQD;
+        if (systemInfo.systemVersion < minimumSystem) {
+            GetIndString(text, 1001, 4);
+            ShowWarning(text);
+            ExitToShell();
+        }
+    }
+    if (systemInfo.machineType < 0) {
+        GetIndString(text, 1001, 5);
+        ShowWarning(text);
+        ExitToShell();
+    }
+    if (appleEventsAvailable)
+        InstallAppleEvents();
+    if ((problem = CheckStartupResources()) != noErr) {
+        ReportStartupError(problem);
+        ExitToShell();
+    }
+}
+
+/* Each queue feeds the same journal. The byte and line indices let the
+   display find a message without scanning the journal from the start. */
+void InitMessagePanel(void)
+{
+    enum { primaryBytes = 1024, secondaryBytes = 256 };
+
+    firstQueue.start = (char *)NewPtr(primaryBytes);
+    if (!firstQueue.start)
+        ReportError(1, firstQueueError);
+    firstQueue.limit = &firstQueue.start[primaryBytes];
+    secondQueue.start = (char *)NewPtr(secondaryBytes);
+    if (!secondQueue.start)
+        ReportError(2, secondQueueError);
+    secondQueue.limit = &secondQueue.start[secondaryBytes];
+    activeJournal = &firstQueue;
+    journalData = journalState.firstMessage = (char *)NewPtr(journalBytes);
+    if (!journalState.firstMessage)
+        ReportError(3, dataError);
+    recordOffsets = journalState.entryOffsets = (short *)NewPtr(indexBytes);
+    if (!journalState.entryOffsets)
+        ReportError(4, offsetError);
+    lineOffsets = journalState.entryLines = (short *)NewPtr(indexBytes);
+    if (!journalState.entryLines)
+        ReportError(5, lineError);
+    visibleEntries = (Message *)NewPtr(cacheEntries * sizeof(Message));
+    if (!visibleEntries)
+        ReportError(6, cacheError);
+    ClearJournal();
 }
 
 /* Keep incoming snapshots separate from the live model. Install
@@ -546,103 +620,74 @@ void InitSound(void)
     PlayEffect(startupEffect);
 }
 
-/* All failed resource checks share one warning. Restore the arrow
-   cursor before showing it and return the specific error to the caller. */
-short ReportStartupError(short error)
+/* Look up each resource without loading it. Check the sum only for
+   resident code. Allow a four-byte difference from MaxSizeRsrc.
+   Return the next table entry, including after a failed lookup. */
+CodeEntry *CheckCodeResources(CodeEntry *entry, short count, short *error)
 {
-    Str255 text;
-
-    if (error != noErr) {
-        InitCursor();
-        GetIndString(text, 2002, 1);
-        ShowWarning(text);
-    }
-    return error;
-}
-
-/* Check the signature and supported version before matching the
-   application title. The comparison includes the Pascal length byte. */
-Boolean CheckConfiguration(void)
-{
-    Str255 text;
+    short difference;
     short i;
+    Handle code;
 
-    if (config->signature == 'MECC' && config->version <= configVersion) {
-        GetIndString(text, applicationStrings, applicationName);
-        for (i = 0; i <= text[0]; i++)
-            if (text[i] != config->title[i])
-                return false;
-        return true;
-    }
-    return false;
-}
-
-/* Start in local mode to read this Mac's preferences before using
-   them to choose a network role. A newer file version has a separate
-   warning from an unrecognized signature or application name. */
-void ConfigInit(void)
-{
-    config = (Configuration *)NewPtr(sizeof(Configuration));
-    if (!config)
-        ReportError(MemError(), configInitFirst);
-    configPacket = NewPtr(configPacketBytes);
-    if (!configPacket)
-        ReportError(MemError(), configInitSecond);
-    settings.network = 0;
-    configMode = 0;
-    LoadConfiguration();
-    if (!CheckConfiguration()) {
-        if (config->version > configVersion)
-            ConfigFailure(newerConfig);
-        else
-            ConfigFailure(invalidConfig);
-    }
-    SetConfigMode();
-}
-
-/* On systems without Apple events, read Finder launch documents here.
-   A configuration overrides the default pathname. A saved journey is
-   recorded for Main to open once startup has finished. */
-void OpenStartupFiles(void)
-{
-    long process;
-    short count;
-    AppFile file;
-    short action;
-    Str255 message, volumeName;
-    short i;
-    OSErr error;
-
-    HGetVol(volumeName, &configPath.vRefNum, &configPath.parID);
-    GetIndString(configPath.name, applicationStrings, configFileName);
-    if (!appleEventsAvailable) {
-        CountAppFiles(&action, &count);
-        if (action == appPrint) {
-            GetIndString(message, applicationStrings, cannotPrint);
-            ShowWarning(message);
-            ExitToShell();
-        }
-        openSavedJourney = false;
-        for (i = 1; i <= count; i++) {
-            GetAppFiles(i, &file);
-            ClrAppFiles(i);
-            if (file.fType == 'ORCF') {
-                error = GetWDInfo(file.vRefNum, &configPath.vRefNum,
-                    &configPath.parID, &process);
-                BlockMove(file.fName, configPath.name, file.fName[0] + 1);
-                break;
+    if (Count1Resources('CODE') != count)
+        *error = resourceChanged;
+    else {
+        for (i = 0; i < count && !*error; i++, entry++) {
+            SetResLoad(false);
+            code = Get1Resource('CODE', entry->id);
+            SetResLoad(true);
+            if (!code)
+                *error = resourceMissing;
+            else {
+                if ((difference = entry->size - MaxSizeRsrc(code)) > 4 || difference < -4)
+                    *error = resourceChanged;
+                else if (*code && CodeChecksum(code) != entry->checksum)
+                    *error = resourceChanged;
             }
-            if (file.fType == 'WWDC' || file.fType == 'ORDC') {
-                ClrAppFiles(i);
-                error = GetWDInfo(file.vRefNum, &journeyFile.vRefNum,
-                    &journeyFile.parID, &process);
-                BlockMove(file.fName, journeyFile.name, file.fName[0] + 1);
-                documentType = file.fType;
-                openSavedJourney = true;
-                break;
-            }
+            if (code && !*code)
+                ReleaseResource(code);
         }
     }
+    return entry;
+}
+
+/* The caller reads entry->count and handles CODE resources separately.
+   Return the next table entry. The caller stops if the error flag is set. */
+ResourceCount *CheckResourceCount(ResourceCount *entry, short expected, short *error)
+{
+    if (Count1Resources(entry->type) != expected)
+        *error = resourceChanged;
+    return ++entry;
+}
+
+/* Read a resident resource as unsigned bytes. The sum wraps at 16 bits. */
+short CodeChecksum(Handle code)
+{
+    unsigned short sum = 0;
+    Size size;
+    unsigned char *end;
+    unsigned char *p;
+
+    size = GetHandleSize(code);
+    end = (unsigned char *)*code + size;
+    for (p = (unsigned char *)*code; p < end; ++p)
+        sum += *p;
+    return sum;
+}
+
+/* The Resource Manager's "1" calls search only the current resource file.
+   Resource type indices start at one. */
+short CountFileResources(void)
+{
+    ResType type;
+    short index;
+    short total = 0;
+
+    for (index = Count1Types(); index > 0; index--) {
+        Get1IndType(&type, index);
+        total += Count1Resources(type);
+    }
+    return total;
 }
 
 /* The shipped MECC 3 resource is present but empty, so validation
@@ -686,127 +731,16 @@ short CheckStartupResources(void)
     return error;
 }
 
-/* Establish system capabilities before opening the color resources.
-   Finder launch files can select a different configuration, so read
-   them before ConfigInit. The clock seeds QuickDraw's random sequence. */
-void InitializeApplication(void)
+/* All failed resource checks share one warning. Restore the arrow
+   cursor before showing it and return the specific error to the caller. */
+short ReportStartupError(short error)
 {
-    InitializeToolbox();
-    MPPOpen();
-    InitCursor();
-    UnloadScrap();
-    MECCStartUp();
-    StartPackets();
-    OpenColorFile();
-    PrepareDisplay();
-    InitMessagePanel();
-    AllocateWindow();
-    OpenStartupFiles();
-    ConfigInit();
-    InstallMenus();
-    GetDateTime((unsigned long *)&qd.randSeed);
-    InitSound();
-    AllocateModels();
-}
-
-/* SysEnvRec also supplies the data shown in the system information panel. */
-void MECCStartUp(void)
-{
-    enum { minimumHeap = 300L * 1024, reserveSize = 20L * 1024 };
-    long contiguous;
-    Handle firstResource, secondResource;
-    long available;
-    long response;
-    Handle preload;
     Str255 text;
-    long result;
-    short problem;
 
-    Personalize();
-    CouldAlert(1000);
-    CouldAlert(2003);
-    /* Both lookups really request the same string list. */
-    firstResource = GetResource('STR#', 1000);
-    secondResource = GetResource('STR#', 1000);
-    preload = GetResource('MECC', 2);
-    if (!firstResource || !secondResource || !preload)
-        ReportError(ResError(), startupFirst);
-    HNoPurge(firstResource);
-    HNoPurge(secondResource);
-    HNoPurge(preload);
-
-    if ((unsigned long)(ApplicationZone()->bkLim - (Ptr)ApplicationZone()) < minimumHeap)
-        ReportError(memFullErr, heapSizeError);
-    PurgeSpace(&available, &contiguous);
-    if (available < minimumHeap)
-        ReportError(memFullErr, memorySizeError);
-    /* The grow-zone callback releases this handle when memory is low. */
-    memoryReserve = NewHandle(reserveSize);
-    if (!memoryReserve)
-        ReportError(memFullErr, startupSecond);
-    SetGrowZone(ReleaseReserve);
-
-    /* SysEnvirons fills the initial record. Where Gestalt is available,
-       the game refreshes individual fields and still accepts System 6.0.2. */
-    SysEnvirons(1, &systemInfo);
-    if (!HasGestalt()) {
-        if (systemInfo.systemVersion < minimumSystem) {
-            GetIndString(text, 1001, 4);
-            ShowWarning(text);
-            ExitToShell();
-        }
-    } else {
-        result = Gestalt(gestaltAppleEventsAttr, &response);
-        appleEventsAvailable = response & (1 << gestaltAppleEventsPresent);
-        result = Gestalt(gestaltMachineType, &response);
-        systemInfo.machineType = response - 2;
-        result = Gestalt(gestaltProcessorType, &response);
-        systemInfo.processor = response;
-        result = Gestalt(gestaltSystemVersion, &response);
-        systemInfo.systemVersion = response;
-        result = Gestalt(gestaltAppleTalkVersion, &response);
-        systemInfo.atDrvrVersNum = response;
-        result = Gestalt(gestaltQuickdrawVersion, &response);
-        systemInfo.hasColorQD = response >= gestalt8BitQD;
-        if (systemInfo.systemVersion < minimumSystem) {
-            GetIndString(text, 1001, 4);
-            ShowWarning(text);
-            ExitToShell();
-        }
-    }
-    if (systemInfo.machineType < 0) {
-        GetIndString(text, 1001, 5);
+    if (error != noErr) {
+        InitCursor();
+        GetIndString(text, 2002, 1);
         ShowWarning(text);
-        ExitToShell();
     }
-    if (appleEventsAvailable)
-        InstallAppleEvents();
-    if ((problem = CheckStartupResources()) != noErr) {
-        ReportStartupError(problem);
-        ExitToShell();
-    }
+    return error;
 }
-
-unsigned char configInitFirst[12] = "\pConfInit1";
-unsigned char configInitSecond[12] = "\pConfInit2";
-unsigned char newMenuBarError[12] = "\pGetNewMBar";
-unsigned char initError[8] = "\pInit1";
-unsigned char allocateWindowError[16] = "\pAllocateWindow";
-unsigned char getWindowError[14] = "\pGetNewWindow";
-unsigned char startupFirst[14] = "\pMECCStartUp";
-unsigned char heapSizeError[10] = "\pHeapSize";
-unsigned char memorySizeError[10] = "\pMemSize";
-unsigned char startupSecond[14] = "\pMECCStartUp";
-unsigned char firstQueueError[18] = "\pInitMessagePanel";
-unsigned char secondQueueError[18] = "\pInitMessagePanel";
-unsigned char dataError[18] = "\pInitMessagePanel";
-unsigned char offsetError[18] = "\pInitMessagePanel";
-unsigned char lineError[18] = "\pInitMessagePanel";
-unsigned char cacheError[18] = "\pInitMessagePanel";
-unsigned char modelInitFirst[12] = "\pModelInit1";
-unsigned char modelInitSecond[12] = "\pModelInit2";
-unsigned char modelInitThird[12] = "\pModelInit3";
-unsigned char modelInitFourth[12] = "\pModelInit4";
-unsigned char packetInitFirst[10] = "\pPktInit1";
-unsigned char packetInitFourth[10] = "\pPktInit4";
-unsigned char packetInitFifth[10] = "\pPktInit5";

@@ -1,0 +1,193 @@
+# Use the repository root as the working directory.
+SHELL := cmd.exe
+.SHELLFLAGS := /d /s /c
+include tools/period/settings.mk
+TARGET ?= win32
+PERIOD_OUT ?= a/period
+VC4 ?= a/toolchains/vc4
+WIN32_MEDIA ?= Sample/Oregon Trail CD/OTWIN32
+WIN16_MEDIA ?= Sample/Oregon Trail CD/OTWIN
+ASSET_DIR ?= a/inputs
+PREPARED ?= 0
+PREPARE_ONLY ?= 0
+RESOURCES ?= a/resources
+CD11 ?= a/media/cd11
+# Optional private kit with a second emulator for Rez append operations.
+plus_kit := $(if $(strip $(MPW_PLUS)),"$(MPW_PLUS)")
+MPW_SOUND ?= 0
+MPW_VERSION ?= 0
+MPW_STARTUP ?=
+MPW_SE ?=
+MPW_SHELL ?=
+ifeq ($(TARGET),mac10)
+ifneq ($(strip $(MPW_SE)),)
+ifneq ($(strip $(MPW_STARTUP)),)
+$(error Choose MPW_SE for a full SE boot or MPW_STARTUP for the Plus)
+endif
+ifneq ($(strip $(MPW_SHELL)),)
+MAC10_COLOR ?= a/media/oregon-color.rsrc
+color_option := --color "$(MAC10_COLOR)"
+shell_option := --shell "$(MPW_SHELL)"
+else ifeq ($(strip $(MPW_PLUS)),)
+$(error The Macintosh SE startup requires MPW_PLUS or MPW_SHELL for Rez)
+endif
+startup_option := --se "$(MPW_SE)"
+endif
+ifneq ($(strip $(MPW_STARTUP)),)
+ifeq ($(strip $(MPW_PLUS)),)
+$(error The startup disk requires MPW_PLUS)
+endif
+startup_option := --startup "$(MPW_STARTUP)"
+endif
+endif
+MPW_SYSTEM ?=
+ifneq ($(strip $(MPW_SHELL)),)
+ifneq ($(filter mac12 mac13,$(TARGET)),)
+shell_option := --shell "$(MPW_SHELL)"
+endif
+endif
+ifeq ($(TARGET),mac12)
+ifneq ($(MPW_VERSION),0)
+ifneq ($(MPW_VERSION),1)
+$(error MPW_VERSION must be 0 or 1)
+endif
+version_option := --version
+endif
+ifneq ($(strip $(MPW_SYSTEM)),)
+system_option := --system "$(MPW_SYSTEM)"
+endif
+ifneq ($(strip $(version_option)$(system_option)),)
+ifeq ($(strip $(MPW_PLUS)),)
+$(error The diskette version and System options require MPW_PLUS)
+endif
+endif
+endif
+MAC_ICONS ?= 0
+ifneq ($(filter mac mac12,$(TARGET)),)
+ifeq ($(MAC_ICONS),1)
+icon_option := --icons
+else ifneq ($(MAC_ICONS),0)
+$(error MAC_ICONS must be 0 or 1)
+endif
+endif
+ifeq ($(TARGET),mac)
+ifneq ($(filter-out 0 1,$(MPW_SOUND)),)
+$(error MPW_SOUND must be 0 or 1)
+endif
+ifeq ($(MPW_SOUND),1)
+ifeq ($(strip $(MPW_PLUS)),)
+$(error MPW_SOUND=1 requires the MPW_PLUS kit)
+endif
+sound_option := --sound
+endif
+ifneq ($(strip $(MPW_CD_SHELL)),)
+ifneq ($(MPW_SOUND),1)
+$(error MPW_CD_SHELL requires MPW_SOUND=1 and MPW_PLUS)
+endif
+cd_shell_option := --shell "$(MPW_CD_SHELL)"
+endif
+ifneq ($(strip $(MPW_IICI)),)
+ifeq ($(strip $(MPW_CD_SHELL)),)
+$(error MPW_IICI requires MPW_CD_SHELL)
+endif
+cd_shell_option += --iici "$(MPW_IICI)"
+endif
+endif
+MPW_KIT ?= a/mpw-kit
+MPW_LIBS ?= a/mpw-libs
+MPW_CONTROLS ?= a/mpw31-kit
+MPW_LINK_KIT ?= a/link-kit
+MAC_FORK ?=
+export VC4 VC4_CRT VC4_CLOCK WIN32_MEDIA WIN16_MEDIA PERIOD_OUT RESOURCES ASSET_DIR
+disk := $(subst mac,MAC,$(TARGET))
+platform := $(patsubst %-dll,%,$(TARGET))
+part := $(if $(filter %-dll,$(TARGET)),dll,exe)
+
+dos_targets := dos30 dos301 dosdemo
+ifneq ($(filter $(dos_targets),$(TARGET)),)
+DOS30_EXE ?= a/media/dos30/OREGON.EXE
+DOS301_EXE ?= a/media/dos301/OREGON.EXE
+DOSDEMO_EXE ?= $(CD11)/DOSDEMO/OTDOSD/OREGON.EXE
+original_dos30 = $(DOS30_EXE)
+original_dos301 = $(DOS301_EXE)
+original_dosdemo = $(DOSDEMO_EXE)
+DOS_ORIGINAL = $(original_$(TARGET))
+DOS_KIT ?= a/toolchains/bc31
+DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
+# Optional private TASM and audio SDK files for the resident file library.
+DOSCALLS_KIT ?=
+DOS_GX_KIT ?= $(if $(wildcard local/genus/GX_CL.LIB),local/genus)
+export DOS_KIT DOSBOX DOS_ORIGINAL DOSCALLS_KIT DOS_GX_KIT DOS_TASM DOS_C_COMPARE
+endif
+
+ifeq ($(strip $(ASSET_DIR)),)
+$(error Choose a private ASSET_DIR for extracted inputs)
+endif
+ifeq ($(filter 00 01 10 11,$(PREPARE_ONLY)$(PREPARED)),)
+$(error PREPARED and PREPARE_ONLY must be 0 or 1)
+endif
+ifeq ($(PREPARE_ONLY)$(PREPARED),11)
+$(error Omit PREPARED=1 when preparing new inputs)
+endif
+
+# A request for an input-only check or strict comparison must never run
+# an ordinary, unchecked build in its place.
+ifneq ($(filter 1,$(CHECK_INPUTS) $(MAC_REQUIRE_COMPLETE) $(MAC_CHECK_68K) $(PRESERVE_SYMBOLS)),)
+$(error These comparison options require the explicit reconstruct or reconstruct-all goal)
+endif
+ifeq ($(COMPILER),bc31ide)
+ifneq ($(TARGET),win16)
+$(error Use COMPILER=bc31ide with TARGET=win16)
+endif
+endif
+
+.PHONY: period extract
+ifneq ($(and $(filter $(dos_targets),$(TARGET)),$(filter 0,$(PREPARE_ONLY))),)
+period: link
+else
+period: $(if $(filter 0,$(PREPARED)),extract)
+ifeq ($(TARGET),resources)
+	@tools\period\win32\build.cmd resources
+else ifeq ($(TARGET),all)
+	+@$(MAKE) -f tools/period/MAKEFILE TARGET=win32
+	+@$(MAKE) -f tools/period/MAKEFILE TARGET=win16
+	+@$(MAKE) -f tools/period/MAKEFILE TARGET=mac
+else ifeq ($(TARGET),cd11)
+	+@$(MAKE) -f tools/period/MAKEFILE TARGET=win16 "WIN16_MEDIA=$(CD11)/OTWIN" "PERIOD_OUT=$(PERIOD_OUT)/cd11" "ASSET_DIR=$(ASSET_DIR)/cd11"
+	+@$(MAKE) -f tools/period/MAKEFILE TARGET=mac "MAC_FORK=$(CD11)/Macintosh/resource/Oregon Trail CD" "PERIOD_OUT=$(PERIOD_OUT)/cd11" "ASSET_DIR=$(ASSET_DIR)/cd11"
+else ifeq ($(PREPARE_ONLY),1)
+	@echo Finished preparing $(TARGET).
+else ifneq ($(filter win32 win32-dll,$(TARGET)),)
+	@tools\period\win32\build.cmd $(part)
+else ifneq ($(filter win16 win16-dll,$(TARGET)),)
+	+@$(MAKE) -f tools/period/win16/MAKEFILE $(if $(filter dll,$(part)),dll,all)
+else ifeq ($(TARGET),mac)
+	@wsl.exe --exec bash tools/period/mac/build.sh $(sound_option) $(cd_shell_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac" $(plus_kit)
+else ifneq ($(filter mac10 mac12 mac13,$(TARGET)),)
+	@wsl.exe --exec bash tools/period/disk/build.sh $(shell_option) $(version_option) $(system_option) $(startup_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)" $(plus_kit)
+else
+	$(error No period build defined for TARGET=$(TARGET))
+endif
+endif
+
+extract:
+ifneq ($(filter $(dos_targets),$(TARGET)),)
+	@tools\period\dos\build.cmd $(TARGET) prepare
+else ifneq ($(filter win32 win32-dll win16 win16-dll,$(TARGET)),)
+	@tools\period\prepare.cmd $(platform) $(part)
+else ifneq ($(filter mac mac10 mac12 mac13,$(TARGET)),)
+	@wsl.exe --exec bash tools/period/mac/prepare.sh $(icon_option) $(sound_option) $(color_option) "$(TARGET)" "$($(disk)_FORK)" "$(ASSET_DIR)/$(TARGET)" "$($(disk)_HFS)"
+else ifeq ($(filter resources all cd11,$(TARGET)),)
+	$(error No input preparation defined for TARGET=$(TARGET))
+endif
+
+.PHONY: objects link
+objects: $(if $(and $(filter $(dos_targets),$(TARGET)),$(filter 0,$(PREPARED))),extract)
+ifeq ($(filter $(dos_targets),$(TARGET)),)
+	$(error Choose TARGET=dos30, dos301 or dosdemo)
+else
+	@tools\period\dos\build.cmd $(TARGET) objects
+endif
+
+link: objects
+	@tools\period\dos\build.cmd $(TARGET) link

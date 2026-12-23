@@ -1,0 +1,14 @@
+c81585430a7918f64e4f1af13177c4b533a42179b508c43bb2ab5bcced24c35f win32 Windows 95, CD 1.2
+44982bcff6a5339e99e43ac07d4f41c144f1ab634deb8eba55f59afc0f06000d win32-dll Windows 95, CD 1.2 library only
+23adb17ea40a7590593b188d789ddc54d4af9dead4546b310b92bf9edc81a724 win16 Windows 3.1, shared by CDs 1.1 and 1.2
+54de3d5145545683510b84cc42396ec7ac675724536cbfc601458c58bfa6143b win16-dll Windows 3.1, shared by CDs 1.1 and 1.2, library only
+defd76fa6851874e3b1255ac5d25b091aeaa18aa490bce735d71c0f8805f98ef dos30 DOS Deluxe 3.0, diskettes
+4becebd111eceae0dc4b454ddf958477584af6cacaf98afb31ee3b0dc5c8ed52 dos301 DOS Deluxe 3.0.1, CD
+82d70ad29ce6bfcbeeb30d828081edfc264ffe1350683af40345e3b3d64d2b3f dosdemo DOS Deluxe 3.0.1 demo
+8c116a888d3ad6d4b8ab3c3f06a6157be4ae9dff8221ef1b2945df9c3d4183f5 mac10 Macintosh diskette 1.0
+2a6d5d1091ba3f469b3d0cc7e3b5791de149340349059ced492a763705b1b216 mac12 Macintosh diskette 1.2
+583a3c137cdfd183d7d3375a7a414ebb06d5ee883e0f7ad624ee34c7c98f3b41 mac13 Macintosh demo 1.3
+6e1753f7f4360a44a45fbdfdb10d4be1ba79e7e9fe20fc4b3dc80fd89bb93564 mac Macintosh CD application, 1995 pressing
+87d5d7ad0897aa4782e0b65edb645fdbf1c3e172e8edd26cd0ae83968d5c56bf mac Macintosh CD application, 1996 pressing
+833c67b5b21dad4fa7a466958e3b4067f7ec7402e0ba683dca871a1a7594a72c mac Macintosh CD application, 1997 pressing
+411c0c6726fbeb73f4161d5274f20d863c0d135562340728ec4dfc91ae0d7175 mac Macintosh CD application, 1999 pressing, disc root

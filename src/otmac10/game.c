@@ -12,8 +12,8 @@ enum { introductionDialog = 2050, firstPicture = 2050, firstPage = 1, lastPage =
 enum { nextButton = 1, doneButton, previousButton, defaultFrame, pictureItem };
 enum { enabled = 0, disabled = 255 };
 
-Boolean effectsEnabled = true;
-unsigned char pictureRoutine[] = "\pPictProc";
+Boolean effectsEnabled;
+unsigned char pictureRoutine[10];
 
 DialogPtr OpenDialog(short number);
 void SetDefaultButton(DialogPtr dialog, short button, short frame);

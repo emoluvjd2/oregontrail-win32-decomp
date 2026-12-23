@@ -14,32 +14,23 @@
 #include <SegLoad.h>
 #include <AppleEvents.h>
 #include "items.h"
-#include "wagon.h"
+#include "journey.h"
 
 #pragma segment Main3
 
-enum { journeyVersion = 2, journalBytes = 10 * 1024 };
 enum { maximumAttempts = 10, retryTicks = 30 };
 enum { applicationStrings = 3000, writeProtectedMessage = 17 };
 enum { standardOpenDialog = -6042, standardSaveDialog = -6043 };
 enum { openDialogID = -4000, saveDialogID = -3999 };
 enum { systemSeven = 0x0700 };
 
-typedef struct {
-    unsigned char *firstMessage, *endMessages;
-    short indexCount, discardedBytes, discardedEntries;
-    short discardedLines, previousLine, messageCount;
-    short *entryOffsets;
-    short totalLines;
-    short *entryLines;
-    long lastDate;
-} JournalState;
-
 JournalState journalState;
 
 unsigned char *journalData;
-Model *displayGame, *game, *savedGame;
-short previousLandmark = -2;
+Model *displayGame;
+Model *game;
+Model *savedGame;
+short previousLandmark;
 SysEnvRec systemInfo;
 FSSpec journeyFile;
 OSType documentType;
@@ -52,13 +43,12 @@ short GameRandom(short limit);
 pascal void CopyString(const unsigned char *source, unsigned char *destination);
 
 enum { wagonShopping = 32, broadcast = 255, partySize = 5 };
-enum { traveling = 2, finishedRafting = 32 };
 enum { huntingStrings = 3022, storeStrings = 3024, raftingStrings = 3026 };
-enum { noticeStyle = 0x010a, noticeDialog = 6320, huntResultsDialog = 6340 };
+enum { noticeDialog = 6320, huntResultsDialog = 6340 };
 
 void QueueAction(ItemAction);
 void CloseAction(ItemAction);
-void SetItemHandler(ItemHandle, short, ItemAction, unsigned long);
+void SetDPItem(ItemHandle, short, ItemAction, unsigned long);
 short UseItemStyle(ItemHandle, ItemStyle *);
 void StartTimer(ItemHandle, unsigned long ticks);
 void StopTimer(ItemHandle);
@@ -76,6 +66,177 @@ unsigned short storeMode;
 unsigned char localSlot;
 unsigned long BuySupplies(ItemHandle, ItemEvent *);
 unsigned long StoreUnavailable(ItemHandle, ItemEvent *);
+
+SavedJourney *savedJourney;
+short gameFile;
+unsigned char saveAllocationError[];
+unsigned char savedGameName[];
+unsigned char loadAllocationError[];
+unsigned char gameCloseError[];
+unsigned char getFileError[16];
+unsigned char openPrompt[2];
+unsigned char putFileError[16];
+unsigned char wrongVersionMessage[];
+unsigned char savePrompt[24];
+unsigned char confirmSavePrompt[24];
+
+void CloseGameFile(void);
+short WriteSavedGame(void);
+short OpenGameFile(void);
+short ReadGameData(void);
+short WriteGameData(void);
+void GameWriteError(short error);
+Boolean ChooseSavedGame(StandardFileReply *);
+Boolean ChooseSaveName(StandardFileReply *);
+void GetFileLocation(SFReply *, StandardFileReply *);
+void CenterDialogBounds(Rect *);
+
+/* On the return from the hunt, distinguish the carrying limit from
+   the amount of space still available in the wagon. */
+short foodShot;
+short bulletsUsed;
+short foodBroughtBack;
+short huntCarryLimit;
+Boolean hunting;
+unsigned char huntFirstNameKey[4];
+unsigned char huntFirstValueKey[4];
+unsigned char huntPartyKey[4];
+unsigned char huntAmountKey[4];
+unsigned char huntUnitKey[4];
+unsigned char huntReturnKey[4];
+
+void CloseHunt(void);
+unsigned long HuntNearTown(ItemHandle, ItemEvent *);
+unsigned long HuntNoBullets(ItemHandle, ItemEvent *);
+unsigned long DrawHuntResults(ItemHandle, ItemEvent *);
+
+ItemHandle activeDialog;
+short activeCancel;
+short sessionState;
+
+void AboutDialog(void);
+void RestoreJourney(void);
+void PressButton(ItemHandle dialog, unsigned short index);
+long EditCommand(short command);
+void GameMenu(short item);
+
+/* The five MENU resources number their items starting at 1.
+   Desk accessories and the system's Edit handler use the Toolbox. */
+void ExitGame(void);
+void ExportTrailLog(void);
+unsigned long SaveAfterTravel(ItemHandle, ItemEvent *);
+Boolean RequestQuit(void);
+void ManagementMenu(short item);
+
+/* The Finder sends four core events to this application. An open
+   request supplies a list of documents that the system resolves to FSSpecs. */
+short appleEventsAvailable;
+FSSpec configPath;
+Boolean configCreated;
+short configMode;
+void SetConfigMode(void);
+
+void ServiceIdle(void);
+void LoadConfiguration(void);
+pascal OSErr HandleOpenApplication(AppleEvent, AppleEvent, long);
+pascal OSErr HandleOpenDocuments(AppleEvent, AppleEvent, long);
+pascal OSErr HandlePrintDocuments(AppleEvent, AppleEvent, long);
+pascal OSErr HandleQuitApplication(AppleEvent, AppleEvent, long);
+
+typedef struct {
+    unsigned char command, slot;
+    short lost[supplyCount];
+    unsigned char drowned[partySize], unused;
+} Crossing;
+
+Crossing raftDamage;
+unsigned char sender;
+short senderRoute;
+ItemStyle welcomeStyle;
+
+void BeginRafting(void);
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
+                    unsigned char detail, short first, short second);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
+                 short length, Boolean flag);
+
+Boolean raftReported;
+
+/* Trail panels use the displayed and saved models to detect changes.
+   The map and the landmark picture occupy the same part of the screen. */
+short mapMiles;
+short displayedRations;
+short displayedPace;
+short arrivedLandmark;
+short displayDepth;
+Boolean colorDisplay;
+Boolean displayHasColorQD;
+unsigned char articleText[6];
+unsigned char emptyArticle[2];
+/* Entry zero precedes the starting point. Frame 13 is shared by
+   several landmarks. The animated and still scenes use the same list. */
+short trailSceneFrames[];
+
+enum { wagonPaused = 128 };
+void SetButtonIcon(ItemHandle, short, short, Boolean);
+void SetItemPicture(ItemHandle, short, short, short, short, short, Boolean);
+void SetItemAlignment(ItemHandle, short, short);
+ItemHandle FindAction(ItemAction action);
+void CyclePictureColors(void);
+void BeginTalk(void);
+void BeginTrade(void);
+unsigned long MessageAction(ItemHandle, ItemEvent *);
+unsigned long DisplayPicture(ItemHandle, ItemEvent *);
+unsigned long ShowTrail(ItemHandle, ItemEvent *);
+unsigned long ShowStatus(ItemHandle, ItemEvent *);
+unsigned long TimeOutAction(ItemHandle, ItemEvent *);
+unsigned long ContinueAction(ItemHandle, ItemEvent *);
+unsigned long TrailDialog(ItemHandle, ItemEvent *);
+unsigned long WagonStatus(ItemHandle, ItemEvent *);
+unsigned long ChooseRations(ItemHandle, ItemEvent *);
+unsigned long ChoosePace(ItemHandle, ItemEvent *);
+unsigned long RestDialog(ItemHandle, ItemEvent *);
+unsigned long PacePanel(ItemHandle, ItemEvent *);
+unsigned long TrailScene(ItemHandle, ItemEvent *);
+unsigned long LandmarkCaption(ItemHandle, ItemEvent *);
+unsigned long MapPanel(ItemHandle, ItemEvent *);
+unsigned long RationsPanel(ItemHandle, ItemEvent *);
+
+/* The model supplies the distances in miles. Map steps use a
+   separate table with the same pair of routes for each leg. */
+typedef struct {
+    unsigned short direct, alternate;
+} LegLength;
+LegLength legMiles[];
+LegLength mapSteps[];
+
+/* The trail is drawn with eight HVof resources. Each pair of signed
+   bytes moves a two-pixel square one step from its previous position.
+   The alternate counts include the legs on either side of a shortcut. */
+typedef struct {
+    signed char h, v;
+} MapStep;
+typedef MapStep **MapPath;
+
+enum {
+    firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch,
+    dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal
+};
+
+MapPath mapPaths[8];
+
+/* Eighteen stops give seventeen legs. Both tables occupy the space
+   for eighteen pairs before the next table in the A5 image. The final
+   pair stays zero and the route calculations stop at index 16. */
+enum { trailStopCount = 18 };
+
+unsigned long UpdateMap(ItemHandle item, ItemEvent *event);
+void DrawMap(void);
+void DrawMapPath(short path, Rect *marker);
+short MapLegSteps(short leg);
+void CloseMapPaths(void);
+void OpenMapPaths(void);
+void MapProgress(short before, short end, short *count, short *length, short path);
 
 /* Independence and the six forts have stores. An approaching
    wagon must finish the leg before it can buy supplies. */
@@ -110,7 +271,7 @@ unsigned long StoreUnavailable(ItemHandle item, ItemEvent *event)
             ParamText(text, 0, 0, 0);
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
         }
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
         ClearDialogKeys();
         CloseAction(StoreUnavailable);
@@ -119,40 +280,6 @@ unsigned long StoreUnavailable(ItemHandle item, ItemEvent *event)
     }
     return 0;
 }
-
-/* Version 2 starts with a 40-byte identification and location header.
-   The model and journal state are followed on disk by the message buffer. */
-typedef struct {
-    OSType signature;
-    short version;
-    Str31 name;
-    short landmark;
-    Model model;
-    JournalState journal;
-} SavedJourney;
-
-SavedJourney *savedJourney;
-short gameFile = -1;
-unsigned char saveAllocationError[];
-unsigned char savedGameName[];
-unsigned char loadAllocationError[];
-unsigned char gameCloseError[];
-unsigned char getFileError[16] = "\pDisplayGetFile";
-unsigned char openPrompt[2];
-unsigned char putFileError[16] = "\pDisplayPutFile";
-unsigned char savePrompt[24] = DISK_MESSAGE(savePrompt);
-unsigned char confirmSavePrompt[24] = DISK_MESSAGE(confirmSavePrompt);
-
-void CloseGameFile(void);
-short WriteSavedGame(void);
-short OpenGameFile(void);
-short ReadGameData(void);
-short WriteGameData(void);
-void GameWriteError(short error);
-Boolean ChooseSavedGame(StandardFileReply *);
-Boolean ChooseSaveName(StandardFileReply *);
-void GetFileLocation(SFReply *, StandardFileReply *);
-void CenterDialogBounds(Rect *);
 
 /* Save the last complete model. On a failed write, return to the
    file chooser so the player can try another disk. */
@@ -219,7 +346,7 @@ short LoadJourney(void)
     if (savedJourney->version != journeyVersion) {
         if (savedJourney)
             DisposPtr((Ptr)savedJourney);
-        ShowWarning(DISK_MESSAGE(wrongVersionMessage));
+        ShowWarning(wrongVersionMessage);
         openSavedJourney = false;
         return 0;
     }
@@ -489,27 +616,6 @@ void GetFileLocation(SFReply *oldReply, StandardFileReply *reply)
     reply->sfReserved2 = 0;
 }
 
-unsigned char saveAllocationError[16] = "\pSaveGameAlloc";
-unsigned char savedGameName[12] = DISK_MESSAGE(savedGameName);
-unsigned char loadAllocationError[16] = "\pLoadGameAlloc";
-unsigned char gameCloseError[16] = "\pGameCloseFile";
-
-/* On the return from the hunt, distinguish the carrying limit from
-   the amount of space still available in the wagon. */
-short foodShot, bulletsUsed, foodBroughtBack, huntCarryLimit;
-Boolean hunting;
-unsigned char huntFirstNameKey[4] = "\p^0";
-unsigned char huntFirstValueKey[4] = "\p^1";
-unsigned char huntPartyKey[4] = "\p^0";
-unsigned char huntAmountKey[4] = "\p^1";
-unsigned char huntUnitKey[4] = "\p^2";
-unsigned char huntReturnKey[4] = "\p^0";
-
-void CloseHunt(void);
-unsigned long HuntNearTown(ItemHandle, ItemEvent *);
-unsigned long HuntNoBullets(ItemHandle, ItemEvent *);
-unsigned long DrawHuntResults(ItemHandle, ItemEvent *);
-
 /* Hunting is available between stops to a lone wagon with ammunition.
    If a conflicting activity is still running, beep instead. */
 void HuntRequest(void)
@@ -526,7 +632,7 @@ void HuntRequest(void)
         } else if (CountFlags(displayGame, -1, 240, 2))
             SysBeep(1);
         else {
-            game->flags &= ~traveling;
+            game->flags &= ~trainMoving;
             BroadcastTrailAction(3, 0);
             hunting = true;
             BeginHunt();
@@ -541,11 +647,11 @@ unsigned long HuntResults(ItemHandle item, ItemEvent *event)
     switch (event->kind) {
     case openItem:
         if ((**item).data) {
-            SetItemHandler(item, 3, DrawHuntResults, 0);
+            SetDPItem(item, 3, DrawHuntResults, 0);
             StartTimer(item, 600);
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
         }
-        return DIALOG_RESOURCE(noticeStyle, huntResultsDialog);
+        return DIALOG_RESOURCE(centerStyle, huntResultsDialog);
     case clickItem:
     case tickItem:
         OpenTrail();
@@ -618,7 +724,7 @@ unsigned long HuntBadWeather(ItemHandle item, ItemEvent *event)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
             StartTimer(item, 300);
         }
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
     case tickItem:
         OpenTrail();
@@ -645,7 +751,7 @@ unsigned long HuntNearTown(ItemHandle item, ItemEvent *event)
             ParamText(text, 0, 0, 0);
         } else
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
         OpenTrail();
         return 1;
@@ -667,7 +773,7 @@ unsigned long HuntNoBullets(ItemHandle item, ItemEvent *event)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
             StartTimer(item, 300);
         }
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
     case tickItem:
         OpenTrail();
@@ -694,24 +800,6 @@ void EnableMenu(short id)
 {
     EnableItem(GetMHandle(id), 0);
 }
-
-ItemHandle activeDialog;
-short activeCancel;
-short sessionState;
-
-void AboutDialog(void);
-void RestoreJourney(void);
-void PressButton(ItemHandle dialog, unsigned short index);
-long EditCommand(short command);
-void GameMenu(short item);
-
-/* The five MENU resources number their items starting at 1.
-   Desk accessories and the system's Edit handler use the Toolbox. */
-void ExitGame(void);
-void ExportTrailLog(void);
-unsigned long SaveAfterTravel(ItemHandle, ItemEvent *);
-Boolean RequestQuit(void);
-void ManagementMenu(short item);
 
 /* The diskette game unloads the separate About, Game and Management
    segments each time control returns to the main menu handler. */
@@ -748,7 +836,7 @@ void ProcessMenu(long choice, short modifiers)
         case 2:
             /* During travel, show a notice. SaveAfterTravel returns
                to the trail without writing a file. */
-            if (!(displayGame->flags & traveling))
+            if (!(displayGame->flags & trainMoving))
                 SaveJourney();
             else
                 QueueAction(SaveAfterTravel);
@@ -786,25 +874,10 @@ void ProcessMenu(long choice, short modifiers)
     HiliteMenu(0);
 }
 
-/* The Finder sends four core events to this application. An open
-   request supplies a list of documents that the system resolves to FSSpecs. */
-short appleEventsAvailable;
-FSSpec configPath;
-Boolean configCreated;
-short configMode;
-void SetConfigMode(void);
-
 void CheckAppleError(OSErr result)
 {
 #pragma unused(result)
 }
-
-void ServiceIdle(void);
-void LoadConfiguration(void);
-pascal OSErr HandleOpenApplication(AppleEvent, AppleEvent, long);
-pascal OSErr HandleOpenDocuments(AppleEvent, AppleEvent, long);
-pascal OSErr HandlePrintDocuments(AppleEvent, AppleEvent, long);
-pascal OSErr HandleQuitApplication(AppleEvent, AppleEvent, long);
 
 /* Install the Finder handlers for launch, open, print and quit. */
 void InstallAppleEvents(void)
@@ -972,121 +1045,407 @@ pascal OSErr HandleQuitApplication(AppleEvent request, AppleEvent response, long
     return error;
 }
 
-typedef struct {
-    unsigned char command, slot;
-    short lost[supplyCount];
-    unsigned char drowned[partySize], unused;
-} Crossing;
-
-Crossing raftDamage;
-unsigned char sender;
-short senderRoute;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
-
-void BeginRafting(void);
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second);
-long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
-                 short length, Boolean flag);
-
-Boolean raftReported;
-
-/* Send the accumulated losses once. After the last wagon finishes,
-   the host broadcasts the arrival and the dialog clears the clip. */
-unsigned long RaftLanding(ItemHandle item, ItemEvent *event)
+void ClearAppleAction(void)
 {
-    Str255 text;
-    short waiting;
+    CloseAction(MessageAction);
+}
+
+/* Each picture has two frames. The low bit selects the frame and
+   the remaining bits select the monochrome and color resource pair. */
+unsigned long TrailScene(ItemHandle item, ItemEvent *event)
+{
+    short picture, frame;
 
     switch (event->kind) {
     case openItem:
-        if (!(**item).data) {
-            if (displayGame->count == 1)
-                GetIndString(text, raftingStrings, 1);
-            else
-                GetIndString(text, raftingStrings, 2);
-            ParamText(text, 0, 0, 0);
-            (**item).attributes = welcomeStyle;
-            (**item).attributes.alignment = 1;
-        } else {
-            StartTimer(item, 60);
-            raftReported = false;
+        if ((**item).data) {
+            SetDPItem(item, 1, DisplayPicture, 0);
+            picture = trailSceneFrames[displayGame->landmark + 1];
+            frame = picture % 2;
+            picture /= 2;
+            SetItemPicture(item, 1, 5300 + picture, 15300 + picture,
+                           frame, displayDepth, false);
+            StartTimer(item, 4);
         }
-        return DIALOG_RESOURCE(0x030d, 9202);
+        return DIALOG_RESOURCE(sceneStyle, 5300);
     case tickItem:
-        if (raftReported) {
-            /* Once the losses have gone to the host, poll once a second.
-               Only the host tells the whole train to leave the river. */
-            waiting = CountFlags(displayGame, -1, 0, 1);
-            if (!waiting) {
-                Handle effect;
-                RgnHandle empty;
-
-                UnloadSeg(BeginRafting);
-                StopTimer(item);
-                if (displayGame->host == sender && displayGame->hostRoute == senderRoute) {
-                    SendPartyEvent(broadcast, 0, 6, 0, 0, 0);
-                    game->flags = finishedRafting;
-                }
-                effect = GetResource('snd ', 9006);
-                if (effect)
-                    HUnlock(effect);
-                empty = NewRgn();
-                SetClip(empty);
-                DisposeRgn(empty);
+        if (!(**item).suspendCount && displayHasColorQD) {
+            switch (trailSceneFrames[displayGame->landmark + 1]) {
+            case 3: case 4: case 5: case 7: case 9:
+            case 11: case 12: case 13:
+                CyclePictureColors();
             }
-        } else {
-            SendMessage(2, displayGame->host, displayGame->hostRoute, &raftDamage, sizeof(raftDamage), true);
-            raftReported = true;
         }
+        if (displayGame->milesLeft) {
+            QueueAction(ShowTrail);
+            QueueAction(MapPanel);
+        }
+        break;
+    case closeItem:
+        StopTimer(item);
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* The left panel tracks the local wagon's ration icon. The timer
+   requests a repaint only after the displayed model changes. */
+unsigned long RationsPanel(ItemHandle item, ItemEvent *event)
+{
+    short rations;
+
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data) {
+            SetDPItem(item, 1, DisplayPicture, 0);
+            SetItemPicture(item, 1, 5000, 15000, 0, displayDepth, false);
+            displayedRations = displayGame->records[displayGame->slots[localSlot]].rations;
+            SetButtonIcon(item, 5, 6030 + displayedRations, false);
+            StartTimer(item, 8);
+        }
+        return DIALOG_RESOURCE(rationsStyle, 5000);
+    case tickItem:
+        /* Button 5 uses consecutive icon IDs starting at 6030. The
+           wagon's ration code is already the offset into that group. */
+        rations = displayGame->records[displayGame->slots[localSlot]].rations;
+        if (rations != displayedRations) {
+            displayedRations = rations;
+            SetButtonIcon(item, 5, 6030 + displayedRations, true);
+        }
+        break;
+    case clickItem:
+        switch (event->detail.where.h) {
+        case 2:
+            OpenTrail();
+            break;
+        case 3:
+            QueueAction(TrailDialog);
+            QueueAction(MessageAction);
+            break;
+        case 4:
+            QueueAction(ShowTrail);
+            QueueAction(MessageAction);
+            QueueAction(WagonStatus);
+            break;
+        case 5:
+            QueueAction(ChooseRations);
+            QueueAction(MessageAction);
+            break;
+        case 6:
+            VisitStore();
+            break;
+        }
+        break;
+    case closeItem:
+        StopTimer(item);
         break;
     }
     return 1;
 }
 
-/* Trail panels use the displayed and saved models to detect changes.
-   The map and the landmark picture occupy the same part of the screen. */
-short mapMiles, displayedRations, displayedPace;
-short arrivedLandmark = -1;
-short displayDepth = 1;
-Boolean colorDisplay, displayHasColorQD;
-unsigned char articleText[6] = "\pthe ";
-unsigned char emptyArticle[2];
-/* Entry zero precedes the starting point. Frame 13 is shared by
-   several landmarks. The animated and still scenes use the same list. */
-short trailSceneFrames[];
+unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
+{
+    Str255 place;
 
-enum { wagonPaused = 128 };
-void SetButtonIcon(ItemHandle, short, short, Boolean);
-void SetItemPicture(ItemHandle, short, short, short, short, short, Boolean);
-void SetItemAlignment(ItemHandle, short, short);
-ItemHandle FindAction(ItemAction action);
-void CyclePictureColors(void);
-void BeginTalk(void);
-void BeginTrade(void);
-unsigned long MessageAction(ItemHandle, ItemEvent *);
-unsigned long DisplayPicture(ItemHandle, ItemEvent *);
-unsigned long ShowTrail(ItemHandle, ItemEvent *);
-unsigned long ShowStatus(ItemHandle, ItemEvent *);
-unsigned long TimeOutAction(ItemHandle, ItemEvent *);
-unsigned long ContinueAction(ItemHandle, ItemEvent *);
-unsigned long TrailDialog(ItemHandle, ItemEvent *);
-unsigned long WagonStatus(ItemHandle, ItemEvent *);
-unsigned long ChooseRations(ItemHandle, ItemEvent *);
-unsigned long ChoosePace(ItemHandle, ItemEvent *);
-unsigned long RestDialog(ItemHandle, ItemEvent *);
-unsigned long PacePanel(ItemHandle, ItemEvent *);
-unsigned long TrailScene(ItemHandle, ItemEvent *);
-unsigned long LandmarkCaption(ItemHandle, ItemEvent *);
-unsigned long MapPanel(ItemHandle, ItemEvent *);
-unsigned long RationsPanel(ItemHandle, ItemEvent *);
+    switch (event->kind) {
+    case openItem:
+        if (!(**item).data) {
+            GetIndString(place, 3002, displayGame->landmark + 2);
+            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3
+                || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
+                ReplaceString(articleText, place, emptyArticle);
+            ParamText(place, 0, 0, 0);
+        } else
+            SetItemAlignment(item, 1, 1);
+        return DIALOG_RESOURCE(captionStyle, 5400);
+    default:
+        return 0;
+        break;  /* MPW keeps the unreachable success return below. */
+    }
+    return 1;
+}
 
-/* The model supplies the distances in miles. Map steps use a
-   separate table with the same pair of routes for each leg. */
-typedef struct {
-    unsigned short direct, alternate;
-} LegLength;
-LegLength legMiles[], mapSteps[];
+/* Overlay the route on picture 5200 and reopen the trail display
+   once per new arrival before the final landmark. */
+unsigned long MapPanel(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data) {
+            StartTimer(item, 15);
+            SetDPItem(item, 1, DisplayPicture, 0);
+            SetItemPicture(item, 1, 5200, 15200, 0, displayDepth, false);
+            SetDPItem(item, 2, UpdateMap, 0);
+        }
+        return DIALOG_RESOURCE(mapStyle, 5200);
+    case tickItem:
+        if (arrivedLandmark != displayGame->landmark && displayGame->milesLeft == 0
+            && displayGame->landmark < 16 && previousLandmark != displayGame->landmark) {
+            arrivedLandmark = displayGame->landmark;
+            OpenTrail();
+        }
+        break;
+    case closeItem:
+        StopTimer(item);
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* The timer watches the saved mileage. A redraw event always repaints,
+   including the first draw after a suspended map becomes visible. */
+unsigned long UpdateMap(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data) {
+            mapMiles = 0;
+            StartTimer(item, 15);
+            OpenMapPaths();
+        }
+        break;
+    case tickItem:
+        if (mapMiles == (unsigned short)savedGame->totalMiles)
+            break;
+        mapMiles = savedGame->totalMiles;
+        if ((**item).suspendCount)
+            break;
+        /* Fall through to repaint after a change in mileage. */
+    case drawItem:
+        DrawMap();
+        break;
+    case closeItem:
+        CloseMapPaths();
+        StopTimer(item);
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* Returning from the crossing must refresh the landmark view even
+   though the model may still be at the same landmark. */
+void RefreshLandmark(void)
+{
+    previousLandmark = displayGame->landmark - 1;
+}
+
+/* The right panel follows the shared pace. The hunt button checks
+   for severe weather before checking whether the party can leave. */
+unsigned long PacePanel(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data) {
+            SetDPItem(item, 1, DisplayPicture, 0);
+            SetItemPicture(item, 1, 5800, 15800, 0, displayDepth, false);
+            displayedPace = displayGame->pace;
+            SetButtonIcon(item, 5, 6050 + displayedPace, false);
+            StartTimer(item, 8);
+        }
+        return DIALOG_RESOURCE(paceStyle, 5800);
+    case tickItem:
+        /* Another wagon can change the train's pace. Keep button 5
+           in step with the model using the icon group starting at 6050. */
+        if (displayGame->pace != displayedPace) {
+            displayedPace = displayGame->pace;
+            SetButtonIcon(item, 5, 6050 + displayedPace, true);
+        }
+        break;
+    case clickItem:
+        switch (event->detail.where.h) {
+        case 2:
+            BeginTrade();
+            QueueAction(MessageAction);
+            break;
+        case 3:
+            BeginTalk();
+            QueueAction(MessageAction);
+            break;
+        case 4:
+            QueueAction(RestDialog);
+            QueueAction(ShowTrail);
+            QueueAction(MessageAction);
+            break;
+        case 5:
+            QueueAction(ChoosePace);
+            QueueAction(MessageAction);
+            break;
+        case 6:
+            if (displayGame->weather >= 7)
+                QueueAction(HuntBadWeather);
+            else if (!CountFlags(displayGame, -1, wagonPaused, 0))
+                HuntRequest();
+            break;
+        }
+        break;
+    case closeItem:
+        StopTimer(item);
+        break;
+    }
+    return 1;
+}
+
+/* The map and a landmark scene share the middle of the trail screen.
+   At a stop, reopening the display can toggle between the two. */
+void OpenTrail(void)
+{
+    if (arrivedLandmark > displayGame->landmark) {
+        arrivedLandmark = -1;
+        previousLandmark = -2;
+    }
+    QueueAction(RationsPanel);
+    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16
+        || previousLandmark == displayGame->landmark) {
+        QueueAction(ShowTrail);
+        QueueAction(MapPanel);
+    } else if ((!FindAction(MapPanel) && !FindAction(TrailScene)) || FindAction(MapPanel)) {
+        QueueAction(TrailScene);
+        QueueAction(LandmarkCaption);
+    } else {
+        QueueAction(ShowTrail);
+        QueueAction(MapPanel);
+    }
+    QueueAction(MessageAction);
+    QueueAction(ShowStatus);
+    if (displayGame->flags & trainMoving)
+        QueueAction(TimeOutAction);
+    else
+        QueueAction(ContinueAction);
+    QueueAction(PacePanel);
+    ClearDialogKeys();
+}
+
+/* Count only the completed legs in the current path. A previous
+   landmark in another path means this path starts at step zero. */
+short CompletedMapSteps(short leg, short path)
+{
+    short last, steps, first, i;
+
+    steps = 0;
+    first = -1;
+    switch (leg) {
+    case 0: case 1: case 2: case 3: case 4: case 5: case 6:
+        if (path == firstStretch)
+            first = 0;
+        break;
+    case 7: case 8: case 9:
+        if (path == greenRiverCutoff || path == fortBridgerRoute)
+            first = 7;
+        break;
+    case 10: case 11: case 12: case 13:
+        if (path == middleStretch)
+            first = 10;
+        break;
+    case 14: case 15:
+        if (path == dallesCutoff || path == fortWallaWallaRoute)
+            first = 14;
+        break;
+    case 16:
+        if (path == finalAlternate || path == finalNormal)
+            first = 16;
+        break;
+    }
+    last = leg;
+    if (first >= 0)
+        for (i = first; i <= last; ++i)
+            steps += MapLegSteps(i);
+    return steps;
+}
+
+/* Each fork has its own pair of resources with common endpoints.
+   GetHandleSize returns bytes and each map step occupies two. */
+void CountMapSteps(short path, short *count, short *length)
+{
+    *length = (short)GetHandleSize((Handle)mapPaths[path]) / 2;
+    switch (path) {
+    case firstStretch:
+        MapProgress(-1, 6, count, length, path);
+        break;
+    case greenRiverCutoff:
+        MapProgress(6, 9, count, length, path);
+        break;
+    case fortBridgerRoute:
+        MapProgress(6, 9, count, length, path);
+        break;
+    case middleStretch:
+        MapProgress(9, 13, count, length, path);
+        break;
+    case dallesCutoff:
+        MapProgress(13, 15, count, length, path);
+        break;
+    case fortWallaWallaRoute:
+        MapProgress(13, 15, count, length, path);
+        break;
+    case finalAlternate:
+        MapProgress(15, 16, count, length, path);
+        break;
+    case finalNormal:
+        MapProgress(15, 16, count, length, path);
+        break;
+    }
+}
+
+/* The first square marks Independence. Each route bit chooses the
+   set of offsets to follow at one of the three forks. */
+void DrawMap(void)
+{
+    Rect square, *marker;
+    RGBColor red, foreground;
+
+    if ((unsigned short)displayGame->totalMiles > 0) {
+        if (colorDisplay) {
+            red.red = 65535;
+            red.blue = red.green = 0;
+            GetForeColor(&foreground);
+            RGBForeColor(&red);
+        } else {
+            ForeColor(blackColor);
+        }
+        marker = &square;
+        SetRect(marker, 294, 192, 296, 194);
+        PaintRect(marker);
+        DrawMapPath(firstStretch, marker);
+        if (displayGame->routeChoice & 1)
+            DrawMapPath(greenRiverCutoff, marker);
+        else
+            DrawMapPath(fortBridgerRoute, marker);
+        DrawMapPath(middleStretch, marker);
+        if (displayGame->routeChoice & 2)
+            DrawMapPath(dallesCutoff, marker);
+        else
+            DrawMapPath(fortWallaWallaRoute, marker);
+        if (displayGame->routeChoice & 4)
+            DrawMapPath(finalAlternate, marker);
+        else
+            DrawMapPath(finalNormal, marker);
+        if (colorDisplay)
+            RGBForeColor(&foreground);
+    }
+}
+
+/* Leave the marker at this path's endpoint for the next path. */
+void DrawMapPath(short path, Rect *marker)
+{
+    short count, length, i;
+    MapPath offsets;
+
+    CountMapSteps(path, &count, &length);
+    if (count > 0 && count > length)
+        count = length;
+    if (count > 0) {
+        offsets = mapPaths[path];
+        for (i = 0; i < count; ++i) {
+            OffsetRect(marker, (*offsets)[i].h, (*offsets)[i].v);
+            PaintRect(marker);
+        }
+    }
+}
 
 /* On legs 8 and 15 a shortcut leaves miles unassigned. The diskette
    returns the incoming D6 word in these cases. The matching step
@@ -1170,56 +1529,20 @@ short MapLegSteps(short leg)
     return steps;
 }
 
-/* The trail is drawn with eight HVof resources. Each pair of signed
-   bytes moves a two-pixel square one step from its previous position.
-   The alternate counts include the legs on either side of a shortcut. */
-typedef struct {
-    signed char h, v;
-} MapStep;
-typedef MapStep **MapPath;
-
-enum {
-    firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch,
-    dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal
-};
-
-MapPath mapPaths[8];
-
-/* Count only the completed legs in the current path. A previous
-   landmark in another path means this path starts at step zero. */
-short CompletedMapSteps(short leg, short path)
+void CloseMapPaths(void)
 {
-    short last, steps, first, i;
+    short path;
 
-    steps = 0;
-    first = -1;
-    switch (leg) {
-    case 0: case 1: case 2: case 3: case 4: case 5: case 6:
-        if (path == firstStretch)
-            first = 0;
-        break;
-    case 7: case 8: case 9:
-        if (path == greenRiverCutoff || path == fortBridgerRoute)
-            first = 7;
-        break;
-    case 10: case 11: case 12: case 13:
-        if (path == middleStretch)
-            first = 10;
-        break;
-    case 14: case 15:
-        if (path == dallesCutoff || path == fortWallaWallaRoute)
-            first = 14;
-        break;
-    case 16:
-        if (path == finalAlternate || path == finalNormal)
-            first = 16;
-        break;
-    }
-    last = leg;
-    if (first >= 0)
-        for (i = first; i <= last; ++i)
-            steps += MapLegSteps(i);
-    return steps;
+    for (path = 0; path < 8; ++path)
+        ReleaseResource((Handle)mapPaths[path]);
+}
+
+void OpenMapPaths(void)
+{
+    short path;
+
+    for (path = 0; path < 8; ++path)
+        mapPaths[path] = (MapPath)GetResource('HVof', 128 + path);
 }
 
 /* Draw the entire path after its last leg, none before it, and a
@@ -1246,397 +1569,55 @@ void MapProgress(short before, short end, short *count, short *length, short pat
     }
 }
 
-/* Each fork has its own pair of resources with common endpoints.
-   GetHandleSize returns bytes and each map step occupies two. */
-void CountMapSteps(short path, short *count, short *length)
+/* Send the accumulated losses once. After the last wagon finishes,
+   the host broadcasts the arrival and the dialog clears the clip. */
+unsigned long RaftLanding(ItemHandle item, ItemEvent *event)
 {
-    *length = (short)GetHandleSize((Handle)mapPaths[path]) / 2;
-    switch (path) {
-    case firstStretch:
-        MapProgress(-1, 6, count, length, path);
-        break;
-    case greenRiverCutoff:
-        MapProgress(6, 9, count, length, path);
-        break;
-    case fortBridgerRoute:
-        MapProgress(6, 9, count, length, path);
-        break;
-    case middleStretch:
-        MapProgress(9, 13, count, length, path);
-        break;
-    case dallesCutoff:
-        MapProgress(13, 15, count, length, path);
-        break;
-    case fortWallaWallaRoute:
-        MapProgress(13, 15, count, length, path);
-        break;
-    case finalAlternate:
-        MapProgress(15, 16, count, length, path);
-        break;
-    case finalNormal:
-        MapProgress(15, 16, count, length, path);
-        break;
-    }
-}
-
-/* Leave the marker at this path's endpoint for the next path. */
-void DrawMapPath(short path, Rect *marker)
-{
-    short count, length, i;
-    MapPath offsets;
-
-    CountMapSteps(path, &count, &length);
-    if (count > 0 && count > length)
-        count = length;
-    if (count > 0) {
-        offsets = mapPaths[path];
-        for (i = 0; i < count; ++i) {
-            OffsetRect(marker, (*offsets)[i].h, (*offsets)[i].v);
-            PaintRect(marker);
-        }
-    }
-}
-
-/* The first square marks Independence. Each route bit chooses the
-   set of offsets to follow at one of the three forks. */
-void DrawMap(void)
-{
-    Rect square, *marker;
-    RGBColor red, foreground;
-
-    if ((unsigned short)displayGame->totalMiles > 0) {
-        if (colorDisplay) {
-            red.red = 65535;
-            red.blue = red.green = 0;
-            GetForeColor(&foreground);
-            RGBForeColor(&red);
-        } else {
-            ForeColor(blackColor);
-        }
-        marker = &square;
-        SetRect(marker, 294, 192, 296, 194);
-        PaintRect(marker);
-        DrawMapPath(firstStretch, marker);
-        if (displayGame->routeChoice & 1)
-            DrawMapPath(greenRiverCutoff, marker);
-        else
-            DrawMapPath(fortBridgerRoute, marker);
-        DrawMapPath(middleStretch, marker);
-        if (displayGame->routeChoice & 2)
-            DrawMapPath(dallesCutoff, marker);
-        else
-            DrawMapPath(fortWallaWallaRoute, marker);
-        if (displayGame->routeChoice & 4)
-            DrawMapPath(finalAlternate, marker);
-        else
-            DrawMapPath(finalNormal, marker);
-        if (colorDisplay)
-            RGBForeColor(&foreground);
-    }
-}
-
-void OpenMapPaths(void)
-{
-    short path;
-
-    for (path = 0; path < 8; ++path)
-        mapPaths[path] = (MapPath)GetResource('HVof', 128 + path);
-}
-
-void CloseMapPaths(void)
-{
-    short path;
-
-    for (path = 0; path < 8; ++path)
-        ReleaseResource((Handle)mapPaths[path]);
-}
-
-void ClearAppleAction(void)
-{
-    CloseAction(MessageAction);
-}
-
-/* Returning from the crossing must refresh the landmark view even
-   though the model may still be at the same landmark. */
-void RefreshLandmark(void)
-{
-    previousLandmark = displayGame->landmark - 1;
-}
-
-/* The timer watches the saved mileage. A redraw event always repaints,
-   including the first draw after a suspended map becomes visible. */
-unsigned long UpdateMap(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            mapMiles = 0;
-            StartTimer(item, 15);
-            OpenMapPaths();
-        }
-        break;
-    case tickItem:
-        if (mapMiles == (unsigned short)savedGame->totalMiles)
-            break;
-        mapMiles = savedGame->totalMiles;
-        if ((**item).suspendCount)
-            break;
-        /* Fall through to repaint after a change in mileage. */
-    case drawItem:
-        DrawMap();
-        break;
-    case closeItem:
-        CloseMapPaths();
-        StopTimer(item);
-        break;
-    default:
-        return 0;
-    }
-    return 1;
-}
-
-/* Overlay the route on picture 5200 and reopen the trail display
-   once per new arrival before the final landmark. */
-unsigned long MapPanel(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            StartTimer(item, 15);
-            SetItemHandler(item, 1, DisplayPicture, 0);
-            SetItemPicture(item, 1, 5200, 15200, 0, displayDepth, false);
-            SetItemHandler(item, 2, UpdateMap, 0);
-        }
-        return DIALOG_RESOURCE(0x0103, 5200);
-    case tickItem:
-        if (arrivedLandmark != displayGame->landmark && displayGame->milesLeft == 0
-            && displayGame->landmark < 16 && previousLandmark != displayGame->landmark) {
-            arrivedLandmark = displayGame->landmark;
-            OpenTrail();
-        }
-        break;
-    case closeItem:
-        StopTimer(item);
-        break;
-    default:
-        return 0;
-    }
-    return 1;
-}
-
-/* The map and a landmark scene share the middle of the trail screen.
-   At a stop, reopening the display can toggle between the two. */
-void OpenTrail(void)
-{
-    if (arrivedLandmark > displayGame->landmark) {
-        arrivedLandmark = -1;
-        previousLandmark = -2;
-    }
-    QueueAction(RationsPanel);
-    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16
-        || previousLandmark == displayGame->landmark) {
-        QueueAction(ShowTrail);
-        QueueAction(MapPanel);
-    } else if ((!FindAction(MapPanel) && !FindAction(TrailScene)) || FindAction(MapPanel)) {
-        QueueAction(TrailScene);
-        QueueAction(LandmarkCaption);
-    } else {
-        QueueAction(ShowTrail);
-        QueueAction(MapPanel);
-    }
-    QueueAction(MessageAction);
-    QueueAction(ShowStatus);
-    if (displayGame->flags & 2)
-        QueueAction(TimeOutAction);
-    else
-        QueueAction(ContinueAction);
-    QueueAction(PacePanel);
-    ClearDialogKeys();
-}
-
-/* The left panel tracks the local wagon's ration icon. The timer
-   requests a repaint only after the displayed model changes. */
-unsigned long RationsPanel(ItemHandle item, ItemEvent *event)
-{
-    short rations;
-
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            SetItemHandler(item, 1, DisplayPicture, 0);
-            SetItemPicture(item, 1, 5000, 15000, 0, displayDepth, false);
-            displayedRations = displayGame->records[displayGame->slots[localSlot]].rations;
-            SetButtonIcon(item, 5, 6030 + displayedRations, false);
-            StartTimer(item, 8);
-        }
-        return DIALOG_RESOURCE(0x0101, 5000);
-    case tickItem:
-        /* Button 5 uses consecutive icon IDs starting at 6030. The
-           wagon's ration code is already the offset into that group. */
-        rations = displayGame->records[displayGame->slots[localSlot]].rations;
-        if (rations != displayedRations) {
-            displayedRations = rations;
-            SetButtonIcon(item, 5, 6030 + displayedRations, true);
-        }
-        break;
-    case clickItem:
-        switch (event->detail.where.h) {
-        case 2:
-            OpenTrail();
-            break;
-        case 3:
-            QueueAction(TrailDialog);
-            QueueAction(MessageAction);
-            break;
-        case 4:
-            QueueAction(ShowTrail);
-            QueueAction(MessageAction);
-            QueueAction(WagonStatus);
-            break;
-        case 5:
-            QueueAction(ChooseRations);
-            QueueAction(MessageAction);
-            break;
-        case 6:
-            VisitStore();
-            break;
-        }
-        break;
-    case closeItem:
-        StopTimer(item);
-        break;
-    }
-    return 1;
-}
-
-unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
-{
-    Str255 place;
+    Str255 text;
+    short waiting;
 
     switch (event->kind) {
     case openItem:
         if (!(**item).data) {
-            GetIndString(place, 3002, displayGame->landmark + 2);
-            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3
-                || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
-                ReplaceString(articleText, place, emptyArticle);
-            ParamText(place, 0, 0, 0);
-        } else
-            SetItemAlignment(item, 1, 1);
-        return DIALOG_RESOURCE(0x0105, 5400);
-    default:
-        return 0;
-        break;  /* MPW keeps the unreachable success return below. */
-    }
-    return 1;
-}
-
-/* Each picture has two frames. The low bit selects the frame and
-   the remaining bits select the monochrome and color resource pair. */
-unsigned long TrailScene(ItemHandle item, ItemEvent *event)
-{
-    short picture, frame;
-
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            SetItemHandler(item, 1, DisplayPicture, 0);
-            picture = trailSceneFrames[displayGame->landmark + 1];
-            frame = picture % 2;
-            picture /= 2;
-            SetItemPicture(item, 1, 5300 + picture, 15300 + picture,
-                           frame, displayDepth, false);
-            StartTimer(item, 4);
+            if (displayGame->count == 1)
+                GetIndString(text, raftingStrings, 1);
+            else
+                GetIndString(text, raftingStrings, 2);
+            ParamText(text, 0, 0, 0);
+            (**item).attributes = welcomeStyle;
+            (**item).attributes.alignment = 1;
+        } else {
+            StartTimer(item, 60);
+            raftReported = false;
         }
-        return DIALOG_RESOURCE(0x0104, 5300);
+        return DIALOG_RESOURCE(foregroundStyle, 9202);
     case tickItem:
-        if (!(**item).suspendCount && displayHasColorQD) {
-            switch (trailSceneFrames[displayGame->landmark + 1]) {
-            case 3: case 4: case 5: case 7: case 9:
-            case 11: case 12: case 13:
-                CyclePictureColors();
+        if (raftReported) {
+            /* Once the losses have gone to the host, poll once a second.
+               Only the host tells the whole train to leave the river. */
+            waiting = CountFlags(displayGame, -1, 0, 1);
+            if (!waiting) {
+                Handle effect;
+                RgnHandle empty;
+
+                UnloadSeg(BeginRafting);
+                StopTimer(item);
+                if (displayGame->host == sender && displayGame->hostRoute == senderRoute) {
+                    SendPartyEvent(broadcast, 0, 6, 0, 0, 0);
+                    game->flags = trainFinished;
+                }
+                effect = GetResource('snd ', 9006);
+                if (effect)
+                    HUnlock(effect);
+                empty = NewRgn();
+                SetClip(empty);
+                DisposeRgn(empty);
             }
+        } else {
+            SendMessage(2, displayGame->host, displayGame->hostRoute, &raftDamage, sizeof(raftDamage), true);
+            raftReported = true;
         }
-        if (displayGame->milesLeft) {
-            QueueAction(ShowTrail);
-            QueueAction(MapPanel);
-        }
-        break;
-    case closeItem:
-        StopTimer(item);
-        break;
-    default:
-        return 0;
-    }
-    return 1;
-}
-
-/* The right panel follows the shared pace. The hunt button checks
-   for severe weather before checking whether the party can leave. */
-unsigned long PacePanel(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            SetItemHandler(item, 1, DisplayPicture, 0);
-            SetItemPicture(item, 1, 5800, 15800, 0, displayDepth, false);
-            displayedPace = displayGame->pace;
-            SetButtonIcon(item, 5, 6050 + displayedPace, false);
-            StartTimer(item, 8);
-        }
-        return DIALOG_RESOURCE(0x0109, 5800);
-    case tickItem:
-        /* Another wagon can change the train's pace. Keep button 5
-           in step with the model using the icon group starting at 6050. */
-        if (displayGame->pace != displayedPace) {
-            displayedPace = displayGame->pace;
-            SetButtonIcon(item, 5, 6050 + displayedPace, true);
-        }
-        break;
-    case clickItem:
-        switch (event->detail.where.h) {
-        case 2:
-            BeginTrade();
-            QueueAction(MessageAction);
-            break;
-        case 3:
-            BeginTalk();
-            QueueAction(MessageAction);
-            break;
-        case 4:
-            QueueAction(RestDialog);
-            QueueAction(ShowTrail);
-            QueueAction(MessageAction);
-            break;
-        case 5:
-            QueueAction(ChoosePace);
-            QueueAction(MessageAction);
-            break;
-        case 6:
-            if (displayGame->weather >= 7)
-                QueueAction(HuntBadWeather);
-            else if (!CountFlags(displayGame, -1, wagonPaused, 0))
-                HuntRequest();
-            break;
-        }
-        break;
-    case closeItem:
-        StopTimer(item);
         break;
     }
     return 1;
 }
-
-/* Eighteen stops give seventeen legs. Both tables occupy the space
-   for eighteen pairs before the next table in the A5 image. The final
-   pair stays zero and the route calculations stop at index 16. */
-enum { trailStopCount = 18 };
-LegLength mapSteps[trailStopCount] = {
-    {4, 0}, {12, 0}, {7, 0}, {22, 0}, {6, 0}, {15, 0},
-    {6, 0}, {8, 3}, {4, 0}, {7, 8}, {4, 0}, {14, 0},
-    {8, 0}, {11, 0}, {8, 12}, {7, 0}, {10, 7}
-};
-
-short trailSceneFrames[trailStopCount] = {
-    0, 13, 13, 1, 2, 3, 4, 5, 6, 13, 7, 8, 13, 9, 10, 11, 12, 14
-};

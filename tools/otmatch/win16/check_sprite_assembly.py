@@ -2,7 +2,7 @@
 
 The CD has one ANIMATE.CPP line record per assembly instruction. An optional
 Borland 3.1 link must reproduce those bytes and bind each record to its own
-ANIROWS.CPP instruction, including when compiled as part of ANIMATE.CPP.
+ANIMATE.CPP instruction at the original line and segment offset.
 """
 import argparse
 import json
@@ -13,7 +13,7 @@ from bc31 import segment
 from check_bc31_link import CD_EXE, functions
 from match_win16 import ROOT, check, digest
 
-SOURCE = ROOT / 'src/otwin16/anirows.cpp'
+SOURCE = ROOT / 'src/otwin16/animate.cpp'
 CLEAR = '@AnimationObject@ClearOffscreen$qm5Imageupzc'
 COPY = '@AnimationObject@CopyObject$qm15AnimationObjectupzcm5Image'
 
@@ -68,8 +68,7 @@ def source_lines(text):
         blocks = list(BLOCK.finditer(body))
         check(len(blocks) == count, f'Unexpected assembly block count in {method}')
         low, high = blocks[0].start(), blocks[-1].end()
-        check(re.search(r'#if\s+__BORLANDC__\s*==\s*0x410\b[^#]*$', body[:low]) and
-              re.match(r'\s*#else\b', body[high:]), f'Wrong Borland branch in {method}')
+        check('#' not in body, f'Unexpected preprocessor directive in {method}')
         regions.append((start+low, start+high))
         if name == COPY:
             check(re.search(r'if\s*\(\s*!\s*direction\s*\)\s*\{\s*$', body[:low]),
@@ -88,56 +87,9 @@ def source_lines(text):
     return checked
 
 
-def check_grouped_source(combined, text):
-    # Keep the original line of each instruction. Assembling the 3.1
-    # source drops a different number of BC5 lines before each loop.
-    numbered = list(enumerate(text.splitlines(keepends=True), 1))
-    if text not in combined:
-        headers = ('#include <segdefs.h>', '#include "animate.h"', '#include <segdos.h>')
-        prefix = combined.split('// ANIMATE.CPP.', 1)[0].splitlines()
-        kernel = '    typedef struct { static LPWORD _AHINCR; } Data;'
-        typed = kernel in prefix
-        expected = [headers[1]] if typed else list(headers)
-        for header in headers:
-            check(prefix.count(header) == combined.splitlines().count(header) ==
-                  expected.count(header) and text.splitlines().count(header) == 1,
-                  f'Wrong grouped header {header}')
-        check([h for h in prefix if h in headers] == expected, 'Wrong sprite header order')
-        if typed:
-            check(prefix.count(kernel) == 1 and prefix.index(kernel) > prefix.index(headers[1]),
-                  'Wrong KERNEL declaration')
-            numbered = [(n, line.replace('__SegIncr', '(unsigned)&Kernel::Data::_AHINCR'))
-                        for n, line in numbered]
-        numbered = [(n, line.replace('#include "animate.h"', '')) for n, line in numbered
-                    if line.rstrip() not in (headers[0], headers[2])]
-        text = ''.join(line for _, line in numbered)
-    if text not in combined:
-        # Check the six guarded pairs independently of the build driver.
-        # Older grouped builds kept both branches and let BCC choose.
-        selected = []
-        branch, groups = None, 0
-        for n, line in numbered:
-            if line.startswith('#if'):
-                check(branch is None and line.strip() == '#if __BORLANDC__ == 0x410',
-                      'Unexpected sprite compiler test')
-                branch = True
-            elif line.startswith('#else'):
-                check(branch is True, 'Missing sprite 3.1 branch')
-                branch = False
-            elif line.startswith('#endif'):
-                check(branch is False, 'Missing sprite BC5 alternative')
-                branch = None
-                groups += 1
-            elif branch is not False:
-                selected.append((n, line))
-        check(groups == 6 and branch is None, 'Incomplete sprite compiler tests')
-        numbered = selected
-        text = ''.join(line for _, line in numbered)
-    check(combined.count(text) == 1, 'Missing or ambiguous sprite source in ANIMATE.CPP')
-    start = combined.index(text)
-    check(not start or combined[start - 1] == '\n', 'Invalid sprite source boundary')
-    first = combined.count('\n', 0, start) + 1
-    return {n: i for i, (n, _) in enumerate(numbered, first)}
+def check_staged_source(staged, text):
+    # ANIMATE has no private messages. Only line endings may change in DOS.
+    check(staged.splitlines() == text.splitlines(), 'Changed ANIMATE.CPP input')
 
 
 def audit(cd, image, lines, browser, module=None):
@@ -147,11 +99,9 @@ def audit(cd, image, lines, browser, module=None):
     fixups = segment(image, 27)[2] if rebuilt else ()
     result = {}
     consumed = {CLEAR: 0, COPY: 0}
-    filename, mapping = 'ANIROWS.CPP', None
-    if rebuilt and rebuilt[CLEAR]['lines'][0]['source'] == 'ANIMATE.CPP':
-        check(module and module.is_file(), 'Supply the grouped ANIMATE.CPP with --module')
-        filename = 'ANIMATE.CPP'
-        mapping = check_grouped_source(module.read_text('latin1'), SOURCE.read_text('latin1'))
+    if rebuilt:
+        check(module and module.is_file(), 'Supply the compiled ANIMATE.CPP with --module')
+        check_staged_source(module.read_text('latin1'), SOURCE.read_text('latin1'))
     for name, label, start, end, groups in SPANS:
         numbers = [n for lo, hi in groups for n in range(lo, hi+1)]
         pos = consumed[name]
@@ -174,11 +124,8 @@ def audit(cd, image, lines, browser, module=None):
             check((linked['address'], linked['size']) == (address, size), 'Unexpected linked scope')
             actual = [(r['offset'], r['line'], r['source']) for r in linked['lines']
                       if start <= r['offset'] < end]
-            if mapping is not None:
-                check(all(n in mapping for n in source), f'Missing source for {label}')
-                source = [mapping[n] for n in source]
-                check(source == numbers, f'Changed ANIMATE.CPP instruction lines for {label}')
-            expected = [(offset, line, filename) for offset, line in zip(offsets, source)]
+            check(source == numbers, f'Changed ANIMATE.CPP instruction lines for {label}')
+            expected = [(offset, line, 'ANIMATE.CPP') for offset, line in zip(offsets, source)]
             check(actual == expected,
                   f'Wrong linked lines for {label}')
             at = linked['file_offset'] + start - linked['offset']
@@ -208,21 +155,17 @@ def self_test(cd, image, text, lines, browser, module=None):
             raise ValueError(f'Accepted changed source at {before}')
     if image:
         scopes = functions(image, True, browser=browser)
-        if scopes[CLEAR]['lines'][0]['source'] == 'ANIMATE.CPP':
-            combined = module.read_text('latin1')
-            if text not in combined:
-                selector = ('#include <segdos.h>' if '#include <segdos.h>' in combined
-                            else 'static LPWORD _AHINCR;')
-                for before, after in ((selector, ''),
-                                      ('#include "animate.h"', '#include "animate.h"\n#include "animate.h"'),
-                                      ('add si, 1', 'inc si')):
-                    check(before in combined, 'Stale grouped source control')
-                    try:
-                        check_grouped_source(combined.replace(before, after, 1), text)
-                    except ValueError:
-                        rejected += 1
-                    else:
-                        raise ValueError(f'Accepted changed grouped source at {before}')
+        staged = module.read_text('latin1')
+        for before, after in (('void NEAR PASCAL __AHSHIFT(void);', ''),
+                              ('#include "animate.h"', '#include "animate.h"\n#include "animate.h"'),
+                              ('add si, 1', 'inc si')):
+            check(before in staged, 'Stale staged source control')
+            try:
+                check_staged_source(staged.replace(before, after, 1), text)
+            except ValueError:
+                rejected += 1
+            else:
+                raise ValueError(f'Accepted changed staged source at {before}')
         for name, label, start, _, _ in SPANS:
             fn = scopes[name]
             altered = bytearray(image)
@@ -242,14 +185,14 @@ def main():
     parser.add_argument('image', type=Path, nargs='?', help='Optional linked Borland 3.1 OREGON.EXE')
     parser.add_argument('--original', type=Path, default=ROOT/'Sample/Oregon Trail CD/OTWIN/OREGON.EXE')
     parser.add_argument('--browser', action='store_true', help='Use a Borland -R link')
-    parser.add_argument('--module', type=Path, help='Grouped ANIMATE.CPP used to build this EXE')
+    parser.add_argument('--module', type=Path, help='Staged ANIMATE.CPP used to build this EXE')
     parser.add_argument('--self-test', action='store_true')
     args = parser.parse_args()
     browser = args.browser
     module = args.module
     if args.image:
         if module is None:
-            module = args.image.parent.parent/'modules/animate.cpp'
+            module = args.image.parent/'ANIMATE.CPP'
         check(not args.image.samefile(args.original), 'Supply a separate rebuilt image')
     for path in SOURCE.parent.rglob('*'):
         if path != SOURCE and path.suffix.lower() in ('.c', '.cpp', '.h', '.hpp', '.inc', '.inl'):

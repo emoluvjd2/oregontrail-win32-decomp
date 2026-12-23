@@ -1,14 +1,6 @@
 /* Macintosh diskette About panel, system information and owner name.
    Startup shows the owner information for up to two seconds. */
-#include <Dialogs.h>
-#include <Events.h>
-#include <Files.h>
-#include <Memory.h>
-#include <OSUtils.h>
-#include <Resources.h>
-#include <SegLoad.h>
-#include <TextEdit.h>
-#include <ToolUtils.h>
+#include "startup_data.h"
 
 #pragma segment About
 
@@ -34,29 +26,6 @@ typedef struct {
 #define DblTime (*(long *)0x02f0)
 #define ApplLimit (*(Ptr *)0x0130)
 #define ApplZone (*(Ptr *)0x02aa)
-
-unsigned char registrationCaption[16] = DISK_MESSAGE(registrationCaption);
-unsigned char getUserError[14] = "\pGetUserInfo";
-unsigned char releaseUserError[32] = DISK_MESSAGE(releaseUserError);
-unsigned char setupGetError[26] = DISK_MESSAGE(setupGetError);
-unsigned char setupReleaseError[30] = DISK_MESSAGE(setupReleaseError);
-unsigned char changeKeyError[34] = DISK_MESSAGE(changeKeyError);
-unsigned char updateKeyError[32] = DISK_MESSAGE(updateKeyError);
-
-Str255 applicationName;
-/* Personalize still sets showOwner as in the older About dialog.
-   This version always fills in the four registration fields. */
-short showOwner, applicationVolume, applicationFile;
-short applicationLocked, diskLocked, demonstration;
-/* The color picture, version line and registration fields are shared
-   by the splash screen and About box. GetDItem fills these together. */
-short aboutKind;
-Handle aboutHandle;
-Rect aboutBounds;
-short showSystemInfo;
-Rect creditArea;
-Boolean colorDisplay;
-SysEnvRec systemInfo;
 
 void CenterDialog(DialogPtr dialog);
 void CenterDialogBounds(Rect *bounds);
@@ -89,6 +58,14 @@ void CancelStartup(void);
 Boolean ValidateResponse(const unsigned char *challenge, const unsigned char *entered);
 void FormatHex(long value, Str255 text);
 static void RegistrationResponse(const unsigned char *challenge, Str255 text);
+
+/* Version 1.0 indents the machine name and offsets the labels by two
+   pixels. Here the name starts on the boundary and labels end six
+   pixels to its left. */
+enum { machineIndent = 0, labelGap = 6 };
+
+unsigned long ParseHex(const unsigned char *text);
+void DecodeAboutString(Str255 text);
 
 /* Double-click the picture to switch between credits and system
    information. The registration link shares its click timer. */
@@ -149,7 +126,7 @@ void AboutDialog(void)
                         if (!demonstration) {
                             HideDItem(dialog, 11);
                             GetDItem(dialog, 7, &aboutKind, &aboutHandle, &aboutBounds);
-                            SetIText(aboutHandle, registrationCaption);
+                            SetIText(aboutHandle, DISK_MESSAGE(registrationCaption));
                             SetAboutRegistration(dialog);
                         }
                         DrawAboutDialog(dialog);
@@ -193,35 +170,6 @@ pascal Boolean FilterAboutDialog(DialogPtr dialog, EventRecord *event, short *it
     }
 
     return handled;
-}
-
-/* The resource stores each Pascal string in a 32-byte field.
-   The decoder works in place, so release the record after copying. */
-void GetUserInfo(Str255 caption, Str255 owner, Str255 organization, Str255 serial)
-{
-    Registration **user;
-    short saved, error;
-
-    saved = CurResFile();
-    UseResFile(applicationFile);
-    user = (Registration **)GetResource('MECC', registrationID);
-    if (!user) {
-        ReportError(0, getUserError);
-        return;
-    }
-    EncodeAboutString((**user).caption);
-    EncodeAboutString((**user).owner);
-    EncodeAboutString((**user).organization);
-    EncodeAboutString((**user).serial);
-    CopyString((**user).caption, caption);
-    CopyString((**user).owner, owner);
-    CopyString((**user).organization, organization);
-    CopyString((**user).serial, serial);
-    ReleaseResource((Handle)user);
-    error = ResError();
-    if (error != 0)
-        ReportError(error, releaseUserError);
-    UseResFile(saved);
 }
 
 /* Frame the default button and paint the custom panel before
@@ -278,89 +226,6 @@ void DrawCreditPanel(DialogPtr dialog)
     SetOrigin(0, 0);
     SetClip(saved);
     DisposeRgn(saved);
-}
-
-/* The About box uses the first of the two phone numbers in MECC 0. */
-void SetupInfo(DialogPtr dialog)
-{
-    Str255 text;
-    Handle resource;
-    short error;
-
-    resource = GetResource('MECC', 0);
-    if (!resource)
-        ReportError(0, setupGetError);
-    else {
-        CopyString((unsigned char *)&(*resource)[0], text);
-        ReleaseResource(resource);
-        error = ResError();
-        if (error != 0)
-            ReportError(error, setupReleaseError);
-        GetDItem(dialog, 6, &aboutKind, &aboutHandle, &aboutBounds);
-        SetIText(aboutHandle, text);
-    }
-}
-
-/* Keep the original dialog picture unless a color replacement
-   is available. The new picture uses the same item bounds. */
-void SetupPicture(DialogPtr dialog)
-{
-    PicHandle picture;
-
-    if (colorDisplay) {
-        picture = GetPicture(colorPicture);
-        if (picture) {
-            GetDItem(dialog, 2, &aboutKind, &aboutHandle, &aboutBounds);
-            ReleaseResource(aboutHandle);
-            SetDItem(dialog, 2, aboutKind, (Handle)picture, &aboutBounds);
-        }
-    }
-}
-
-/* The caption, owner, organization and serial fill items 7 to 10.
-   Read them together so all four come from the same resource. */
-void SetAboutRegistration(DialogPtr dialog)
-{
-    Str255 serial, owner, organization, caption;
-
-    GetUserInfo(caption, owner, organization, serial);
-    GetDItem(dialog, 7, &aboutKind, &aboutHandle, &aboutBounds);
-    SetIText(aboutHandle, caption);
-    GetDItem(dialog, 8, &aboutKind, &aboutHandle, &aboutBounds);
-    SetIText(aboutHandle, owner);
-    GetDItem(dialog, 9, &aboutKind, &aboutHandle, &aboutBounds);
-    SetIText(aboutHandle, organization);
-    GetDItem(dialog, 10, &aboutKind, &aboutHandle, &aboutBounds);
-    SetIText(aboutHandle, serial);
-}
-
-/* A mouse click dismisses the startup panel early. Otherwise
-   120 ticks give the reader about two seconds. */
-void ShowRegistration(void)
-{
-    DialogPtr dialog;
-    EventRecord event;
-    GrafPtr saved;
-    unsigned long start;
-
-    GetPort(&saved);
-    dialog = GetNewDialog(startupDialog, 0, (WindowPtr)-1);
-    if (dialog) {
-        SetPort(dialog);
-        CenterDialog(dialog);
-        ShowWindow(dialog);
-        SelectWindow(dialog);
-        SetupPicture(dialog);
-        SetupInfo(dialog);
-        SetAboutRegistration(dialog);
-        DrawDialog(dialog);
-        start = TickCount();
-        do {
-            WaitNextEvent(mDownMask, &event, 0, 0);
-        } while (TickCount() < start + startupTicks && event.what != mouseDown);
-    }
-    SetPort(saved);
-    DisposDialog(dialog);
 }
 
 void DrawKilobytes(long bytes, short x, short y)
@@ -476,11 +341,6 @@ void DrawCredits(void)
     TextFace(savedFace);
 }
 
-/* Version 1.0 indents the machine name and offsets the labels by two
-   pixels. Here the name starts on the boundary and labels end six
-   pixels to its left. */
-enum { machineIndent = 0, labelGap = 6 };
-
 /* Advance one row and align the label to the left of the values. */
 void DrawSystemLabel(short x, short *y, short index, short height, short gap)
 {
@@ -581,121 +441,50 @@ void DrawSystemInfo(void)
     TextFace(savedFace);
 }
 
-/* The edition stores the four display strings with the same XOR
-   mask. Keep the length byte intact so each remains a Pascal string. */
-void DecodeAboutString(Str255 text)
+/* A mouse click dismisses the startup panel early. Otherwise
+   120 ticks give the reader about two seconds. */
+void ShowRegistration(void)
 {
-    short length;
-    short i;
+    DialogPtr dialog;
+    EventRecord event;
+    GrafPtr saved;
+    unsigned long start;
 
-    length = text[0];
-    if (length > 0) {
-        for (i = 1; i <= length; ++i)
-            text[i] ^= 0xeb;
+    GetPort(&saved);
+    dialog = GetNewDialog(startupDialog, 0, (WindowPtr)-1);
+    if (dialog) {
+        SetPort(dialog);
+        CenterDialog(dialog);
+        ShowWindow(dialog);
+        SelectWindow(dialog);
+        SetupPicture(dialog);
+        SetupInfo(dialog);
+        SetAboutRegistration(dialog);
+        DrawDialog(dialog);
+        start = TickCount();
+        do {
+            WaitNextEvent(mDownMask, &event, 0, 0);
+        } while (TickCount() < start + startupTicks && event.what != mouseDown);
     }
+    SetPort(saved);
+    DisposDialog(dialog);
 }
 
-void EncodeAboutString(Str255 text)
+/* Center the stop alert by adjusting its resource bounds before
+   displaying it. Dismissing the alert exits the application. */
+void CancelStartup(void)
 {
-    DecodeAboutString(text);
-}
+    Handle alert;
+    Rect *bounds;
+    short answer;
 
-/* Replace the registration record in the application resource file. */
-void AddKeyResource(Registration **registration)
-{
-    FInfo info;
-    Handle previous;
-    short saved;
-    OSErr error;
-
-    saved = CurResFile();
-    UseResFile(applicationFile);
-    previous = GetResource('MECC', registrationID);
-    if (previous) {
-        SetResAttrs(previous, ~resProtected & GetResAttrs(previous));
-        RmveResource(previous);
-        DisposHandle(previous);
-        previous = 0;
-    }
-    DecodeAboutString((**registration).caption);
-    DecodeAboutString((**registration).owner);
-    DecodeAboutString((**registration).organization);
-    DecodeAboutString((**registration).serial);
-    AddResource((Handle)registration, 'MECC', registrationID, 0);
-    error = ResError();
-    if (error != 0)
-        ReportError(error, changeKeyError);
-    SetResAttrs((Handle)registration, resProtected | GetResAttrs((Handle)registration));
-    UpdateResFile(applicationFile);
-    error = ResError();
-    if (error != 0)
-        ReportError(error, updateKeyError);
-    ReleaseResource((Handle)registration);
-    UseResFile(saved);
-    if (error == 0) {
-        GetFInfo(applicationName, applicationVolume, &info);
-        info.fdFlags |= 0x40;
-        SetFInfo(applicationName, applicationVolume, &info);
-    }
-}
-
-/* Check write access before asking the owner to personalize the copy. */
-void Personalize(void)
-{
-    Registration **registration;
-    ParamBlockRec volume;
-    ParamBlockRec file;
-    Str255 volumeName, text;
-    OSErr error;
-
-    applicationFile = CurResFile();
-    UseResFile(applicationFile);
-    CopyString(CurApName, applicationName);
-    GetVol(volumeName, &applicationVolume);
-    demonstration = 1;
-    showOwner = 1;
-    volume.volumeParam.ioCompletion = 0;
-    volume.volumeParam.ioVolIndex = -1;
-    volume.volumeParam.ioNamePtr = volumeName;
-    volume.volumeParam.ioVRefNum = applicationVolume;
-    error = PBGetVInfo(&volume, false);
-    /* Check both the physical and software lock bits. */
-    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80)
-        + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
-    file.fileParam.ioCompletion = 0;
-    file.fileParam.ioVRefNum = applicationVolume;
-    file.fileParam.ioFVersNum = 0;
-    file.fileParam.ioFDirIndex = 0;
-    file.fileParam.ioNamePtr = applicationName;
-    error = PBGetFInfo(&file, false);
-    applicationLocked = file.fileParam.ioFlAttrib & 1;
-
-    /* Save the registration data separately from the resource map.
-       The first-run dialog can replace the resource on disk. */
-    registration = (Registration **)GetResource('MECC', registrationID);
-    DetachResource((Handle)registration);
-    HLock((Handle)registration);
-    if ((**registration).edition == personalizedCopy) {
-        if ((**registration).owner[0] == 0) {
-            if (!diskLocked && !applicationLocked) {
-                PersonalizeDialog((**registration).serial);
-                demonstration = 0;
-            } else {
-                GetIndString(text, aboutStrings, 3);
-                ShowWarning(text);
-                ExitToShell();
-            }
-        } else
-            demonstration = 0;
-    } else if ((**registration).edition == anonymousCopy)
-        demonstration = 0;
-    else if (!(**registration).edition)
-        CancelStartup();
-    else
-        demonstration = 1;
-    if (registration)
-        DisposHandle((Handle)registration);
-    ShowRegistration();
+    alert = GetResource('ALRT', 2008);
+    HLock(alert);
+    bounds = (Rect *)*alert;
+    CenterDialogBounds(bounds);
+    HUnlock(alert);
+    answer = StopAlert(2008, 0);
+    ExitToShell();
 }
 
 /* Keep the serial number supplied with a new copy. */
@@ -806,6 +595,130 @@ pascal Boolean FilterNameField(DialogPtr dialog, EventRecord *event, short *item
     return false;
 }
 
+/* Check write access before asking the owner to personalize the copy. */
+void Personalize(void)
+{
+    Registration **registration;
+    ParamBlockRec volume;
+    ParamBlockRec file;
+    Str255 volumeName, text;
+    OSErr error;
+
+    applicationFile = CurResFile();
+    UseResFile(applicationFile);
+    CopyString(CurApName, applicationName);
+    GetVol(volumeName, &applicationVolume);
+    demonstration = 1;
+    showOwner = 1;
+    volume.volumeParam.ioCompletion = 0;
+    volume.volumeParam.ioVolIndex = -1;
+    volume.volumeParam.ioNamePtr = volumeName;
+    volume.volumeParam.ioVRefNum = applicationVolume;
+    error = PBGetVInfo(&volume, false);
+    /* Check both the physical and software lock bits. */
+    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80)
+        + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
+    file.fileParam.ioCompletion = 0;
+    file.fileParam.ioVRefNum = applicationVolume;
+    file.fileParam.ioFVersNum = 0;
+    file.fileParam.ioFDirIndex = 0;
+    file.fileParam.ioNamePtr = applicationName;
+    error = PBGetFInfo(&file, false);
+    applicationLocked = file.fileParam.ioFlAttrib & 1;
+
+    /* Save the registration data separately from the resource map.
+       The first-run dialog can replace the resource on disk. */
+    registration = (Registration **)GetResource('MECC', registrationID);
+    DetachResource((Handle)registration);
+    HLock((Handle)registration);
+    if ((**registration).edition == personalizedCopy) {
+        if ((**registration).owner[0] == 0) {
+            if (!diskLocked && !applicationLocked) {
+                PersonalizeDialog((**registration).serial);
+                demonstration = 0;
+            } else {
+                GetIndString(text, aboutStrings, 3);
+                ShowWarning(text);
+                ExitToShell();
+            }
+        } else
+            demonstration = 0;
+    } else if ((**registration).edition == anonymousCopy)
+        demonstration = 0;
+    else if (!(**registration).edition)
+        CancelStartup();
+    else
+        demonstration = 1;
+    if (registration)
+        DisposHandle((Handle)registration);
+    ShowRegistration();
+}
+
+/* Pair the last digit with the first, then work inward. Combine
+   this reordered value with the original eight-digit number. */
+static void RegistrationResponse(const unsigned char *challenge, Str255 text)
+{
+    Str255 reordered;
+    unsigned long original, other;
+    short position, pair;
+
+    reordered[0] = 8;
+    original = ParseHex(challenge);
+    for (position = 1, pair = 0; position <= 8; position += 2, ++pair) {
+        reordered[position] = challenge[position + (7 - pair * 3L)];
+        reordered[position + 1] = challenge[(position + 1L) / 2];
+    }
+    other = ParseHex(reordered);
+    original ^= other;
+    FormatHex(original, text);
+}
+
+/* Read the high digit first. Each remaining digit leaves four
+   more bits to its right in the result. */
+unsigned long ParseHex(const unsigned char *text)
+{
+    short i;
+    unsigned long digit;
+    unsigned long result = 0;
+
+    for (i = 1; i <= text[0]; ++i) {
+        digit = text[i] >= 'A' && text[i] <= 'F' ? text[i] - ('A' - 10) : text[i] - '0';
+        result += digit << ((text[0] - i) * 4);
+    }
+    return result;
+}
+
+/* Write eight uppercase digits, keeping leading zeroes. The
+   length byte is separate from the eight characters. */
+void FormatHex(long value, Str255 text)
+{
+    short i;
+    char digits[] = {'0', '1', '2', '3', '4', '5', '6', '7',
+                     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+
+    text[0] = 8;
+    for (i = text[0]; i >= 1; --i) {
+        text[i] = digits[value & 15];
+        value >>= 4;
+    }
+}
+
+/* Check the Pascal length byte as well as all eight digits. */
+Boolean ValidateResponse(const unsigned char *challenge, const unsigned char *entered)
+{
+    Str255 expected;
+    short i;
+
+    if (challenge[0] != 8)
+        return false;
+    RegistrationResponse(challenge, expected);
+    for (i = 0; i <= 8; ++i) {
+        if (expected[i] != entered[i])
+            return false;
+    }
+    return true;
+}
+
 /* Ask for a response and a nonblank owner name. An invalid entry
    keeps the dialog open so the user can correct it. */
 void UnlockDialog(void)
@@ -912,84 +825,143 @@ pascal Boolean FilterUnlockDialog(DialogPtr dialog, EventRecord *event, short *i
     return false;
 }
 
-/* Center the stop alert by adjusting its resource bounds before
-   displaying it. Dismissing the alert exits the application. */
-void CancelStartup(void)
+/* Replace the registration record in the application resource file. */
+void AddKeyResource(Registration **registration)
 {
-    Handle alert;
-    Rect *bounds;
-    short answer;
+    FInfo info;
+    Handle previous;
+    short saved;
+    OSErr error;
 
-    alert = GetResource('ALRT', 2008);
-    HLock(alert);
-    bounds = (Rect *)*alert;
-    CenterDialogBounds(bounds);
-    HUnlock(alert);
-    answer = StopAlert(2008, 0);
-    ExitToShell();
+    saved = CurResFile();
+    UseResFile(applicationFile);
+    previous = GetResource('MECC', registrationID);
+    if (previous) {
+        SetResAttrs(previous, ~resProtected & GetResAttrs(previous));
+        RmveResource(previous);
+        DisposHandle(previous);
+        previous = 0;
+    }
+    DecodeAboutString((**registration).caption);
+    DecodeAboutString((**registration).owner);
+    DecodeAboutString((**registration).organization);
+    DecodeAboutString((**registration).serial);
+    AddResource((Handle)registration, 'MECC', registrationID, 0);
+    error = ResError();
+    if (error != 0)
+        ReportError(error, DISK_MESSAGE(changeKeyError));
+    SetResAttrs((Handle)registration, resProtected | GetResAttrs((Handle)registration));
+    UpdateResFile(applicationFile);
+    error = ResError();
+    if (error != 0)
+        ReportError(error, DISK_MESSAGE(updateKeyError));
+    ReleaseResource((Handle)registration);
+    UseResFile(saved);
+    if (error == 0) {
+        GetFInfo(applicationName, applicationVolume, &info);
+        info.fdFlags |= 0x40;
+        SetFInfo(applicationName, applicationVolume, &info);
+    }
 }
 
-/* Check the Pascal length byte as well as all eight digits. */
-Boolean ValidateResponse(const unsigned char *challenge, const unsigned char *entered)
+/* The edition stores the four display strings with the same XOR
+   mask. Keep the length byte intact so each remains a Pascal string. */
+void DecodeAboutString(Str255 text)
 {
-    Str255 expected;
+    short length;
     short i;
 
-    if (challenge[0] != 8)
-        return false;
-    RegistrationResponse(challenge, expected);
-    for (i = 0; i <= 8; ++i) {
-        if (expected[i] != entered[i])
-            return false;
-    }
-    return true;
-}
-
-/* Write eight uppercase digits, keeping leading zeroes. The
-   length byte is separate from the eight characters. */
-void FormatHex(long value, Str255 text)
-{
-    short i;
-    char digits[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
-
-    text[0] = 8;
-    for (i = text[0]; i >= 1; --i) {
-        text[i] = digits[value & 15];
-        value >>= 4;
+    length = text[0];
+    if (length > 0) {
+        for (i = 1; i <= length; ++i)
+            text[i] ^= 0xeb;
     }
 }
 
-/* Read the high digit first. Each remaining digit leaves four
-   more bits to its right in the result. */
-unsigned long ParseHex(const unsigned char *text)
+void EncodeAboutString(Str255 text)
 {
-    short i;
-    unsigned long digit;
-    unsigned long result = 0;
-
-    for (i = 1; i <= text[0]; ++i) {
-        digit = text[i] >= 'A' && text[i] <= 'F' ? text[i] - ('A' - 10) : text[i] - '0';
-        result += digit << ((text[0] - i) * 4);
-    }
-    return result;
+    DecodeAboutString(text);
 }
 
-/* Pair the last digit with the first, then work inward. Combine
-   this reordered value with the original eight-digit number. */
-static void RegistrationResponse(const unsigned char *challenge, Str255 text)
+/* The resource stores each Pascal string in a 32-byte field.
+   The decoder works in place, so release the record after copying. */
+void GetUserInfo(Str255 caption, Str255 owner, Str255 organization, Str255 serial)
 {
-    Str255 reordered;
-    unsigned long original, other;
-    short position, pair;
+    Registration **user;
+    short saved, error;
 
-    reordered[0] = 8;
-    original = ParseHex(challenge);
-    for (position = 1, pair = 0; position <= 8; position += 2, ++pair) {
-        reordered[position] = challenge[position + (7 - pair * 3L)];
-        reordered[position + 1] = challenge[(position + 1L) / 2];
+    saved = CurResFile();
+    UseResFile(applicationFile);
+    user = (Registration **)GetResource('MECC', registrationID);
+    if (!user) {
+        ReportError(0, "\pGetUserInfo");
+        return;
     }
-    other = ParseHex(reordered);
-    original ^= other;
-    FormatHex(original, text);
+    EncodeAboutString((**user).caption);
+    EncodeAboutString((**user).owner);
+    EncodeAboutString((**user).organization);
+    EncodeAboutString((**user).serial);
+    CopyString((**user).caption, caption);
+    CopyString((**user).owner, owner);
+    CopyString((**user).organization, organization);
+    CopyString((**user).serial, serial);
+    ReleaseResource((Handle)user);
+    error = ResError();
+    if (error != 0)
+        ReportError(error, DISK_MESSAGE(releaseUserError));
+    UseResFile(saved);
+}
+
+/* Keep the original dialog picture unless a color replacement
+   is available. The new picture uses the same item bounds. */
+void SetupPicture(DialogPtr dialog)
+{
+    PicHandle picture;
+
+    if (colorDisplay) {
+        picture = GetPicture(colorPicture);
+        if (picture) {
+            GetDItem(dialog, 2, &aboutKind, &aboutHandle, &aboutBounds);
+            ReleaseResource(aboutHandle);
+            SetDItem(dialog, 2, aboutKind, (Handle)picture, &aboutBounds);
+        }
+    }
+}
+
+/* The caption, owner, organization and serial fill items 7 to 10.
+   Read them together so all four come from the same resource. */
+void SetAboutRegistration(DialogPtr dialog)
+{
+    Str255 serial, owner, organization, caption;
+
+    GetUserInfo(caption, owner, organization, serial);
+    GetDItem(dialog, 7, &aboutKind, &aboutHandle, &aboutBounds);
+    SetIText(aboutHandle, caption);
+    GetDItem(dialog, 8, &aboutKind, &aboutHandle, &aboutBounds);
+    SetIText(aboutHandle, owner);
+    GetDItem(dialog, 9, &aboutKind, &aboutHandle, &aboutBounds);
+    SetIText(aboutHandle, organization);
+    GetDItem(dialog, 10, &aboutKind, &aboutHandle, &aboutBounds);
+    SetIText(aboutHandle, serial);
+}
+
+/* The About box uses the first of the two phone numbers in MECC 0. */
+void SetupInfo(DialogPtr dialog)
+{
+    Str255 text;
+    Handle resource;
+    short error;
+
+    resource = GetResource('MECC', 0);
+    if (!resource)
+        ReportError(0, DISK_MESSAGE(setupGetError));
+    else {
+        CopyString((unsigned char *)&(*resource)[0], text);
+        ReleaseResource(resource);
+        error = ResError();
+        if (error != 0)
+            ReportError(error, DISK_MESSAGE(setupReleaseError));
+        GetDItem(dialog, 6, &aboutKind, &aboutHandle, &aboutBounds);
+        SetIText(aboutHandle, text);
+    }
 }

@@ -16,17 +16,24 @@ IMAGES = {
 }
 
 
-def compare(original, expected_hash, candidate):
+def read_pair(original, expected_hash, candidate):
+    """Read both inputs once so file and function checks use identical bytes."""
     reference = original.read_bytes()
     if sha256(reference).hexdigest() != expected_hash:
         raise ValueError(f'Unexpected CD source hash for {original}')
-    result = dict(original=str(original), original_bytes=len(reference),
-                  original_sha256=expected_hash, exact=False)
     if candidate is None:
-        return dict(result, status='missing')
+        return reference, None
     if candidate.samefile(original):
         raise ValueError(f'Expected a separate rebuild for {original}')
-    data = candidate.read_bytes()
+    return reference, candidate.read_bytes()
+
+
+def compare_bytes(reference, data):
+    """Return path-free measurements, including headers and trailing bytes."""
+    result = dict(original_bytes=len(reference),
+                  original_sha256=sha256(reference).hexdigest(), exact=False)
+    if data is None:
+        return dict(result, status='missing')
     size = min(len(reference), len(data))
     equal = data == reference
     # Keep the count of unequal positions separate from a length mismatch.
@@ -43,10 +50,18 @@ def compare(original, expected_hash, candidate):
         if first is None:
             first = size
     result.update(status='exact' if equal else 'different', exact=equal,
-                  candidate=str(candidate), candidate_bytes=len(data),
+                  candidate_bytes=len(data),
                   candidate_sha256=sha256(data).hexdigest(), first_difference=first,
                   different_in_common_extent=changed, length_delta=len(data)-len(reference),
                   different_bytes=changed + abs(len(data)-len(reference)))
+    return result
+
+
+def compare(original, expected_hash, candidate):
+    result = compare_bytes(*read_pair(original, expected_hash, candidate))
+    result['original'] = original.name
+    if candidate is not None:
+        result['candidate'] = candidate.name
     return result
 
 

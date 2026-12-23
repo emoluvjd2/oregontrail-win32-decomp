@@ -1,5 +1,13 @@
-#include "otctrl.h"
+// Draw palette bitmaps, panels and buttons in game windows.
+#include <stdlib.h>
 #include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "constants.h"
+#include "usergame.h"
+#include "landmark.h"
+#include "oregon.h"
+#include "otctrl.h"
 // OTCTRL.CPP. Raised panels and palette bitmaps for the travel window
 // and the store, welcome and event dialogs.
 //
@@ -64,12 +72,7 @@ void RaisedPanel::Display(HDC hDC)
 
 // Load a panel's position and size. Failure leaves the old rectangle
 // intact. The resource ID and type are both unsigned words.
-#if __BORLANDC__ >= 0x500
-// BC5 keeps the resource handle on the stack with -r-.
-#pragma option -2 -r-
-#else
-#pragma option -2
-#endif
+// Win16 accepts a numeric identifier in place of a string pointer.
 int RaisedPanel::LoadRes(unsigned int hInstance, unsigned int resID)
 {
     HGLOBAL hGlobal;
@@ -80,7 +83,7 @@ int RaisedPanel::LoadRes(unsigned int hInstance, unsigned int resID)
 
     // The panel descriptor is a separate resource from any bitmap.
     if ((hGlobal = LoadResource(hInstance,
-            FindResource(hInstance, MAKEINTRESOURCE(resID),
+            FindResource(hInstance, (LPCSTR)resID,
                          MAKEINTRESOURCE(RT_RAISEDPANEL)))) == 0)
         return 0;
 
@@ -96,7 +99,7 @@ int RaisedPanel::LoadRes(unsigned int hInstance, unsigned int resID)
 
     return 1;
 }
-#pragma option -3 -r
+
 
 // A panel can start empty and receive its rectangle later. Dialogs use
 // this form when their controls are members of a larger structure.
@@ -207,16 +210,16 @@ int DIBObj::Display(HDC hDC, int xOffset, int yOffset)
 
 // Replace the pixels without loading a new descriptor. This lets a
 // dialog keep its layout and select a different bitmap at each stop.
-// Borland passes the resource type as two words. The header uses
-// 386 instructions for its long fields.
-#pragma option -2
+// The bitmap header describes the pixels in the new resource. It uses
+// one byte per pixel and a table of 256 palette entries.
+
 int DIBObj::LoadDIB(unsigned int hInstance, unsigned int resID,
                     int ix, int iy, int iwidth, int iheight)
 {
     int retval;
     int i;
     WORD *pal;
-#pragma option -3
+
 
     // A zero dimension keeps the whole rectangle, including its origin.
     // The store uses this to substitute the current landmark image after
@@ -247,7 +250,7 @@ int DIBObj::LoadDIB(unsigned int hInstance, unsigned int resID,
                       sizeof(BITMAPINFOHEADER) +
                       256 * sizeof(WORD));
     if (!hbi) {
-    loadFailed: return 0;  // BC5 needs a common exit for the later failures.
+    loadFailed: return 0;  // Leave the caller free to try another bitmap.
     }
     bi = (LPBITMAPINFOHEADER)GlobalLock(hbi);
     bi->biSize = sizeof(BITMAPINFOHEADER);
@@ -272,7 +275,7 @@ int DIBObj::LoadDIB(unsigned int hInstance, unsigned int resID,
     // Keep the pixels locked until replacement or destruction.
     if (!resID)
         goto loadFailed;
-#pragma option -2
+
     if ((hbits = LoadResource(hInstance,
             FindResource(hInstance, (LPCSTR)resID,
                          RT_RCDATA))) != 0) {
@@ -281,11 +284,48 @@ int DIBObj::LoadDIB(unsigned int hInstance, unsigned int resID,
         else
             goto loadFailed;
     } else goto loadFailed;
-#pragma option -3
+
 }
 
 // A DIB descriptor extends the four placement words of a panel with
 // the resource ID of the pixels. The ID may be zero.
-#pragma option -2
-#include "graphics/dibres.inl"
-#pragma option -3
+// LoadRes can still succeed in that case and leave the pixels for later.
+// DIBRes occupies 10 bytes in the Win16 build.
+
+int DIBObj::LoadRes(unsigned int hInstance, unsigned int resID)
+{
+    int retval;
+
+    HGLOBAL hGlobal;
+    // This pointer is valid only while the descriptor is locked.
+    DIBRes *dibRes;
+
+    if (!resID)
+        return 0;
+
+    // Win16 passes the unsigned descriptor ID as the low word of the name.
+    if ((hGlobal = LoadResource(hInstance,
+            FindResource(hInstance, (LPCSTR)resID,
+                         MAKEINTRESOURCE(RT_DIBOBJ)))) == 0)
+        return 0;
+
+    if ((dibRes = (DIBRes *)LockResource(hGlobal)) == 0)
+        return 0;
+
+    // A descriptor with no bitmap still supplies a destination.
+    // A later call to LoadDIB can fill it without changing the layout.
+    rect.left = x = dibRes->x;
+    rect.top = y = dibRes->y;
+    width = dibRes->width;
+    height = dibRes->height;
+    rect.right = dibRes->x + dibRes->width;
+    rect.bottom = dibRes->y + dibRes->height;
+
+    if (dibRes->bitmapRes > 0)
+        LoadDIB(hInstance, (unsigned short)dibRes->bitmapRes, x, y, width, height);
+
+    // Success describes the descriptor, even when LoadDIB failed.
+    UnlockResource(hGlobal);
+    retval = FreeResource(hGlobal);
+    return 1;
+}

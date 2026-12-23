@@ -3,20 +3,20 @@
 
 // RNDEVENT.H. An event can be pending without a dialog on screen.
 // DaysEvents schedules handlers. GenerateRandomEvents checks the time
-// and wagon state before running each one.
-//
-// The handler changes the party and fills in the record below.
-// TellTheUser sends the travel window a pointer to this record.
-// The event dialog uses summary for the player and writes the choice
-// back to answer. The travel window reads logsummary for the journal.
-//
-// The crossing model also builds messages here. The supply list
-// sets extralines to make room for each separate item lost.
-//
-// Handler IDs run from 1 through 34. They index the events array and
-// select the resource with the event defaults. Slot zero is unused.
-// The array has room for the highest ID plus that empty slot.
+// and wagon state before running each one. TellTheUser sends a pointer
+// to the travel window. The dialog records the player's answer and uses
+// logsummary for the journal.
 
+// The travel dialog reads the result after the handler returns.
+// It uses extralines to leave room for a list of lost supplies.
+// A recovery notice can name one traveler even when several
+// people recover on the same day.
+//
+// The river model sets crossinganimation separately. Several
+// outcomes use the same scene but record different supply losses.
+
+
+// Handler IDs run from 1 through 34. Slot zero stays empty.
 const int eventtypes = 35;
 
 // The message pointers refer to the two buffers in CUserMessage.
@@ -28,27 +28,31 @@ public:
     signed char *summary, *logsummary;
     int answer, guidebookpage, extralines;
 };
-typedef char CurrentEventSize[sizeof(CurrentEvent) == 26 ? 1 : -1];
 
-#ifndef OTWIN_GROUPED
-#include <windows.h>
-#endif
+// The travel dialog reads these after the handler returns.
+extern CurrentEvent currentevent;
+extern int crossinganimation;
 
-// USERGAME creates the handlers before resetting the party.
-// A recovery or drowning notice also remembers which traveler to name.
-void initevents();
-void cleanupevents();
-void SetEvent(int e);
-void ClearEvent(int e);
+// NewGame clears all pending events in this inclusive range.
+extern const int firstevent, lastevent;
+
+extern "C" {
+    void initevents();
+    void cleanupevents();
+    void SetEvent(int e);
+    void ClearEvent(int e);
+}
+
+// Recovery and drowning notices remember which traveler to name.
 void pascal SetWellEvent(short v);
 void pascal SetDrowningEvent(short v);
 
 // The daily roll sets flags. The travel window dispatches them in
 // event number order at the requested time of day.
-void DaysEvents();
-int GenerateRandomEvents(HWND hwnd, unsigned int time);
-
-// Rafting reports its losses directly to the caller.
-char *raftaccident();
+extern "C" {
+    void DaysEvents();
+    int GenerateRandomEvents(HWND hwnd, unsigned int time);
+    char *raftaccident();
+}
 
 #endif

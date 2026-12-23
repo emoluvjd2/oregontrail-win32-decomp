@@ -11,18 +11,16 @@
 #include "landmark.h"
 #include "../graphics/dialog_bitmap_ids.h"
 
-enum { kTalkFigure = 4721, kTalkBalloon = 4722 };
+#define kTalkClose 300
+#define kTalkPlay 306
+#define kTalkStop 307
+enum { kTalkDescription = 4720, kTalkFigure = 4721, kTalkBalloon = 4722 };
 
 struct TalkDlgInfo {
     DIBObj playUp, playDown, stopUp, stopDown;
     DIBObj okUp, okDown, balloon, figure;
     long which;
 };
-
-#define kTalkClose 300
-#define kTalkPlay 306
-#define kTalkStop 307
-#define kTalkDescription 4720
 
 // TRVDLG.CPP (Win16 21:3b3d).
 BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
@@ -89,13 +87,13 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         dlgInfo->which = lParam;
 
         LoadStringA(Main::hSuppInst,
-                    CLandmark::landmark->landmarkID * cStringsPerGroup + which * 3 + 0xd2,
+                    CLandmark::landmark->GetTalkerNameID(which),
                     text, sizeof(text));
         SetWindowTextA(hDlg, text);
 
         memset(text, 0, sizeof(text));
         LoadStringA(Main::hSuppInst,
-                    CLandmark::landmark->landmarkID * cStringsPerGroup + which * 3 + 0xd3,
+                    CLandmark::landmark->GetTalkerTextID(which),
                     text, sizeof(text));
         SetWindowTextA(GetDlgItem(hDlg, kTalkDescription), text);
 

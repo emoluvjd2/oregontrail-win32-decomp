@@ -64,6 +64,8 @@ struct TrottyOxClass {
     int FrameWidth() const {
         return oxFrames[0].rect.right - oxFrames[0].rect.left;
     }
+    // The scene shows 65 miles. Reserve the width of the oxen and a
+    // two-pixel gap between the team and the next landmark.
     int PixelsPerMile() const {
         return ((rect.right - rect.left) - (FrameWidth() + 2)) / 65;
     }

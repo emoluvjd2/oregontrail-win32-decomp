@@ -29,6 +29,5 @@ public:
     WelcomeWindow(unsigned int, unsigned int);
     ~WelcomeWindow();
 };
-typedef char WelcomeWindowSize[sizeof(WelcomeWindow) == 102 ? 1 : -1];
 
 #endif

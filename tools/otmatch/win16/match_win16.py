@@ -16,7 +16,7 @@ import subprocess
 import tempfile
 
 from dump_otwin16_debug import BorlandDebug
-from win16_sources import SUBDIR_INCLUDES, include_option, stage_bc5, unit_source
+from win16_sources import SUBDIR_INCLUDES, historical_sources, include_option, stage_bc5, unit_source
 
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -6249,7 +6249,7 @@ def main():
                         help='Use the verified Borland 5.02 BCC.EXE for five flag-testing units')
     parser.add_argument('--include-dir', type=Path,
                         help='Borland C++ 5.0 INCLUDE directory (default: sibling of BIN)')
-    parser.add_argument('--source-dir', type=Path, default=ROOT/'src/otwin16')
+    parser.add_argument('--source-dir', type=Path, help='Split Win16 sources (default: Git revision 3804a4e)')
     parser.add_argument('--original-dir', type=Path, default=ROOT/'Sample/Oregon Trail CD/OTWIN')
     parser.add_argument('--output-dir', type=Path, default=ROOT/'a/otwin16')
     args = parser.parse_args()
@@ -6261,7 +6261,7 @@ def main():
     include_dir = (args.include_dir or compiler.parent.parent/'INCLUDE').resolve()
     if not (include_dir/'win16/windows.h').is_file():
         parser.error('Use --include-dir to select the BC5 INCLUDE tree with WIN16/WINDOWS.H')
-    template_dir = args.source_dir.resolve(strict=True)
+    template_dir = (args.source_dir or historical_sources()).resolve(strict=True)
     headers, sdk_headers = {}, {}
     args.output_dir.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix='bcc-', dir=args.output_dir.resolve()))

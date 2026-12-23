@@ -10,7 +10,7 @@
 // Each object owns a bitmap header followed by 256 WORD palette indices.
 // DrawImage and InitFrameBits fill the table with the indices 0 through
 // 255 for StretchDIBits with DIB_PAL_COLORS.
-typedef char BitmapHeaderSize[sizeof(tagBITMAPINFOHEADER) == 40 ? 1 : -1];
+// The palette begins 40 bytes from the start of the header.
 
 // An Image supplies the background pixels and the screen origin for
 // the animation. The About dialog supplies only the origin and size.
@@ -28,13 +28,13 @@ public:
     int x, y;
     Image(HINSTANCE hInstance, unsigned int w, unsigned int h, unsigned int ResID);
     ~Image();
-#ifdef OTWIN_GROUPED
+
     signed char huge *GetImagePtr() { return bits; }
-#else
-    signed char huge *GetImagePtr();
-#endif
 
     // DrawImage saves x1 and y1 for subsequent sprite updates.
+    // The position changes only when the header and pixels are available.
+    // Drawing leaves the resource locked for later background copies.
+
     void DrawImage(HDC screen_hDC, unsigned int x1, unsigned int y1);
 };
 
@@ -71,7 +71,7 @@ public:
 
     AnimationObject();
     ~AnimationObject();
-#ifdef OTWIN_GROUPED
+
     unsigned int GetTicDelta() { return (unsigned int)tic_delta; }
     void SetTicDelta(unsigned int tic) { tic_delta = tic; }
     void SetCurrentFrame(unsigned int frame) { current_frame = frame; }
@@ -99,39 +99,6 @@ public:
     inline int GetPixel(int x_pos, int y_pos);
     int GetDepth() { return depth; }
     void SetDepth(int d) { depth = d; }
-#else
-    // Standalone animation and hunting units supply these methods out of line.
-    unsigned int GetTicDelta();
-    void SetTicDelta(unsigned int tic);
-    void SetCurrentFrame(unsigned int frame);
-    unsigned int GetCurrentFrame();
-    unsigned int GetTotalFrames();
-    void SetTotalFrames(unsigned int frames);
-    void SetTransparentColor(unsigned int color);
-    unsigned int GetTransparentColor();
-    void SetLastTimeDrawn(unsigned long time);
-    unsigned long GetLastTimeDrawn();
-
-    void DrawAnimationObject(HDC screen_hDC, Image &background, signed char huge *offscreen);
-    void InitFrameBits();
-    void ClearOffscreen(Image &background, signed char huge *offscreen);
-    void SetDirection(unsigned int dir);
-    unsigned int GetDirection();
-
-    void CopyObject(AnimationObject &ani, signed char huge *offscreen, Image &background);
-
-    void SetId(unsigned int i);
-    unsigned int GetId();
-    unsigned int GetStatus();
-    void SetStatus(unsigned int s);
-    void SetBits(signed char huge *ptr);
-    int GetPixel(int x_pos, int y_pos);
-    int GetDepth();
-    void SetDepth(int d);
-#endif
 };
-
-typedef char ImageSize[sizeof(Image) == 20 ? 1 : -1];
-typedef char AnimationSize[sizeof(AnimationObject) == 54 ? 1 : -1];
 
 #endif

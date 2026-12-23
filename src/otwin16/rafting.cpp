@@ -1,10 +1,19 @@
-#include "rafting.h"
-#include "app/playback_status.h"
-#include "gamevars.h"
-#include "oregon.h"
+#define MMNOMCI  // Rafting checks the playback flag without sending MCI commands.
+#include <stdlib.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "constant.h"
+
+#include "usergame.h"
+
+#include "landmark.h"
 #include "rndevent.h"
+#include "oregon.h"
+#include "otctrl.h"
+#include "animate.h"
+#include "rafting.h"
+
 // A collision uses the event module to report lost supplies.
-#include "random.h"
 enum RaftResource {
     kRaftBackground = 3000, kFirstRaftImage = 3100, kCliffs = 3105, kCrash = 3106,
     CliffWidth = 72, CliffHeight = 76, LeftBank = 52, RightBank = 412, Top = 19
@@ -163,31 +172,16 @@ void Rafting::MoveRaft(HDC raftDC, int mouse_x)
     if (mouse_x < 0 && object[raft]->x > 20) {
         object[raft]->x -= 5;
         object[raft]->SetCurrentFrame(2);
-#if __BORLANDC__ >= 0x500
-        // BC5 otherwise folds the two left turns into a single branch.
-        goto redraw;
-    }
-#else
     } else
-#endif
     if (mouse_x >= 0 && object[raft]->x + object[raft]->width < mouse_x && object[raft]->x + object[raft]->width < 420) {
         object[raft]->x += 5;
         object[raft]->SetCurrentFrame(0);
-#if __BORLANDC__ >= 0x500
-        goto redraw;
-    }
-    if (mouse_x >= 0 && object[raft]->x > mouse_x && object[raft]->x > 20) {
-#else
     } else if (mouse_x >= 0 && object[raft]->x > mouse_x && object[raft]->x > 20) {
-#endif
         object[raft]->x -= 5;
         object[raft]->SetCurrentFrame(2);
     } else
         object[raft]->SetCurrentFrame(1);
     // Check for collisions even when the raft holds its course.
-#if __BORLANDC__ >= 0x500
-redraw:
-#endif
     collision = CheckHit(raftDC);
     RefreshObjects(raftDC, raft);
 
@@ -230,15 +224,7 @@ int Rafting::MoveLittleRaft(HDC raftDC)
 void Rafting::MoveCliffs(HDC raftDC)
 {
     unsigned long timer = (long)timeGetTime();
-#if __BORLANDC__ >= 0x500
-    // BC5 uses a near conditional jump across a long block. The explicit
-    // exits here and in the rock loops keep the short test used by BC3.1.
-    if (timer - cliff_tic <= 300)
-        return;
-    {
-#else
     if (timer - cliff_tic > 300) {
-#endif
         cliff_tic = timer;
         StretchDIBits(raftDC, LeftBank, Top, CliffWidth, CliffHeight, cliff_frame * CliffWidth,
                       CliffHeight, CliffWidth, CliffHeight, cliffs, (BITMAPINFO *)cliffbi, DIB_PAL_COLORS, SRCCOPY);
@@ -267,12 +253,8 @@ void Rafting::AddRock()
             pos = i;
     }
 
-#if __BORLANDC__ >= 0x500
-    if (pos != -1) {
-#else
     if (pos == -1)
         return;
-#endif
 
     // endy holds the path number until this slot leaves the screen.
     int path = random(12);
@@ -282,12 +264,9 @@ void Rafting::AddRock()
     object[pos]->SetStatus(1);
     object[pos]->SetDirection(random(2));
     object[pos]->InitFrameBits();
-#if __BORLANDC__ >= 0x500
-    }
-#endif
 
 }
-#pragma option -Od  // Keep the separate frame updates for each height.
+// Each pair of endpoints defines a lane from the horizon to the raft.
 void Rafting::MoveRocks(HDC raftDC)
 {
     int i;
@@ -298,21 +277,9 @@ void Rafting::MoveRocks(HDC raftDC)
     long slope, inter;
 
     for (i = rock1; i <= rock3; ++i) {
-#if __BORLANDC__ >= 0x500
-        if (!object[i]->GetStatus())
-            continue;
-        {
-#else
         if (object[i]->GetStatus()) {
-#endif
             tic = (long)object[i]->GetLastTimeDrawn();
-#if __BORLANDC__ >= 0x500
-            if (timer - tic <= object[i]->GetTicDelta())
-                continue;
-            {
-#else
             if (timer - tic > object[i]->GetTicDelta()) {
-#endif
                 object[i]->SetLastTimeDrawn(timer);
 
                 if (object[i]->y < 70) {
@@ -335,11 +302,6 @@ void Rafting::MoveRocks(HDC raftDC)
                     object[i]->y += 7;
                     object[i]->SetCurrentFrame(2);
                 } else {
-#if __BORLANDC__ >= 0x500
-                    int frame = object[i]->y < 145 ? 1 : 0;
-                    object[i]->y += 7;
-                    object[i]->SetCurrentFrame(frame);
-#else
                     if (object[i]->y < 145) {
                         object[i]->y += 7;
                         object[i]->SetCurrentFrame(1);
@@ -347,7 +309,6 @@ void Rafting::MoveRocks(HDC raftDC)
                         object[i]->y += 7;
                         object[i]->SetCurrentFrame(0);
                     }
-#endif
                 }
 
                 // Each path joins a point near the horizon to the bottom edge.
@@ -380,7 +341,7 @@ void Rafting::MoveRocks(HDC raftDC)
         }
     }
 }
-#pragma option -O-
+
 
 int Rafting::CheckHit(HDC raftDC)
 {
@@ -395,13 +356,7 @@ int Rafting::CheckHit(HDC raftDC)
     rh = object[raft]->height;
 
     for (i = rock1; i <= rock3; ++i) {
-#if __BORLANDC__ >= 0x500
-        if (!object[i]->GetStatus())
-            continue;
-        {
-#else
         if (object[i]->GetStatus()) {
-#endif
             bx = object[i]->x;
             by = object[i]->y;
             bw = object[i]->width;
@@ -507,7 +462,7 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
                 signed char *stuff = (signed char *)raftaccident();
                 OTMessageBox(hNonModalDlg, stuff, OT_TEXT_ROCK_HIT, MB_OK);
                 sndPlaySound(NULL, 0);
-                if (Game::usergame->GetHealthCondition(0) != dead) {
+                if (usergame->GetHealthCondition(0) != dead) {
                     if (Main::cdROMversion && Main::soundOn) {
                         OpenMCI(hNonModalDlg, "wtrrush.wav");
                         PlayMCI();
@@ -606,7 +561,7 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
             !IsIconic(GetParent(hDlg)) &&
             Main::cdROMversion &&
             Main::soundOn &&
-            !PlaybackStatus::mci_playing) {
+            !mci_playing) {
             OpenMCI(hDlg, "wtrrush.wav");
             PlayMCI();
         }
@@ -646,18 +601,16 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
         return TRUE;
 
     case WM_COMMAND:
-#if __BORLANDC__ == 0x410
         switch (wParam) {
         default:
             break;
         }
-#endif
         return TRUE;
     // Completion always returns to the parent. Only survivors get the success dialog.
     case OTM_START_RAFTING:
         rafting = (Rafting *)GetWindowLong(hDlg, DWL_USER);
         if (rafting->RaftMessageLoop(hDlg)) {
-            if (Game::usergame->PeopleCount() > 0)
+            if (usergame->PeopleCount() > 0)
                 OTMessageBox(hDlg, OT_TEXT_RAFT_SUCCESS, "Rafting End", MB_OK);
 
             PostMessage(GetParent(hDlg), OTM_RAFTING_FINISHED, 0, 0);
@@ -670,10 +623,6 @@ int far pascal RaftDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wParam
 
 // Size the dialog before creating its animation. The stored window
 // pointer then remains available to the idle loop and paint handler.
-#if __BORLANDC__ >= 0x500
-// Starting the function in 386 mode changes the BC5 string offset.
-#pragma option -2
-#endif
 
 void InitRaftDlg(HWND hDlg)
 {
@@ -682,9 +631,6 @@ void InitRaftDlg(HWND hDlg)
     POINT pt;
 
     Rafting *rafting;
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 
     GetClientRect(GetParent(hDlg), &parentRect);
     dlgXUnit = LOWORD(GetDialogBaseUnits());
@@ -701,15 +647,15 @@ void InitRaftDlg(HWND hDlg)
                  SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
-    // The CD passes the null constructor pointer as two word pushes.
-#pragma option -2
+    // Allocate the raft before starting the animation timer. On failure
+    // the parent receives the error and the application closes.
     if ((rafting = new Rafting) == 0) {
         MessageBox(GetParent(hDlg), OT_TEXT_RAFT_ALLOC,
                    "InitRaftDlg", 0);
         PostQuitMessage(0);
         return;
     }
-#pragma option -3
+
     rafting->start_animation = 0;
     timeBeginPeriod(15);
 

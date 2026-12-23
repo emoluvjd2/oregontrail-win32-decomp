@@ -3,6 +3,25 @@
 #include "application_runtime_lifecycle.h"
 #include "main.h"
 #include "gendlg.h"
+#include "video_mode.h"
+
+// Use the palette's pale yellow for the window and white for edit fields.
+// On high-color displays, ask the driver for the closest available shade.
+void MainWindow::CreateBrushes()
+{
+    HDC dc = GetDC((HWND)hWnd);
+    SelectPalette(dc, (HPALETTE)Main::hPal, FALSE);
+    UnrealizeObject((HGDIOBJ)Main::hPal);
+    RealizePalette(dc);
+
+    if (ScreenMode::video_256) {
+        Main::hBackBrush = CreateSolidBrush(PALETTERGB(252, 244, 136));
+    } else {
+        Main::hBackBrush = CreateSolidBrush(GetNearestColor(dc, RGB(252, 244, 136)));
+    }
+    Main::hEditBrush = CreateSolidBrush(RGB(255, 255, 255));
+    ReleaseDC((HWND)hWnd, dc);
+}
 
 // Allow for the frame, menu and caption around a 640-by-440 play area.
 // Only the saved top-left corner affects the new window's position.

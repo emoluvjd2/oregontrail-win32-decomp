@@ -1,0 +1,87 @@
+# One C++ file per line in VC4 link order. The optional second column
+# selects a response file for units needing the named compiler options.
+app\gendlg.cpp exceptions
+app\app_option_state_runtime.cpp
+app\oregon.cpp
+app\game_dialogs.cpp exceptions
+app\application_message_pump_runtime.cpp
+app\window_transition.cpp
+app\create_main_window.cpp
+app\window_setup.cpp exceptions
+app\application_message_dispatch.cpp
+app\window_lifetime.cpp inline
+app\main_window.cpp
+app\window_options.cpp
+app\winmain.cpp exceptions
+app\window_state.cpp
+trail\trvbox.cpp exceptions
+trade\store.cpp exceptions
+trade\store_controls.cpp
+trade\store_explain.cpp exceptions
+trail\gb.cpp exceptions
+graphics\otctrl.cpp
+app\intro.cpp exceptions
+app\loadsave.cpp exceptions
+audio\mciwrap.cpp
+audio\wave_playback.cpp
+app\random.cpp
+app\general_helpers.cpp
+trade\trade.cpp exceptions
+river\rivmodel.cpp exceptions
+trail\log.cpp
+trail\willvall.cpp exceptions
+graphics\animate.cpp
+trail\death.cpp exceptions
+trail\graves.cpp
+hunt\hunt_animals.cpp exceptions
+hunt\hunting.cpp exceptions
+hunt\init_hunt_dialog_callback.cpp exceptions
+hunt\huntdlg.cpp exceptions
+app\welcome.cpp exceptions
+trail\raftaccident.cpp exceptions
+trail\trail_random_events_runtime.cpp
+trail\rndevent.cpp exceptions
+trail\simtime.cpp
+trail\wagon.cpp
+trail\usergame.cpp exceptions
+trail\trail_state_initializers.cpp
+trail\supply.cpp
+trail\wagon_load.cpp
+trail\wagon_loss.cpp
+trail\usermsg.cpp
+app\about.cpp exceptions
+app\title.cpp exceptions
+trail\trail_divide_dialog_runtime.cpp exceptions
+trail\party_status.cpp exceptions
+trail\construct_rest_dialog_state.cpp exceptions
+trail\drop.cpp exceptions
+trail\drop_choice.cpp
+trail\construct_change_rations_dialog_state.cpp exceptions
+trail\construct_change_pace_dialog_state.cpp exceptions
+trail\talk_dialog_runtime.cpp exceptions
+trail\event_dialog.cpp exceptions
+river\river_method.cpp exceptions
+trail\start_date_dialog_callback.cpp exceptions
+trail\landmark.cpp
+trail\score.cpp exceptions
+river\rafting.cpp exceptions
+river\raftmove.cpp
+river\raftloop.cpp
+river\raftdlg.cpp exceptions
+trade\trdmodel.cpp exceptions
+river\river.cpp exceptions
+app\whoamidlg.cpp exceptions
+app\whoami.cpp exceptions
+trail\travel_anim.cpp
+app\ui_control_helpers.cpp
+trail\travel_display.cpp
+trail\draw_trail_condition_gauge_runtime.cpp
+trail\display_weather.cpp
+trail\travel_commands.cpp
+trail\travel_buttons.cpp
+trail\travel_route.cpp
+trail\init_trail_game_dialog.cpp exceptions
+trail\river_crossing_decision_runtime.cpp exceptions
+trail\travel.cpp
+trail\traveldlg.cpp exceptions
+app\legends.cpp exceptions

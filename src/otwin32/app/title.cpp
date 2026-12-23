@@ -382,11 +382,3 @@ void Toggle(HWND hDlg, TitleDlgInfo* dlgInfo)
     InvalidateRect(hDlg, (const RECT*)&dlgInfo->titleDIB.rect, 0);
     UpdateWindow(hDlg);
 }
-
-RaisedPanel::RaisedPanel()
-{
-    rect.left = 0;
-    rect.top = 0;
-    rect.right = 0;
-    rect.bottom = 0;
-}

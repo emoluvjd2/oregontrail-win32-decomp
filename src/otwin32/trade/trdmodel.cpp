@@ -1,4 +1,4 @@
-// TRDMODEL.CPP
+// Work out the price of a trade and update the inventory if accepted.
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "trdmodel.h"
@@ -17,33 +17,24 @@ const int sioux = 16195, jacob = 16201, alonzo = 16194;
 
 const int firstperson = 1, secondperson = 0;
 
-// A completed exchange switches the message from the offer to the journal entry.
+// The message formatter holds pointers to the two item descriptions.
+// They stay valid until the player accepts or refuses the exchange.
+#define supplyName 900
+#define tradeOffer 1100
+#define noTrade 1101
+#define noRoom 1102
+#define tooManyOxen 1103
+#define tradeAccepted 1104
+
+// The party receives userqty of userwant in exchange for traderqty of traderwant.
 static int dealdone = 0;
 static short userwant, userqty, traderwant, traderqty;
 static char exchangename[40];
 static char ItemAndQty[40];
 
-// Apply an accepted bargain in order. Load what the party receives
-// before removing what the trader requested.
-void __stdcall DoTrade()
-{
-    CSupplyList* ulist = new CSupplyList;
-    CSupplyList* tlist = new CSupplyList;
-
-    ulist->sl[userwant] = userqty;
-    ulist->AddToWagon();
-
-    tlist->sl[traderwant] = traderqty;
-    tlist->TakeFromWagon();
-
-    CUserMessage::usermessage.FillInMessage(0x450);
-
-    delete ulist;
-    delete tlist;
-
-    dealdone = 1;
-}
-
+// Ask for 100 to 219 percent of the local cost. Sample the other
+// seven items without replacement. A repeated draw uses a random
+// number but does not count as another offer.
 int __stdcall SetupTrade(short item, short qty)
 {
     CSupplyList slist;
@@ -57,16 +48,16 @@ int __stdcall SetupTrade(short item, short qty)
     traderwant = userwant = item;
     userqty = qty;
 
-    LoadStringA(Main::hInstance, item * 2 + (qty > 1 ? 1 : 0) + 900, itemname, 39);
+    LoadStringA(Main::hInstance, item * 2 + (qty > 1 ? 1 : 0) + supplyName, itemname, 39);
     wsprintfA(ItemAndQty, "%d %s", qty, itemname);
     CUserMessage::usermessage.SetSupply(ItemAndQty);
 
     if (random(2)) {
-        CUserMessage::usermessage.FillInMessage(0x44d);
+        CUserMessage::usermessage.FillInMessage(noTrade);
         return 0;
     }
     if (slist.CantCarry(item, qty)) {
-        unsigned int strid = item == ox ? 0x44f : 0x44e;
+        unsigned int strid = item == ox ? tooManyOxen : noRoom;
         CUserMessage::usermessage.FillInMessage(strid);
         return 0;
     }
@@ -129,19 +120,20 @@ int __stdcall SetupTrade(short item, short qty)
     }
 
     if (!foundatrade) {
-        CUserMessage::usermessage.FillInMessage(0x44d);
+        CUserMessage::usermessage.FillInMessage(noTrade);
     } else {
         LoadStringA(Main::hInstance,
-            900 + traderwant * 2 +
+            supplyName + traderwant * 2 +
                 (traderqty > 1 ? 1 : 0),
             itemname, 39);
         wsprintfA(exchangename, "%d %s", traderqty, itemname);
         CUserMessage::usermessage.SetEntity(exchangename);
-        CUserMessage::usermessage.FillInMessage(0x44c);
+        CUserMessage::usermessage.FillInMessage(tradeOffer);
     }
     return foundatrade;
 }
 
+// Select one of nine portraits for this visit.
 unsigned int __stdcall GetTraderBMP()
 {
     unsigned int people[9] = {traderjim, miles, biglouie, rebecca, marnie,
@@ -149,6 +141,7 @@ unsigned int __stdcall GetTraderBMP()
     return people[random(9)];
 }
 
+// Use second person in the dialog and first person in the journal.
 char* __stdcall GetTraderText()
 {
     if (dealdone) {
@@ -156,4 +149,25 @@ char* __stdcall GetTraderText()
     }
 
     return CUserMessage::usermessage.GetFinishedMessage(secondperson);
+}
+
+// Apply an accepted bargain in order. Load what the party receives
+// before removing what the trader requested.
+void __stdcall DoTrade()
+{
+    CSupplyList* ulist = new CSupplyList;
+    CSupplyList* tlist = new CSupplyList;
+
+    ulist->sl[userwant] = userqty;
+    ulist->AddToWagon();
+
+    tlist->sl[traderwant] = traderqty;
+    tlist->TakeFromWagon();
+
+    CUserMessage::usermessage.FillInMessage(tradeAccepted);
+
+    delete ulist;
+    delete tlist;
+
+    dealdone = 1;
 }

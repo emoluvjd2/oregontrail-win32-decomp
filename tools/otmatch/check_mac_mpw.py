@@ -5,10 +5,36 @@ is a static library comparison. It does not establish the game's compiler.
 """
 import argparse
 from hashlib import sha256
+import os
 from pathlib import Path
 import struct
+import subprocess
+import sys
 
 from check_mac_scopes import CD_SHA256, ROOT, jump_table, mac_resources, require, word
+
+
+def historical_template(name, tree='otmac'):
+    """Read a declared input of the archived reconstruction, never the direct build."""
+    # Choose the source by workflow, independent of the comparison result.
+    # Callers still require the original template and object hashes.
+    revision = '3804a4ed4a62166add902931974264e8255628c7'
+    require(tree in ('otmac', 'otmac10', 'otmac12') and Path(name).name == name,
+            'Invalid historical Mac source')
+    print(f'Historical comparison using {tree}/{name} from {revision[:7]}', file=sys.stderr)
+    archive = ROOT / 'a' / 'historical' / tree / name
+    if archive.is_file():
+        return archive.read_bytes().replace(b'\r\n', b'\n')
+    try:
+        return subprocess.check_output(
+            ['git', 'cat-file', 'blob', f'{revision}:src/{tree}/{name}'],
+            cwd=ROOT, env={**os.environ, 'GIT_NO_LAZY_FETCH': '1'},
+            stderr=subprocess.PIPE)
+    except (OSError, subprocess.CalledProcessError) as error:
+        raise RuntimeError(
+            f'Historical comparison needs {tree}/{name} from {revision[:7]}. '
+            'See docs/recovery/mac-build.md or use the period build.'
+        ) from error
 
 
 OBJECTS = {

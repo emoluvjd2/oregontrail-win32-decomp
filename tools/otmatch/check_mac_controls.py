@@ -92,7 +92,12 @@ def check(number, raw, expected):
 
 def control_source(media):
     """Expand only the two bitmap initializers in the disposable MPW input."""
-    source = (ROOT/'src/otmac/controls.c').read_bytes().replace(b'\r\n', b'\n')
+    # The older single-file comparison hashes the template before expansion.
+    # Recreate its original blank line after the two bitmap declarations.
+    directory = ROOT / 'src/otmac'
+    source = (directory / 'controls.c').read_bytes().replace(b'\r\n', b'\n')
+    faces = (directory / 'button_faces.h').read_bytes().replace(b'\r\n', b'\n')
+    source = source.replace(b'#include "button_faces.h"', faces + b'\n')
     require(sha256(source).hexdigest() == TEMPLATE, 'Unexpected control template')
     picture = media['CDEF', 10][1]
     for name, start in (('buttonUp', 1256), ('buttonDown', 1532)):

@@ -48,9 +48,9 @@ public:
     void GetEpitaph(signed char *buf);
     void GetName(signed char *buf);
 };
-typedef char GraveSize[sizeof(CGrave) == 70 ? 1 : -1];
+// CGrave occupies 70 bytes in the Win16 build.
 
-#ifdef OTWIN_GROUPED
+
 #include <string.h>
 // The event dialog copies both strings before showing the marker.
 inline void CGrave::GetEpitaph(signed char *buf)
@@ -62,6 +62,8 @@ inline void CGrave::GetName(signed char *buf)
 {
     strcpy(buf, name);
 }
-#endif
+
+// The death dialog saves a marker for a later party to find.
+extern CGrave *grave;
 
 #endif

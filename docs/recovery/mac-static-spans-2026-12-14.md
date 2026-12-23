@@ -93,7 +93,7 @@ The resource name Model and the locations of the routines come from the Mac CD. 
 
 `NextDay` at `24ae` occupies 134 bytes. It advances the day and compares it with the twelve month lengths at A5 minus 1c9e. The table in CODE 23 starts at `0b34`. February stays at 28. On overflow to day 29 the code calls the remainder helper at Main `476e` and keeps the day when the year is divisible by four. The game therefore accepts February 29 even in 1900. Other overflows advance to the first day of the next month and wrap December into the new year.
 
-The host and emulator agree on 2,604 transitions across years 0, 1847, 1848, 1849, 1850, 1900 and 65535, all twelve months and days 1 through 31. This includes invalid dates and year wrap. The checker verifies that only the date changes. The shared Windows [calendar](../../src/otwin32/trail/calendar_day.inl) uses a zero-based month and changes the February entry at year rollover.
+The host and emulator agree on 2,604 transitions across years 0, 1847, 1848, 1849, 1850, 1900 and 65535, all twelve months and days 1 through 31. This includes invalid dates and year wrap. The checker verifies that only the date changes. The Win95 [calendar](../../src/otwin32/trail/simtime.cpp) uses a zero-based month and changes the February entry at year rollover.
 
 ### Temperature
 

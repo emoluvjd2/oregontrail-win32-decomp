@@ -106,7 +106,7 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(dir=args.output_dir.resolve(), prefix='cd11-'))
     print(work, flush=True)
-    make = [args.make, '-f', 'src/MAKEFILE', 'build', 'OUT='+work.as_posix()]
+    make = [args.make, '-f', 'src/MAKEFILE', 'reconstruct', 'OUT='+work.as_posix()]
     subprocess.run([*make, 'TARGET=win16', 'COMPILER=bc31ide',
                     'WIN16_CD11='+(disc/'OTWIN').as_posix()], cwd=ROOT, check=True)
     # Keep the comparison input separate from all compiler outputs.

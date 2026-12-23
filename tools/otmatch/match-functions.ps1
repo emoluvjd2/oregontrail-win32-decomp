@@ -540,6 +540,11 @@ function Resolve-CandidateLocator($Row, $OriginalRva, $CandidateImage, $Candidat
     $candidateSymbol = (Get-CsvField $Row "candidate_symbol").Trim()
     if (-not [string]::IsNullOrWhiteSpace($candidateSymbol)) {
         $candidateObject = (Get-CsvField $Row "candidate_object").Trim()
+        # Older builds prefixed object names with their source directories.
+        # The direct VC4 build uses the unique basename in the source list.
+        if ($periodObjects.ContainsKey($candidateObject)) {
+            $candidateObject = $periodObjects[$candidateObject]
+        }
         $resolvedSymbol = Resolve-CandidateSymbol $candidateSymbol $candidateObject $CandidateSymbols
         return [pscustomobject]@{
             Rva = [uint64]$resolvedSymbol.Rva
@@ -1051,6 +1056,22 @@ if ($manifest.Count -eq 0) {
     throw "Manifest has no function rows: $ManifestPath"
 }
 $manifestColumns = @($manifest[0].PSObject.Properties.Name)
+$periodObjects = @{}
+if ($manifestColumns -contains "historical_mask") {
+    if ($manifestColumns -contains "mask") {
+        throw "The period manifest cannot activate masks."
+    }
+    $sourceList = Join-Path $PSScriptRoot "../period/win32/sources.txt"
+    $seen = @{}
+    foreach ($line in Get-Content -LiteralPath $sourceList) {
+        if ($line -match '^\s*(?:#|$)') { continue }
+        $source = ($line.Trim() -split '\s+')[0] -replace '\.cpp$', '.obj'
+        $name = ($source -split '[\\/]')[-1]
+        if ($seen.ContainsKey($name)) { throw "Duplicate object in VC4 sources: $name" }
+        $seen[$name] = $true
+        $periodObjects["src_otwin_" + ($source -replace '[\\/]', '_')] = $name
+    }
+}
 $expectedStatusRequired = $manifestColumns -contains "expected_status"
 $implementationKindRequired = $manifestColumns -contains "implementation_kind"
 

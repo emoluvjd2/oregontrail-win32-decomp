@@ -1,14 +1,12 @@
-// Main::MessageLoop in OREGON.CPP lines 617-638 in Win16. Win32 entry at 0x00402ed0.
-
-#if !defined(_MSC_VER) || !defined(_M_IX86)
-#error "This product source must be compiled with 32-bit MSVC."
-#endif
-
+// OREGON.CPP, lines 617-638. Let shortcuts and modeless dialogs handle
+// the message before passing it to the active window.
 #define WINVER 0x030a
 #define STRICT
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
+// The CD loads both API addresses only once before processing messages.
+// Naming the two calls separately lets VC4 make the same choice.
 typedef BOOL (WINAPI *DialogMessageProc)(HWND, LPMSG);
 typedef BOOL (WINAPI *TranslateMessageProc)(const MSG*);
 

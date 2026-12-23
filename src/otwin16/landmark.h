@@ -1,6 +1,6 @@
 #ifndef OTWIN16_LANDMARK_H
 #define OTWIN16_LANDMARK_H
-#include "module.h"
+
 #include "constant.h"
 
 // LANDMARK.H. InitData loads one DLL record by the party's saved route
@@ -10,17 +10,17 @@
 // Animal frequencies include the column skipped by the hunting screen.
 // Snow takes priority over autumn when choosing one of the scene pairs.
 
-#ifdef OTWIN16_ROUTE_EVENTS
-// Borland records class names at first mention. Follow the travel
-// dialog's header order so its grave pointer can share RouteEvents
-// below without moving CGrave ahead of the window and map classes.
-class CLandmark; class CurrentEvent; class Main; class Window;
-class RaisedPanel; class OTStaticText; class DIBObj;
-class CBtnClass; class CBtnGroupClass; class LogClass;
-class LandmarkDisplay; class MapClass; class TrottyOxClass;
-class Image; class AnimationObject; class Hunt; class RiverCrossClass;
-class CGrave;
-#endif
+// Each stop has two kinds of resources. The DLL supplies the numeric
+// record and a group of strings. Images and sounds are looked up only
+// when the player requests the corresponding view or conversation.
+//
+// For example, the first speaker's portrait comes from talkerbmp[0].
+// Three adjacent strings give the speaker's name, what to display and
+// the filename to play. The other speakers follow in the same order.
+//
+// GetName can also look up a different place. The route map uses that
+// form to label a stop while the current landmark stays loaded.
+
 const int cStringsPerGroup = 16;
 const int TalkersPerLandmark = 3;
 
@@ -80,43 +80,43 @@ public:
     short GetZone();
     short GetDistance(short which);
     short GetNextLandmark(short which);
-    OTWIN_MODULE_INLINE long GetCost(short item, short qty);
-    OTWIN_MODULE_INLINE unsigned char *GetAnimalFreq();
+    inline long GetCost(short item, short qty);
+    inline unsigned char *GetAnimalFreq();
     void InitData(short lmid);
     unsigned int GetSceneID();
     unsigned int GetLittleBmpID();
     unsigned int GetWaveNameID();
-    OTWIN_MODULE_INLINE unsigned int GetMidiID();  // Declared in the CD class record only.
+    inline unsigned int GetMidiID();  // Declared in the CD class record only.
     unsigned int GetTalkerBmpID(short t);
     unsigned int GetTalkerTextID(short t);
     unsigned int GetTalkerNameID(short t);
     unsigned int GetTalkerWaveID(short t);
     unsigned int GetStoreBmpID();
     unsigned int GetShortName();
-    OTWIN_MODULE_INLINE short GetRiverDepth();
-    OTWIN_MODULE_INLINE short GetRiverWidth();
-    OTWIN_MODULE_INLINE short GetRiverDifficulty();
+    inline short GetRiverDepth();
+    inline short GetRiverWidth();
+    inline short GetRiverDifficulty();
     short FerryAvail();
     short GuideAvail();
     short GuideBookPage();
     signed char *JounalEntry();  // Spelling in the Borland public.
 };
 
-typedef char LandmarkSize[sizeof(CLandmark) == 184 ? 1 : -1];
+// CLandmark occupies 184 bytes in the Win16 build.
 
-#ifdef OTWIN16_ROUTE_EVENTS
-struct RouteEvents { typedef struct {
-    static CurrentEvent currentevent; static CUserGame *usergame;
-    static CLandmark *landmark; static CGrave *grave;
-} Data; };
-#elif defined(OTWIN16_TRAIL_EVENTS)
-struct TrailEvents { typedef struct {
-    static class CurrentEvent currentevent; typedef ::CLandmark CLandmark;
-    static CLandmark *landmark; static CUserMessage usermessage; static CUserGame *usergame;
-} Data; };
-#endif
+// Most of these accessors read the landmark record alone. Three groups
+// of calculations also use information that changes during the journey.
+//
+//   GetCost                 Base prices for each supply
+//   GetAnimalFreq           Current month of the simulation
+//   River measurements      Current value of the rain counter
+//
+// Only the modules that have declared the relevant data can see the
+// corresponding inline definitions. The class layout stays the same
+// for the map, store, hunt and river dialogs.
+//
+// A landmark ID names a place. The type selects what can happen there.
 
-#ifdef OTWIN_GROUPED
 // The route index selects the stop. A scenic stop has no crossing or store.
 inline short CLandmark::GetLandmarkID()
 {
@@ -129,15 +129,15 @@ inline short CLandmark::GetLandmarkType()
     return landmarktype;
 }
 
-#ifdef OTWIN16_STORE_PRICES_H
-// Round the local price of one item down to cents before multiplying.
+// Cash keeps its face value at every stop. Only supplies use the
+// local price multiplier, expressed as a percentage of the base price.
 inline long CLandmark::GetCost(short item, short qty)
 {
     if (item == dollar)
         return (long)qty * dollarcost;
-    return qty * (StorePrices::basecosts[item] * costmultiplier / 100);
+    return qty * (basecosts[item] * costmultiplier / 100);
 }
-#endif
+
 inline short CLandmark::GetZone()
 {
     return weatherzone;
@@ -182,13 +182,13 @@ inline unsigned int CLandmark::GetWaveNameID()
 // Hunting looks up one frequency per animal type.
 // These weights vary with the month of the journey. The returned
 // pointer addresses the whole row used to populate the hunting screen.
-// The month in CSimTime already starts at zero.
-#ifdef OTWIN16_GAMEVARS_H
+// The month in CSimTime already starts at zero, so January uses
+// the first row of the table.
 inline unsigned char *CLandmark::GetAnimalFreq()
 {
-    return animalfreq[Game::usergame->SimTime.GetMonth()];
+    return animalfreq[usergame->SimTime.GetMonth()];
 }
-#endif
+
 inline unsigned int CLandmark::GetTalkerBmpID(short t)
 {
     return talkerbmp[t];
@@ -225,26 +225,26 @@ inline unsigned int CLandmark::GetShortName()
 {
     return 0xd0 + cStringsPerGroup * landmarkID + shortname;
 }
-#ifdef OTWIN16_GAMEVARS_H
+
 // Depth is measured in tenths of a foot. Width is measured in feet.
 inline short CLandmark::GetRiverDepth()
 {
-    return riverdepth * 10 + Game::usergame->GetAccumrain() * 2 / 10;
+    return riverdepth * 10 + usergame->GetAccumrain() * 2 / 10;
 }
 
 // Each adjustment truncates separately in integer arithmetic.
 inline short CLandmark::GetRiverWidth()
 {
-    return riverwidth + Game::usergame->GetAccumrain() * 15 / 100;
+    return riverwidth + usergame->GetAccumrain() * 15 / 100;
 }
 
 // The crossing model adds a point for each full hundred units of rain.
 inline short CLandmark::GetRiverDifficulty()
 {
-    return riverdifficulty + Game::usergame->GetAccumrain() / 100;
+    return riverdifficulty + usergame->GetAccumrain() / 100;
 }
-#endif
 
+// A crossing may offer a ferry, a guide, both or neither.
 inline short CLandmark::FerryAvail()
 {
     return hasferry;
@@ -260,6 +260,8 @@ inline short CLandmark::GuideBookPage()
 {
     return guidebookpage;
 }
-#endif
+
+// The store, travel window and hunt share the record loaded in LANDMARK.CPP.
+extern CLandmark *landmark;
 
 #endif

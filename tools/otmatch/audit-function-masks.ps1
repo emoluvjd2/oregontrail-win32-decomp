@@ -542,6 +542,11 @@ $images[[System.IO.Path]::GetFileName($originalImage.Path)] = $originalImage
 $images[[System.IO.Path]::GetFileName($originalDllImage.Path)] = $originalDllImage
 
 $rows = @(Import-Csv -LiteralPath $resolvedManifestPath)
+$maskColumn = "mask"
+if ($rows.Count -and $rows[0].PSObject.Properties["historical_mask"]) {
+    $maskColumn = "historical_mask"
+    Write-Host "Auditing historical operand ranges. The period comparison checks every byte."
+}
 $results = New-Object System.Collections.ArrayList
 $maskedRowCount = 0
 $masklessRowCount = 0
@@ -568,7 +573,7 @@ foreach ($row in $rows) {
     }
     $size = [int]$sizeValue
     $originalRva = Resolve-OriginalRva $row $image
-    $maskText = (Get-CsvField $row "mask").Trim()
+    $maskText = (Get-CsvField $row $maskColumn).Trim()
     $mask = Read-Mask $maskText $size
     $rowMaskedByteCount = Get-TrueCount $mask
     if ($rowMaskedByteCount -eq 0) {

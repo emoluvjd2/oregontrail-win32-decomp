@@ -23,7 +23,7 @@ CODE 6, with exclusive ends.
 
 ## Row operations
 
-The two callers intersect the destination rectangle with the image bounds and clip. The fast path handles eight-bit indexed images. A source origin other than zero also sends CopyPixels to TransferBits. The [Windows animation code](../../src/otwin16/anirows.cpp) likewise separates clipping from pixel work, but Windows uses a bottom-up DIB with a different row layout.
+The two callers intersect the destination rectangle with the image bounds and clip. The fast path handles eight-bit indexed images. A source origin other than zero also sends CopyPixels to TransferBits. The [Windows animation code](../../src/otwin16/animate.cpp) likewise separates clipping from pixel work, but Windows uses a bottom-up DIB with a different row layout.
 
 Both Mac row routines use 80 bytes of setup. A width of zero returns immediately. A positive width selects a signed word at index `width - 1`. The routine adds it to the address of the first pixel operation and jumps to that point in a straight run of 460 identical operations. It repeats that suffix for each row, advancing the original row pointers by the two supplied strides.
 

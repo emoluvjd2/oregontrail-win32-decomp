@@ -1,7 +1,8 @@
-"""Compare the order of Borland type declarations in a grouped Win16 link and the CD.
+"""Compare Borland type declarations in a Windows 3.1 executable with the CD.
 
-Keep multiplicity and report reconstructed global owners separately. The release
-build also checks for regressions in each module with --require-recovered.
+Use --period for direct compiler output, counting all added declarations
+and checking which occurrence of each type the debugger uses.
+The historical grouped builds check reconstructed owners separately.
 Use check_bc31_link.py to verify code, members and debug records.
 """
 import argparse
@@ -11,9 +12,8 @@ import json
 from pathlib import Path
 import struct
 
-from check_bc31_link import CD_EXE, OWNER_TYPEDEFS, owner_typedef
+from check_bc31_link import CD_EXE, OWNER_TYPEDEFS, lcs_length, owner_typedef
 from dump_otwin16_debug import BorlandDebug
-from link_bc31_names import STORAGE
 from match_win16 import MEMBER_NAMES, MEMBER_PUBLICS, ROOT, check, digest, omf_records
 
 
@@ -127,7 +127,7 @@ def global_owner(debug, index, name):
     return result
 
 
-def module_types(debug, unit, indices, low, high, *, rebuilt):
+def module_types(debug, unit, indices, low, high, *, rebuilt, period=False):
     """Resolve table references while retaining each original occurrence."""
     first, count = debug.module_classes[unit][2:]
     classes = set()
@@ -154,6 +154,11 @@ def module_types(debug, unit, indices, low, high, *, rebuilt):
                 owner, attributes, public, bits = struct.unpack('<4H', continuation)
                 check(owner in indices and debug.types[owner][0] == CLASS and
                       public <= debug.public_count, f'Invalid method continuation at {i}')
+                if period and public:
+                    # An extra import can move the whole public table. Use
+                    # the actual target name here. The separate method check
+                    # compares the stored index, including every such move.
+                    public = debug.names[debug.symbols[public][0]]
                 result += (signature(owner), attributes, public, bits)
         elif tag == CLASS:
             check(first <= target < first+count and n == debug.classes[target][3],
@@ -178,24 +183,13 @@ def module_types(debug, unit, indices, low, high, *, rebuilt):
         if i not in indices:
             continue
         key = signature(i)
-        if key[0] == CLASS and key[1] in OWNER_TYPES:
+        if not period and key[0] == CLASS and key[1] in OWNER_TYPES:
             check(rebuilt, f'Unexpected reconstructed owner on CD at {i}')
             owners.append(global_owner(debug, i, key[1]))
         else:
             ordinary.append((i, key))
     check(classes == set(range(first, first+count)), f'Unaccounted classes in module {unit}')
     return ordinary, owners
-
-
-def lcs_length(a, b):
-    """Exact longest common subsequence, retaining duplicate signatures."""
-    row = [0] * (len(b)+1)
-    for x in a:
-        previous = row
-        row = [0]
-        for j, y in enumerate(b):
-            row.append(previous[j] + 1 if x == y else max(previous[j+1], row[-1]))
-    return row[-1]
 
 
 def difference(old, new):
@@ -223,12 +217,45 @@ def difference(old, new):
                 missing_types=extras(missing), extra_types=extras(added))
 
 
-def type_occurrences(debug, declarations):
+def period_types(cd, linked):
+    """Compare all per-module type records, including added storage classes.
+
+    Count repeated signatures separately. An enum or method and its
+    continuation form one declaration. Class members, stored indexes
+    and raw bytes are compared independently by check_bc31_link.
+    """
+    def inventory(debug):
+        indices = set(type_indices(debug))
+        edges = boundaries(debug)
+        for unit, module in enumerate(debug.modules[1:], 1):
+            types, _ = module_types(debug, unit, indices, edges[unit-1], edges[unit],
+                                    rebuilt=False, period=True)
+            yield debug.names[module[0]], types
+
+    original, rebuilt = {}, {}
+    rows = {}
+    totals = Counter()
+    for (name, old), (other, new) in zip(inventory(cd), inventory(linked), strict=True):
+        check(name == other and name not in rows, 'Unexpected module order in type table')
+        original[name], rebuilt[name] = old, new
+        rows[name] = row = difference(old, new)
+        totals.update({key: value for key, value in row.items() if isinstance(value, int)})
+    old = type_occurrences(cd, original, period=True)
+    new = type_occurrences(linked, rebuilt, period=True)
+    return dict(shared_slots=FIRST-1, shared_identical=cd.types[:FIRST] == linked.types[:FIRST],
+                symbol_types=symbol_assignments(cd, linked, old, new, period=True),
+                member_types=member_assignments(cd, linked, old, new),
+                type_references=type_references(cd, linked, old, new),
+                totals=dict(totals), modules=rows)
+
+
+def type_occurrences(debug, declarations, *, period=False):
     """Identify each type by its module, signature and order among identical signatures."""
-    # The compiler emits an additional function type for this helper.
-    # Exclude only that occurrence from the numbering of later functions.
-    helper = next((t for n, t, *_ in debug.symbols[1:debug.public_count+1]
-                   if debug.names[n] == '__AHSHIFT'), None)
+    # Only the historical grouped comparison skips a compiler helper.
+    helper = None
+    if not period:
+        helper = next((t for n, t, *_ in debug.symbols[1:debug.public_count+1]
+                       if debug.names[n] == '__AHSHIFT'), None)
     types = {i: ('builtin', i) for i in range(FIRST)}
     seen = Counter()
     for module, entries in declarations.items():
@@ -241,20 +268,31 @@ def type_occurrences(debug, declarations):
     return types
 
 
-def symbol_assignments(cd, rebuilt, old, new):
+def symbol_assignments(cd, rebuilt, old, new, *, period=False):
     """Compare which occurrence of each repeated type belongs to each symbol."""
     def symbols(debug):
-        # The link check verifies the public order and scope layout. File
-        # symbols can move as the reconstruction introduces new class tags.
-        records = {('public', i): i for i in range(1, debug.public_count+1)}
+        # Compare exact names so an extra import cannot shift every later
+        # public out of the comparison. The link check also tests order.
+        records = {}
+        for i in range(1, debug.public_count+1):
+            key = ('public', debug.names[debug.symbols[i][0]] if period else i)
+            check(key not in records, f'Duplicate public symbol {key}')
+            records[key] = i
         for scope, (start, count, *_) in enumerate(debug.scopes[1:], 1):
             for offset in range(count):
-                records['scope', scope, offset] = start + offset
+                key = ('scope', scope, offset)
+                if period:
+                    key += (debug.names[debug.symbols[start+offset][0]],)
+                records[key] = start + offset
         for name, _, start, count, *_ in debug.modules[1:]:
             for i in range(start, start+count):
                 key = ('file', debug.names[name], debug.names[debug.symbols[i][0]])
                 check(key not in records, f'Duplicate file symbol {key}')
                 records[key] = i
+        if period:
+            check(len(records) == len(debug.symbols)-1 and
+                  set(records.values()) == set(range(1, len(debug.symbols))),
+                  'Symbol ranges overlap or omit entries')
         return records
 
     before, after = symbols(cd), symbols(rebuilt)
@@ -264,7 +302,8 @@ def symbol_assignments(cd, rebuilt, old, new):
         other = rebuilt.symbols[after[key]][1] if key in after else None
         if old[t] != new.get(other):
             changes.append(dict(symbol=key, name=cd.names[n], original=t, rebuilt=other))
-    return dict(original=len(before), matching=len(before)-len(changes), changes=changes)
+    return dict(original=len(before), rebuilt=len(after), matching=len(before)-len(changes),
+                changes=changes)
 
 
 def member_assignments(cd, rebuilt, old, new):
@@ -472,6 +511,7 @@ def check_module(name, row, *, file_globals):
     else:
         actual = Counter(owner['name'] for owner in row['owners'])
         permitted = Counter(CONSUMERS.get(name, '').split())
+        from link_bc31_names import STORAGE
         permitted.update(STORAGE.get(name.lower(), ()))
         check(actual <= permitted, f'Unexpected static owner in {name}')
 
@@ -553,13 +593,74 @@ def test_owner_typedefs(debug):
     check(tested == OWNER_TYPEDEFS.keys(), 'Missing owner typedef test')
 
 
-def self_test(cd, rebuilt):
-    """Exercise order, multiplicity and the limits of a type-only comparison."""
-    test_owner_typedefs(rebuilt)
-    identity = compare_types(cd, cd)['totals']
-    check(identity['original'] == identity['same_position'] == identity['lcs'] == 9792 and
-          identity['original_slots'] == 13755 and not identity['owner_count'],
+LINK_COUNTS = {'symbol_types': 'Symbols', 'member_types': 'Members',
+               'type_references': 'Type references'}
+
+
+def period_matches(report):
+    totals = report['totals']
+    links = (report[key] for key in LINK_COUNTS)
+    return (report['shared_identical'] and
+            totals['same_position'] == totals['original'] == totals['rebuilt'] and
+            all(row['original'] == row['matching'] == row['rebuilt'] for row in links))
+
+
+def test_type_links(cd, *, period):
+    """Check that references distinguish even identical type declarations."""
+    compare = period_types if period else compare_types
+    reference = compare(cd, cd)
+    identity = reference['totals']
+    check(identity['original'] == identity['same_position'] == identity['lcs'] == 9792,
           'Unexpected CD type inventory')
+    if period:
+        check(period_matches(reference), 'CD type references did not match themselves')
+        # The direct comparison must not give a renamed local or import
+        # credit just because the record is still in the same table slot.
+        altered = copy(cd)
+        altered.symbols = cd.symbols.copy()
+        local = next(first for first, count, *_ in cd.scopes[1:] if count)
+        selector = next(i for i in range(1, cd.public_count+1)
+                        if cd.names[cd.symbols[i][0]] == '__AHINCR')
+        for i, j in ((local, selector), (selector, local)):
+            altered.symbols[i] = (cd.symbols[j][0], *cd.symbols[i][1:])
+        renamed = compare(cd, altered)
+        check(renamed['totals'] == identity and not period_matches(renamed) and
+              {r['symbol'][0] for r in renamed['symbol_types']['changes']} == {'scope', 'public'},
+              'Missed renamed symbols at unchanged positions')
+
+        # Both selector imports refer to the same far pointer to a word
+        # in ANIMATE. Another module has an identical pointer declaration.
+        # Moving just the increment to that copy must still fail.
+        shift = next(i for i in range(1, cd.public_count+1)
+                     if cd.names[cd.symbols[i][0]] == '__AHSHIFT')
+        n, pointer, *rest = cd.symbols[selector]
+        check(cd.symbols[shift][1] == pointer and cd.types[pointer] == (POINTER, 0, 4, 0, 10),
+              'Unexpected CD selector types')
+        start = max(i for i in boundaries(cd) if i <= pointer)
+        other = next(i for i in type_indices(cd) if i < start and cd.types[i] == cd.types[pointer])
+        altered = copy(cd)
+        altered.symbols = cd.symbols.copy()
+        altered.symbols[selector] = (n, other, *rest)
+        redirected = compare(cd, altered)
+        check(redirected['totals'] == identity and not period_matches(redirected) and
+              redirected['symbol_types']['changes'] == [
+                  dict(symbol=('public', '__AHINCR'), name='__AHINCR',
+                       original=pointer, rebuilt=other)],
+              'Missed selector redirected to the same pointer type in another module')
+    else:
+        check(identity['original_slots'] == 13755 and not identity['owner_count'],
+              'Unexpected CD type slots or owners')
+
+    def expect_failure(report, diagnostic):
+        if period:
+            check(not period_matches(report), f'Accepted {diagnostic}')
+            return
+        try:
+            check_recovered(report, file_globals=False)
+        except ValueError as error:
+            check(str(error).startswith(diagnostic), f'Wrong diagnostic: {error}')
+        else:
+            raise ValueError(f'Accepted {diagnostic}')
 
     # Two functions share a signature. Exchanging their type indexes leaves
     # the entire type table unchanged and must still fail the release check.
@@ -570,16 +671,11 @@ def self_test(cd, rebuilt):
     for i, j in ((a, b), (b, a)):
         n, _, *rest = cd.symbols[i]
         altered.symbols[i] = (n, cd.symbols[j][1], *rest)
-    swapped = compare_types(cd, altered)
+    swapped = compare(cd, altered)
     check(swapped['totals'] == identity and
           {r['name'] for r in swapped['symbol_types']['changes']} == names,
           'Missed a swap of identical function types')
-    try:
-        check_recovered(swapped, file_globals=False)
-    except ValueError as error:
-        check(str(error).startswith('Changed type assignment for '), 'Wrong swap diagnostic')
-    else:
-        raise ValueError('Accepted a swap of identical function types')
+    expect_failure(swapped, 'Changed type assignment for ')
 
     # INTRO has two same-type arrays in CUserGame and two methods of
     # CBtnGroupClass with matching type signatures. LOADSAVE has two
@@ -594,16 +690,11 @@ def self_test(cd, rebuilt):
                      if kind not in (0x40, 0xc0) and cd.names[n] == name) for name in pair]
         for i, j in ((a, b), (b, a)):
             altered.members[i] = (*cd.members[i][:2], cd.members[j][2])
-    swapped = compare_types(cd, altered)
+    swapped = compare(cd, altered)
     check(swapped['totals'] == identity and not swapped['symbol_types']['changes'] and
           {r['name'] for r in swapped['member_types']['changes']} == set().union(*pairs),
           'Missed a repeated member type assignment')
-    try:
-        check_recovered(swapped, file_globals=False)
-    except ValueError as error:
-        check(str(error).startswith('Changed member type in '), 'Wrong member swap diagnostic')
-    else:
-        raise ValueError('Accepted a swap of identical member types')
+    expect_failure(swapped, 'Changed member type in ')
 
     # In INTRO, CUserGame::name[5][15] uses the second char[15] record.
     # Point it at OccupationWord's first copy without changing its shape.
@@ -612,18 +703,19 @@ def self_test(cd, rebuilt):
     check(cd.types[280][4] == 281 and cd.types[281] == cd.types[279],
           'Unexpected INTRO array types')
     altered.types[280] = (*cd.types[280][:-1], 279)
-    redirected = compare_types(cd, altered)
+    redirected = compare(cd, altered)
     check(redirected['totals'] == identity and not redirected['member_types']['changes'] and
           not redirected['symbol_types']['changes'] and
           redirected['type_references']['changes'] == [
               dict(module='INTRO', role='target', original_index=280, rebuilt_index=280,
                    original=281, rebuilt=279)], 'Missed a repeated array target')
-    try:
-        check_recovered(redirected, file_globals=False)
-    except ValueError as error:
-        check(str(error).startswith('Changed type target in '), 'Wrong type target diagnostic')
-    else:
-        raise ValueError('Accepted a different occurrence of the same array target')
+    expect_failure(redirected, 'Changed type target in ')
+
+
+def self_test(cd, rebuilt):
+    """Exercise order, multiplicity and the limits of a type-only comparison."""
+    test_owner_typedefs(rebuilt)
+    test_type_links(cd, period=False)
 
     # A type can move in the absolute table without changing its position
     # within the module. Repeated signatures must still be counted.
@@ -798,7 +890,9 @@ def self_test(cd, rebuilt):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('image', type=Path, help='Grouped EXE from the normal, names or globals link')
+    parser.add_argument('image', type=Path, help='Rebuilt OREGON.EXE')
+    parser.add_argument('--period', action='store_true',
+                        help='Compare all type signatures and references in a direct Borland build')
     parser.add_argument('--original', type=Path,
                         default=ROOT/'Sample/Oregon Trail CD/OTWIN/OREGON.EXE')
     parser.add_argument('--objects', type=Path, help='Check counts against these grouped objects')
@@ -809,28 +903,57 @@ def main():
                              'or a file-scope globals link')
     parser.add_argument('--no-browser', action='store_true', help='Read a build compiled without -R')
     args = parser.parse_args()
+    if args.period and (args.objects or args.require_recovered or args.no_browser):
+        parser.error('--objects, --require-recovered and --no-browser are for grouped builds')
+    if not args.image.is_file() or not args.original.is_file():
+        parser.error('Supply the rebuilt OREGON.EXE and its CD original with --original')
+    if args.period and args.image.samefile(args.original):
+        parser.error('The rebuilt EXE and the original must be separate files')
     if args.report and args.report.suffix.lower() != '.json':
         parser.error('Expected JSON output path')
     reference = args.original.read_bytes()
     image = args.image.read_bytes()
     check(digest(reference) == CD_EXE, 'Unexpected Win16 CD EXE')
-    check(digest(image) != CD_EXE, 'Supply the generated link before archived symbols are attached')
     cd = BorlandDebug(reference)
-    linked = BorlandDebug(image, command_link=True, browser_link=not args.no_browser)
-    report = compare_types(cd, linked, args.objects)
+    if args.period:
+        linked = BorlandDebug(image, command_link=True, browser_link=True)
+        report = period_types(cd, linked)
+    else:
+        check(digest(image) != CD_EXE, 'Supply the generated link before archived symbols are attached')
+        linked = BorlandDebug(image, command_link=True, browser_link=not args.no_browser)
+        report = compare_types(cd, linked, args.objects)
     if args.self_test:
-        self_test(cd, linked)
-        print('Type-order controls passed.')
+        if args.period:
+            test_type_links(cd, period=True)
+            print('Repeated type reference controls passed.')
+        else:
+            self_test(cd, linked)
+            print('Type-order controls passed.')
     if args.report:
         args.report.write_text(json.dumps(report, indent=2, sort_keys=True)+'\n', encoding='utf-8')
     if args.require_recovered:
         check_recovered(report, file_globals=args.require_recovered == 'globals')
-    keys = 'original rebuilt same_position lcs missing extra displaced owner_count'.split()
-    print('Module       CD Built SamePos   LCS Miss Extra Moved Owners')
+    keys = 'original rebuilt same_position lcs missing extra displaced'.split()
+    widths = [5, 5, 7, 5, 4, 5, 5]
+    heading = 'Module       CD Built SamePos   LCS Miss Extra Moved'
+    if args.period:
+        print('Shared type slots', report['shared_slots'],
+              'identical' if report['shared_identical'] else 'different')
+        for key, label in LINK_COUNTS.items():
+            row = report[key]
+            print(f"{label}  {row['matching']:,}/{row['original']:,} original type assignments "
+                  f"match, {row['rebuilt']:,} rebuilt")
+    else:
+        keys.append('owner_count')
+        widths.append(6)
+        heading += ' Owners'
+    print(heading)
     for name, row in [*report['modules'].items(), ('TOTAL', report['totals'])]:
         print(f'{name:<9}', ' '.join(f'{row[k]:>{width}}'
-              for k, width in zip(keys, [5, 5, 7, 5, 4, 5, 5, 6], strict=True)))
+              for k, width in zip(keys, widths, strict=True)))
+    if args.period:
+        return int(not period_matches(report))
 
 
 if __name__ == '__main__':
-    main()
+    raise SystemExit(main())

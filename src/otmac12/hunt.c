@@ -14,7 +14,7 @@
 
 enum { fileMenu = 1001, saveGame = 2, exportLog = 4, exitGame = 6, quitGame };
 enum { broadcast = 255 };
-enum { trailFont = 6322, huntStyle = 0x030d, huntDialogID = 9160, huntIntroID };
+enum { trailFont = 6322, huntDialogID = 9160, huntIntroID };
 enum { startHunt = 16, reportHunt = 6, huntedFood = 105 };
 enum { changeButton = 1, finishButton, fieldItem };
 enum { markerSound = 9002, hitSound, emptySound, introSound = 9007 };
@@ -65,7 +65,7 @@ short GameRandom(short limit);
 long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
                  short length, Boolean flag);
 void QueueAction(ItemAction action);
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message);
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void StartTimer(ItemHandle item, unsigned long interval);
 void StopTimer(ItemHandle item);
 void StopEffect(void);
@@ -85,46 +85,30 @@ void InitAnimator(Animator *, const Rect *, short, short, GDHandle);
 void StepAnimator(Animator *, const Rect *, Boolean, Boolean);
 void MakeMask(SpriteFrame *, SpriteFrame *);
 
-short displayDepth = 1;
+short displayDepth;
 GDHandle displayDevice;
 Boolean reflectImage;
-ItemStyle welcomeStyle = {trailFont, bold, srcOr, 14, 0};
-Boolean colorDisplay, swapColors, hunting, repaintHunt;
-unsigned char replaceOne, replaceTwo;
-short foodShot, bulletsUsed, foodBroughtBack, huntCarryLimit;
-unsigned short supplyLimits[] = {40, 50, 1980, 3, 3, 3, 2000};
-
-/* The bottom of the sprite determines drawing order. Kind 2 uses
-   a point five pixels above its bottom. Skip kind zero when comparing
-   depths, but include it in the list position passed to InsertSprite. */
-void OrderHuntSprite(Animator *animator, SpriteState *sprite)
-{
-    short index = 0;
-    short bottom;
-    SpriteState *other;
-
-    bottom = sprite->current.destination.bottom;
-    if (sprite->kind == 2)
-        bottom -= 5;
-    UnlinkSprite(animator, sprite);
-    other = animator->first;
-    while (other) {
-        if (other->kind != 0 && bottom > other->current.destination.bottom) {
-            InsertSprite(animator, sprite, index);
-            return;
-        }
-        other = other->next;
-        ++index;
-    }
-    AppendSprite(animator, sprite);
-}
+ItemStyle welcomeStyle;
+Boolean colorDisplay;
+Boolean swapColors;
+Boolean hunting;
+Boolean repaintHunt;
+unsigned char replaceOne;
+unsigned char replaceTwo;
+short foodShot;
+short bulletsUsed;
+short foodBroughtBack;
+short huntCarryLimit;
+unsigned short supplyLimits[supplyCount];
 
 Boolean changeHuntScene;
 short huntDuration;
 unsigned short lastHuntMile;
 Animator huntAnimator;
 SpriteFrame *huntFrames;
-short huntHits, animalCount, huntAttemptLimit;
+short huntHits;
+short animalCount;
+short huntAttemptLimit;
 
 void PrepareHuntEffects(void);
 unsigned long HuntDialog(ItemHandle, ItemEvent *);
@@ -132,145 +116,70 @@ unsigned long HuntPanel(ItemHandle, ItemEvent *);
 void AddHuntScenery(short first, short choices, short kind, short mode);
 void UpdateHuntScenery(SpriteState *sprite);
 
-/* Pause travel before opening the minigame. Set up the next panel on
-   the first timer event, after the opening notice has been drawn. */
-unsigned long HuntIntro(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if (!(**item).data) {
-            SendModelCommand(startHunt, 0, 0, 0);
-            (**item).attributes = welcomeStyle;
-            (**item).attributes.alignment = 1;
-        } else {
-            StartTimer(item, 30);
-            PrepareHuntEffects();
-        }
-        return DIALOG_RESOURCE(huntStyle, huntIntroID);
-    case tickItem:
-        StopTimer(item);
-        QueueAction(HuntDialog);
-        break;
-    }
-    return 1;
-}
-
-/* Mark this mile as hunted before clipping the haul to the wagon's
-   remaining food capacity. The host also receives the number of rounds
-   used, even if there is no room for the meat. */
-void RecordHunt(unsigned char pounds, short used)
-{
-    Record *party;
-    struct {
-        unsigned short year;
-        unsigned char month, day, event, slot, food;
-    } message;
-    MenuHandle menu;
-
-    if (pounds)
-        lastHuntMile = displayGame->totalMiles;
-    party = &displayGame->records[displayGame->slots[localSlot]];
-    if (party->supplies[food] + pounds > supplyLimits[food])
-        pounds = supplyLimits[food] - party->supplies[food];
-    SendModelCommand(reportHunt, pounds, used, 0);
-    message.year = displayGame->year;
-    message.month = displayGame->month;
-    message.day = displayGame->day;
-    message.event = huntedFood;
-    message.slot = localSlot;
-    message.food = pounds;
-    SendMessage(0, broadcast, 0, &message, sizeof(message), true);
-    foodBroughtBack = pounds;
-    bulletsUsed = used;
-    swapColors = false;
-    menu = GetMHandle(fileMenu);
-    EnableItem(menu, exitGame);
-    EnableItem(menu, quitGame);
-    EnableItem(menu, saveGame);
-    EnableItem(menu, exportLog);
-    QueueAction(HuntResults);
-}
-
-/* Move the three shot effects high in the heap and lock them while
-   the hunt is open. CloseHunt unlocks the same sound resources. */
-void PrepareHuntEffects(void)
-{
-    short id;
-    Handle effect;
-
-    for (id = markerSound; id <= emptySound; id++) {
-        effect = GetResource('snd ', id);
-        if (effect) {
-            MoveHHi(effect);
-            HLock(effect);
-        }
-    }
-    PlayEffect(introSound);
-}
-
-/* End the dialog and let the Memory Manager move the shot sounds again. */
-void CloseHunt(void)
-{
-    short id;
-    Handle effect;
-
-    EndDialogInteraction();
-    for (id = markerSound; id <= emptySound; id++) {
-        effect = GetResource('snd ', id);
-        if (effect)
-            HUnlock(effect);
-    }
-}
-
-/* The buttons pass requests to HuntPanel. Its next timer update
-   changes the scenery or tallies the result of the hunt. */
-unsigned long HuntDialog(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data)
-            SetItemHandler(item, fieldItem, HuntPanel, 0);
-        return DIALOG_RESOURCE(huntStyle, huntDialogID);
-    case clickItem:
-        switch (event->detail.where.h) {
-        case changeButton:
-            changeHuntScene = true;
-            break;
-        case finishButton:
-            huntDuration = 0;
-            break;
-        }
-        break;
-    case closeItem:
-        break;
-    default:
-        return 0;
-    }
-    return 1;
-}
-
 enum { buffalo, deer, rabbit, squirrel, elk, bear, pronghorn, animalTypes };
 
 /* All six tables use the same species order. The haul in pounds
    starts at minimumWeight and gains a random amount below weightVariation.
    animalFrameCount is the last frame index on each sheet. The last
    animalEndFrames images play after a hit. */
-short weightVariation[animalTypes] = {270, 25, 2, 1, 180, 30, 10};
-short minimumWeight[animalTypes] = {250, 35, 1, 1, 175, 90, 20};
-short animalDelay[animalTypes] = {3, 2, 2, 2, 2, 2, 2};
-short animalStep[animalTypes] = {3, 8, 9, 7, 6, 4, 10};
-short animalEndFrames[animalTypes] = {2, 2, 1, 1, 2, 2, 2};
-short animalFrameCount[animalTypes] = {5, 4, 3, 3, 4, 5, 4};
-RGBColor huntGray = { 0xb0a4, 0xb0a4, 0xb0a4 };
-RGBColor huntBlue = { 0x2600, 0xc900, 0xff00 };
-RGBColor huntWhite = { 0xffff, 0xffff, 0xffff };
-RGBColor huntGreen = { 0, 0xc900, 0x1b00 };
-RGBColor huntYellow = { 0xff00, 0xf66d, 0x8997 };
-short huntSeconds[] = {20, 30, 45, 60, 90, 120};
+short weightVariation[animalTypes];
+short minimumWeight[animalTypes];
+short animalDelay[animalTypes];
+short animalStep[animalTypes];
+short animalEndFrames[animalTypes];
+short animalFrameCount[animalTypes];
+RGBColor huntGray;
+RGBColor huntBlue;
+RGBColor huntWhite;
+RGBColor huntGreen;
+RGBColor huntYellow;
+short huntSeconds[6];
 short animalChance[animalTypes];
-short huntSnow, huntChanceTotal, huntRegion;
-RGBColor huntSky, huntGround;
-Boolean huntWinter, huntGrass, huntWater, huntWest;
+short huntSnow;
+short huntChanceTotal;
+short huntRegion;
+RGBColor huntSky;
+RGBColor huntGround;
+Boolean huntWinter;
+Boolean huntGrass;
+Boolean huntWater;
+Boolean huntWest;
+
+SpriteFrame *sceneryMasks;
+
+typedef struct {
+    SpriteFrame *right, *left;
+} AnimalFrames;
+AnimalFrames animalImages[animalTypes];
+AnimalFrames animalMasks[animalTypes];
+
+enum { firstAnimalKind = -8, firstFinalKind = 3 };
+void MoveAnimal(SpriteState *sprite);
+
+Boolean markerActive;
+short markerTicks;
+short huntAttempts;
+short huntPounds;
+
+void MoveHuntMarker(SpriteState *marker);
+
+typedef struct {
+    ImageListHandle right, left;
+} AnimalSheets;
+AnimalSheets animalSheets[animalTypes];
+Boolean huntLoaded[animalTypes + 1];
+Boolean huntMasked[animalTypes + 1][sceneryFrames];
+ImageListHandle huntScenery;
+unsigned long huntEnd;
+unsigned long huntNext;
+CursHandle huntCursor;
+
+unsigned long HuntIntro(ItemHandle item, ItemEvent *event);
+void DrawHuntScene(Rect *area);
+void AddAnimal(void);
+void StartHuntMarker(Point where);
+void ResetHunt(void);
+void OrderHuntSprite(Animator *animator, SpriteState *sprite);
 
 /* Add the species to the weighted draw for this part of the trail.
    MPW C keeps the additions at the sites in the seasonal tests. */
@@ -435,332 +344,122 @@ void BeginHunt(void)
 #undef ADD_SPECIES
 #undef DROP_SPECIES
 
-/* The region and foreground are sprites. Color screens paint the
-   sky above the horizon and fill the open field behind them. */
-void DrawHuntScene(Rect *area)
+/* Pause travel before opening the minigame. Set up the next panel on
+   the first timer event, after the opening notice has been drawn. */
+unsigned long HuntIntro(ItemHandle item, ItemEvent *event)
 {
-    Rect fill;
-
-    if (displayDepth != 1) {
-        if (repaintHunt) {
-            RGBForeColor(&huntSky);
-            fill = *area;
-            fill.bottom = 34;
-            PaintRect(&fill);
-        }
-        RGBForeColor(&huntGround);
-        fill = *area;
-        fill.top = 59;
-        fill.bottom = 234;
-        PaintRect(&fill);
-    } else
-        ClearBackground(area);
-    ForeColor(blackColor);
-}
-
-/* Changing scenes resets the hit and animal counts. The total pounds,
-   shots already fired and deadline carry over. The ammunition limit
-   still applies to the entire hunt. */
-void ResetHunt(void)
-{
-    short variety, count, base;
-
-    if (colorDisplay)
-        variety = 2;
-    else
-        variety = 4;
-    changeHuntScene = false;
-    huntHits = 0;
-    animalCount = 0;
-    huntAttemptLimit = displayGame->records[displayGame->slots[localSlot]].supplies[ammunition];
-    if (huntAttemptLimit > maxAttempts)
-        huntAttemptLimit = maxAttempts;
-    /* Each group of scenery has a snowy counterpart eight frames
-       later. The eastern grass also uses it during winter. */
-    if (!huntWater) {
-        base = 1;
-        if (!huntGrass)
-            base += 3;
-        count = GameRandom(variety - 1) + base;
-        base = 0;
-        if (huntSnow)
-            base = 8;
-        while (count--)
-            AddHuntScenery(base + 4, 2, 2, -1);
-    }
-    base = 1;
-    if (huntWater)
-        base += 2;
-    count = GameRandom(variety - 1) + base;
-    base = 0;
-    if (huntSnow || (!huntWest && huntWinter))
-        base = 8;
-    while (count--) {
-        if (huntGrass) {
-            if (huntWest)
-                AddHuntScenery(base + 9, 3, 2, -1);
-            else
-                AddHuntScenery(base + 7, 1, 2, -1);
-        }
-    }
-    animalCount = 0;
-}
-
-SpriteFrame *sceneryMasks;
-void AddHuntScenery(short first, short choices, short kind, short mode)
-{
-    SpriteState *sprite;
-    short frame, x, y;
-
-    frame = first + GameRandom(choices);
-    sprite = CreateSprite(&huntAnimator, 0, 0, huntFrames, sceneryMasks, sceneryFrames, mode);
-    SetFrameRange(sprite, frame, frame, frame, UpdateHuntScenery);
-    sprite->kind = kind;
-    /* The 494 by 166 pixel field starts at (9, 59). Reserve room
-       for the entire sprite when choosing its upper left corner. */
-    x = GameRandom(494 - (sprite->current.destination.right - sprite->current.destination.left)) + 9;
-    y = GameRandom(166 - (sprite->current.destination.bottom - sprite->current.destination.top)) + 59;
-    ShiftSprite(sprite, 0, x - sprite->current.position.h, y - sprite->current.position.v);
-    OrderHuntSprite(&huntAnimator, sprite);
-}
-
-void UpdateHuntScenery(SpriteState *sprite)
-{
-    if (!sprite->current.visible)
-        ShowSprite(sprite);
-    if (changeHuntScene) {
-        HideSprite(sprite);
-        sprite->remove = 1;
-    }
-}
-
-typedef struct {
-    SpriteFrame *right, *left;
-} AnimalFrames;
-AnimalFrames animalImages[animalTypes], animalMasks[animalTypes];
-
-enum { firstAnimalKind = -8, firstFinalKind = 3 };
-void MoveAnimal(SpriteState *sprite);
-
-void AddAnimal(void)
-{
-    SpriteState *sprite;
-    short pick, species, chance, fromLeft, y;
-    short first, last, x;
-
-    if (animalCount >= maxActiveAnimals || huntHits >= maxHits)
-        return;
-    ++animalCount;
-    pick = animalTypes;
-    species = -1;
-    /* Draw a number below the sum of all weights. Walking the table
-       backwards gives each species a range as wide as its weight. */
-    chance = GameRandom(huntChanceTotal);
-    while (species == -1) {
-        --pick;
-        if (pick < 0) {
-            --animalCount;
-            return;
-        }
-        if (chance < animalChance[pick])
-            species = pick;
-        else
-            chance -= animalChance[pick];
-    }
-
-    first = 0;
-    last = animalFrameCount[species] - animalEndFrames[species];
-    fromLeft = GameRandom(2);
-    if (fromLeft) {
-        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].right,
-                              animalMasks[species].right, animalFrameCount[species] + 1, -1);
-        x = 9 - (sprite->current.destination.right - sprite->current.destination.left);
-        sprite->dx = animalStep[species];
-    } else {
-        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].left,
-                              animalMasks[species].left, animalFrameCount[species] + 1, -1);
-        x = 503;
-        sprite->dx = -animalStep[species];
-    }
-
-    sprite->kind = species + firstAnimalKind;
-    SetFrameRange(sprite, first, first, last, MoveAnimal);
-    sprite->moveDelay = 1;
-    sprite->frameDelay = animalDelay[species];
-    y = GameRandom(166 - (sprite->current.destination.bottom - sprite->current.destination.top)) + 59;
-    ShiftSprite(sprite, 0, x - sprite->current.position.h, y - sprite->current.position.v);
-    OrderHuntSprite(&huntAnimator, sprite);
-    ShowSprite(sprite);
-}
-
-Boolean markerActive;
-short markerTicks, huntAttempts, huntPounds;
-
-void MoveHuntMarker(SpriteState *marker);
-
-/* Animate a click from the center of the lower border to the point
-   selected in the panel. The marker occupies the first drawing slot. */
-void StartHuntMarker(Point where)
-{
-    SpriteState *marker;
-    short width, height;
-
-    if (markerActive != false)
-        return;
-    if (huntAttempts < huntAttemptLimit) {
-        StopEffect();
-        QueueEffect(markerSound);
-        ++huntAttempts;
-        marker = CreateSprite(&huntAnimator, 0, 0, huntFrames, 0, sceneryFrames, 1);
-        marker->kind = 0;
-        UnlinkSprite(&huntAnimator, marker);
-        InsertSprite(&huntAnimator, marker, 1);
-        SetFrameRange(marker, 3, 3, 3, MoveHuntMarker);
-        width = 256 - where.h;
-        height = 228 - where.v;
-        if (width < 0)
-            width = -width;
-        if (height < 0)
-            height = -height;
-        /* Use the longer axis to set the flight time, one animation
-           step per 20 pixels. A nearer click needs no intermediate step. */
-        markerTicks = (width > height ? width : height) / 20;
-        ShiftSprite(marker, 0, 256 - marker->current.position.h, 228 - marker->current.position.v);
-        ShiftSprite(marker, markerTicks, where.h - marker->current.position.h,
-                    where.v - marker->current.position.v);
-        ShowSprite(marker);
-        markerActive = true;
-    } else {
-        StopEffect();
-        QueueEffect(emptySound);
-    }
-}
-
-/* Once the marker arrives, visit sprites in drawing order. Kind 2
-   blocks a point without changing the total. Animals change to their
-   final animation by moving up 11 in the sprite kind table. */
-void MoveHuntMarker(SpriteState *marker)
-{
-    SpriteState *sprite;
-    short species, reduction;
-
-    if (markerActive) {
-        if (changeHuntScene) {
-            HideSprite(marker);
-            marker->remove = 1;
-            markerActive = false;
-            return;
-        }
-        if (markerTicks) {
-            MoveSprite(marker);
-            --markerTicks;
-            return;
-        }
-        HideSprite(marker);
-        marker->remove = 1;
-        markerActive = false;
-        sprite = huntAnimator.first;
-        species = -1;
-        while (sprite) {
-            if (sprite != marker) {
-                if ((sprite->kind < 0 || sprite->kind == 2) &&
-                        PtInRect(marker->current.position, &sprite->current.destination)) {
-                    if (sprite->kind < 0) {
-                        species = sprite->kind - firstAnimalKind;
-                        /* Rabbit and squirrel keep their chance of reappearing.
-                           For other species reduce both the weight in the draw and
-                           the total used for the next random choice. */
-                        if (species != rabbit && species != squirrel) {
-                            reduction = animalChance[species] / 2;
-                            animalChance[species] -= reduction;
-                            if (lastHuntMile != (unsigned short)displayGame->totalMiles && animalChance[species] == 1) {
-                                ++reduction;
-                                --animalChance[species];
-                            }
-                            huntChanceTotal -= reduction;
-                        }
-                        huntPounds += minimumWeight[species] + GameRandom(weightVariation[species]);
-                        sprite->kind += 11;
-                        ++huntHits;
-                        StopEffect();
-                        QueueEffect(hitSound);
-                    }
-                    return;
-                }
-            }
-            sprite = sprite->next;
-        }
-    }
-}
-
-/* Active animals use negative kinds. After an intersection they
-   switch to their final frames and stop moving across the field. */
-void MoveAnimal(SpriteState *sprite)
-{
-    short species, first, last;
-
-    if (sprite->remove || changeHuntScene) {
-        sprite->remove = 1;
-        HideSprite(sprite);
-        --animalCount;
-        return;
-    }
-    if (sprite->kind >= firstFinalKind) {
-        if (sprite->dx != 0) {
-            species = sprite->kind - firstFinalKind;
-            last = animalFrameCount[species];
-            first = last - animalEndFrames[species] + 1;
-            SetFrameRange(sprite, first, first, last, MoveAnimal);
-            sprite->dx = 0;
-            sprite->dy = 0;
-            sprite->moveDelay = 0;
-            --animalCount;
-        } else if (sprite->currentFrame == sprite->lastFrame)
-            sprite->frameDelay = 0;
-        return;
-    }
-    if (sprite->dx < 0) {
-        if (sprite->current.position.h <=
-            9 - (sprite->current.destination.right - sprite->current.destination.left)) {
-            sprite->remove = 1;
-            --animalCount;
-        }
-    } else if (sprite->current.position.h >= 503) {
-        sprite->remove = 1;
-        --animalCount;
-    }
-
-    /* Only turn while the sprite fits entirely inside the play area. */
-    if (GameRandom(100) < 2 && sprite->current.destination.left >= 9 &&
-        sprite->current.destination.right <= 503) {
-        sprite->dx = -sprite->dx;
-        species = sprite->kind - firstAnimalKind;
-        first = 0;
-        last = animalFrameCount[species] - animalEndFrames[species];
-        if (sprite->dx > 0) {
-            sprite->current.image = *animalImages[species].right;
-            sprite->current.mask = *animalMasks[species].right;
-            sprite->images = animalImages[species].right;
-            sprite->masks = animalMasks[species].right;
+    switch (event->kind) {
+    case openItem:
+        if (!(**item).data) {
+            SendModelCommand(startHunt, 0, 0, 0);
+            (**item).attributes = welcomeStyle;
+            (**item).attributes.alignment = 1;
         } else {
-            sprite->current.image = *animalImages[species].left;
-            sprite->current.mask = *animalMasks[species].left;
-            sprite->images = animalImages[species].left;
-            sprite->masks = animalMasks[species].left;
+            StartTimer(item, 30);
+            PrepareHuntEffects();
         }
-        SetFrameRange(sprite, first, first, last, MoveAnimal);
+        return DIALOG_RESOURCE(foregroundStyle, huntIntroID);
+    case tickItem:
+        StopTimer(item);
+        QueueAction(HuntDialog);
+        break;
+    }
+    return 1;
+}
+
+/* Mark this mile as hunted before clipping the haul to the wagon's
+   remaining food capacity. The host also receives the number of rounds
+   used, even if there is no room for the meat. */
+void RecordHunt(unsigned char pounds, short used)
+{
+    Record *party;
+    struct {
+        unsigned short year;
+        unsigned char month, day, event, slot, food;
+    } message;
+    MenuHandle menu;
+
+    if (pounds)
+        lastHuntMile = displayGame->totalMiles;
+    party = &displayGame->records[displayGame->slots[localSlot]];
+    if (party->supplies[food] + pounds > supplyLimits[food])
+        pounds = supplyLimits[food] - party->supplies[food];
+    SendModelCommand(reportHunt, pounds, used, 0);
+    message.year = displayGame->year;
+    message.month = displayGame->month;
+    message.day = displayGame->day;
+    message.event = huntedFood;
+    message.slot = localSlot;
+    message.food = pounds;
+    SendMessage(0, broadcast, 0, &message, sizeof(message), true);
+    foodBroughtBack = pounds;
+    bulletsUsed = used;
+    swapColors = false;
+    menu = GetMHandle(fileMenu);
+    EnableItem(menu, exitGame);
+    EnableItem(menu, quitGame);
+    EnableItem(menu, saveGame);
+    EnableItem(menu, exportLog);
+    QueueAction(HuntResults);
+}
+
+/* Move the three shot effects high in the heap and lock them while
+   the hunt is open. CloseHunt unlocks the same sound resources. */
+void PrepareHuntEffects(void)
+{
+    short id;
+    Handle effect;
+
+    for (id = markerSound; id <= emptySound; id++) {
+        effect = GetResource('snd ', id);
+        if (effect) {
+            MoveHHi(effect);
+            HLock(effect);
+        }
+    }
+    PlayEffect(introSound);
+}
+
+/* End the dialog and let the Memory Manager move the shot sounds again. */
+void CloseHunt(void)
+{
+    short id;
+    Handle effect;
+
+    EndDialogInteraction();
+    for (id = markerSound; id <= emptySound; id++) {
+        effect = GetResource('snd ', id);
+        if (effect)
+            HUnlock(effect);
     }
 }
 
-typedef struct {
-    ImageListHandle right, left;
-} AnimalSheets;
-AnimalSheets animalSheets[animalTypes];
-Boolean huntLoaded[animalTypes + 1];
-Boolean huntMasked[animalTypes + 1][sceneryFrames];
-ImageListHandle huntScenery;
-unsigned long huntEnd, huntNext;
-CursHandle huntCursor;
+/* The buttons pass requests to HuntPanel. Its next timer update
+   changes the scenery or tallies the result of the hunt. */
+unsigned long HuntDialog(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data)
+            SetDPItem(item, fieldItem, HuntPanel, 0);
+        return DIALOG_RESOURCE(foregroundStyle, huntDialogID);
+    case clickItem:
+        switch (event->detail.where.h) {
+        case changeButton:
+            changeHuntScene = true;
+            break;
+        case finishButton:
+            huntDuration = 0;
+            break;
+        }
+        break;
+    case closeItem:
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
 
 /* The panel owns the image sheets, masks and timer for one hunt.
    Shots and scene changes take effect through sprite callbacks.
@@ -992,4 +691,332 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
         return 0;
     }
     return 1;
+}
+
+/* The region and foreground are sprites. Color screens paint the
+   sky above the horizon and fill the open field behind them. */
+void DrawHuntScene(Rect *area)
+{
+    Rect fill;
+
+    if (displayDepth != 1) {
+        if (repaintHunt) {
+            RGBForeColor(&huntSky);
+            fill = *area;
+            fill.bottom = 34;
+            PaintRect(&fill);
+        }
+        RGBForeColor(&huntGround);
+        fill = *area;
+        fill.top = 59;
+        fill.bottom = 234;
+        PaintRect(&fill);
+    } else
+        ClearBackground(area);
+    ForeColor(blackColor);
+}
+
+void AddAnimal(void)
+{
+    SpriteState *sprite;
+    short pick, species, chance, fromLeft, y;
+    short first, last, x;
+
+    if (animalCount >= maxActiveAnimals || huntHits >= maxHits)
+        return;
+    ++animalCount;
+    pick = animalTypes;
+    species = -1;
+    /* Draw a number below the sum of all weights. Walking the table
+       backwards gives each species a range as wide as its weight. */
+    chance = GameRandom(huntChanceTotal);
+    while (species == -1) {
+        --pick;
+        if (pick < 0) {
+            --animalCount;
+            return;
+        }
+        if (chance < animalChance[pick])
+            species = pick;
+        else
+            chance -= animalChance[pick];
+    }
+
+    first = 0;
+    last = animalFrameCount[species] - animalEndFrames[species];
+    fromLeft = GameRandom(2);
+    if (fromLeft) {
+        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].right,
+                              animalMasks[species].right, animalFrameCount[species] + 1, -1);
+        x = 9 - (sprite->current.destination.right - sprite->current.destination.left);
+        sprite->dx = animalStep[species];
+    } else {
+        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].left,
+                              animalMasks[species].left, animalFrameCount[species] + 1, -1);
+        x = 503;
+        sprite->dx = -animalStep[species];
+    }
+
+    sprite->kind = species + firstAnimalKind;
+    SetFrameRange(sprite, first, first, last, MoveAnimal);
+    sprite->moveDelay = 1;
+    sprite->frameDelay = animalDelay[species];
+    y = GameRandom(166 - (sprite->current.destination.bottom - sprite->current.destination.top)) + 59;
+    ShiftSprite(sprite, 0, x - sprite->current.position.h, y - sprite->current.position.v);
+    OrderHuntSprite(&huntAnimator, sprite);
+    ShowSprite(sprite);
+}
+
+/* Active animals use negative kinds. After an intersection they
+   switch to their final frames and stop moving across the field. */
+void MoveAnimal(SpriteState *sprite)
+{
+    short species, first, last;
+
+    if (sprite->remove || changeHuntScene) {
+        sprite->remove = 1;
+        HideSprite(sprite);
+        --animalCount;
+        return;
+    }
+    if (sprite->kind >= firstFinalKind) {
+        if (sprite->dx != 0) {
+            species = sprite->kind - firstFinalKind;
+            last = animalFrameCount[species];
+            first = last - animalEndFrames[species] + 1;
+            SetFrameRange(sprite, first, first, last, MoveAnimal);
+            sprite->dx = 0;
+            sprite->dy = 0;
+            sprite->moveDelay = 0;
+            --animalCount;
+        } else if (sprite->currentFrame == sprite->lastFrame)
+            sprite->frameDelay = 0;
+        return;
+    }
+    if (sprite->dx < 0) {
+        if (sprite->current.position.h <=
+            9 - (sprite->current.destination.right - sprite->current.destination.left)) {
+            sprite->remove = 1;
+            --animalCount;
+        }
+    } else if (sprite->current.position.h >= 503) {
+        sprite->remove = 1;
+        --animalCount;
+    }
+
+    /* Only turn while the sprite fits entirely inside the play area. */
+    if (GameRandom(100) < 2 && sprite->current.destination.left >= 9 &&
+        sprite->current.destination.right <= 503) {
+        sprite->dx = -sprite->dx;
+        species = sprite->kind - firstAnimalKind;
+        first = 0;
+        last = animalFrameCount[species] - animalEndFrames[species];
+        if (sprite->dx > 0) {
+            sprite->current.image = *animalImages[species].right;
+            sprite->current.mask = *animalMasks[species].right;
+            sprite->images = animalImages[species].right;
+            sprite->masks = animalMasks[species].right;
+        } else {
+            sprite->current.image = *animalImages[species].left;
+            sprite->current.mask = *animalMasks[species].left;
+            sprite->images = animalImages[species].left;
+            sprite->masks = animalMasks[species].left;
+        }
+        SetFrameRange(sprite, first, first, last, MoveAnimal);
+    }
+}
+
+/* Animate a click from the center of the lower border to the point
+   selected in the panel. The marker occupies the first drawing slot. */
+void StartHuntMarker(Point where)
+{
+    SpriteState *marker;
+    short width, height;
+
+    if (markerActive != false)
+        return;
+    if (huntAttempts < huntAttemptLimit) {
+        StopEffect();
+        QueueEffect(markerSound);
+        ++huntAttempts;
+        marker = CreateSprite(&huntAnimator, 0, 0, huntFrames, 0, sceneryFrames, 1);
+        marker->kind = 0;
+        UnlinkSprite(&huntAnimator, marker);
+        InsertSprite(&huntAnimator, marker, 1);
+        SetFrameRange(marker, 3, 3, 3, MoveHuntMarker);
+        width = 256 - where.h;
+        height = 228 - where.v;
+        if (width < 0)
+            width = -width;
+        if (height < 0)
+            height = -height;
+        /* Use the longer axis to set the flight time, one animation
+           step per 20 pixels. A nearer click needs no intermediate step. */
+        markerTicks = (width > height ? width : height) / 20;
+        ShiftSprite(marker, 0, 256 - marker->current.position.h, 228 - marker->current.position.v);
+        ShiftSprite(marker, markerTicks, where.h - marker->current.position.h,
+                    where.v - marker->current.position.v);
+        ShowSprite(marker);
+        markerActive = true;
+    } else {
+        StopEffect();
+        QueueEffect(emptySound);
+    }
+}
+
+/* Once the marker arrives, visit sprites in drawing order. Kind 2
+   blocks a point without changing the total. Animals change to their
+   final animation by moving up 11 in the sprite kind table. */
+void MoveHuntMarker(SpriteState *marker)
+{
+    SpriteState *sprite;
+    short species, reduction;
+
+    if (markerActive) {
+        if (changeHuntScene) {
+            HideSprite(marker);
+            marker->remove = 1;
+            markerActive = false;
+            return;
+        }
+        if (markerTicks) {
+            MoveSprite(marker);
+            --markerTicks;
+            return;
+        }
+        HideSprite(marker);
+        marker->remove = 1;
+        markerActive = false;
+        sprite = huntAnimator.first;
+        species = -1;
+        while (sprite) {
+            if (sprite != marker) {
+                if ((sprite->kind < 0 || sprite->kind == 2) &&
+                        PtInRect(marker->current.position, &sprite->current.destination)) {
+                    if (sprite->kind < 0) {
+                        species = sprite->kind - firstAnimalKind;
+                        /* Rabbit and squirrel keep their chance of reappearing.
+                           For other species reduce both the weight in the draw and
+                           the total used for the next random choice. */
+                        if (species != rabbit && species != squirrel) {
+                            reduction = animalChance[species] / 2;
+                            animalChance[species] -= reduction;
+                            if (lastHuntMile != (unsigned short)displayGame->totalMiles && animalChance[species] == 1) {
+                                ++reduction;
+                                --animalChance[species];
+                            }
+                            huntChanceTotal -= reduction;
+                        }
+                        huntPounds += minimumWeight[species] + GameRandom(weightVariation[species]);
+                        sprite->kind += 11;
+                        ++huntHits;
+                        StopEffect();
+                        QueueEffect(hitSound);
+                    }
+                    return;
+                }
+            }
+            sprite = sprite->next;
+        }
+    }
+}
+
+/* Changing scenes resets the hit and animal counts. The total pounds,
+   shots already fired and deadline carry over. The ammunition limit
+   still applies to the entire hunt. */
+void ResetHunt(void)
+{
+    short variety, count, base;
+
+    if (colorDisplay)
+        variety = 2;
+    else
+        variety = 4;
+    changeHuntScene = false;
+    huntHits = 0;
+    animalCount = 0;
+    huntAttemptLimit = displayGame->records[displayGame->slots[localSlot]].supplies[ammunition];
+    if (huntAttemptLimit > maxAttempts)
+        huntAttemptLimit = maxAttempts;
+    /* Each group of scenery has a snowy counterpart eight frames
+       later. The eastern grass also uses it during winter. */
+    if (!huntWater) {
+        base = 1;
+        if (!huntGrass)
+            base += 3;
+        count = GameRandom(variety - 1) + base;
+        base = 0;
+        if (huntSnow)
+            base = 8;
+        while (count--)
+            AddHuntScenery(base + 4, 2, 2, -1);
+    }
+    base = 1;
+    if (huntWater)
+        base += 2;
+    count = GameRandom(variety - 1) + base;
+    base = 0;
+    if (huntSnow || (!huntWest && huntWinter))
+        base = 8;
+    while (count--) {
+        if (huntGrass) {
+            if (huntWest)
+                AddHuntScenery(base + 9, 3, 2, -1);
+            else
+                AddHuntScenery(base + 7, 1, 2, -1);
+        }
+    }
+    animalCount = 0;
+}
+
+void AddHuntScenery(short first, short choices, short kind, short mode)
+{
+    SpriteState *sprite;
+    short frame, x, y;
+
+    frame = first + GameRandom(choices);
+    sprite = CreateSprite(&huntAnimator, 0, 0, huntFrames, sceneryMasks, sceneryFrames, mode);
+    SetFrameRange(sprite, frame, frame, frame, UpdateHuntScenery);
+    sprite->kind = kind;
+    /* The 494 by 166 pixel field starts at (9, 59). Reserve room
+       for the entire sprite when choosing its upper left corner. */
+    x = GameRandom(494 - (sprite->current.destination.right - sprite->current.destination.left)) + 9;
+    y = GameRandom(166 - (sprite->current.destination.bottom - sprite->current.destination.top)) + 59;
+    ShiftSprite(sprite, 0, x - sprite->current.position.h, y - sprite->current.position.v);
+    OrderHuntSprite(&huntAnimator, sprite);
+}
+
+void UpdateHuntScenery(SpriteState *sprite)
+{
+    if (!sprite->current.visible)
+        ShowSprite(sprite);
+    if (changeHuntScene) {
+        HideSprite(sprite);
+        sprite->remove = 1;
+    }
+}
+
+/* The bottom of the sprite determines drawing order. Kind 2 uses
+   a point five pixels above its bottom. Skip kind zero when comparing
+   depths, but include it in the list position passed to InsertSprite. */
+void OrderHuntSprite(Animator *animator, SpriteState *sprite)
+{
+    short index = 0;
+    short bottom;
+    SpriteState *other;
+
+    bottom = sprite->current.destination.bottom;
+    if (sprite->kind == 2)
+        bottom -= 5;
+    UnlinkSprite(animator, sprite);
+    other = animator->first;
+    while (other) {
+        if (other->kind != 0 && bottom > other->current.destination.bottom) {
+            InsertSprite(animator, sprite, index);
+            return;
+        }
+        other = other->next;
+        ++index;
+    }
+    AppendSprite(animator, sprite);
 }

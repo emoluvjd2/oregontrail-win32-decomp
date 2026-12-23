@@ -4,6 +4,7 @@
 #include <Memory.h>
 #include <TextEdit.h>
 #include <ToolUtils.h>
+#include "journal.h"
 
 #pragma segment Export
 
@@ -13,34 +14,11 @@ enum { applicationStrings = 3000, writeProtectedMessage = 17 };
 
 typedef struct Item **ItemHandle;
 
-/* This 272-byte temporary display record holds a full Pascal string,
-   line breaks and the journal text style. It is separate from the
-   saved journal data. */
-typedef struct {
-    short entryIndex;
-    short firstLine;
-    unsigned char *data;
-    Str255 text;
-    short lineCount;
-    unsigned char lineStart[5];
-    unsigned char face;
-} Message;
-
-typedef struct {
-    unsigned char *firstMessage, *endMessages;
-    short indexCount, discardedBytes, discardedEntries;
-    short discardedLines, previousLine, messageCount;
-    short *entryOffsets;
-    short totalLines;
-    short *entryLines;
-    long lastDate;
-} JournalState;
-
 JournalState journalState;
 TEHandle modelText;
 short exportVolume;
 unsigned char closeRoutine[];
-unsigned char lineBreak[4] = "\p\n";
+unsigned char lineBreak[4];
 
 void ReportError(short code, const unsigned char *routine);
 void ReportFileError(short code, Boolean fatal);
@@ -62,8 +40,6 @@ void CloseFile(short *file)
     FlushVol(0, exportVolume);
     *file = -1;
 }
-
-unsigned char closeRoutine[12] = "\pCloseFile";
 
 /* Recreate the editor for each export. The invisible view lies to the
    left of the destination. Only a carriage return starts a new line. */
@@ -134,7 +110,7 @@ void ExportMessages(TEHandle edit)
 
     entry = journalState.firstMessage;
     line = 0;
-    for (i = 0; i < journalState.messageCount; ++i) {
+    for (i = 0; i < journalState.changes.messageCount; ++i) {
         if (!SkipMessage(entry)) {
             FormatMessage(0, entry, i, &line, &message);
             AppendJournal(edit, message.text, true);

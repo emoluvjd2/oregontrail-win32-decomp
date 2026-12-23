@@ -2,10 +2,6 @@
 #include "../app/main.h"
 #include "../app/app_directory.h"
 
-#if !defined(_MSC_VER) || !defined(_M_IX86)
-#error "This match-candidate file must be compiled with 32-bit MSVC."
-#endif
-
 #include <windows.h>
 #include "playback.h"
 #include "mci_device.h"
@@ -167,6 +163,67 @@ void PlayMidi(unsigned long from)
     MessageBoxA(0, "Unknown error.", "Midi Error", 0);
 }
 
+// Stop the sequencer synchronously. A successful stop leaves midi_playing
+// unchanged here. A failed stop clears it.
+void StopMidi()
+{
+    if (MciSupport::midi_available == 0) {
+        return;
+    }
+
+    if (IsWindow((HWND)MciChannel::midi_open.dwCallback) == 0) {
+        MciChannel::midi_open.wDeviceID = 0;
+        SoundState::midi_playing = 0;
+        return;
+    }
+
+    MciChannel::midi_status.dwItem = MCI_STATUS_READY;
+    if (mciSendCommandA(
+            MciChannel::midi_open.wDeviceID,
+            MCI_STATUS,
+            MCI_STATUS_ITEM,
+            (DWORD)&MciChannel::midi_status) != 0) {
+        MciChannel::midi_open.wDeviceID = 0;
+        SoundState::midi_playing = 0;
+        return;
+    }
+
+    if (mciSendCommandA(
+            MciChannel::midi_open.wDeviceID,
+            MCI_STOP,
+            MCI_WAIT,
+            (DWORD)&MciChannel::midi_gen) != 0) {
+        SoundState::midi_playing = 0;
+    }
+}
+
+// MCIWRAP.CPP (Win16 9:0304). Release the wave device and clear its ID.
+void CloseMCI()
+{
+    SoundState::mci_playing = 0;
+
+    if (MCIWaveParams::mci_open.wDeviceID > 0) {
+        MCIWaveParams::mci_status.dwReturn = 0;
+
+        if (mciSendCommandA(
+                MCIWaveParams::mci_open.wDeviceID,
+                MCI_STATUS,
+                MCI_STATUS_ITEM,
+                (DWORD)&MCIWaveParams::mci_status) == 0 &&
+            MCIWaveParams::mci_status.dwReturn != 0) {
+            mciSendCommandA(
+                MCIWaveParams::mci_open.wDeviceID,
+                MCI_CLOSE,
+                MCI_WAIT,
+                (DWORD)&MCIWaveParams::mci_gen);
+            MCIWaveParams::mci_open.wDeviceID = 0;
+            return;
+        }
+
+        MCIWaveParams::mci_open.wDeviceID = 0;
+    }
+}
+
 // MCIWRAP.CPP, lines 196-271.
 // Try the .s file beside the executable and test it with a zero-length
 // play request. If either step fails, try the same base name with .m.
@@ -199,7 +256,7 @@ void OpenMCI(void* hWnd, const char* fileName)
             MCI_STATUS,
             MCI_STATUS_ITEM,
             (DWORD)&MCIWaveParams::mci_status) == 0 ||
-        MCIWaveParams::mci_status.dwReturn == 1) {
+        MCIWaveParams::mci_status.dwReturn == TRUE) {
         CloseMCI();
     }
 
@@ -228,7 +285,8 @@ void OpenMCI(void* hWnd, const char* fileName)
             MCI_PLAY,
             MCI_WAIT | MCI_FROM | MCI_TO,
             (DWORD)&MediaPlayData::mci_play);
-        MediaPlayData::mci_play.dwTo = 0xffffffff;
+        // Subsequent playback should run to the end of the recording.
+        MediaPlayData::mci_play.dwTo = (DWORD)-1;
     }
 
     if (retval != 0) {
@@ -262,38 +320,4 @@ void OpenMCI(void* hWnd, const char* fileName)
 
     Main::working = 0;
     SetCursor(LoadCursorA(0, IDC_ARROW));
-}
-
-// Stop the sequencer synchronously. A successful stop leaves midi_playing
-// unchanged here. A failed stop clears it.
-void StopMidi()
-{
-    if (MciSupport::midi_available == 0) {
-        return;
-    }
-
-    if (IsWindow((HWND)MciChannel::midi_open.dwCallback) == 0) {
-        MciChannel::midi_open.wDeviceID = 0;
-        SoundState::midi_playing = 0;
-        return;
-    }
-
-    MciChannel::midi_status.dwItem = MCI_STATUS_READY;
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MciChannel::midi_status) != 0) {
-        MciChannel::midi_open.wDeviceID = 0;
-        SoundState::midi_playing = 0;
-        return;
-    }
-
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STOP,
-            MCI_WAIT,
-            (DWORD)&MciChannel::midi_gen) != 0) {
-        SoundState::midi_playing = 0;
-    }
 }

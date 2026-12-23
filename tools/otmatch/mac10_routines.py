@@ -6,7 +6,7 @@ initializers from the shared pixel table object are live in this link.
 from collections import Counter
 from hashlib import sha256
 
-from check_mac_mpw import ROOT, read_object, require
+from check_mac_mpw import historical_template, read_object, require
 from link_mac_code import relocate
 from mac10_layout import FUNCTIONS
 import mac_callback_entries as callbacks
@@ -47,7 +47,7 @@ def build(root, kit):
     tables = mac_pixel_tables.build(directory, kit)
     objects = {}
     for unit, (pin, size, _) in SOURCES.items():
-        source = (ROOT/'src/otmac10'/f'{unit}.a').read_bytes().replace(b'\r\n', b'\n')
+        source = historical_template(f'{unit}.a', 'otmac10')
         raw = compile_unit(directory, kit, 'floppy_'+unit, source, pin, size)
         (directory/f'{unit}.o').write_bytes(raw)
         objects[unit] = raw

@@ -1,9 +1,10 @@
 # Building the Macintosh resource fork
 
-This page covers the **reference CD** (`TARGET=mac`). The file you are
-rebuilding holds the game code, text, pictures and other resources. The
-complete build verifies **499,083 bytes**. You need your own copy of the
-game and the original Apple development tools.
+For a direct build with Apple Link and Rez, start with the [period build guide](../../tools/period/README.md#macintosh). To reproduce every byte on all four CDs, [build on the SE and save on the IIci](../../tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici). The [comparison table](../../tools/period/README.md#macintosh-files) shows what changes with simpler setups.
+
+This page documents the **earlier reconstruction of the 1997 CD** (`reconstruct TARGET=mac`). It uses a custom Python linker and resource writer to reproduce the 499,083-byte reference file. That result is excluded from the period build totals. Both paths require your own game and Apple development tools.
+
+The old comparison checks the historical `helpers.c`, `application_data.c`, `callbacks.a`, `strings.a`, `rows.a`, `transfer.a`, `background.a` and `unpack.a`. The corresponding [source directory at revision 3804a4e](https://github.com/emoluvjd2/oregontrail-win32-decomp/tree/3804a4ed4a62166add902931974264e8255628c7/src/otmac) is read from local Git history. For a source archive or a shallow clone, you can place those historical files under `a/historical/otmac/` for that comparison. Their original hash checks still apply. The current period build always uses the files in `src/otmac`.
 
 ## Choose one copy of the application
 
@@ -57,7 +58,7 @@ From the repository root, use the folder names from the
 already in `a/otwin.local.mk`, run only the first line without its final backtick.
 
 ```powershell
-mingw32-make -f MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1 `
+mingw32-make -f MAKEFILE reconstruct TARGET=mac MAC_REQUIRE_COMPLETE=1 `
     MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
 ```
 
@@ -112,7 +113,7 @@ directory. To use that volume directly, pass the path of the original
 `OTCD.chd`. The Python driver calls the same option `--cd-image`.
 
 ```powershell
-mingw32-make -f MAKEFILE TARGET=mac MAC_CD=a/input/OTCD.chd MAC_CHECK_68K=1 MAC_REQUIRE_COMPLETE=1
+mingw32-make -f MAKEFILE reconstruct TARGET=mac MAC_CD=a/input/OTCD.chd MAC_CHECK_68K=1 MAC_REQUIRE_COMPLETE=1
 ```
 
 [The image reader](../../tools/otmatch/mac_cd_hfs.py) expects the CHD v5
@@ -176,8 +177,8 @@ are hexadecimal and lengths include any padding.
 
 | Template | Initializer | Location | Bytes |
 | --- | --- | --- | ---: |
-| [controls.c](../../src/otmac/controls.c) | `CD_BITMAP(buttonUp)` | CDEF 10 + 1,256 bytes | 276 |
-| controls.c | `CD_BITMAP(buttonDown)` | CDEF 10 + 1,532 bytes | 276 |
+| [button_faces.h](../../src/otmac/button_faces.h) | `CD_BITMAP(buttonUp)` | CDEF 10 + 1,256 bytes | 276 |
+| button_faces.h | `CD_BITMAP(buttonDown)` | CDEF 10 + 1,532 bytes | 276 |
 | [application_data.c](../../src/otmac/application_data.c) | `CD_PALETTE(paletteToNibble)` | A5 − 2312 | 256 |
 | [helpers.c](../../src/otmac/helpers.c) | `CD_MESSAGE(pageTotalSuffix)` | A5 − 34aa | 8 |
 | helpers.c | `CD_MESSAGE(savedGameName)` | A5 − 32a4 | 12 |
@@ -323,6 +324,13 @@ still agreed. All three examples changed under 3.3.1. In TESampleGlue
 the first auxiliary dictionary ID changed from 8000 to 65534. Linked
 game resources lack the debug records needed for that comparison.
 
+For the period CD build we also tried both forks of Asm **3.2.1** from
+the MPW 3.2.3 assembler floppy. Switching from 3.2.2 left all 65 build
+files identical, including the eight assembler objects. One sector of
+3.2.1 [matches the unused parts of the CD header](../decompilation-metrics.md#can-the-assembler-explain-the-cd-header).
+That helps identify a tool that could have run on the build machine.
+The object code alone cannot distinguish these two releases.
+
 The optional comparison reader in [check_mac_mpw.py](../../tools/otmatch/check_mac_mpw.py)
 recognizes the non-debug MPW version 2 objects from these tools.
 The C and SDK library reads in the application build retain their own
@@ -408,7 +416,7 @@ works with `TARGET=all`. For example, with the compiler already configured,
 run this command from the repository root.
 
 ```powershell
-mingw32-make -f src/MAKEFILE TARGET=mac MPW_LINK_KIT=a/link-kit MPW_LIBS=a/mpw-libs
+mingw32-make -f src/MAKEFILE reconstruct TARGET=mac MPW_LINK_KIT=a/link-kit MPW_LIBS=a/mpw-libs
 ```
 
 To check an existing build, set `$run` to the directory containing `resource-map.json` from
@@ -541,6 +549,16 @@ displacements. The 2,080 output bytes, name, ID, type and purgeable flag
 match the CD. The 3.1 Lib and Link tools also matched in a separate test.
 This verifies the relocation method. The two bitmap segment records
 remain project-generated and the original authoring method is unknown.
+
+## Placing tables in movable resources
+
+The period build compiles [Tables](../../tools/period/mac/tables.c) with MPW C 3.2.4. Apple Link creates an MPW tool using the regular C startup in `Runtime323.o`. That startup initializes the arrays before `main` reads them. The tool runs separately from the application. It reads no game executable or object file.
+
+The [pixel tables](../../src/otmac/pixel_tables.c) and the [button faces](../../src/otmac/button_faces.h) have different readers. The pixel routines use addresses relative to the current instruction. MPW Asm includes each table beside its reader. The Picture control also needs its images in its own resource. [The two labels](../../tools/period/mac/buttons.a) give Apple Link the image addresses. Both the control compiler and the tool read the same private copies of the images.
+
+The CD uses six pixel tables. The diskette builds and demo use four because they lack the two wide row routines. Each build also needs both faces of the button. Tables writes one assembler word for each pair of bytes, in 68000 memory order. No extra instructions enter the game.
+
+This is a reconstruction choice. The earlier build read MPW object records with AWK. Moving the work into MPW left every game object and both application forks unchanged in four clean comparisons. The tool that built the original tables is unknown.
 
 ## Building the list definition
 

@@ -44,43 +44,43 @@ checkRow:
     MapDlgControl(hDlg, quantity + ox, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + ox), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(oxenmax, text, 10);
+    itoa(oxenmax, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + ox), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, quantity + clothes, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + clothes), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(clothesmax, text, 10);
+    itoa(clothesmax, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + clothes), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, quantity + bullet, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + bullet), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(bulletsmax / 20, text, 10);
+    itoa(bulletsmax / 20, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + bullet), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, quantity + wheel, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + wheel), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(wheelmax, text, 10);
+    itoa(wheelmax, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + wheel), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, quantity + axle, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + axle), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(axlemax, text, 10);
+    itoa(axlemax, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + axle), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, quantity + tongue, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + tongue), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(tonguemax, text, 10);
+    itoa(tonguemax, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + tongue), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, quantity + food, dlgXUnit, dlgYUnit);
     SendMessage(GetDlgItem(hDlg, quantity + food), WM_SETFONT, (WPARAM)Main::hSmallFont, 0L);
     memset(text, 0, sizeof text);
-    _itoa(foodmax, text, 10);
+    itoa(foodmax, text, 10);
     SendMessage(GetDlgItem(hDlg, quantity + food), EM_LIMITTEXT, strlen(text), 0L);
 
     MapDlgControl(hDlg, 1580, dlgXUnit, dlgYUnit);

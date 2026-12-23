@@ -1,13 +1,32 @@
-// TITLE.CPP. Alternate between the title art and the List of Legends.
+// Show the opening animation and the List of Legends.
 #include <stdlib.h>
 #include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "usergame.h"
+#include "constants.h"
+#include "landmark.h"
+#include "oregon.h"
 #include "otctrl.h"
+#include "legends.h"
+#include "title.h"
 #include "log.h"
+// TITLE.CPP. Alternate between the title art and the List of Legends.
+
 #include "midi.h"
 // MainWindow passes the previous screen in the low word of lParam
 // when it creates this dialog. WM_INITDIALOG reads it once.
-#include "app/app_state.h"
-#include "title.h"
+
+// The state number identifies the dialog that was active before this one.
+// The title dialog skips the opening animation after the score screen.
+enum AppState {
+    no_state, splash_state, title_state, welcome_state, whoami_state, startdate_state,
+    store_state, travel_state, hunt_state, raft_state, edit_state, willvall_state,
+    score_state, death_state
+};
+
+// Initialization, painting and the timer callback share TitleDlgInfo.
+// Toggle selects the view for the next paint.
 void InitTitleDlg(HWND hDlg, TitleDlgInfo *dlgInfo);
 void PaintTitleDlg(HWND hDlg, TitleDlgInfo *dlgInfo);
 void Toggle(HWND hDlg, TitleDlgInfo *dlgInfo);
@@ -93,24 +112,13 @@ int far pascal TitleDlgProc(HWND hDlg,
         RealizePalette(wParam);
         SetBkMode(wParam, TRANSPARENT);
         SetTextColor(wParam, RGB(0, 0, 0));
-#if __BORLANDC__ == 0x410
         int id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#else
-        // BC5 rejects initialization of id and dis across case labels.
-        int id;
-        id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#endif
         SelectObject(wParam, Main::hFont);
         return Main::hBackBrush;
 
     case WM_DRAWITEM:
         // The item identifies the button and its device context.
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (TitleDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, FALSE);
         RealizePalette(dis->hDC);
@@ -253,20 +261,10 @@ int BuildListOfLegends(HWND hDlg, TitleDlgInfo *dlgInfo)
         memset(text, 0, sizeof(text));
         if (atol(dlgInfo->legendList.entries[i].score) > LEGEND_LEVEL_3)
             LoadString(Main::hInstance, 0x20a, text, sizeof(text));
-#if __BORLANDC__ == 0x410
         else if (atol(dlgInfo->legendList.entries[i].score) > LEGEND_LEVEL_2)
             LoadString(Main::hInstance, 0x209, text, sizeof(text));
         else
             LoadString(Main::hInstance, 0x208, text, sizeof(text));
-#else
-        // The extra block keeps BC5 from combining the string loads.
-        else {
-            if (atol(dlgInfo->legendList.entries[i].score) > LEGEND_LEVEL_2)
-                LoadString(Main::hInstance, 0x209, text, sizeof(text));
-            else
-                LoadString(Main::hInstance, 0x208, text, sizeof(text));
-        }
-#endif
         SetWindowText(GetDlgItem(hDlg, i + kLegendRankFirst), text);
     }
     for (i = dlgInfo->legendList.numLegends; i < LEGEND_MAX; ++i) {
@@ -283,8 +281,8 @@ int BuildListOfLegends(HWND hDlg, TitleDlgInfo *dlgInfo)
     return retval;
 }
 
-// Preserve the separate success and failure paths of the bitmap constructors.
-#pragma option -Od
+// The title and score list share a single dialog. Replacing the view
+// changes the visible controls while retaining the background images.
 
 // InitTitleDlg replaces the incoming pointer before using it.
 // Later messages retrieve the new state from DWL_USER.
@@ -356,8 +354,8 @@ void InitTitleDlg(HWND hDlg, TitleDlgInfo *dlgInfo)
     SetWindowLong(hDlg, DWL_USER, (LONG)dlgInfo);
 }
 
-// Keep the 286 branch forms in the paint and timer routines.
-#pragma option -O- -2
+// The timer alternates the two views without rebuilding the dialog.
+// A paint request can also arrive when the window is uncovered.
 // Hide the score columns under the title and reveal them for the list.
 void PaintTitleDlg(HWND hDlg, TitleDlgInfo *dlgInfo)
 {

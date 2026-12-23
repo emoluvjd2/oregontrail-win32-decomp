@@ -48,8 +48,8 @@ void CSupplyList::TakeFromWagon()
         CUserGame::usergame->SetPerishableFood(CUserGame::usergame->GetPerishableFood() - sl[food]);
     }
 
-    short i;
-    i = people;
+    // The balance is in cents. The loss list uses whole dollars.
+    short i = people;
     CUserGame::usergame->SetMoney(CUserGame::usergame->GetMoney() - 100L * sl[dollar]);
 
     // Clear earlier deaths from the report before recording the new ones.

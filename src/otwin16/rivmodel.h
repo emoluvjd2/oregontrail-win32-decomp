@@ -12,7 +12,7 @@ short pascal DoRiverCrossing(unsigned int hWnd);
 // SetupRiverCrossing records the player's intended method.
 // DoRiverCrossing chooses the actual outcome. The river animation
 // uses the outcome to show a safe arrival, a delay or a loss.
-// RIVMODEL.CPP and TRAVEL.CPP share it through crossing_result.h.
+// The dialog reads crossinganimation when it starts the scene.
 
 // The dialog offers five choices. A guide chooses a ford or a float
 // based on the depth. Waiting reopens the dialog the next day.

@@ -21,6 +21,8 @@
 #include <Sound.h>
 #include <Retrace.h>
 #include "wagon.h"
+#include "journal.h"
+#include "config.h"
 
 #pragma segment Init
 
@@ -32,39 +34,8 @@ enum { resourceMissing = 1, resourceChanged = 2 };
 enum { minimumSystem = 0x0602, firstGestaltSystem = 0x0605 };
 enum { modelInterval = 75, packetInterval = 10, gameSocket = 66 };
 enum { modelPacket = 1, commandPacket = 2, eventPacket = 7 };
-enum { journalBytes = 10240, cacheEntries = 18, indexBytes = 2100, extraBytes = 16 };
+enum { indexBytes = 2100, extraBytes = 16 };
 enum { packetCount = 16, maxPayload = 570, maxPlayers = 32, eventCount = 8 };
-
-/* Config owns the settings and score file format. */
-typedef struct {
-    Str255 passwordHint;
-    unsigned char password[12];
-    short network;
-    Boolean unknown270;
-    unsigned char ticksPerDay, huntTimeIndex;
-    unsigned char unknown273[5];
-    Boolean journeyEnabled[8];
-    Str15 journeyNames[8];
-    unsigned char allowWagonTalk, option580, option581, option582;
-} ConfigSettings;
-
-typedef struct {
-    Str27 name;
-    long points;
-} ScoreEntry;
-
-typedef struct {
-    short count, capacity, unknown4;
-    ScoreEntry entries[10];
-} ScoreList;
-
-typedef struct {
-    OSType signature;
-    short version;
-    Str31 title;
-    ConfigSettings settings;
-    ScoreList scores[2];
-} Configuration;
 
 typedef struct {
     unsigned char status, occupation, living, unknown3;
@@ -73,33 +44,6 @@ typedef struct {
     Str15 gameName;
     Str15 names[5];
 } LobbyMessage;
-
-typedef struct {
-    short entryIndex;
-    short firstLine;
-    char *data;
-    Str255 text;
-    short lineCount;
-    unsigned char lineStart[5];
-    unsigned char face;
-} Message;
-
-typedef struct {
-    char *firstMessage, *endMessages;
-    struct {
-        short indexCount, discardedBytes, discardedEntries;
-        short discardedLines, previousLine, messageCount;
-    } changes;
-    short *entryOffsets;
-    short totalLines;
-    short *entryLines;
-    long lastDate;
-} JournalState;
-
-typedef struct {
-    char *start, *next, *limit;
-    short dropped;
-} JournalQueue;
 
 /* Each vertical retrace callback finds the application's A5 in the
    long word immediately preceding its VBL task. */
@@ -145,11 +89,15 @@ typedef struct {
 } CodeEntry;
 
 SysEnvRec systemInfo;
-Boolean hasColorFile, displayHasColorQD, openSavedJourney;
+Boolean hasColorFile;
+Boolean displayHasColorQD;
+Boolean openSavedJourney;
 short appleEventsAvailable;
 OSType documentType;
-FSSpec configPath, journeyFile;
-GrafPtr trailPort, priorTrailPort;
+FSSpec configPath;
+FSSpec journeyFile;
+GrafPtr trailPort;
+GrafPtr priorTrailPort;
 Handle memoryReserve;
 SndChannelPtr soundChannel;
 
@@ -158,24 +106,33 @@ Configuration *config;
 Ptr configPacket;
 EntityName *serviceName;
 short demonstration;
-long powerManager, cpuIdle, serialPower;
+long powerManager;
+long cpuIdle;
+long serialPower;
 short configMode;
 
-Model *game, *savedGame, *displayGame, *incomingGame;
+Model *game;
+Model *savedGame;
+Model *displayGame;
+Model *incomingGame;
 LobbyMessage lobby;
 PartyEvent *pendingEvents;
 short pendingCount;
-ModelClock *modelClock, *packetClock;
+ModelClock *modelClock;
+ModelClock *packetClock;
 Packet *outbox;
 unsigned char sender;
 short senderRoute;
 Boolean deliveryActive;
 
 JournalState journalState;
-JournalQueue *activeJournal, secondQueue, firstQueue;
+JournalQueue *activeJournal;
+JournalQueue secondQueue;
+JournalQueue firstQueue;
 Message *visibleEntries;
-char *journalData;
-short *recordOffsets, *lineOffsets;
+unsigned char *journalData;
+short *recordOffsets;
+short *lineOffsets;
 
 void ReportError(short code, const unsigned char *routine);
 void ShowWarning(Str255 text);
@@ -234,133 +191,85 @@ unsigned char packetInitFirst[];
 unsigned char packetInitFourth[];
 unsigned char packetInitFifth[];
 
-/* Try the game directory first. The second string gives the path
-   through the Oregon Trail Color folder or volume.
-   Leave the file open so Display can find its Imag resources. */
-void OpenColorFile(void)
-{
-    Str255 name;
-    short file;
+Boolean CheckConfiguration(void);
+void InitializeToolbox(void);
+void InstallMenus(void);
+void AllocateModels(void);
+void AllocateWindow(void);
+void OpenStartupFiles(void);
+void OpenColorFile(void);
+void StartPackets(void);
+void InitMessagePanel(void);
+void InitSound(void);
+short CodeChecksum(Handle code);
 
-    hasColorFile = false;
-    if (systemInfo.hasColorQD) {
-        GetIndString(name, applicationStrings, colorFile);
-        file = OpenRFPerm(name, 0, fsRdPerm);
-        if (file == -1) {
-            GetIndString(name, applicationStrings, colorInFolder);
-            file = OpenResFile(name);
-        }
-        hasColorFile = file != -1;
+/* Start in local mode to read this Mac's preferences before using
+   them to choose a network role. A newer file version has a separate
+   warning from an unrecognized signature or application name. */
+void ConfigInit(void)
+{
+    config = (Configuration *)NewPtr(sizeof(Configuration));
+    if (!config)
+        ReportError(MemError(), configInitFirst);
+    configPacket = NewPtr(configPacketBytes);
+    if (!configPacket)
+        ReportError(MemError(), configInitSecond);
+    serviceName = (EntityName *)NewPtr(sizeof(EntityName));
+    if (!serviceName)
+        ReportError(MemError(), configInitThird);
+    settings.network = singleUser;
+    configMode = 0;
+    LoadConfiguration();
+    if (!demonstration && !CheckConfiguration()) {
+        if (config->version > configVersion)
+            ConfigFailure(newerConfig);
+        else
+            ConfigFailure(invalidConfig);
     }
+    SetConfigMode();
 }
 
-/* Bit 11 in a Macintosh trap word selects the Toolbox trap table. */
-TrapType TrapTypeFor(short trap)
+/* Check the signature and supported version before matching the
+   application title. The comparison includes the Pascal length byte. */
+Boolean CheckConfiguration(void)
 {
-    if (trap & 0x0800)
-        return ToolTrap;
-    return OSTrap;
-}
-
-/* The caller reads entry->count and handles CODE resources separately.
-   Return the next table entry. The caller stops if the error flag is set. */
-ResourceCount *CheckResourceCount(ResourceCount *entry, short expected, short *error)
-{
-    if (Count1Resources(entry->type) != expected)
-        *error = resourceChanged;
-    return ++entry;
-}
-
-/* The Resource Manager's "1" calls search only the current resource file.
-   Resource type indices start at one. */
-short CountFileResources(void)
-{
-    ResType type;
-    short index;
-    short total = 0;
-
-    for (index = Count1Types(); index > 0; index--) {
-        Get1IndType(&type, index);
-        total += Count1Resources(type);
-    }
-    return total;
-}
-
-/* Read a resident resource as unsigned bytes. The sum wraps at 16 bits. */
-short CodeChecksum(Handle code)
-{
-    unsigned short sum = 0;
-    Size size;
-    unsigned char *end;
-    unsigned char *p;
-
-    size = GetHandleSize(code);
-    end = (unsigned char *)*code + size;
-    for (p = (unsigned char *)*code; p < end; ++p)
-        sum += *p;
-    return sum;
-}
-
-/* Look up each resource without loading it. Check the sum only for
-   resident code. Allow a four-byte difference from MaxSizeRsrc.
-   Return the next table entry, including after a failed lookup. */
-CodeEntry *CheckCodeResources(CodeEntry *entry, short count, short *error)
-{
-    short difference;
+    Str255 text;
     short i;
-    Handle code;
 
-    if (Count1Resources('CODE') != count)
-        *error = resourceChanged;
-    else {
-        for (i = 0; i < count && !*error; i++, entry++) {
-            SetResLoad(false);
-            code = Get1Resource('CODE', entry->id);
-            SetResLoad(true);
-            if (!code)
-                *error = resourceMissing;
-            else {
-                if ((difference = entry->size - MaxSizeRsrc(code)) > 4 || difference < -4)
-                    *error = resourceChanged;
-                else if (*code && CodeChecksum(code) != entry->checksum)
-                    *error = resourceChanged;
-            }
-            if (code && !*code)
-                ReleaseResource(code);
-        }
+    if (config->signature == 'MECC' && config->version <= configVersion) {
+        GetIndString(text, applicationStrings, applicationName);
+        for (i = 0; i <= text[0]; i++)
+            if (text[i] != config->title[i])
+                return false;
+        return true;
     }
-    return entry;
+    return false;
 }
 
-/* Allocations include sixteen spare bytes beyond the usable capacity.
-   Each queue feeds the same journal. The byte and line indices let the
-   display find a message without scanning the journal from the start. */
-void InitMessagePanel(void)
+/* Establish system capabilities before opening the color resources.
+   Finder launch files can select a different configuration, so read
+   them before ConfigInit. The clock seeds QuickDraw's random sequence. */
+void InitializeApplication(void)
 {
-    enum { primaryBytes = 1024, secondaryBytes = 256 };
+    unsigned long seed;
 
-    firstQueue.start = (char *)NewPtr(primaryBytes + extraBytes);
-    if (!firstQueue.start)
-        ReportError(1, firstQueueError);
-    firstQueue.limit = &firstQueue.start[primaryBytes];
-    secondQueue.start = (char *)NewPtr(secondaryBytes + extraBytes);
-    if (!secondQueue.start)
-        ReportError(2, secondQueueError);
-    secondQueue.limit = &secondQueue.start[secondaryBytes];
-    activeJournal = &firstQueue;
-    journalData = journalState.firstMessage = (char *)NewPtr(journalBytes + extraBytes);
-    if (!journalState.firstMessage)
-        ReportError(3, dataError);
-    recordOffsets = journalState.entryOffsets = (short *)NewPtr(indexBytes + extraBytes);
-    if (!journalState.entryOffsets)
-        ReportError(4, offsetError);
-    lineOffsets = journalState.entryLines = (short *)NewPtr(indexBytes + extraBytes);
-    if (!journalState.entryLines)
-        ReportError(5, lineError);
-    visibleEntries = (Message *)NewPtr(cacheEntries * sizeof(Message) + extraBytes);
-    if (!visibleEntries)
-        ReportError(6, cacheError);
-    ClearJournal();
+    InitializeToolbox();
+    MPPOpen();
+    InitCursor();
+    UnloadScrap();
+    MECCStartUp();
+    StartPackets();
+    OpenColorFile();
+    PrepareDisplay();
+    InitMessagePanel();
+    AllocateWindow();
+    OpenStartupFiles();
+    ConfigInit();
+    InstallMenus();
+    GetDateTime(&seed);
+    qd.randSeed = seed;
+    InitSound();
+    AllocateModels();
 }
 
 /* Initialize QuickDraw before the window and dialog managers.
@@ -433,184 +342,6 @@ void AllocateWindow(void)
     InitializeDisplay(trailPort, hasColorFile, true);
 }
 
-void StartPackets(void)
-{
-    if (PktInit() != noErr) {
-        StopPackets();
-        ExitToShell();
-    }
-}
-
-Boolean HasGestalt(void)
-{
-    if (systemInfo.systemVersion < firstGestaltSystem)
-        return false;
-    return TrapAvailable(_Gestalt);
-}
-
-Boolean TrapAvailable(short number)
-{
-    TrapType type;
-    short size;
-
-    type = TrapTypeFor(number);
-    if (type == ToolTrap) {
-        number &= 0x7ff;
-        /* A 512-entry table maps the slot 512 past InitGraf back to
-           InitGraf itself. Larger tables distinguish the two slots. */
-        if (NGetTrapAddress(_InitGraf, type) == NGetTrapAddress(_InitGraf + 0x200, ToolTrap))
-            size = 0x200;
-        else
-            size = 0x400;
-        if (number >= size)
-            number = _Unimplemented;
-    }
-    return NGetTrapAddress(number, type) != NGetTrapAddress(_Unimplemented, ToolTrap);
-}
-
-/* Keep incoming snapshots separate from the live model. Install
-   the model, command and event handlers before starting the model
-   clock on the vertical retrace queue. */
-void ModelInit(void)
-{
-    short i;
-    OSErr error;
-
-    savedGame->flags = 0;
-    displayGame->flags = 0;
-    game->flags = 0;
-    pendingEvents = (PartyEvent *)NewPtr(sizeof(PartyEvent) * eventCount);
-    if (!pendingEvents)
-        ReportError(MemError(), modelInitFourth);
-    pendingCount = 0;
-    for (i = 0; i < eventCount; ++i)
-        pendingEvents[i].kind = 0;
-    incomingGame = (Model *)NewPtr(sizeof(Model));
-    if (!incomingGame)
-        ReportError(MemError(), modelInitThird);
-    PktAddFilter(modelPacket, ReceiveModel);
-    PktAddFilter(commandPacket, ReceiveCommand);
-    PktAddFilter(eventPacket, ReceiveEvent);
-    modelClock = (ModelClock *)NewPtrSys(sizeof(ModelClock));
-    if (!modelClock)
-        ReportError(MemError(), modelInitFirst);
-    modelClock->savedA5 = SetCurrentA5();
-    modelClock->task.qType = vType;
-    modelClock->task.vblAddr = ModelRetrace;
-    modelClock->task.vblCount = modelInterval;
-    modelClock->task.vblPhase = 0;
-    error = VInstall((QElemPtr)&modelClock->task);
-    if (error)
-        ReportError(error, modelInitSecond);
-}
-
-/* Prepare each AppleTalk send request once. Its write descriptor
-   points into the same packet, so the outbox stays at a fixed address
-   while the retrace task handles delivery. */
-short PktInit(void)
-{
-    Packet *packet;
-    short i;
-    OSErr error;
-
-    /* The game allocates one spare slot beyond the 16 DDP requests
-       it sets up for transmission here. */
-    outbox = (Packet *)NewPtr(sizeof(Packet) * (packetCount + 1));
-    if (!outbox)
-        ReportError(MemError(), packetInitFirst);
-    packet = outbox;
-    for (i = 0; i < packetCount; ++i, ++packet) {
-        packet->status = 0;
-        packet->busy = 0;
-        packet->request.DDP.ioCompletion = 0;
-        packet->request.DDP.socket = gameSocket;
-        packet->request.DDP.checksumFlag = 1;
-        packet->request.DDP.DDPptrs.wdsPointer = (Ptr)&packet->frame;
-    }
-    packetClock = (ModelClock *)NewPtrSys(sizeof(ModelClock));
-    if (!packetClock)
-        ReportError(MemError(), packetInitFourth);
-    packetClock->savedA5 = SetCurrentA5();
-    packetClock->task.qType = vType;
-    packetClock->task.vblAddr = PacketRetrace;
-    packetClock->task.vblCount = packetInterval;
-    packetClock->task.vblPhase = 0;
-    error = VInstall((QElemPtr)&packetClock->task);
-    if (error)
-        ReportError(error, packetInitFifth);
-    sender = '*';
-    senderRoute = 1;
-    deliveryActive = true;
-    return error;
-}
-
-void InitSound(void)
-{
-    soundChannel = (SndChannelPtr)NewPtrClear(sizeof(SndChannel));
-    if (soundChannel) {
-        soundChannel->userInfo = 0;
-        soundChannel->qLength = stdQLength;
-    }
-    PlayEffect(startupEffect);
-}
-
-/* All failed resource checks share one warning. Restore the arrow
-   cursor before showing it and return the specific error to the caller. */
-short ReportStartupError(short error)
-{
-    Str255 text;
-
-    if (error != noErr) {
-        InitCursor();
-        GetIndString(text, 2002, 1);
-        ShowWarning(text);
-    }
-    return error;
-}
-
-/* Check the signature and supported version before matching the
-   application title. The comparison includes the Pascal length byte. */
-Boolean CheckConfiguration(void)
-{
-    Str255 text;
-    short i;
-
-    if (config->signature == 'MECC' && config->version <= configVersion) {
-        GetIndString(text, applicationStrings, applicationName);
-        for (i = 0; i <= text[0]; i++)
-            if (text[i] != config->title[i])
-                return false;
-        return true;
-    }
-    return false;
-}
-
-/* Start in local mode to read this Mac's preferences before using
-   them to choose a network role. A newer file version has a separate
-   warning from an unrecognized signature or application name. */
-void ConfigInit(void)
-{
-    config = (Configuration *)NewPtr(sizeof(Configuration));
-    if (!config)
-        ReportError(MemError(), configInitFirst);
-    configPacket = NewPtr(configPacketBytes);
-    if (!configPacket)
-        ReportError(MemError(), configInitSecond);
-    serviceName = (EntityName *)NewPtr(sizeof(EntityName));
-    if (!serviceName)
-        ReportError(MemError(), configInitThird);
-    settings.network = 0;
-    configMode = 0;
-    LoadConfiguration();
-    if (!demonstration && !CheckConfiguration()) {
-        if (config->version > configVersion)
-            ConfigFailure(newerConfig);
-        else
-            ConfigFailure(invalidConfig);
-    }
-    SetConfigMode();
-}
-
 /* On systems without Apple events, read Finder launch documents here.
    A configuration overrides the default pathname. A saved journey is
    recorded for Main to open once startup has finished. */
@@ -656,71 +387,67 @@ void OpenStartupFiles(void)
     }
 }
 
-/* The shipped MECC 3 resource is present but empty, so validation
-   ends at the size check. A populated table would give a total count,
-   counts by type and one size and checksum per CODE segment. */
-short CheckStartupResources(void)
+/* Try the game directory first. The second string gives the path
+   through the Oregon Trail Color folder or volume.
+   Leave the file open so Display can find its Imag resources. */
+void OpenColorFile(void)
 {
-    Ptr end;
-    Handle list;
-    short expected;
-    short error = 0;
-    ResourceCount *entry;
-    ResType type;
-    short count;
+    Str255 name;
+    short file;
 
-    list = Get1Resource('MECC', 3);
-    if (!list)
-        return resourceMissing;
-    if (!SizeResource(list)) {
-        ReleaseResource(list);
-        return 0;
+    hasColorFile = false;
+    if (systemInfo.hasColorQD) {
+        GetIndString(name, applicationStrings, colorFile);
+        file = OpenRFPerm(name, 0, fsRdPerm);
+        if (file == -1) {
+            GetIndString(name, applicationStrings, colorInFolder);
+            file = OpenResFile(name);
+        }
+        hasColorFile = file != -1;
     }
-    expected = **(short **)list;
-    if ((count = CountFileResources()) < expected)
-        error = resourceMissing;
-    else if (count > expected)
-        error = resourceChanged;
-    MoveHHi(list);
-    HLock(list);
-    end = *list + GetHandleSize(list);
-    entry = (ResourceCount *)(*list + 2);
-    while (!error && (Ptr)entry < end) {
-        type = entry->type;
-        count = entry->count;
-        if (type == 'CODE')
-            entry = (ResourceCount *)CheckCodeResources((CodeEntry *)&entry[1], count, &error);
-        else
-            entry = CheckResourceCount(entry, count, &error);
-    }
-    HUnlock(list);
-    return error;
 }
 
-/* Establish system capabilities before opening the color resources.
-   Finder launch files can select a different configuration, so read
-   them before ConfigInit. The clock seeds QuickDraw's random sequence. */
-void InitializeApplication(void)
+void StartPackets(void)
 {
-    unsigned long seed;
+    if (PktInit() != noErr) {
+        StopPackets();
+        ExitToShell();
+    }
+}
 
-    InitializeToolbox();
-    MPPOpen();
-    InitCursor();
-    UnloadScrap();
-    MECCStartUp();
-    StartPackets();
-    OpenColorFile();
-    PrepareDisplay();
-    InitMessagePanel();
-    AllocateWindow();
-    OpenStartupFiles();
-    ConfigInit();
-    InstallMenus();
-    GetDateTime(&seed);
-    qd.randSeed = seed;
-    InitSound();
-    AllocateModels();
+Boolean HasGestalt(void)
+{
+    if (systemInfo.systemVersion < firstGestaltSystem)
+        return false;
+    return TrapAvailable(_Gestalt);
+}
+
+/* Bit 11 in a Macintosh trap word selects the Toolbox trap table. */
+TrapType TrapTypeFor(short trap)
+{
+    if (trap & 0x0800)
+        return ToolTrap;
+    return OSTrap;
+}
+
+Boolean TrapAvailable(short number)
+{
+    TrapType type;
+    short size;
+
+    type = TrapTypeFor(number);
+    if (type == ToolTrap) {
+        number &= 0x7ff;
+        /* A 512-entry table maps the slot 512 past InitGraf back to
+           InitGraf itself. Larger tables distinguish the two slots. */
+        if (NGetTrapAddress(_InitGraf, type) == NGetTrapAddress(_InitGraf + 0x200, ToolTrap))
+            size = 0x200;
+        else
+            size = 0x400;
+        if (number >= size)
+            number = _Unimplemented;
+    }
+    return NGetTrapAddress(number, type) != NGetTrapAddress(_Unimplemented, ToolTrap);
 }
 
 /* SysEnvRec also supplies the data shown in the system information panel. */
@@ -819,28 +546,244 @@ void MECCStartUp(void)
     }
 }
 
-unsigned char configInitFirst[12] = "\pConfInit1";
-unsigned char configInitSecond[12] = "\pConfInit2";
-unsigned char configInitThird[12] = "\pConfInit3";
-unsigned char newMenuBarError[12] = "\pGetNewMBar";
-unsigned char initError[8] = "\pInit1";
-unsigned char allocateWindowError[16] = "\pAllocateWindow";
-unsigned char getWindowError[14] = "\pGetNewWindow";
-unsigned char startupFirst[14] = "\pMECCStartUp1";
-unsigned char startupSecond[14] = "\pMECCStartUp2";
-unsigned char heapSizeError[10] = "\pHeapSize";
-unsigned char memorySizeError[10] = "\pMemSize";
-unsigned char startupThird[14] = "\pMECCStartUp3";
-unsigned char firstQueueError[18] = "\pInitMessagePanel";
-unsigned char secondQueueError[18] = "\pInitMessagePanel";
-unsigned char dataError[18] = "\pInitMessagePanel";
-unsigned char offsetError[18] = "\pInitMessagePanel";
-unsigned char lineError[18] = "\pInitMessagePanel";
-unsigned char cacheError[18] = "\pInitMessagePanel";
-unsigned char modelInitFirst[12] = "\pModelInit1";
-unsigned char modelInitSecond[12] = "\pModelInit2";
-unsigned char modelInitThird[12] = "\pModelInit3";
-unsigned char modelInitFourth[12] = "\pModelInit4";
-unsigned char packetInitFirst[10] = "\pPktInit1";
-unsigned char packetInitFourth[10] = "\pPktInit4";
-unsigned char packetInitFifth[10] = "\pPktInit5";
+/* Allocations include sixteen spare bytes beyond the usable capacity.
+   Each queue feeds the same journal. The byte and line indices let the
+   display find a message without scanning the journal from the start. */
+void InitMessagePanel(void)
+{
+    enum { primaryBytes = 1024, secondaryBytes = 256 };
+
+    firstQueue.start = (unsigned char *)NewPtr(primaryBytes + extraBytes);
+    if (!firstQueue.start)
+        ReportError(1, firstQueueError);
+    firstQueue.limit = &firstQueue.start[primaryBytes];
+    secondQueue.start = (unsigned char *)NewPtr(secondaryBytes + extraBytes);
+    if (!secondQueue.start)
+        ReportError(2, secondQueueError);
+    secondQueue.limit = &secondQueue.start[secondaryBytes];
+    activeJournal = &firstQueue;
+    journalData = journalState.firstMessage = (unsigned char *)NewPtr(journalBytes + extraBytes);
+    if (!journalState.firstMessage)
+        ReportError(3, dataError);
+    recordOffsets = journalState.entryOffsets = (short *)NewPtr(indexBytes + extraBytes);
+    if (!journalState.entryOffsets)
+        ReportError(4, offsetError);
+    lineOffsets = journalState.entryLines = (short *)NewPtr(indexBytes + extraBytes);
+    if (!journalState.entryLines)
+        ReportError(5, lineError);
+    visibleEntries = (Message *)NewPtr(cacheEntries * sizeof(Message) + extraBytes);
+    if (!visibleEntries)
+        ReportError(6, cacheError);
+    ClearJournal();
+}
+
+/* Keep incoming snapshots separate from the live model. Install
+   the model, command and event handlers before starting the model
+   clock on the vertical retrace queue. */
+void ModelInit(void)
+{
+    short i;
+    OSErr error;
+
+    savedGame->flags = 0;
+    displayGame->flags = 0;
+    game->flags = 0;
+    pendingEvents = (PartyEvent *)NewPtr(sizeof(PartyEvent) * eventCount);
+    if (!pendingEvents)
+        ReportError(MemError(), modelInitFourth);
+    pendingCount = 0;
+    for (i = 0; i < eventCount; ++i)
+        pendingEvents[i].kind = 0;
+    incomingGame = (Model *)NewPtr(sizeof(Model));
+    if (!incomingGame)
+        ReportError(MemError(), modelInitThird);
+    PktAddFilter(modelPacket, ReceiveModel);
+    PktAddFilter(commandPacket, ReceiveCommand);
+    PktAddFilter(eventPacket, ReceiveEvent);
+    modelClock = (ModelClock *)NewPtrSys(sizeof(ModelClock));
+    if (!modelClock)
+        ReportError(MemError(), modelInitFirst);
+    modelClock->savedA5 = SetCurrentA5();
+    modelClock->task.qType = vType;
+    modelClock->task.vblAddr = ModelRetrace;
+    modelClock->task.vblCount = modelInterval;
+    modelClock->task.vblPhase = 0;
+    error = VInstall((QElemPtr)&modelClock->task);
+    if (error)
+        ReportError(error, modelInitSecond);
+}
+
+/* Prepare each AppleTalk send request once. Its write descriptor
+   points into the same packet, so the outbox stays at a fixed address
+   while the retrace task handles delivery. */
+short PktInit(void)
+{
+    Packet *packet;
+    short i;
+    OSErr error;
+
+    /* The game allocates one spare slot beyond the 16 DDP requests
+       it sets up for transmission here. */
+    outbox = (Packet *)NewPtr(sizeof(Packet) * (packetCount + 1));
+    if (!outbox)
+        ReportError(MemError(), packetInitFirst);
+    packet = outbox;
+    for (i = 0; i < packetCount; ++i, ++packet) {
+        packet->status = 0;
+        packet->busy = 0;
+        packet->request.DDP.ioCompletion = 0;
+        packet->request.DDP.socket = gameSocket;
+        packet->request.DDP.checksumFlag = 1;
+        packet->request.DDP.DDPptrs.wdsPointer = (Ptr)&packet->frame;
+    }
+    packetClock = (ModelClock *)NewPtrSys(sizeof(ModelClock));
+    if (!packetClock)
+        ReportError(MemError(), packetInitFourth);
+    packetClock->savedA5 = SetCurrentA5();
+    packetClock->task.qType = vType;
+    packetClock->task.vblAddr = PacketRetrace;
+    packetClock->task.vblCount = packetInterval;
+    packetClock->task.vblPhase = 0;
+    error = VInstall((QElemPtr)&packetClock->task);
+    if (error)
+        ReportError(error, packetInitFifth);
+    sender = '*';
+    senderRoute = 1;
+    deliveryActive = true;
+    return error;
+}
+
+void InitSound(void)
+{
+    soundChannel = (SndChannelPtr)NewPtrClear(sizeof(SndChannel));
+    if (soundChannel) {
+        soundChannel->userInfo = 0;
+        soundChannel->qLength = stdQLength;
+    }
+    PlayEffect(startupEffect);
+}
+
+/* Look up each resource without loading it. Check the sum only for
+   resident code. Allow a four-byte difference from MaxSizeRsrc.
+   Return the next table entry, including after a failed lookup. */
+CodeEntry *CheckCodeResources(CodeEntry *entry, short count, short *error)
+{
+    short difference;
+    short i;
+    Handle code;
+
+    if (Count1Resources('CODE') != count)
+        *error = resourceChanged;
+    else {
+        for (i = 0; i < count && !*error; i++, entry++) {
+            SetResLoad(false);
+            code = Get1Resource('CODE', entry->id);
+            SetResLoad(true);
+            if (!code)
+                *error = resourceMissing;
+            else {
+                if ((difference = entry->size - MaxSizeRsrc(code)) > 4 || difference < -4)
+                    *error = resourceChanged;
+                else if (*code && CodeChecksum(code) != entry->checksum)
+                    *error = resourceChanged;
+            }
+            if (code && !*code)
+                ReleaseResource(code);
+        }
+    }
+    return entry;
+}
+
+/* The caller reads entry->count and handles CODE resources separately.
+   Return the next table entry. The caller stops if the error flag is set. */
+ResourceCount *CheckResourceCount(ResourceCount *entry, short expected, short *error)
+{
+    if (Count1Resources(entry->type) != expected)
+        *error = resourceChanged;
+    return ++entry;
+}
+
+/* Read a resident resource as unsigned bytes. The sum wraps at 16 bits. */
+short CodeChecksum(Handle code)
+{
+    unsigned short sum = 0;
+    Size size;
+    unsigned char *end;
+    unsigned char *p;
+
+    size = GetHandleSize(code);
+    end = (unsigned char *)*code + size;
+    for (p = (unsigned char *)*code; p < end; ++p)
+        sum += *p;
+    return sum;
+}
+
+/* The Resource Manager's "1" calls search only the current resource file.
+   Resource type indices start at one. */
+short CountFileResources(void)
+{
+    ResType type;
+    short index;
+    short total = 0;
+
+    for (index = Count1Types(); index > 0; index--) {
+        Get1IndType(&type, index);
+        total += Count1Resources(type);
+    }
+    return total;
+}
+
+/* The shipped MECC 3 resource is present but empty, so validation
+   ends at the size check. A populated table would give a total count,
+   counts by type and one size and checksum per CODE segment. */
+short CheckStartupResources(void)
+{
+    Ptr end;
+    Handle list;
+    short expected;
+    short error = 0;
+    ResourceCount *entry;
+    ResType type;
+    short count;
+
+    list = Get1Resource('MECC', 3);
+    if (!list)
+        return resourceMissing;
+    if (!SizeResource(list)) {
+        ReleaseResource(list);
+        return 0;
+    }
+    expected = **(short **)list;
+    if ((count = CountFileResources()) < expected)
+        error = resourceMissing;
+    else if (count > expected)
+        error = resourceChanged;
+    MoveHHi(list);
+    HLock(list);
+    end = *list + GetHandleSize(list);
+    entry = (ResourceCount *)(*list + 2);
+    while (!error && (Ptr)entry < end) {
+        type = entry->type;
+        count = entry->count;
+        if (type == 'CODE')
+            entry = (ResourceCount *)CheckCodeResources((CodeEntry *)&entry[1], count, &error);
+        else
+            entry = CheckResourceCount(entry, count, &error);
+    }
+    HUnlock(list);
+    return error;
+}
+
+/* All failed resource checks share one warning. Restore the arrow
+   cursor before showing it and return the specific error to the caller. */
+short ReportStartupError(short error)
+{
+    Str255 text;
+
+    if (error != noErr) {
+        InitCursor();
+        GetIndString(text, 2002, 1);
+        ShowWarning(text);
+    }
+    return error;
+}

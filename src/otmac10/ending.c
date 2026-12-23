@@ -12,7 +12,6 @@
 enum { occupationMerchant = 5, occupationSaddlemaker, occupationTeacher };
 enum { fileMenu = 1001, saveGame = 2, exportLog = 4, exitGame = 6 };
 enum { okButton = 1, continueButton = 2, nameField = 3, vacant = 255 };
-enum { scoreStyle = 0x010d, finalStyle = 0x030d };
 enum { scoreText = 3004, occupationNames = 3005, healthNames = 3007, monthNames = 3014 };
 enum { arrival = 9090, finalPicture = 9150, colorArrival = 19090, colorFinalPicture = 19150 };
 enum { recordIndividual = 9100, otherCaptain = 9110, recordTrain = 9120,
@@ -20,12 +19,13 @@ enum { recordIndividual = 9100, otherCaptain = 9110, recordTrain = 9120,
 enum { wagonPoints = 50, yokePoints = 4, roundsPerPoint = 50,
        poundsPerPoint = 25, centsPerPoint = 500, singularOffset = 7 };
 
-short deathNotice, displayDepth = 1;
+short deathNotice;
+short displayDepth;
 short limitEditWidth, editWidth;
 signed char localSlot;
 TEHandle modelText;
 Model *displayGame, *savedGame;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
+ItemStyle welcomeStyle;
 
 pascal void CopyString(Str255 source, Str255 destination);
 pascal void AppendString(Str255 suffix, Str255 text);
@@ -33,7 +33,7 @@ pascal Boolean ReplaceString(Str255 key, Str255 text, Str255 value);
 pascal void NumToString(long number, Str255 text);
 void QueueAction(ItemAction action);
 void CloseAction(ItemAction action);
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message);
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void SetItemPicture(ItemHandle, short, short, short, short, short, Boolean);
 void SetDialogKeys(ItemHandle, short, short, short, short, short, short, short);
 void ClearDialogKeys(void);
@@ -51,18 +51,11 @@ unsigned long PatternItem(ItemHandle, ItemEvent *);
 unsigned long DisplayPicture(ItemHandle, ItemEvent *);
 unsigned long RaftLanding(ItemHandle, ItemEvent *);
 
-void DrawRightAligned(Str255 text, short right, short baseline)
-{
-    right -= StringWidth(text);
-    MoveTo(right, baseline);
-    DrawString(text);
-}
-
 enum { divisionSign = -42 }; /* Signed MacRoman character 0xd6 */
 
 /* STR# 3005 lists the occupations in the table order. Store twice
    the bonus so that half points can be rounded up using integers. */
-short occupationBonus[8] = {2, 4, 4, 2, 6, 3, 5, 7};
+short occupationBonus[8];
 long endingScore;
 short firstLeader;
 
@@ -76,6 +69,21 @@ unsigned long TrainScorePanel(ItemHandle, ItemEvent *);
 unsigned long DrawIndividualScore(ItemHandle, ItemEvent *);
 long WagonScore(short slot);
 
+/* STR# 3004 uses one substitution for health and one for each
+   point value. Each occurrence below owns a distinct Pascal string. */
+unsigned char healthKey[4];
+unsigned char survivorPointsKey[4];
+unsigned char oneWagon[4];
+unsigned char wagonPointsKey[4];
+unsigned char oxenPointsKey[4];
+unsigned char partPointsKey[4];
+unsigned char clothingPointsKey[4];
+unsigned char bulletPointsKey[4];
+unsigned char foodPointsKey[4];
+unsigned char moneyPointsKey[4];
+unsigned char halfBonus[4];
+unsigned char healthNoteKey[4];
+
 /* When all travelers have died, show the final picture and
    start the timer. Both dismissal and cleanup end the session. */
 unsigned long FinalAction(ItemHandle item, ItemEvent *event)
@@ -87,12 +95,12 @@ unsigned long FinalAction(ItemHandle item, ItemEvent *event)
             DisableItem(GetMHandle(fileMenu), exitGame);
             DisableItem(GetMHandle(fileMenu), saveGame);
         } else {
-            SetItemHandler(item, 4, PatternItem, (unsigned long)&qd.black);
-            SetItemHandler(item, 3, DisplayPicture, 0);
+            SetDPItem(item, 4, PatternItem, (unsigned long)&qd.black);
+            SetDPItem(item, 3, DisplayPicture, 0);
             SetItemPicture(item, 3, finalPicture, colorFinalPicture, 0, displayDepth, false);
             StartTimer(item, 60);
         }
-        return DIALOG_RESOURCE(finalStyle, finalPicture);
+        return DIALOG_RESOURCE(foregroundStyle, finalPicture);
     case clickItem:
         CloseAction(FinalAction);
         EndSession();
@@ -118,7 +126,7 @@ unsigned long EndingAction(ItemHandle item, ItemEvent *event)
     case openItem:
         if ((**item).data) {
             CloseAction(RaftLanding);
-            SetItemHandler(item, 1, DisplayPicture, 0);
+            SetDPItem(item, 1, DisplayPicture, 0);
             SetItemPicture(item, 1, arrival, colorArrival, 0, displayDepth, false);
             SetDialogKeys(item, 1, 1, 0, 0, 26, 0, 0);
             AppendResourceText(scoreText, 25, modelText, true);
@@ -128,7 +136,7 @@ unsigned long EndingAction(ItemHandle item, ItemEvent *event)
             DisableItem(menu, saveGame);
             EnableItem(menu, exportLog);
         }
-        return DIALOG_RESOURCE(scoreStyle, arrival);
+        return DIALOG_RESOURCE(fullWindowStyle, arrival);
     case clickItem:
         if (event->detail.where.h == continueButton) {
             QueueAction(IndividualScorePanel);
@@ -180,20 +188,12 @@ long WagonScore(short slot)
     return total;
 }
 
-/* STR# 3004 uses one substitution for health and one for each
-   point value. Each occurrence below owns a distinct Pascal string. */
-unsigned char healthKey[4] = "\p^0";
-unsigned char survivorPointsKey[4] = "\p^1";
-unsigned char oneWagon[4] = "\p1";
-unsigned char wagonPointsKey[4] = "\p^1";
-unsigned char oxenPointsKey[4] = "\p^1";
-unsigned char partPointsKey[4] = "\p^1";
-unsigned char clothingPointsKey[4] = "\p^1";
-unsigned char bulletPointsKey[4] = "\p^1";
-unsigned char foodPointsKey[4] = "\p^1";
-unsigned char moneyPointsKey[4] = "\p^1";
-unsigned char halfBonus[4] = "\p.5";
-unsigned char healthNoteKey[4] = "\p^0";
+void DrawRightAligned(Str255 text, short right, short baseline)
+{
+    right -= StringWidth(text);
+    MoveTo(right, baseline);
+    DrawString(text);
+}
 
 /* The display tallies the same points as WagonScore, one line at
    a time, with separate singular labels seven positions later. */
@@ -531,9 +531,9 @@ unsigned long TrainScorePanel(ItemHandle panel, ItemEvent *event)
     case openItem:
         if ((**item).data) {
             if (displayGame->count <= 8)
-                SetItemHandler(item, 2, DrawTrainScore, 0);
+                SetDPItem(item, 2, DrawTrainScore, 0);
             else
-                SetItemHandler(item, 2, DrawTrainSummary, 0);
+                SetDPItem(item, 2, DrawTrainSummary, 0);
             if (endingScore == 0 || (endingScore > 0 && savedGame->captain != vacant)) {
                 if (savedGame->captain != vacant)
                     LeaderName(name, savedGame->captain);
@@ -559,12 +559,12 @@ unsigned long TrainScorePanel(ItemHandle panel, ItemEvent *event)
                         break;
                 if (displayGame->count == 1 || savedGame->captain == localSlot ||
                     (savedGame->captain == vacant && localSlot == firstLeader))
-                    return DIALOG_RESOURCE(scoreStyle, recordTrain);
+                    return DIALOG_RESOURCE(fullWindowStyle, recordTrain);
                 endingScore = 0;
-                return DIALOG_RESOURCE(scoreStyle, otherCaptain);
+                return DIALOG_RESOURCE(fullWindowStyle, otherCaptain);
             }
             endingScore = -1;
-            return DIALOG_RESOURCE(scoreStyle, showTrain);
+            return DIALOG_RESOURCE(fullWindowStyle, showTrain);
         }
     case clickItem:
         switch (event->detail.where.h) {
@@ -596,7 +596,7 @@ unsigned long IndividualScorePanel(ItemHandle item, ItemEvent *event)
     switch (event->kind) {
     case openItem:
         if ((**item).data) {
-            SetItemHandler(item, 2, DrawIndividualScore, 0);
+            SetDPItem(item, 2, DrawIndividualScore, 0);
             if (endingScore > 0)
                 SetItemText(item, nameField, savedGame->leaderNames[localSlot]);
             SetDialogKeys(item, 1, 1, 0, 0, 26, 0, 1);
@@ -618,9 +618,9 @@ unsigned long IndividualScorePanel(ItemHandle item, ItemEvent *event)
             /* Only the qualifying dialog has a name to save. Clear the score
                for the other dialog so its OK button skips the file update. */
             if (QualifyingRank(endingScore) >= 0)
-                return DIALOG_RESOURCE(scoreStyle, recordIndividual);
+                return DIALOG_RESOURCE(fullWindowStyle, recordIndividual);
             endingScore = 0;
-            return DIALOG_RESOURCE(scoreStyle, showIndividual);
+            return DIALOG_RESOURCE(fullWindowStyle, showIndividual);
         }
     case clickItem:
         switch (event->detail.where.h) {

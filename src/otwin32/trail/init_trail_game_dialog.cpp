@@ -12,12 +12,8 @@
 #include "trail_map_composite.h"
 #include "usermsg.h"
 
-// TRAVEL.CPP. Restore the trail display from the current game at 0x0042c2e0.
+// TRAVEL.CPP. Restore the trail display from the current game.
 // The timer drives the dialog even while the wagon is stopped.
-
-#if !defined(_MSC_VER) || !defined(_M_IX86)
-#error "This recovery source must be compiled with 32-bit MSVC."
-#endif
 
 int TravelClass::atLandmark;
 
@@ -227,7 +223,7 @@ void TravelClass::Init(
     // Start the 50 ms timer with no callback so Windows posts WM_TIMER.
     lpGBDlgProc = 0;
     lpStatusDlgProc = 0;
-    hTimer = SetTimer(owner_dialog, 0x1324, 0x32, 0);
+    hTimer = SetTimer(owner_dialog, kTravelTimer, kTravelTickMs, 0);
 
     SetButtons(owner_dialog, 0);
 

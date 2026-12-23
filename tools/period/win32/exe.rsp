@@ -1,0 +1,4 @@
+/incremental:no /machine:IX86 /subsystem:windows,4.0
+/stack:0x3000,0x1000 /heap:0x1000,0x1000
+/opt:ref /map:OREGON.map /out:OREGON.EXE
+/def:oregon.def

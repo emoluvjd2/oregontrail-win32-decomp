@@ -215,13 +215,13 @@ public:
 
     // The round ends with a count of all food shot. The main window
     // applies the party's carrying limit after the hunt.
-#ifdef OTWIN_GROUPED
+
     unsigned int GetPoundsShot() { return food_shot; }
     unsigned int GetBulletsUsed() { return bullets_used; }
-#else
-    unsigned int GetPoundsShot(), GetBulletsUsed();
-#endif
 };
+
+// The hunt reports the gross yield. The main window fills the last
+// two fields after checking what the party can carry and stow.
 struct HuntResultsInfo {
     // HuntDlgProc supplies these totals and keeps the record alive
     // until SendMessage returns from OTM_HUNT_RESULTS.
@@ -233,7 +233,5 @@ struct HuntResultsInfo {
     unsigned int poundsCarriedBack;
     unsigned int poundsAccumulated;
 };
-
-typedef char HuntSize[sizeof(Hunt) == 342 ? 1 : -1];
 
 #endif

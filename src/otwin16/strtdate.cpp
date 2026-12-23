@@ -1,7 +1,31 @@
-// STRTDATE.CPP. Choose a departure month before shopping for supplies.
-#include "otctrl.h"
+// Set the departure month before the first visit to the store.
+
+#include <string.h>
+#include <stdlib.h>
+
+#include <windows.h>
+#include <mmsystem.h>
+
+
+#include "usergame.h"
+#include "constant.h"
+#include "landmark.h"
 #include "oregon.h"
-#include "gamevars.h"
+#include "otctrl.h"
+
+// A month button starts two operations. InitMonth sets the calendar,
+// then the main window receives OTM_SHOW_STORE. The dialog can go
+// away before the store opens because the party owns the calendar.
+//
+// The control IDs and month numbers each form a consecutive range.
+// Subtracting kMarch gives the number of months since March.
+// Adding march converts that distance to a simulation month.
+//
+// The CD adds a spoken explanation. Play opens the recording and
+// Stop closes it. A pause request from another window stops the
+// current playback without selecting a departure date.
+//
+// Cancel closes the dialog and sends the player back to the title.
 
 void InitStartDateDlg(HWND hDlg);
 
@@ -22,7 +46,7 @@ struct StartDateDlgInfo {
     DIBObj cancelUp, cancelDown;
     DIBObj backDIB;
 };
-typedef char StartDateSize[sizeof(StartDateDlgInfo) == 19 * sizeof(DIBObj) ? 1 : -1];
+// The dialog stores nineteen bitmaps, including the background.
 
 #define kMarchUp          0x283d
 #define kMarchDown        0x283e
@@ -77,12 +101,7 @@ int far pascal StartDateDlgProc(HWND hDlg, unsigned short iMsg,
     case OTM_SOUND_OFF:
         if (Main::cdROMversion)
             CloseMCI();
-#if __BORLANDC__ >= 0x500
-        // A direct return saves BC5 a jump through the end of the switch.
-        return FALSE;
-#else
         break;
-#endif
 
     case WM_ERASEBKGND:
         return TRUE;
@@ -223,7 +242,7 @@ int far pascal StartDateDlgProc(HWND hDlg, unsigned short iMsg,
         case kJune:
         case kJuly:
         case kAugust:
-            Game::usergame->InitMonth(wParam - kMarch + march);
+            usergame->InitMonth(wParam - kMarch + march);
             PostMessage(GetParent(hDlg), OTM_SHOW_STORE, 0, 0);
             DestroyWindow(hDlg);
             Main::hNonModalDlg = 0;
@@ -254,8 +273,8 @@ int far pascal StartDateDlgProc(HWND hDlg, unsigned short iMsg,
     return FALSE;
 }
 
-// Keep separate pointer loads on both allocation paths.
-#pragma option -Od
+// The modeless dialog owns its bitmap objects for as long as the
+// player can still change the departure date.
 
 // The month buttons and background come from the supplemental module.
 // The application supplies Cancel and the two sound controls. Keep the

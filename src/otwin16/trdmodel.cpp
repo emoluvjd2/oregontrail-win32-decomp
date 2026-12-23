@@ -1,11 +1,22 @@
-#include "gamevars.h"
-#include "trade/store_prices.h"
-#include "landmark.h"
-#include "trail/route.h"
+// Work out which supplies can change hands in a trade.
+#include <windows.h>
+#include <mmsystem.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "constant.h"
+
+// The value of an offer depends on the current stop.
+// Trades start with the same prices as store purchases.
+
+#include "usergame.h"
 #include "usermsg.h"
-#include "trail/messages.h"
+
+#include "landmark.h"
+#include "rndevent.h"
+#include "rivmodel.h"
+#include "graves.h"
 #include "oregon.h"
-#include "random.h"
+
 
 // Portraits in the supplemental resource module. Their IDs have gaps.
 // Sorting by resource ID would change which portrait a given roll picks.
@@ -67,11 +78,11 @@ int pascal SetupTrade(short item, short qty)
     // Each item has adjacent singular and plural names.
     LoadString(Main::hInstance, item * 2 + (qty > 1) + supplyName, itemname, 39);
     wsprintf(ItemAndQty, "%d %s", qty, itemname);
-    Messages::usermessage.SetSupply(ItemAndQty);
+    usermessage.SetSupply(ItemAndQty);
 
     // Half the requests fail before the wagon capacity test.
     if (random(2)) {
-        Messages::usermessage.FillInMessage(noTrade);
+        usermessage.FillInMessage(noTrade);
         return 0;
     }
 
@@ -81,13 +92,13 @@ int pascal SetupTrade(short item, short qty)
             strid = tooManyOxen;
         else
             strid = noRoom;
-        Messages::usermessage.FillInMessage(strid);
+        usermessage.FillInMessage(strid);
         return 0;
     }
     available[item] = 0;
 
     // Keep the fractional dollar until the final division.
-    CostInCents = Route::landmark->GetCost(item, qty) * ExchangeRate / 100;
+    CostInCents = landmark->GetCost(item, qty) * ExchangeRate / 100;
 
     while (!foundatrade && tries < 8) {
         traderwant = random(8);
@@ -95,40 +106,40 @@ int pascal SetupTrade(short item, short qty)
             ++tries;
             available[traderwant] = 0;
 
-            traderqty = CostInCents / Route::landmark->GetCost(traderwant, 1);
+            traderqty = CostInCents / landmark->GetCost(traderwant, 1);
             if (traderqty > 0) {
                 // The party must keep at least one ox.
                 switch (traderwant) {
                 case ox:
-                    if (Game::usergame->GetOxen() > traderqty)
+                    if (usergame->GetOxen() > traderqty)
                         foundatrade = 1;
                     break;
                 case clothes:
-                    if (Game::usergame->GetClothing() >= traderqty)
+                    if (usergame->GetClothing() >= traderqty)
                         foundatrade = 1;
                     break;
                 case bullet:
-                    if (Game::usergame->GetBullets() >= traderqty)
+                    if (usergame->GetBullets() >= traderqty)
                         foundatrade = 1;
                     break;
                 case wheel:
-                    if (Game::usergame->GetWheels() >= traderqty)
+                    if (usergame->GetWheels() >= traderqty)
                         foundatrade = 1;
                     break;
                 case axle:
-                    if (Game::usergame->GetAxles() >= traderqty)
+                    if (usergame->GetAxles() >= traderqty)
                         foundatrade = 1;
                     break;
                 case tongue:
-                    if (Game::usergame->GetTongues() >= traderqty)
+                    if (usergame->GetTongues() >= traderqty)
                         foundatrade = 1;
                     break;
                 case food:
-                    if (Game::usergame->GetTotalFood() >= traderqty)
+                    if (usergame->GetTotalFood() >= traderqty)
                         foundatrade = 1;
                     break;
                 case dollar:
-                    if (Game::usergame->GetMoney() >= traderqty * 100L)
+                    if (usergame->GetMoney() >= traderqty * 100L)
                         foundatrade = 1;
                     break;
                 }
@@ -136,12 +147,12 @@ int pascal SetupTrade(short item, short qty)
         }
     }
     if (!foundatrade) {
-        Messages::usermessage.FillInMessage(noTrade);
+        usermessage.FillInMessage(noTrade);
     } else {
         LoadString(Main::hInstance, traderwant * 2 + (traderqty > 1) + supplyName, itemname, 39);
         wsprintf(exchangename, "%d %s", traderqty, itemname);
-        Messages::usermessage.SetEntity(exchangename);
-        Messages::usermessage.FillInMessage(tradeOffer);
+        usermessage.SetEntity(exchangename);
+        usermessage.FillInMessage(tradeOffer);
     }
     return foundatrade;
 }
@@ -186,8 +197,8 @@ unsigned int pascal GetTraderBMP()
 signed char *pascal GetTraderText()
 {
     if (dealdone)
-        return Messages::usermessage.GetFinishedMessage(firstperson);
-    return Messages::usermessage.GetFinishedMessage(secondperson);
+        return usermessage.GetFinishedMessage(firstperson);
+    return usermessage.GetFinishedMessage(secondperson);
 }
 
 // Apply an accepted exchange
@@ -200,12 +211,9 @@ signed char *pascal GetTraderText()
 // the trader. Both methods convert whole dollars into cents
 // when updating the party's cash balance.
 //
-// Compiler settings for the two list allocations
-// The later Borland compiler needs 286 mode for the constructors.
-// With 3.1 that setting would pull a second long multiply into the runtime.
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
+// Apply both halves before announcing that the deal is complete.
+// The temporary lists are only needed while updating the wagon.
+// The accepted offer remains recorded in dealdone.
 void pascal DoTrade()
 {
     CSupplyList *ulist = new CSupplyList;
@@ -219,7 +227,7 @@ void pascal DoTrade()
     tlist->sl[traderwant] = traderqty;
     tlist->TakeFromWagon();
 
-    Messages::usermessage.FillInMessage(tradeAccepted);
+    usermessage.FillInMessage(tradeAccepted);
 
     delete ulist;
     delete tlist;

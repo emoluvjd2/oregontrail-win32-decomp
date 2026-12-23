@@ -5,6 +5,7 @@
 #include <ToolUtils.h>
 #include "items.h"
 #include "wagon.h"
+#include "config.h"
 
 #pragma segment Startup
 
@@ -15,22 +16,6 @@ enum { continueButton = 1, leaderField = 2,
        firstCompanion = 3, backdrop = 7, occupationList, helpButton,
        firstPortrait = 13 };
 enum { occupationBanker = 0, suggestedNames = 3006, gameMenu = 1001 };
-enum { dialogStyle = 0x010d, helpDialogStyle = 0x020d };
-
-/* The 418-byte preferences record is also copied to the local settings.
-   The option numbers identify their destinations in the game model.
-   Bytes with no established meaning keep their offsets in this record. */
-typedef struct {
-    Str255 passwordHint;
-    unsigned char password[12];
-    short network;
-    Boolean unknown270;
-    unsigned char ticksPerDay, huntTimeIndex;
-    unsigned char unknown273[5];
-    Boolean journeyEnabled[8];
-    Str15 journeyNames[8];
-    unsigned char allowWagonTalk, option580, option581, option582;
-} ConfigSettings;
 
 /* The 118-byte broadcast carries seven quantities and five names.
    Slot zero is the leader. The other names go into the wagon record. */
@@ -72,13 +57,11 @@ short sessionState, activityDepth;
 short limitEditWidth, editWidth;
 short journeyIndex;
 unsigned short storeMode;
-short displayDepth = 1;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
-ItemStyle helpStyle = {6322, bold, srcOr, 12, 0};
+short displayDepth;
+ItemStyle welcomeStyle;
+ItemStyle helpStyle;
 /* Starting balances by occupation, in cents. */
-long startingCash[8] = {
-    160000, 80000, 80000, 120000, 40000, 120000, 80000, 40000
-};
+long startingCash[8];
 
 Boolean FindService(void);
 void LoadConfiguration(void);
@@ -96,7 +79,7 @@ void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem
                    short restrictEntry, short digits, short fields, short mode);
 void ClearDialogKeys(void);
 void SetItemAlignment(ItemHandle item, short index, short value);
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message);
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void SetItemPicture(ItemHandle, short, short, short, short, short, Boolean);
 void SetItemText(ItemHandle item, short index, Str255 text);
 void ItemText(ItemHandle item, short index, Str255 text);
@@ -105,7 +88,7 @@ unsigned long Welcome(ItemHandle, ItemEvent *);
 unsigned long SignUp(ItemHandle, ItemEvent *);
 unsigned long ChooseDeparture(ItemHandle, ItemEvent *);
 unsigned long PatternItem(ItemHandle, ItemEvent *);
-unsigned long ChoiceList(ItemHandle, ItemEvent *);
+unsigned long RadioUPanel(ItemHandle, ItemEvent *);
 unsigned long DisplayPicture(ItemHandle, ItemEvent *);
 unsigned long BuySupplies(ItemHandle, ItemEvent *);
 
@@ -114,6 +97,9 @@ void CopyModel(Model *model, Model *copy);
 void InitTravel(void);
 short RollTemperature(void);
 void OpenTrail(void);
+
+unsigned long NameRequired(ItemHandle item, ItemEvent *event);
+unsigned long OccupationHelp(ItemHandle item, ItemEvent *event);
 
 /* Reset the available games and both copies of the wagon roster
    before opening the welcome panel. */
@@ -330,7 +316,7 @@ unsigned long Welcome(ItemHandle item, ItemEvent *event)
             SetDialogKeys(item, 1, 1, 0, 0, 1, 0, 0);
         } else
             (**item).attributes = welcomeStyle;
-        return DIALOG_RESOURCE(dialogStyle, 9220);
+        return DIALOG_RESOURCE(fullWindowStyle, 9220);
     case clickItem:
         switch (event->detail.where.h) {
         case continueButton:
@@ -345,46 +331,13 @@ unsigned long Welcome(ItemHandle item, ItemEvent *event)
     return 1;
 }
 
-/* A missing leader name opens a temporary panel above the form.
-   The -1 arguments leave the existing input restrictions unchanged. */
-unsigned long NameRequired(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            SetItemAlignment(item, 2, 1);
-            SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
-        }
-        return DIALOG_RESOURCE(helpDialogStyle, 9019);
-    case clickItem:
-        ClearDialogKeys();
-        CloseAction(NameRequired);
-        break;
-    }
-    return 1;
-}
-
-/* Use the help text style on the overlay. Install its dismissal
-   button once the controls exist, leaving the input limits unchanged. */
-unsigned long OccupationHelp(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        (**item).attributes = helpStyle;
-        if ((**item).data)
-            SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
-        return DIALOG_RESOURCE(helpDialogStyle, 9021);
-    case clickItem:
-        ClearDialogKeys();
-        CloseAction(OccupationHelp);
-        break;
-    }
-    return 1;
-}
+/* Occupation radio buttons. The upper word gives the dialog style,
+   the lower word selects its item list. ph is the parent item handle. */
+#define NAME_OINFO DIALOG_RESOURCE(fullWindowStyle, 9022)
 
 /* Item 2 is the wagon leader. Items 3 to 6 hold optional companions.
    Compact the accepted names so a blank field never creates a gap. */
-unsigned long SignUp(ItemHandle item, ItemEvent *event)
+unsigned long SignUp(ItemHandle ph, ItemEvent *event)
 {
     short i, j, swap;
     short order[10];
@@ -393,20 +346,20 @@ unsigned long SignUp(ItemHandle item, ItemEvent *event)
 
     switch (event->kind) {
     case openItem:
-        if ((**item).data) {
+        if ((**ph).data) {
             LoadConfiguration();
-            SetItemHandler(item, backdrop, PatternItem, (unsigned long)&qd.gray);
-            SetItemHandler(item, occupationList, ChoiceList, DIALOG_RESOURCE(dialogStyle, 9022));
+            SetDPItem(ph, backdrop, PatternItem, (unsigned long)&qd.gray);
+            SetDPItem(ph, occupationList, RadioUPanel, NAME_OINFO);
             for (i = 0, j = 0; i < 4; ++i) {
                 if (i > 0)
                     j = i + 1;
-                SetItemHandler(item, i + firstPortrait, DisplayPicture, 0);
-                SetItemPicture(item, i + firstPortrait, 9010, 19010, j, displayDepth, false);
+                SetDPItem(ph, i + firstPortrait, DisplayPicture, 0);
+                SetItemPicture(ph, i + firstPortrait, 9010, 19010, j, displayDepth, false);
             }
             /* The enabled count is discarded. Continue searches the
                slots again to locate the selected journey. */
             j = 0;
-            for (i = 0; i < 8; ++i)
+            for (i = 0; i < maxJourneys; ++i)
                 if (settings.journeyEnabled[i])
                     ++j;
             lobby.occupation = occupationBanker;
@@ -423,13 +376,13 @@ unsigned long SignUp(ItemHandle item, ItemEvent *event)
             }
             for (i = 1; i < 5; ++i) {
                 GetIndString(text, suggestedNames, order[i] + 1);
-                SetItemText(item, i + 2, text);
+                SetItemText(ph, i + 2, text);
             }
         }
         ClearDialogKeys();
         limitEditWidth = 1;
         editWidth = 117;
-        return DIALOG_RESOURCE(dialogStyle, 9020);
+        return DIALOG_RESOURCE(fullWindowStyle, 9020);
     case clickItem:
         switch (event->detail.where.h) {
         case helpButton:
@@ -441,14 +394,14 @@ unsigned long SignUp(ItemHandle item, ItemEvent *event)
         case continueButton:
             /* The journey supplies a name. The selected occupation
                in lobby.occupation independently sets the starting cash. */
-            for (i = 0; i < 8; ++i) {
+            for (i = 0; i < maxJourneys; ++i) {
                 if (settings.journeyEnabled[i])
                     --journeyIndex;
                 if (journeyIndex < 0)
                     break;
             }
             journeyIndex = i;
-            ItemText(item, leaderField, text);
+            ItemText(ph, leaderField, text);
             if (text[0] >= 1 && text[0] <= 15) {
                 game->count = 1;
                 CopyString(text, lobby.names[0]);
@@ -458,7 +411,7 @@ unsigned long SignUp(ItemHandle item, ItemEvent *event)
                 /* Leave out blank or overlong names. The lobby includes the
                    leader in slot zero, while the wagon stores companions only. */
                 for (i = 0, j = 1; i < 4; ++i) {
-                    ItemText(item, i + firstCompanion, text);
+                    ItemText(ph, i + firstCompanion, text);
                     if (text[0] >= 1 && text[0] <= 15) {
                         CopyString(text, party->names[j - 1]);
                         CopyString(text, lobby.names[j++]);
@@ -483,6 +436,43 @@ unsigned long SignUp(ItemHandle item, ItemEvent *event)
                 QueueAction(NameRequired);
             break;
         }
+        break;
+    }
+    return 1;
+}
+
+/* A missing leader name opens a temporary panel above the form.
+   The -1 arguments leave the existing input restrictions unchanged. */
+unsigned long NameRequired(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data) {
+            SetItemAlignment(item, 2, 1);
+            SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
+        }
+        return DIALOG_RESOURCE(overlayStyle, 9019);
+    case clickItem:
+        ClearDialogKeys();
+        CloseAction(NameRequired);
+        break;
+    }
+    return 1;
+}
+
+/* Use the help text style on the overlay. Install its dismissal
+   button once the controls exist, leaving the input limits unchanged. */
+unsigned long OccupationHelp(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        (**item).attributes = helpStyle;
+        if ((**item).data)
+            SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
+        return DIALOG_RESOURCE(overlayStyle, 9021);
+    case clickItem:
+        ClearDialogKeys();
+        CloseAction(OccupationHelp);
         break;
     }
     return 1;
@@ -517,8 +507,8 @@ void StartLocalJourney(void)
     game->captain = 255;
     CopyModel(game, displayGame);
     CopyModel(game, savedGame);
-    game->flags = 1;
-    displayGame->flags = 1;
+    game->flags = trainActive;
+    displayGame->flags = trainActive;
     QueueAction(ChooseDeparture);
 }
 
@@ -533,7 +523,7 @@ unsigned long ChooseDeparture(ItemHandle item, ItemEvent *event)
 
     switch (event->kind) {
     case openItem:
-        return DIALOG_RESOURCE(dialogStyle, 9080);
+        return DIALOG_RESOURCE(fullWindowStyle, 9080);
     case clickItem:
         game->month = event->detail.where.h - monthButtonOffset;
         if (game->month == 3)

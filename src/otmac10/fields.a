@@ -10,7 +10,9 @@
         SEG     'Main'
 
 UNPACKFIELDS PROC EXPORT
+        IF      &TYPE('localTables') = 'UNDEFINED' THEN
         IMPORT  unpackTables
+        ENDIF
 fieldInput      EQU     16
 fieldOutput     EQU     12
 lastIndex       EQU     10
@@ -94,6 +96,11 @@ fieldsDone
         OPT     ALL
         JMP     (A0)
 
+        IF      &TYPE('localTables') <> 'UNDEFINED' THEN
+unpackTables
+        INCLUDE 'unpackTables.inc'
+        ENDIF
+
 UNPACKRUNS PROC EXPORT
 runResult       EQU     22
 runInput        EQU     18
@@ -176,7 +183,9 @@ runsDone
         JMP     (A0)
 
 EXPANDPALETTEINDICES PROC EXPORT
+        IF      &TYPE('localTables') = 'UNDEFINED' THEN
         IMPORT  indexContinuation
+        ENDIF
 indexResult     EQU     24
 indexInput      EQU     20
 indexOutput     EQU     16
@@ -231,5 +240,10 @@ writePixel
         ADDA.W  #16,SP
         OPT     ALL
         JMP     (A0)
+
+        IF      &TYPE('localTables') <> 'UNDEFINED' THEN
+indexContinuation
+        INCLUDE 'indexContinuation.inc'
+        ENDIF
 
         END

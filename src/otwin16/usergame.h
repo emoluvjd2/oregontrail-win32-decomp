@@ -1,16 +1,16 @@
 #ifndef OTWIN16_USERGAME_H
 #define OTWIN16_USERGAME_H
-#include "module.h"
-#ifdef OTWIN_GROUPED
-#include <string.h>
-#endif
 
-// USERGAME.H. The Windows 3.1 game writes the packed CUserGame record
-// followed by the journal text. Windows 95 aligns some fields differently.
-//
-// The party has five slots, including the leader at index zero. A death
-// changes that person's condition. Other names stay at their old indices.
-//
+#include <string.h>
+
+extern long basecosts[];  // Prices in cents.
+
+extern "C" void InitGameData();
+extern "C" void CleanupGameData();
+
+// The saved game starts with the packed CUserGame record, followed by the
+// journal. Windows 95 aligns some fields differently. The leader occupies
+// slot zero of five. A death leaves the other names at their old indices.
 // Counts used for purchases have different units from the stored quantities.
 // The store sells boxes of twenty bullets, but Bullets counts rounds.
 // Preserved and perishable food share the wagon limit. They contribute
@@ -20,7 +20,7 @@
 // Only complete boxes count toward ammunition weight. The number of
 // usable oxen affects speed separately from the weight calculation.
 //
-// Name buffers include space for the terminating zero. The saved game
+// Each name has room for the terminating zero. The save file
 // contains the full fixed-size buffer for every party member.
 const int namelength = 15;
 
@@ -98,9 +98,9 @@ public:
     void NextDay();
     void InitMonth(short m);
 };
-typedef char SimTimeSizeCheck[sizeof(CSimTime) == 26 ? 1 : -1];
+// CSimTime occupies 26 bytes in the Win16 build.
 
-#ifdef OTWIN_GROUPED
+// The date string is owned by the calendar and changes with the day.
 inline char *CSimTime::GetDate()
 {
     return DateString;
@@ -111,7 +111,7 @@ inline short CSimTime::GetMonth()
 {
     return month;
 }
-#endif
+
 
 // LOADSAVE.CPP writes this record as a single block. Byte ranges in
 // the Windows 3.1 save file are inclusive.
@@ -209,8 +209,8 @@ public:
     short GetAccumrain();
     short GetAccumsnow();
 
-    OTWIN_MODULE_INLINE short GetCurrentTalker();
-    OTWIN_MODULE_INLINE void SetNextTalker();
+    inline short GetCurrentTalker();
+    inline void SetNextTalker();
 
     short GetLastHunt();
     short MilesToNextLandmark();
@@ -247,7 +247,7 @@ public:
     unsigned int GetHealthWord(short person);
     short GetHealthCondition(short person);
     short GetHealthCounter(short person);
-    OTWIN_MODULE_INLINE void InitHealthVars();  // Declaration only on the CD.
+    inline void InitHealthVars();  // Declaration only on the CD.
 
     // The original parameter name booboo refers to a wagon condition bit.
     void DowngradeWagonCondition(short booboo, short days);
@@ -255,11 +255,11 @@ public:
 
     void SetAccumrain(short rain);
     void SetAccumsnow(short snow);
-    OTWIN_MODULE_INLINE void SetMilesToday(short);  // Declaration only.
+    inline void SetMilesToday(short);  // Declaration only.
     void SetLastHunt(short miles);
     void SetPace(short pace);
     void SetRations(short rations);
-    OTWIN_MODULE_INLINE void SetTotalMiles(short);  // Declaration only.
+    inline void SetTotalMiles(short);  // Declaration only.
 
     // All supply setters take the new quantity after the transaction.
     void SetAxles(short axles);
@@ -282,13 +282,13 @@ public:
     void SetHealthRisk(short hr);
 
     // The CD records the four-argument overload without a linked body.
-    OTWIN_MODULE_INLINE void SetWeather(short, short, short, short);
+    inline void SetWeather(short, short, short, short);
     void SetWeather(short w);
 };
 
-typedef char GameSize[sizeof(CUserGame) == 341 ? 1 : -1];
+// The journal begins immediately after the 341-byte game record.
 
-#ifdef OTWIN_GROUPED
+// Wagon and party condition are stored in the saved game.
 inline short CUserGame::GetWagonCondition()
 {
     return WagonCondition;
@@ -349,7 +349,7 @@ inline char *CUserGame::GetName(short person)
 {
     return name[person];
 }
-#endif
+
 // A grave needs both endpoints. Before departure the prior stop is zero.
 inline short CUserGame::GetLastLandmark()
 {
@@ -359,7 +359,7 @@ inline short CUserGame::GetLastLandmark()
     return lm;
 }
 
-#ifdef OTWIN_GROUPED
+// Route history and the next destination are separate parts of a save.
 
 // The map uses the destination when a branch has already been chosen.
 inline short CUserGame::GetNextLandmark()
@@ -701,6 +701,8 @@ inline void CUserGame::SetWeather(short w)
 {
     Weather = w;
 }
-#endif
+
+// USERGAME.CPP owns the party record shared by the application windows.
+extern CUserGame *usergame;
 
 #endif

@@ -1,17 +1,32 @@
-// LOADSAVE.CPP. The Win16 save file holds a packed game followed by journal text.
-#include "gamevars.h"
+// Read and write the game record followed by the journal.
+#include <windows.h>
+#include <mmsystem.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "constant.h"
+
+
+#include "usergame.h"
+#include "usermsg.h"
 #include "landmark.h"
-#include "trail/route.h"
+
+#include "rndevent.h"
+#include "rivmodel.h"
+#include "graves.h"
+#include "oregon.h"
+#include "animate.h"
+#include "otctrl.h"
+#include "trvbox.h"
 #include "log.h"
+#include "river.h"
+#include "travel.h"
+// LOADSAVE.CPP. The Win16 save file holds a packed game followed by journal text.
 
 // The global journal holds the text when the travel window is closed.
-#include "trail/journal.h"
+
 
 #include <commdlg.h>
 #include <dos.h>
-#include <stdio.h>
-#include <stdlib.h>
-#include <string.h>
 
 // The initial title is empty. The CD fills the rest of the field with spaces.
 static char currentgamename[60] = "\0                                                          ";
@@ -73,19 +88,19 @@ int LoadGame(HWND hwnd)
         // file open. A short read still proceeds to the journal.
         hf = OpenFile(ofn.lpstrFile, &ofs, OF_READ);
         if (hf != HFILE_ERROR) {
-            Game::usergame->NewGame();
-            bytesread = _lread(hf, Game::usergame, sizeof(CUserGame));
+            usergame->NewGame();
+            bytesread = _lread(hf, usergame, sizeof(CUserGame));
             if (bytesread == (UINT)HFILE_ERROR)
                 return 0;
 
-            logtext = GlobalLock(Journal::hLogEntries);
+            logtext = GlobalLock(hLogEntries);
             bytesread = _lread(hf, logtext, LogClass::logCapacity);
             _lclose(hf);
             if (bytesread != (UINT)HFILE_ERROR)
                 logtext[bytesread] = 0;
 
-            GlobalUnlock(Journal::hLogEntries);
-            Route::landmark->InitData(Game::usergame->GetNextLandmark());
+            GlobalUnlock(hLogEntries);
+            landmark->InitData(usergame->GetNextLandmark());
             retval = 1;
         } else {
             MessageBox(0, OT_TEXT_UNREADABLE_SAVE, "The Oregon Trail", MB_OK);
@@ -93,12 +108,12 @@ int LoadGame(HWND hwnd)
         }
 
         // GameOK accepts earlier versions with matching names.
-        if (!Game::usergame->GameOK()) {
+        if (!usergame->GameOK()) {
             MessageBox(0, OT_TEXT_INVALID_SAVE, "The Oregon Trail", MB_OK);
 
             // Discard the invalid record and restore the default identifiers.
-            delete Game::usergame;
-            Game::usergame = new CUserGame;
+            delete usergame;
+            usergame = new CUserGame;
             return 0;
         }
 
@@ -118,17 +133,17 @@ unsigned int GetLogSize()
     int textlen = 0;
     char *logEntries;
 
-    if (Journal::hLogBuf) {
-        logtext = (char near *)LocalLock(Journal::hLogBuf);
-        textlen = GetWindowTextLength(Journal::hLogWnd);
+    if (hLogBuf) {
+        logtext = (char near *)LocalLock(hLogBuf);
+        textlen = GetWindowTextLength(hLogWnd);
         logtext[textlen++] = 0;
-        LocalUnlock(Journal::hLogBuf);
+        LocalUnlock(hLogBuf);
     } else {
         // The global copy already includes a terminating zero.
-        if (Journal::hLogEntries) {
-            logEntries = GlobalLock(Journal::hLogEntries);
+        if (hLogEntries) {
+            logEntries = GlobalLock(hLogEntries);
             textlen = strlen(logEntries) + 1;
-            GlobalUnlock(Journal::hLogEntries);
+            GlobalUnlock(hLogEntries);
         }
     }
     return textlen;
@@ -234,17 +249,17 @@ int SaveGame(HWND hwnd)
         // The journal follows immediately after the packed record.
         hf = OpenFile(ofn.lpstrFile, &ofs, OF_CREATE | OF_WRITE);
         if (hf != HFILE_ERROR) {
-            _lwrite(hf, Game::usergame, sizeof(CUserGame));
-            if (Journal::hLogBuf) {
-                logtext = (char near *)LocalLock(Journal::hLogBuf);
+            _lwrite(hf, usergame, sizeof(CUserGame));
+            if (hLogBuf) {
+                logtext = (char near *)LocalLock(hLogBuf);
                 _lwrite(hf, logtext, textlen);
-                LocalUnlock(Journal::hLogBuf);
+                LocalUnlock(hLogBuf);
             } else {
                 // Without a live edit control, use the saved text.
-                if (Journal::hLogEntries) {
-                    char *logEntries = GlobalLock(Journal::hLogEntries);
+                if (hLogEntries) {
+                    char *logEntries = GlobalLock(hLogEntries);
                     _lwrite(hf, logEntries, textlen);
-                    GlobalUnlock(Journal::hLogEntries);
+                    GlobalUnlock(hLogEntries);
                 }
             }
             _lclose(hf);
@@ -334,16 +349,16 @@ int ExportLog(HWND hwnd)
         // Write the current edits in preference to the saved copy.
         hf = OpenFile(ofn.lpstrFile, &ofs, OF_CREATE | OF_WRITE);
         if (hf != HFILE_ERROR) {
-            if (Journal::hLogBuf) {
-                logtext = (char near *)LocalLock(Journal::hLogBuf);
+            if (hLogBuf) {
+                logtext = (char near *)LocalLock(hLogBuf);
                 _lwrite(hf, logtext, strlen(logtext) + 1);
-                LocalUnlock(Journal::hLogBuf);
+                LocalUnlock(hLogBuf);
             } else {
                 // This path excludes the terminating zero.
-                if (Journal::hLogEntries) {
-                    char *logEntries = GlobalLock(Journal::hLogEntries);
+                if (hLogEntries) {
+                    char *logEntries = GlobalLock(hLogEntries);
                     _lwrite(hf, logEntries, strlen(logEntries));
-                    GlobalUnlock(Journal::hLogEntries);
+                    GlobalUnlock(hLogEntries);
                 }
             }
             _lclose(hf);

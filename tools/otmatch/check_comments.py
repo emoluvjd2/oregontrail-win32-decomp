@@ -109,13 +109,14 @@ def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument('--csv', type=Path, help='Optional CSV of all definitions, including short ones')
     cli.add_argument('--all', action='store_true',
-                     help='Include Mac C and comparison models and report each platform separately')
+                     help='Include DOS and Mac C and report each platform separately')
     args = cli.parse_args()
     if args.csv and args.csv.suffix.lower() != '.csv':
         cli.error('Expected a CSV path')
     products, win16 = source_units()
     groups = [('Win95', products), ('Win16', win16)]
     if args.all:
+        groups.append(('DOS Deluxe', directory_units('otdos')))
         groups.append(('Mac CD', directory_units('otmac')))
         groups.append(('Mac diskette 1.0', directory_units('otmac10')))
         groups.append(('Mac diskette 1.2 and demo 1.3', directory_units('otmac12')))

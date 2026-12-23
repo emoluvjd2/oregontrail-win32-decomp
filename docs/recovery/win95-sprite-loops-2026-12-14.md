@@ -9,7 +9,7 @@ Both `AnimationObject` methods match the Win95 CD at their original addresses. T
 
 The Win16 line table assigns separate lines to register saves, pixel copies and restores. The Win95 code saves ESI and EDI a second time around the loops. Both observations support handwritten assembly. The original source spelling remains unknown.
 
-In [sprite_blitter_runtime.cpp](../../src/otwin32/graphics/sprite_blitter_runtime.cpp), C++ handles clipping, strides and addresses. The [VC4 product build](../../tools/otmatch/build-vc4-products.ps1) permits inline x86 only for three reviewed loops in these two methods. Five `__asm` blocks implement the background, forward and mirrored copies. The build checks each loop's method and normalized SHA-256, including the shared `finishRows` exit and the jump back to `mirrorPixel`. Raw byte emission remains prohibited.
+In [animate.cpp](../../src/otwin32/graphics/animate.cpp), C++ handles clipping, strides and addresses. Five `__asm` blocks implement the three reviewed loops for background, forward and mirrored copies. The [Win95 report](../../tools/otmatch/gen_decomp_dev_report.py) compares these methods in full, including the shared `finishRows` exit and the jump back to `mirrorPixel`. Raw byte emission remains prohibited.
 
 ## Size and evidence for the assembly
 
@@ -23,11 +23,11 @@ Each range below includes its first address and excludes its last. The two share
 | CopyObject, reverse transparent copy | 338–347 and 349–368 | 410cb3–410ce9 | 24 | 54 |
 | **Total written in inline assembly** | | | **70** | **146** |
 
-The C++ `goto mirrorPixel` emits a separate two-byte jump. The two surrounding methods occupy 1,195 bytes together. C++ handles the clipping and setup. Comments before the blocks explain row direction, register roles, transparency and the shared exit. Comments inside each loop explain how it reaches the next row. The [source note](../../src/otwin32/graphics/sprite_blitter_runtime.cpp#L116) also explains why the repeated saves and restores remain.
+The C++ `goto mirrorPixel` emits a separate two-byte jump. The two surrounding methods occupy 1,195 bytes together. C++ handles the clipping and setup. Comments before the blocks explain row direction, register roles, transparency and the shared exit. Comments inside each loop explain how it reaches the next row. The [source note](../../src/otwin32/graphics/animate.cpp#L231) also explains why the repeated saves and restores remain.
 
 ### The same three loops in Windows 3.1
 
-The [Win16 implementation](../../src/otwin16/anirows.cpp) uses Borland inline assembly for the background and two sprite directions. Borland labels separate instruction blocks within a loop. Each of the 93 instructions starts at a separate source line recorded in the CD's debug table. The original line numbers below refer to `ANIMATE.CPP`. Segment 27 offsets are hexadecimal and the end is excluded.
+The [Win16 implementation](../../src/otwin16/animate.cpp) uses Borland inline assembly for the background and two sprite directions. Borland labels separate instruction blocks within a loop. Each of the 93 instructions starts at a separate source line recorded in the CD's debug table. The original line numbers below refer to `ANIMATE.CPP`. Segment 27 offsets are hexadecimal and the end is excluded.
 
 | Operation | Original lines | Range | Instructions | Bytes |
 |---|---|---|---:|---:|
@@ -39,7 +39,7 @@ The [Win16 implementation](../../src/otwin16/anirows.cpp) uses Borland inline as
 
 The two-byte jump at `0d44` belongs to the C++ branch around the mirrored copy. The two complete methods occupy 842 and 999 bytes. Their C++ code handles rectangle clipping, row padding, transparent color selection and the initial location of the pixels. The same file retains the C++ versions for Borland 5 comparison builds.
 
-The Borland 3.1 build joins [aniobj.cpp](../../src/otwin16/aniobj.cpp) and [anirows.cpp](../../src/otwin16/anirows.cpp) as ANIMATE.CPP. All 299 statement records in the ten implementation routines match the CD's source lines and instruction offsets, including the 93 instructions in these three loops and their exits. The [assembly audit](../../tools/otmatch/win16/check_sprite_assembly.py) checks the absolute line of each instruction in the joined file. The 31 recorded declarations also match by file, line, name, type and storage. The separate Borland 5 check needs an earlier declaration of the clipping coordinates and dimensions.
+Borland 3.1 now compiles [ANIMATE.CPP](../../src/otwin16/animate.cpp) directly. All 299 statement records in the ten implementation routines match the CD's source lines and instruction offsets, including the 93 instructions in these three loops and their exits. The [assembly audit](../../tools/otmatch/win16/check_sprite_assembly.py) checks the staged source against the repository file, then verifies the instruction lines and bytes. The separate Borland 5 comparison uses the earlier split sources from Git history.
 
 In the 16-bit loops, DS:SI reads pixels, ES:DI writes them and DX counts columns. The background can span multiple segments. Adding one pixel or skipping the row padding can wrap SI past 65,535. When this happens, the code adds `ahincr` to DS to reach the next 64 KiB. The output buffer and the sprite sheet each fit in a single segment. The sprite loops also check the sign bit after stepping down a row. The comments at the loops explain those tests and how `tc` leaves earlier layers visible.
 
@@ -80,7 +80,7 @@ Win16 release. The instruction-level evidence in the original Borland
 
 ## Which compiler settings matter
 
-The release compiles [the sprite file](../../src/otwin32/graphics/sprite_blitter_runtime.cpp) with VC4 `/nologo /c /Gd /Zl /O2`. The [source review](source-hygiene.md#visual-c-40) removed the per-function optimization and library pragmas. The one remaining `code_seg` directive affects `DrawAnimationObject`. The earlier comparison below started with `/O1` plus local overrides that favored speed. It compared the five COFF code sections and their relocations before linking. The sizes shown are the three relevant methods in bytes.
+The release compiles [the sprite file](../../src/otwin32/graphics/animate.cpp) with VC4 `/nologo /c /Gd /O2`. The [source review](source-hygiene.md#visual-c-40) removed the per-function optimization and library pragmas. The sprite renderer now also builds without `code_seg`. Naming the pixel depth and plane count in the frame setup and deriving the allocation from the palette size let VC4 emit the 199-byte `DrawAnimationObject` with its default section. The [combined animation source](../decompilation-metrics.md#what-changed-in-the-link) now contains all ten image and sprite methods. The three pixel loops are unchanged. The earlier comparison below started with `/O1` plus local overrides that favored speed. It compared the five COFF code sections and their relocations before linking. The sizes shown are the three relevant methods in bytes.
 
 | Compilation | DrawAnimationObject | ClearOffscreen | CopyObject | All five code sections and their relocations match |
 | --- | ---: | ---: | ---: | --- |

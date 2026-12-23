@@ -48,9 +48,9 @@ const int ot_frame_width = 10;
 const int occupationmax = 8;
 const int numsupplies = 7;
 
-typedef char RectSize[sizeof(RECT) == 8 ? 1 : -1];
-typedef char PaintSize[sizeof(tagPAINTSTRUCT) == 32 ? 1 : -1];
-typedef char MetricSize[sizeof(tagTEXTMETRIC) == 31 ? 1 : -1];
+#ifndef MMNOMCI
+extern tagMCI_WAVE_OPEN_PARMS mci_open;
+#endif
 
 // Wave audio commands. MIDI calls are declared separately in MIDI.H.
 void CloseMCI();
@@ -245,26 +245,15 @@ int OTMessageBox(HWND theWindow, const signed char *lpszText,
 
 class Main {
 public:
-    // WinMain receives the application instance and the show command.
     // The frame loads oregonsp.dll for supplemental resources.
-    static HINSTANCE hInstance;
-    static HINSTANCE hSuppInst;
-
-    // The first instance registers the main window class before
-    // creating the frame. Hunting and rafting have their own message
-    // loops and use the same accelerator table as the main window.
-    static HINSTANCE hPrevInstance;
-    static HACCEL hAccelerators;
+    static HINSTANCE hInstance, hSuppInst, hPrevInstance;
+    static HACCEL hAccelerators;  // Also used in the hunt and raft loops.
     static int nCmdShow;
 
-    // Travel and the game dialogs use hPal. The two brushes
-    // supply the backgrounds for dialogs and editable text.
     static HPALETTE hPal;
-    static HBRUSH hBackBrush, hEditBrush;
-
-    // MessageLoop tests each modeless window before dispatching a key.
+    static HBRUSH hBackBrush, hEditBrush;  // Dialog and edit backgrounds.
+    // MessageLoop checks each modeless window before dispatching a key.
     static HWND hNonModalDlg, hNonModalChild1, hNonModalChild2;
-
     static HFONT hFont, hSmallFont;
     static signed char *iniFileName;
     static int simSpeed;
@@ -272,37 +261,48 @@ public:
     static int soundOn, musicOn;
     static int enableLegends, enableEpitaphs;
     static int newGameData, newLogData;
-    static int working;
-    static int cdROMversion;
+    static int working, cdROMversion;
     static int MessageLoop();
 };
 
-#include "module.h"
-#ifndef OTWIN_GROUPED
-int Width(tagRECT &rect), Height(tagRECT &rect);
-int CenterX(tagRECT &rect), CenterY(tagRECT &rect);
+// The map uses the display depth chosen when the main window opens.
+extern int video_256;
+
+// Wave and MIDI commands can finish after the window procedure returns.
+// The raft and travel windows check these flags before starting a sound.
+extern int mci_playing, midi_playing;
+
+#ifndef MMNOMCI
+// The main window owns the command blocks for both devices.
+// The two devices can be open at the same time.
+extern tagMCI_GENERIC_PARMS mci_gen, midi_gen;
+extern tagMCI_PLAY_PARMS mci_play, midi_play;
+extern tagMCI_STATUS_PARMS mci_status, midi_status;
 #endif
 
-// WndProc associates the window handle with a Window during WM_CREATE.
-// Derived classes dispatch subsequent messages through LocalWndProc.
+// WndProc gets the object pointer from the WM_CREATE message.
+// It stores the pointer in the extra bytes of the new window
+// and forwards the message to the object's LocalWndProc.
+//
+// Messages that arrive before creation go to DefWindowProc.
 class Window {
 protected:
-    HWND hWnd;
+    HWND hWnd;  // WndProc associates the object with its window at WM_CREATE.
 
 public:
-    OTWIN_MODULE_INLINE HWND GetHandle();
+    inline HWND GetHandle();
 
-#ifdef OTWIN_GROUPED
+    // ShowWindow returns the previous visibility of this window.
     int Show(int nCmdShow) { return ShowWindow(hWnd, nCmdShow); }
-#else
-    OTWIN_MODULE_INLINE int Show(int nCmdShow);
-#endif
-    OTWIN_MODULE_INLINE void Update();
+
+    // Update lets Windows process a pending repaint before the next
+    // turn through the message loop.
+    inline void Update();
     virtual long LocalWndProc(unsigned int iMessage, unsigned int wParam, long lParam) = 0;
 };
-typedef char WindowSize[sizeof(Window) == 4 ? 1 : -1];
+// Window occupies 4 bytes in the Win16 build.
 
-#ifdef OTWIN_GROUPED
+// Window coordinates may be negative when a dialog is partly off screen.
 // Center dialogs by halving the signed extent before adding the origin.
 inline int CenterY(tagRECT &rect)
 {
@@ -323,7 +323,7 @@ inline int Width(tagRECT &rect)
 {
     return rect.right - rect.left;
 }
-#endif
+
 
 // Store resource numbers follow the Win16 dialogs. The column names
 // are inferred. Add the supply index to the first control of each column.

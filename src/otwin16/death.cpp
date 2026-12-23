@@ -1,19 +1,47 @@
+// Show the end of the journey and offer to record an epitaph.
+
+#include <stdlib.h>
+#include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+
+
+#include "constant.h"
+#include "usergame.h"
+#include "landmark.h"
+#include "oregon.h"
 #include "otctrl.h"
+#include "graves.h"
+
+// The death scene and the inscription editor use separate dialogs.
+// The editor appends the wagon leader's name to the prompt, then
+// accepts a separate inscription. Only the inscription goes into
+// the text passed to SaveGrave.
+//
+// The edit control can return more than one line. Each carriage
+// return and line feed becomes a space before the grave is saved.
+// Cancel leaves the existing grave record alone.
+
+// The death scene keeps a pair of bitmaps for each button.
 struct DeathDlgInfo {
     DIBObj yesUp, yesDown;
     DIBObj noUp, noDown;
     DIBObj okUp, okDown;
     DIBObj deathImage;
 };
-typedef char DeathDlgSize[sizeof(DeathDlgInfo) == 196 ? 1 : -1];
+// DeathDlgInfo occupies 196 bytes in the Win16 build.
 
 enum { kEpitaphDlg = 222, kEpitaphPrompt = 18000 };
 // The epitaph editor has its own OK and Cancel buttons.
 struct EpitaphDlgInfo {
     DIBObj okUp, okDown, cancelUp, cancelDown;
 };
-typedef char EpitaphDlgSize[sizeof(EpitaphDlgInfo) == 112 ? 1 : -1];
-#include "graveyard.h"
+// EpitaphDlgInfo occupies 112 bytes in the Win16 build.
+
+// The grave survives the dialog. SaveGrave uses
+// the current position on the trail to decide where the next party
+// can find the inscription.
+
 #include "midi.h"
 // Offer the player a chance to leave an epitaph before returning to the title.
 int far pascal DeathDlgProc(HWND hDlg, unsigned short iMsg,
@@ -152,13 +180,7 @@ int far pascal DeathDlgProc(HWND hDlg, unsigned short iMsg,
         return TRUE;
 
     case WM_DRAWITEM:
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        // BC5 rejects initialization across subsequent case labels.
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (DeathDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
@@ -242,8 +264,7 @@ int far pascal DeathDlgProc(HWND hDlg, unsigned short iMsg,
     }
     return FALSE;
 }
-#include <string.h>
-#include "gamevars.h"
+
 
 enum { kEpitaphLabel = 18010, kLeader = 18011, kInscription = 18013 };
 
@@ -280,8 +301,8 @@ int far pascal EpitaphDlgProc(HWND hDlg, unsigned short iMsg,
         // Reserve enough room for the name after the existing prompt.
         memset(text, 0, maxepitaph);
         GetWindowText(GetDlgItem(hDlg, kLeader), text,
-                      maxepitaph - strlen(Game::usergame->GetName(0)) - 1);
-        strcat(text, Game::usergame->GetName(0));
+                      maxepitaph - strlen(usergame->GetName(0)) - 1);
+        strcat(text, usergame->GetName(0));
         SetWindowText(GetDlgItem(hDlg, kLeader), text);
         memset(text, 0, maxepitaph);
 
@@ -337,12 +358,7 @@ int far pascal EpitaphDlgProc(HWND hDlg, unsigned short iMsg,
         SelectPalette(wParam, Main::hPal, 0);
         RealizePalette(wParam);
         SetTextColor(wParam, 0);
-#if __BORLANDC__ == 0x410
         int id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#else
-        int id;
-        id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#endif
         if (HIWORD(lParam) != CTLCOLOR_EDIT) {
             if (id == kLeader)
                 SelectObject(wParam, Main::hFont);
@@ -375,13 +391,7 @@ int far pascal EpitaphDlgProc(HWND hDlg, unsigned short iMsg,
         return TRUE;
 
     case WM_DRAWITEM:
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        // BC5 rejects initialization across subsequent case labels.
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (EpitaphDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
@@ -434,7 +444,7 @@ int far pascal EpitaphDlgProc(HWND hDlg, unsigned short iMsg,
                     *textPtr = ' ';
                 textPtr++;
             }
-            Graveyard::grave->SaveGrave(text);
+            grave->SaveGrave(text);
             // Fall through to close the dialog.
         case BTN_CANCEL:
             EndDialog(hDlg, 0);

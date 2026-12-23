@@ -154,7 +154,7 @@ substitutes its objects into the application.
 With the [local build kit](../../src/README.MD) configured, run
 
 ```powershell
-mingw32-make -f src/MAKEFILE TARGET=mac MAC_REQUIRE_COMPLETE=1 MAC_CHECK_68K=1
+mingw32-make -f src/MAKEFILE reconstruct TARGET=mac MAC_REQUIRE_COMPLETE=1 MAC_CHECK_68K=1
 ```
 
 The [near linker](../../tools/otmatch/link_mac_code.py) verifies the

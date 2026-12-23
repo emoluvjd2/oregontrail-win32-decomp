@@ -4,36 +4,41 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../app/main.h"
+#include "../app/application_messages.h"
 #include "../app/gendlg.h"
 #include "../graphics/positioned_bitmap_descriptor_state.h"
 #include "../graphics/dialog_bitmap_ids.h"
 #include "usergame.h"
+#include "travel.h"
 
 enum {
-    kStatusOccupation = 0x10cc,
-    kStatusOxenLabel = 0x10cf,
-    kStatusClothingLabel = 0x10d0,
-    kStatusBulletsLabel = 0x10d1,
-    kStatusWheelsLabel = 0x10d2,
-    kStatusAxlesLabel = 0x10d3,
-    kStatusTonguesLabel = 0x10d4,
-    kStatusPreservedFoodLabel = 0x10d5,
-    kStatusPerishableFoodLabel = 0x10d6,
-    kStatusMoneyLabel = 0x10d7,
-    kStatusOxen = 0x10d8,
-    kStatusClothing = 0x10d9,
-    kStatusBullets = 0x10da,
-    kStatusWheels = 0x10db,
-    kStatusAxles = 0x10dc,
-    kStatusTongues = 0x10dd,
-    kStatusPreservedFood = 0x10de,
-    kStatusPerishableFood = 0x10df,
-    kStatusMoney = 0x10e0,
-    kStatusFirstName = 0x10e1,
-    kStatusFirstCondition = 0x10e6,
-    kStatusRations = 0x10ec,
-    kStatusPace = 0x10ee,
-    kStatusWagonWeight = 0x10ef
+    kStatusClose = 300,
+    kStatusOccupation = 4300,
+    kStatusSuppliesHeading,
+    kStatusHealthHeading,
+    kStatusOxenLabel = 4303,
+    kStatusClothingLabel = 4304,
+    kStatusBulletsLabel = 4305,
+    kStatusWheelsLabel = 4306,
+    kStatusAxlesLabel = 4307,
+    kStatusTonguesLabel = 4308,
+    kStatusPreservedFoodLabel = 4309,
+    kStatusPerishableFoodLabel = 4310,
+    kStatusMoneyLabel = 4311,
+    kStatusOxen = 4312,
+    kStatusClothing = 4313,
+    kStatusBullets = 4314,
+    kStatusWheels = 4315,
+    kStatusAxles = 4316,
+    kStatusTongues = 4317,
+    kStatusPreservedFood = 4318,
+    kStatusPerishableFood = 4319,
+    kStatusMoney = 4320,
+    kStatusFirstName = 4321,
+    kStatusFirstCondition = 4326,
+    kStatusRations = 4332,
+    kStatusPace = 4334,
+    kStatusWagonWeight = 4335
 };
 
 // Localized resource strings.
@@ -51,8 +56,6 @@ struct PartyStatusDlgInfo {
     DIBObj okDown;
 };
 
-#define kStatusClose 300
-#define kRefreshStatus (WM_USER + 126)
 
 static char kStatusPlacement[] = "Status Dialog";
 
@@ -60,7 +63,7 @@ void InitPartyStatusDlg(HWND hDlg);
 void UpdatePartyStatusDlg(HWND hDlg);
 
 // TRVDLG.CPP (Win16 21:064b).
-// Refresh the modeless window on kRefreshStatus so it can stay open during travel.
+// Refresh the modeless window on OTM_REFRESH_STATUS so it can stay open during travel.
 BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
     DRAWITEMSTRUCT* dis;
@@ -155,14 +158,15 @@ BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
         int id = GetWindowLongA((HWND)lParam, GWL_ID);
         // Reserve the larger font for the three opening fields and the
         // wagon weight. Inventory and party rows share the smaller font.
-        if (id == kStatusOccupation || id == 0x10cd || id == 0x10ce || id == kStatusWagonWeight)
+        if (id == kStatusOccupation || id == kStatusSuppliesHeading ||
+            id == kStatusHealthHeading || id == kStatusWagonWeight)
             SelectObject(hDC, Main::hFont);
         else
             SelectObject(hDC, Main::hSmallFont);
         return (BOOL)Main::hBackBrush;
     }
 
-    case kRefreshStatus:
+    case OTM_REFRESH_STATUS:
         // Refresh the values in place so the window stays where the player
         // left it as the journey continues.
         UpdatePartyStatusDlg(hDlg);
@@ -237,7 +241,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
     strcat(text, ":");
     SetWindowTextA(GetDlgItem(hDlg, kStatusOxenLabel), text);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->Oxen, text, 10);
+    itoa(CUserGame::usergame->Oxen, text, 10);
     SetWindowTextA(GetDlgItem(hDlg, kStatusOxen), text);
 
     memset(text, 0, sizeof(text));
@@ -245,19 +249,19 @@ void UpdatePartyStatusDlg(HWND hDlg)
     strcat(text, ":");
     SetWindowTextA(GetDlgItem(hDlg, kStatusClothingLabel), text);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->Clothing, text, 10);
+    itoa(CUserGame::usergame->Clothing, text, 10);
     strcat(text, " (");
-    _itoa(CUserGame::usergame->Clothing * 3, text + strlen(text), 10);
+    itoa(CUserGame::usergame->Clothing * 3, text + strlen(text), 10);
     AppendPounds(text);
     strcat(text, ")");
     SetWindowTextA(GetDlgItem(hDlg, kStatusClothing), text);
 
     SetWindowTextA(GetDlgItem(hDlg, kStatusBulletsLabel), "Bullets:");
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetBullets(), text, 10);
+    itoa(CUserGame::usergame->GetBullets(), text, 10);
     strcat(text, " (");
     // The line item rounds up partial boxes. The total counts only complete boxes.
-    _itoa(((CUserGame::usergame->GetBullets() + 19) / 20) * 2, text + strlen(text), 10);
+    itoa(((CUserGame::usergame->GetBullets() + 19) / 20) * 2, text + strlen(text), 10);
     AppendPounds(text);
     strcat(text, ")");
     SetWindowTextA(GetDlgItem(hDlg, kStatusBullets), text);
@@ -267,9 +271,9 @@ void UpdatePartyStatusDlg(HWND hDlg)
     strcat(text, ":");
     SetWindowTextA(GetDlgItem(hDlg, kStatusWheelsLabel), text);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->Wheels, text, 10);
+    itoa(CUserGame::usergame->Wheels, text, 10);
     strcat(text, " (");
-    _itoa(CUserGame::usergame->Wheels * 40, text + strlen(text), 10);
+    itoa(CUserGame::usergame->Wheels * 40, text + strlen(text), 10);
     AppendPounds(text);
     strcat(text, ")");
     SetWindowTextA(GetDlgItem(hDlg, kStatusWheels), text);
@@ -279,9 +283,9 @@ void UpdatePartyStatusDlg(HWND hDlg)
     strcat(text, ":");
     SetWindowTextA(GetDlgItem(hDlg, kStatusAxlesLabel), text);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->Axles, text, 10);
+    itoa(CUserGame::usergame->Axles, text, 10);
     strcat(text, " (");
-    _itoa(CUserGame::usergame->Axles * 70, text + strlen(text), 10);
+    itoa(CUserGame::usergame->Axles * 70, text + strlen(text), 10);
     AppendPounds(text);
     strcat(text, ")");
     SetWindowTextA(GetDlgItem(hDlg, kStatusAxles), text);
@@ -291,22 +295,22 @@ void UpdatePartyStatusDlg(HWND hDlg)
     strcat(text, ":");
     SetWindowTextA(GetDlgItem(hDlg, kStatusTonguesLabel), text);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->Tongues, text, 10);
+    itoa(CUserGame::usergame->Tongues, text, 10);
     strcat(text, " (");
-    _itoa(CUserGame::usergame->Tongues * 50, text + strlen(text), 10);
+    itoa(CUserGame::usergame->Tongues * 50, text + strlen(text), 10);
     AppendPounds(text);
     strcat(text, ")");
     SetWindowTextA(GetDlgItem(hDlg, kStatusTongues), text);
 
     SetWindowTextA(GetDlgItem(hDlg, kStatusPreservedFoodLabel), OT_TEXT_STABLE_FOOD);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->Food, text, 10);
+    itoa(CUserGame::usergame->Food, text, 10);
     AppendPounds(text);
     SetWindowTextA(GetDlgItem(hDlg, kStatusPreservedFood), text);
 
     SetWindowTextA(GetDlgItem(hDlg, kStatusPerishableFoodLabel), OT_TEXT_FRESH_FOOD);
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetPerishableFood(), text, 10);
+    itoa(CUserGame::usergame->GetPerishableFood(), text, 10);
     AppendPounds(text);
     SetWindowTextA(GetDlgItem(hDlg, kStatusPerishableFood), text);
 
@@ -320,7 +324,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
 
     memset(text, 0, sizeof(text));
     strcpy(text, OT_TEXT_WAGON_WEIGHT);
-    _itoa(CUserGame::usergame->GetWagonWeight(), text + strlen(text), 10);
+    itoa(CUserGame::usergame->GetWagonWeight(), text + strlen(text), 10);
     AppendPounds(text);
     SetWindowTextA(GetDlgItem(hDlg, kStatusWagonWeight), text);
 
@@ -344,9 +348,9 @@ void UpdatePartyStatusDlg(HWND hDlg)
         }
     }
     memset(text, 0, sizeof(text));
-    LoadStringA(Main::hInstance, CUserGame::usergame->GetRations() + 80, text, sizeof(text));
+    LoadStringA(Main::hInstance, CUserGame::usergame->GetRations() + IDS_RATIONS, text, sizeof(text));
     SetWindowTextA(GetDlgItem(hDlg, kStatusRations), text);
     memset(text, 0, sizeof(text));
-    LoadStringA(Main::hInstance, CUserGame::usergame->GetPace() + 96, text, sizeof(text));
+    LoadStringA(Main::hInstance, CUserGame::usergame->GetPace() + IDS_PACE, text, sizeof(text));
     SetWindowTextA(GetDlgItem(hDlg, kStatusPace), text);
 }

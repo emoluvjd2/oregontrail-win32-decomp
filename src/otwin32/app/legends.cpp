@@ -109,7 +109,7 @@ int LegendList::Load()
         if (numLegends > 0) {
             entry = entries;
             do {
-                _itoa(i, iniEntryName + 6, 10);
+                itoa(i, iniEntryName + 6, 10);
                 if (GetPrivateProfileStringA(
                         iniSectionName,
                         iniEntryName,
@@ -157,7 +157,7 @@ void LegendList::Save()
     memcpy(entryName, "legend ", sizeof(entryName));
     memcpy(str, OT_TEXT_LEGEND_COLUMNS, 31);
 
-    _itoa(numLegends, str, 10);
+    itoa(numLegends, str, 10);
     WritePrivateProfileStringA(
         sectionName,
         "number",
@@ -168,7 +168,7 @@ void LegendList::Save()
     if (numLegends > i) {
         entry = entries;
         do {
-            _itoa(i, entryName + 6, 10);
+            itoa(i, entryName + 6, 10);
             memset(str, 0, 30);
             strncpy(str, entry->name, LEGEND_NAME_LEN);
             ++entry;

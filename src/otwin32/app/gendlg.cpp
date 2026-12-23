@@ -586,3 +586,16 @@ int OTMessageBox(
         0);
     return theResult;
 }
+
+// Resizes a child dialog control without moving it or changing z-order.
+void ResizeControl(
+    void* dialog,
+    int control_id,
+    int width,
+    int height)
+{
+    void* control = GetDlgItem(dialog, control_id);
+    if (control != 0) {
+        SetWindowPos(control, 0, 0, 0, width, height, SWP_NOMOVE | SWP_NOZORDER);
+    }
+}

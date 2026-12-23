@@ -1,8 +1,8 @@
 """Measure VC4 instruction changes in disposable copies of the Win95 build inputs.
 
-Compare .text sections in object order. The release comparison separately checks
-relocations, data and the final files. Supply the expanded review-build/sources
-directory if the project uses CD message templates. With --individual, test
+Compare .text sections in object order. The independent file comparison checks
+relocations, data and the final files. Supply the expanded period build sources
+for the CD message templates. With --individual, test
 one declaration at a time and list affected units relative to src/otwin32.
 """
 import argparse
@@ -101,12 +101,12 @@ def compare(vc, inputs, jobs, individual=None):
     sources = {name: (inputs / name).read_bytes() for name in files}
     units = sorted(path.relative_to(WIN32) for path in products)
     if any(b'OT_TEXT_' in data for data in sources.values()):
-        raise ValueError('Use the expanded review-build/sources directory as --sources')
+        raise ValueError('Use the expanded Win95 build inputs, e.g. --sources a/period/win32/src')
 
     def compile_unit(name):
         source = folder / name
         obj = source.with_suffix('.obj')
-        args = [vc / 'BIN/CL.EXE', '/nologo', '/c', '/Gd', '/Zl', '/O2',
+        args = [vc / 'BIN/CL.EXE', '/nologo', '/c', '/Gd', '/O2',
                 *flags.get(name, []), '/Fo' + str(obj), source]
         result = subprocess.run(args, cwd=source.parent, env=env, capture_output=True)
         if result.returncode:

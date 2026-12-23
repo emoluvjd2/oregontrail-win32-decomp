@@ -1,6 +1,6 @@
 """Verify the Win32 change dialogs outside the fixed 857-entry manifest.
 
-Use the VC4 review build's objects, before link-time address assignment.
+Use the direct VC4 build's objects, before link-time address assignment.
 Every COFF fixup must identify an original target. Compare the other bytes
 directly, including each owner's cleanup thunks and C++ exception table.
 """
@@ -131,8 +131,7 @@ class Object:
 
 def inspect(original, objects, functions, spec):
     name, code, eh, placement, action, operand = spec
-    prefix = "src_otwin_trail_"
-    obj = Object(objects / f"{prefix}construct_change_{name.lower()}_dialog_state.obj")
+    obj = Object(objects / f"construct_change_{name.lower()}_dialog_state.obj")
     callback = f"?Change{name}DlgProc@@YGHPAXIIJ@Z"
     start, body = obj.find(callback)
     check(start == 0, "Expected one callback per translation unit")
@@ -147,7 +146,7 @@ def inspect(original, objects, functions, spec):
     check(len(sections) == 3, "Missing dialog placement string")
 
     # VC4 pools these literals across the route, rations, pace and event dialogs.
-    route = Object(objects / f"{prefix}trail_divide_dialog_runtime.obj")
+    route = Object(objects / "trail_divide_dialog_runtime.obj")
     shared = {}
     # VC4 stores the two NUL-terminated strings at these addresses.
     for address, length in ((0x439ea0, 29), (0x439ec0, 14)):
@@ -205,7 +204,9 @@ def inspect(original, objects, functions, spec):
         return dict(bytes=size, relocations=dict(counts), differences=errors)
 
     owner = functions["actions"][action]
-    caller = Object(objects / owner["candidate_object"])
+    expected = f"change_{name.lower()}.obj"
+    check(owner["candidate_object"] == "src_otwin_trail_" + expected, "Wrong dialog owner")
+    caller = Object(objects / expected)
     offset, section = caller.find(owner["candidate_symbol"])
     raw, entries = caller.sections[section]
     refs = [(caller.symbols[idx], kind) for pos, idx, kind in entries if pos == offset + operand]
@@ -217,7 +218,7 @@ def inspect(original, objects, functions, spec):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("objects", type=Path, help="VC4 review-build directory")
+    parser.add_argument("objects", type=Path, help="VC4 period output directory")
     parser.add_argument("--linked", type=Path, help="Also compare raw callback and EH bytes in the CD-order EXE")
     parser.add_argument("--original", type=Path, default=ROOT / "Sample/Oregon Trail CD/OTWIN32/Oregon32.exe")
     parser.add_argument("--manifest", type=Path, default=ROOT / "tools/otmatch/functions.vc40-real-cpp.csv")

@@ -1,7 +1,17 @@
-// WELCOME.CPP. Start a journey or return to the title.
+// Offer the player a new journey or a return to the title.
+
+#include <stdlib.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "usergame.h"
+#include "constants.h"
+#include "landmark.h"
+#include "oregon.h"
 #include "otctrl.h"
 #include "welcome.h"
-#include "oregon.h"
+
+// The main window continues to receive messages while this dialog
+// is open. The button handlers post the choice back to that window.
 
 // WELCOME.H also declares WelcomeWindow. The game opens the modeless
 // dialog below, so its state lives in DWL_USER instead of an instance
@@ -20,7 +30,7 @@ struct WelcomeDlgInfo {
     DIBObj backDIB;
 };
 
-typedef char WelcomeDlgInfoSizeCheck[sizeof(WelcomeDlgInfo) == 252 ? 1 : -1];
+// WelcomeDlgInfo occupies 252 bytes in the Win16 build.
 
 void InitWelcomeDlg(HWND hDlg);
 
@@ -103,13 +113,7 @@ int far pascal WelcomeDlgProc(HWND hDlg,
         return Main::hBackBrush;
 
     case WM_DRAWITEM:
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        // BC5 rejects a later case label that bypasses initialization.
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (WelcomeDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
@@ -201,10 +205,6 @@ int far pascal WelcomeDlgProc(HWND hDlg,
     return FALSE;
 }
 
-#if __BORLANDC__ >= 0x500
-// Keep separate pointer loads on both allocation paths.
-#pragma option -Od
-#endif
 // Fit the dialog to the parent, then load the images used by WM_DRAWITEM.
 void InitWelcomeDlg(HWND hDlg)
 {

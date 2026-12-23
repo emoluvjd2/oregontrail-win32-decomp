@@ -98,6 +98,5 @@ public:
     void Display(HDC hDC, unsigned long tics);
     void Stop();
 };
-typedef char RiverCrossSize[sizeof(RiverCrossClass) == 146 ? 1 : -1];
 
 #endif

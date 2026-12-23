@@ -114,7 +114,7 @@ BOOL CALLBACK DropDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             break;
         case kDropCancel:
             // The caller checks the item number to distinguish Cancel from OK.
-            dlgInfo->dropInfo->item = -1;
+            dlgInfo->dropInfo->item = kNoDrop;
             EndDialog(hDlg, TRUE);
             break;
         case kDropQuantity:
@@ -176,7 +176,66 @@ void InitDropDlg(HWND hDlg, DropInfo* dropInfo)
     MapDlgControl(hDlg, kDropCancel, dlgXUnit, dlgYUnit);
     MapDlgControl(hDlg, kDropOk, dlgXUnit, dlgYUnit);
 
-#include "drop_fields.inl"
+    // Show the weight of one unit beside each name. Food is sold by the
+    // pound, and even a partial box of ammunition counts as a full box.
+    memset(text, 0, sizeof(text));
+    LoadString(Main::hInstance, kFirstSupplyName + 1, text, sizeof(text));
+    strcat(text, " (");
+    itoa(3, (LPSTR)text + strlen(text), 10);
+    strcat(text, " lbs each)");
+    SetWindowText(GetDlgItem(hDlg, kClothingItem), text);
+    memset(text, 0, sizeof(text));
+    itoa(CUserGame::usergame->GetClothing(), text, 10);
+    SetWindowText(GetDlgItem(hDlg, kClothingCount), text);
+
+    memset(text, 0, sizeof(text));
+    LoadString(Main::hInstance, kFirstSupplyName + 2, text, sizeof(text));
+    strcat(text, " (");
+    itoa(2, (LPSTR)text + strlen(text), 10);
+    strcat(text, " lbs each)");
+    SetWindowText(GetDlgItem(hDlg, kBulletsItem), text);
+    memset(text, 0, sizeof(text));
+    itoa((CUserGame::usergame->GetBullets() + kRoundsPerBox - 1) / kRoundsPerBox,
+         text, 10);
+    SetWindowText(GetDlgItem(hDlg, kBoxCount), text);
+
+    memset(text, 0, sizeof(text));
+    LoadString(Main::hInstance, kFirstSupplyName + 3, text, sizeof(text));
+    strcat(text, " (");
+    itoa(40, (LPSTR)text + strlen(text), 10);
+    strcat(text, " lbs each)");
+    SetWindowText(GetDlgItem(hDlg, kWheelsItem), text);
+    memset(text, 0, sizeof(text));
+    itoa(CUserGame::usergame->GetWheels(), text, 10);
+    SetWindowText(GetDlgItem(hDlg, kWheelCount), text);
+
+    memset(text, 0, sizeof(text));
+    LoadString(Main::hInstance, kFirstSupplyName + 4, text, sizeof(text));
+    strcat(text, " (");
+    itoa(70, (LPSTR)text + strlen(text), 10);
+    strcat(text, " lbs each)");
+    SetWindowText(GetDlgItem(hDlg, kAxlesItem), text);
+    memset(text, 0, sizeof(text));
+    itoa(CUserGame::usergame->GetAxles(), text, 10);
+    SetWindowText(GetDlgItem(hDlg, kAxleCount), text);
+
+    memset(text, 0, sizeof(text));
+    LoadString(Main::hInstance, kFirstSupplyName + 5, text, sizeof(text));
+    strcat(text, " (");
+    itoa(50, (LPSTR)text + strlen(text), 10);
+    strcat(text, " lbs each)");
+    SetWindowText(GetDlgItem(hDlg, kTonguesItem), text);
+    memset(text, 0, sizeof(text));
+    itoa(CUserGame::usergame->GetTongues(), text, 10);
+    SetWindowText(GetDlgItem(hDlg, kTongueCount), text);
+
+    strcpy(text, "Food");
+    SetWindowText(GetDlgItem(hDlg, kFoodItem), text);
+    memset(text, 0, sizeof(text));
+    itoa(CUserGame::usergame->GetTotalFood(), text, 10);
+    SetWindowText(GetDlgItem(hDlg, kFoodCount), text);
+
+    PostMessage(GetDlgItem(hDlg, kDropQuantity), EM_LIMITTEXT, kDropDigits, 0);
 
     DropDlgInfo* dlgInfo = new DropDlgInfo;
     if (!dlgInfo) {

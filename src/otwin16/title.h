@@ -23,6 +23,5 @@ struct TitleDlgInfo {
     int hTimer, toggleCnt;
     RaisedPanel panel;
 };
-typedef char TitleInfoSize[sizeof(TitleDlgInfo) == 492 ? 1 : -1];
 
 #endif

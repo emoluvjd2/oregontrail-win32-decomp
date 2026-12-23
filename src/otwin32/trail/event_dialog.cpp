@@ -43,9 +43,6 @@ BOOL CALLBACK GuideDlgProc(void*, UINT, WPARAM, LPARAM);
 void InitEventDlg(HWND hDlg);
 void PaintEventDlg(HWND hDlg);
 
-inline void CGrave::GetName(char* buf) { strcpy(buf, name); }
-inline void CGrave::GetEpitaph(char* buf) { strcpy(buf, epitaph); }
-
 // TRVDLG.CPP (Win16 21:442b).
 // The travel dialog selects an OK or Yes/No template, each with an optional Guide
 // button. Opening the guide leaves the event pending until the player answers.

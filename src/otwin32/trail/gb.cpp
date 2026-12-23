@@ -391,7 +391,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 char wave_suffix[kWaveSuffixLength] = ".wav";
                 char page_number[kPageNumberLength];
 
-                _itoa(
+                itoa(
                     current_item + 1,
                     page_number,
                     10);

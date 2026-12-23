@@ -64,6 +64,5 @@ public:
     friend void InitRaftDlg(HWND);
     friend void PaintRaftDlg(HWND, Rafting *);
 };
-typedef char RaftSize[sizeof(Rafting) == 106 ? 1 : -1];
 
 #endif

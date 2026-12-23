@@ -92,12 +92,12 @@ enum { paletteExtensionTrap = 0xab03, unimplementedTrap = 0xa89f };
 SysEnvRec systemInfo;
 Boolean hasColorFile, preferColor, displayHasColorQD;
 Boolean colorDisplay, hasPaletteExtensions, warnedDepth, raftPaused;
-short displayDepth = 1;
+short displayDepth;
 GDHandle displayDevice;
 GrafPtr trailPort;
-RGBColor displayColor = {0xff00, 0xf66d, 0x8997};
-RGBColor surfaceColor = {0xff00, 0xf66d, 0x8997};
-RGBColor panelOrange = {0xf500, 0x9600, 0x1a00};
+RGBColor displayColor;
+RGBColor surfaceColor;
+RGBColor panelOrange;
 
 ItemHandle displayRoot;
 ItemAction actionQueue[maxActions];
@@ -105,7 +105,7 @@ short actionCount;
 ItemTimer timers[maxTimers];
 short timerCount;
 unsigned long lastTick;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
+ItemStyle welcomeStyle;
 
 /* A modal panel temporarily takes over the keyboard and TextEdit. */
 ItemHandle activeDialog, savedDialog;
@@ -126,35 +126,18 @@ unsigned char reverseBits[256];
 
 unsigned char emptyParam0[], emptyParam1[], emptyParam2[], emptyParam3[];
 unsigned char imageError[];
-unsigned char convertError[14] = "\pPMap256To16";
-unsigned char scriptError[10] = "\pScriptor";
-unsigned char commandError[10] = "\pScriptor";
+unsigned char convertError[14];
+unsigned char scriptError[10];
+unsigned char commandError[10];
 
 /* PanelItem splits the style into a stacking level and a rectangle
    index. For example, 0x010d uses level 1 and rectangle 13, the
    whole interior. QuickDraw stores top, left, bottom, right. */
-Rect displayPanels[14] = {
-    {   0,   0,   0,   0 },
-    {   9,   9, 313,  61 },
-    {   9,  64,  86, 326 },
-    {  89,  64, 208, 326 },
-    {   9,  64, 164, 326 },
-    { 167,  64, 208, 326 },
-    { 211,  64, 313, 326 },
-    {   9, 329, 260, 448 },
-    { 263, 329, 313, 448 },
-    {   9, 451, 313, 503 },
-    {   9,  64, 208, 326 },
-    { 165,  64, 313, 326 },
-    {   9,  64, 313, 326 },
-    {   9,   9, 313, 503 }
-};
+Rect displayPanels[14];
 
 /* Display converts pairs of indexed pixels to a packed four-bit image.
  * The first lookup supplies the high nibble, the second the low nibble. */
-unsigned char paletteToNibble[256] = {
-    DISK_PALETTE(paletteToNibble)
-};
+unsigned char paletteToNibble[256];
 
 /* Other application segments. */
 void ReportError(short code, const unsigned char *routine);
@@ -3015,7 +2998,7 @@ unsigned long PictureItem(ItemHandle item, ItemEvent *event)
 
 /* A group starts with its first button selected. Walk the children
    in dialog order so only the clicked button retains a check. */
-unsigned long ChoiceList(ItemHandle item, ItemEvent *event)
+unsigned long RadioUPanel(ItemHandle item, ItemEvent *event)
 {
     ItemHandle button;
     long i;
@@ -3307,7 +3290,7 @@ ItemHandle FindItem(ItemHandle item, short index)
 
 /* Notify the new handler immediately. The sentinel marks an item
    that has received its first event without allocating private data. */
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message)
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message)
 {
     ItemEvent event;
     GrafPtr port;
@@ -3368,7 +3351,7 @@ void SetItemPicture(ItemHandle item, short index, short monoID, short colorID,
 
     item = FindItem(item, index);
     if (item) {
-        /* SetItemHandler leaves -1 until the handler acquires data.
+        /* SetDPItem leaves -1 until the handler acquires data.
            Only an actual image list needs to be released here. */
         if ((**item).data && (**item).data != (Handle)-1)
             DisposeImages((ImageListHandle)(**item).data);
@@ -4110,9 +4093,3 @@ short ReducePixels(unsigned char *source, short height, short stride)
         stride++;
     return stride;
 }
-
-unsigned char imageError[14] = "\pImagToBitMap";
-unsigned char emptyParam0[2] = "\p";
-unsigned char emptyParam1[2] = "\p";
-unsigned char emptyParam2[2] = "\p";
-unsigned char emptyParam3[2] = "\p";

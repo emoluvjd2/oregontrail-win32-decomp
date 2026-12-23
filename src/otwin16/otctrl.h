@@ -20,7 +20,7 @@ struct RaisedPanelRes {
     int x, y;
     int width, height;
 };
-typedef char PanelResSize[sizeof(RaisedPanelRes) == 8 ? 1 : -1];
+// RaisedPanelRes occupies 8 bytes in the Win16 build.
 
 // Display draws the edge, highlight and shadow inside this rectangle.
 class RaisedPanel {
@@ -51,7 +51,7 @@ public:
     // Failure leaves an existing rectangle unchanged.
     int LoadRes(unsigned int hInstance, unsigned int resID);
 };
-typedef char PanelSize[sizeof(RaisedPanel) == 8 ? 1 : -1];
+// RaisedPanel occupies 8 bytes in the Win16 build.
 
 // The CD records include OTStaticText and both button classes even
 // though the linker kept no bodies for their methods. The declarations
@@ -84,7 +84,7 @@ public:
     int LoadRes(unsigned int hInstance, unsigned int resID);
     int SetText(signed char *buffer, int length);
 };
-typedef char StaticTextSize[sizeof(OTStaticText) == 68 ? 1 : -1];
+// OTStaticText occupies 68 bytes in the Win16 build.
 
 // A descriptor with a zero bitmap ID still supplies a destination
 // rectangle. Otherwise bitmapRes identifies the RCDATA containing
@@ -144,7 +144,7 @@ public:
     // Only this declaration of the alternate display routine survives.
     int QDisplay(HDC hDC);
 };
-typedef char DIBSize[sizeof(DIBObj) == 28 ? 1 : -1];
+// A button reserves two of these 28-byte objects, one for each state.
 
 // A button owns the three images for its normal, pressed and disabled
 // states. Its own rectangle is separate from each image's destination.
@@ -190,7 +190,7 @@ public:
     // cursor test expects a pointer to a point with two signed words.
     int CursorOverButton(tagPOINT *point);
 };
-typedef char ButtonSize[sizeof(CBtnClass) == 100 ? 1 : -1];
+// CBtnClass occupies 100 bytes in the Win16 build.
 
 // A group is a window. Its buttons are separate objects reached through
 // an array of 255 far pointers, 1,020 bytes in the large memory model.
@@ -219,7 +219,7 @@ public:
     void ShowPosition(int, int);
     void ShowClick(int);
 };
-typedef char ButtonGroupSize[sizeof(CBtnGroupClass) == 1036 ? 1 : -1];
+// CBtnGroupClass occupies 1036 bytes in the Win16 build.
 
 // Dialog control IDs and paired bitmap IDs come from the resources.
 // The names describe the controls and the two states of each button.

@@ -27,6 +27,10 @@ enum { riverImagesID = 5310, colorRiverImagesID = 15310, frameCount = 18 };
 enum { riverText = 3021, partyText = 1522, leaderDrowned = 25 };
 enum { ferryCents = 500, guideClothes = 3, helpButton = 5 };
 
+/* The model records depth in half feet. Floating takes at least
+   1.5 feet of water and the ferry needs 2.5 feet. */
+enum { minFloatHalfFeet = 3, minFerryHalfFeet = 5 };
+
 Model *displayGame;
 signed char localSlot;
 short crossingActive;
@@ -69,7 +73,7 @@ long SendMessage(unsigned char kind, unsigned char recipient, void *data,
 void SendModelCommand(unsigned char command, unsigned char detail, long value);
 void QueueAction(ItemAction action);
 void CloseAction(ItemAction action);
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message);
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void SuspendIndexedItem(ItemHandle item, short index);
 short UseItemStyle(ItemHandle item, ItemStyle *style);
 void StartTimer(ItemHandle item, unsigned long interval);
@@ -87,70 +91,120 @@ typedef struct {
 Crossing crossing;
 short crossingChoice, crossingResult, crossingAnimation;
 
-/* Accumulated rain adds to each river's base risk.
-   The diskette switch uses 9 (Soda Springs). Snake River is 11 and
-   falls through without a case, just as on the CD. The original 68000
-   code then uses the incoming D7. Leaving difficulty uninitialized
-   reproduces this behavior with MPW C but is undefined in portable C. */
-short RiverDifficulty(void)
+unsigned char crossingCount;
+ItemStyle helpStyle;
+ItemStyle lossStyle;
+
+pascal void NumToString(long number, Str255 text);
+void SetDialogKeys(ItemHandle, short, short, short, short, short, short, short);
+void ClearDialogKeys(void);
+void AppendSupply(Str255 text, short item, long amount);
+void StartCrossing(short choice);
+
+unsigned long RiverDialog(ItemHandle, ItemEvent *);
+unsigned long ShowRiver(ItemHandle, ItemEvent *);
+unsigned long AnimateRiver(ItemHandle, ItemEvent *);
+unsigned long WaitForCrossing(ItemHandle, ItemEvent *);
+unsigned long CrossingNotice(ItemHandle, ItemEvent *);
+unsigned long DrawCrossingLosses(ItemHandle, ItemEvent *);
+unsigned long EndCrossing(ItemHandle, ItemEvent *);
+
+unsigned char crossingHost;
+unsigned long crossingDeadline;
+short readyCount, waitingCount, previousReady, previousWaiting;
+Rect readyBounds, waitingBounds;
+
+/* The diskette animation loads 18 frames, without the two snowy
+   alternatives added on the CD. Only frames 7, 9 and 12 need masks. */
+short displayDepth;
+GDHandle displayDevice;
+Boolean riverActive;
+SpriteFrame *riverFrames, *riverMasks;
+ImageListHandle riverImages;
+Animator riverAnimator;
+unsigned long riverTime;
+short riverStep;
+
+ImageListHandle OpenImages(short monoID, short colorID, short first, short count, short depth);
+void LoadFrames(ImageListHandle, SpriteFrame *, short, short, Boolean);
+void InitAnimator(Animator *, const Rect *, short, short, GDHandle);
+void StepAnimator(Animator *, const Rect *, Boolean, Boolean);
+void MakeMask(SpriteFrame *, SpriteFrame *);
+
+unsigned long NoCaulking(ItemHandle item, ItemEvent *event);
+void DrawWagonCounts(short ready, short waiting, Rect readyArea, Rect waitingArea);
+short RiverDifficulty(void);
+unsigned long FerryCost(ItemHandle item, ItemEvent *event);
+unsigned long NoFerry(ItemHandle item, ItemEvent *event);
+void RiverNotice(ItemHandle item, ItemEvent *event);
+unsigned long RiverHelp(ItemHandle item, ItemEvent *event);
+unsigned long GuideCost(ItemHandle item, ItemEvent *event);
+void LoseOxen(short chance);
+void LosePeople(short chance);
+void LoseSupplies(short chance);
+
+/* The display calls openItem twice. First prepare the parameters,
+   then disable the options unavailable here once the controls exist.
+   DITL 8070 supplies the trailing zero in the width and both units. */
+unsigned long RiverDialog(ItemHandle item, ItemEvent *event)
 {
-    short difficulty;
+    Str255 width, depth;
 
-    switch (displayGame->landmark) {
-    case kansasRiver:  difficulty = 300; break;
-    case bigBlueRiver: difficulty = 200; break;
-    case greenRiver:   difficulty = 500; break;
-    case sodaSprings:  difficulty = 700; break;
-    }
-    difficulty = (difficulty + displayGame->totalRain) / 100;
-    return difficulty;
-}
-
-/* Test once per pair, then cap the loss at the actual team size. */
-void LoseOxen(short chance)
-{
-    short i, pairs;
-    Record *party;
-
-    party = &displayGame->records[displayGame->slots[localSlot]];
-    pairs = (party->supplies[oxen] + 1) / 2;
-    for (i = 0; i < pairs; ++i)
-        if (GameRandom(100) < chance)
-            ++crossing.lost[oxen];
-    crossing.lost[oxen] *= 2;
-    if (crossing.lost[oxen] > party->supplies[oxen])
-        crossing.lost[oxen] = party->supplies[oxen];
-}
-
-/* Only test the leader if the other rolls leave one survivor. */
-void LosePeople(short chance)
-{
-    short member, remaining;
-    Record *party;
-
-    party = &displayGame->records[displayGame->slots[localSlot]];
-    remaining = party->living;
-    for (member = 1; member < party->members; ++member) {
-        if (party->healthCondition[member] != dead && GameRandom(100) < chance) {
-            crossing.drowned[member] = 1;
-            --remaining;
+    switch (event->kind) {
+    case openItem:
+        if (!(**item).data) {
+            crossingActive = 1;
+            crossingCount = displayGame->count;
+            NumToString(displayGame->widthTensOfFeet, width);
+            NumToString(displayGame->depthHalfFeet / 2, depth);
+            depth[++depth[0]] = '.';
+            if (displayGame->depthHalfFeet & 1)
+                depth[++depth[0]] = '5';
+            else
+                depth[++depth[0]] = '0';
+            ParamText(width, depth, 0, 0);
+        } else {
+            if (displayGame->landmark == bigBlueRiver || displayGame->landmark == snakeRiver)
+                SuspendIndexedItem(item, ferry);
+            if (displayGame->landmark != snakeRiver)
+                SuspendIndexedItem(item, guide);
         }
+        if (crossingCount == 1)
+            return DIALOG_RESOURCE(riverSingle, riverChoices);
+        else
+            return DIALOG_RESOURCE(riverTrain, riverChoices);
+    case clickItem:
+        /* Floating needs at least 1.5 feet and the ferry needs 2.5.
+           A ford is always available, regardless of depth. */
+        if (event->detail.where.h == caulk && displayGame->depthHalfFeet < minFloatHalfFeet) {
+            QueueAction(NoCaulking);
+            return 1;
+        }
+        if (event->detail.where.h == ferry) {
+            if (displayGame->depthHalfFeet < minFerryHalfFeet) {
+                QueueAction(NoFerry);
+                return 1;
+            }
+            if (displayGame->records[displayGame->slots[localSlot]].cents < ferryCents) {
+                QueueAction(FerryCost);
+                return 1;
+            }
+        }
+        if (event->detail.where.h == guide &&
+            displayGame->records[displayGame->slots[localSlot]].supplies[clothes] < guideClothes) {
+            QueueAction(GuideCost);
+            return 1;
+        }
+        if (event->detail.where.h == helpButton) {
+            QueueAction(RiverHelp);
+            return 1;
+        }
+        StartCrossing(event->detail.where.h);
+        break;
+    case closeItem:
+        break;
     }
-    if (remaining == 1 && party->healthCondition[0] != dead && GameRandom(100) < chance)
-        crossing.drowned[0] = 1;
-}
-
-/* Roll once per supply type other than oxen, then choose how many
-   units to lose. This edition has no wagon weight penalty. */
-void LoseSupplies(short chance)
-{
-    short i;
-    Record *party;
-
-    party = &displayGame->records[displayGame->slots[localSlot]];
-    for (i = clothes; i <= food; ++i)
-        if (party->supplies[i] && GameRandom(100) < chance)
-            crossing.lost[i] = GameRandom(party->supplies[i] + 1);
+    return 1;
 }
 
 /* After the animation, EndCrossing rolls losses only for a tipped
@@ -256,68 +310,6 @@ void CrossRiver(void)
     }
 }
 
-/* The command packet includes all five member flags. Report deaths
-   separately only when at least one party member survives. */
-void SendCrossingLosses(void)
-{
-    short i, drowned;
-    Record *party;
-
-    party = &displayGame->records[displayGame->slots[localSlot]];
-    crossing.command = applyLosses;
-    crossing.slot = localSlot;
-    SendMessage(2, displayGame->host, &crossing, sizeof(crossing), true);
-    for (i = 0, drowned = 0; i < partySize; ++i) {
-        if (crossing.drowned[i] && party->healthCondition[i] != dead)
-            ++drowned;
-    }
-    if (drowned && party->living - drowned > 0)
-        BroadcastPartyEvent(drowningEvent, localSlot, drowned, false);
-}
-
-/* The low word selects the dialog resource. The high word selects
-   a display style, including separate styles for the choice dialog
-   when traveling alone and with a wagon train. */
-enum { riverSingle = 0x010c, riverTrain = 0x030c, sceneStyle = 0x0304,
-       titleStyle = 0x0305, waitStyle = 0x030a };
-
-unsigned char crossingCount;
-ItemStyle helpStyle = {trailFont, bold, srcOr, 12, 0};
-ItemStyle lossStyle = {trailFont, normal, srcOr, 12, 0};
-
-pascal void NumToString(long number, Str255 text);
-void SetDialogKeys(ItemHandle, short, short, short, short, short, short, short);
-void ClearDialogKeys(void);
-void AppendSupply(Str255 text, short item, long amount);
-void StartCrossing(short choice);
-
-unsigned long RiverDialog(ItemHandle, ItemEvent *);
-unsigned long ShowRiver(ItemHandle, ItemEvent *);
-unsigned long AnimateRiver(ItemHandle, ItemEvent *);
-unsigned long WaitForCrossing(ItemHandle, ItemEvent *);
-unsigned long CrossingNotice(ItemHandle, ItemEvent *);
-unsigned long DrawCrossingLosses(ItemHandle, ItemEvent *);
-unsigned long EndCrossing(ItemHandle, ItemEvent *);
-
-/* Clicking a notice returns to the crossing choices. */
-void RiverNotice(ItemHandle item, ItemEvent *event)
-{
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data)
-            SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
-        break;
-    case clickItem:
-        QueueAction(RiverDialog);
-        break;
-    case closeItem:
-        ClearDialogKeys();
-        if (crossingCount != 1)
-            StopTimer(item);
-        break;
-    }
-}
-
 /* Explain why a caulked wagon cannot float in less than 1.5 feet of water. */
 unsigned long NoCaulking(ItemHandle item, ItemEvent *event)
 {
@@ -331,129 +323,6 @@ unsigned long NoCaulking(ItemHandle item, ItemEvent *event)
     return 1;
 }
 
-/* Tell the party the ferry is closed when the depth falls below 2.5 feet. */
-unsigned long NoFerry(ItemHandle item, ItemEvent *event)
-{
-    RiverNotice(item, event);
-    if (event->kind == openItem) {
-        if (crossingCount == 1)
-            return DIALOG_RESOURCE(riverSingle, ferryClosed);
-        else
-            return DIALOG_RESOURCE(riverTrain, ferryClosed);
-    }
-    return 1;
-}
-
-/* Explain why the wagon cannot pay the five-dollar ferry fare. */
-unsigned long FerryCost(ItemHandle item, ItemEvent *event)
-{
-    RiverNotice(item, event);
-    if (event->kind == openItem) {
-        if (crossingCount == 1)
-            return DIALOG_RESOURCE(riverSingle, shortOfCash);
-        else
-            return DIALOG_RESOURCE(riverTrain, shortOfCash);
-    }
-    return 1;
-}
-
-/* The guide asks for three sets of clothes. Warn when the wagon has fewer. */
-unsigned long GuideCost(ItemHandle item, ItemEvent *event)
-{
-    RiverNotice(item, event);
-    if (event->kind == openItem) {
-        if (crossingCount == 1)
-            return DIALOG_RESOURCE(riverSingle, shortOfClothes);
-        else
-            return DIALOG_RESOURCE(riverTrain, shortOfClothes);
-    }
-    return 1;
-}
-
-/* Disable the same ferry and guide options in help as in the crossing menu. */
-unsigned long RiverHelp(ItemHandle item, ItemEvent *event)
-{
-    RiverNotice(item, event);
-    if (event->kind == openItem) {
-        if ((**item).data) {
-            if (displayGame->landmark == bigBlueRiver || displayGame->landmark == snakeRiver)
-                SuspendIndexedItem(item, ferry);
-            if (displayGame->landmark != snakeRiver)
-                SuspendIndexedItem(item, guide);
-        }
-        (**item).attributes = helpStyle;
-        if (crossingCount == 1)
-            return DIALOG_RESOURCE(riverSingle, riverInstructions);
-        else
-            return DIALOG_RESOURCE(riverTrain, riverInstructions);
-    }
-    return 1;
-}
-
-/* The display calls openItem twice. First prepare the parameters,
-   then disable the options unavailable here once the controls exist.
-   DITL 8070 supplies the trailing zero in the width and both units. */
-unsigned long RiverDialog(ItemHandle item, ItemEvent *event)
-{
-    Str255 width, depth;
-
-    switch (event->kind) {
-    case openItem:
-        if (!(**item).data) {
-            crossingActive = 1;
-            crossingCount = displayGame->count;
-            NumToString(displayGame->widthTensOfFeet, width);
-            NumToString(displayGame->depthHalfFeet / 2, depth);
-            depth[++depth[0]] = '.';
-            if (displayGame->depthHalfFeet & 1)
-                depth[++depth[0]] = '5';
-            else
-                depth[++depth[0]] = '0';
-            ParamText(width, depth, 0, 0);
-        } else {
-            if (displayGame->landmark == bigBlueRiver || displayGame->landmark == snakeRiver)
-                SuspendIndexedItem(item, ferry);
-            if (displayGame->landmark != snakeRiver)
-                SuspendIndexedItem(item, guide);
-        }
-        if (crossingCount == 1)
-            return DIALOG_RESOURCE(riverSingle, riverChoices);
-        else
-            return DIALOG_RESOURCE(riverTrain, riverChoices);
-    case clickItem:
-        /* Floating needs at least 1.5 feet and the ferry needs 2.5.
-           A ford is always available, regardless of depth. */
-        if (event->detail.where.h == caulk && displayGame->depthHalfFeet < 3) {
-            QueueAction(NoCaulking);
-            return 1;
-        }
-        if (event->detail.where.h == ferry) {
-            if (displayGame->depthHalfFeet < 5) {
-                QueueAction(NoFerry);
-                return 1;
-            }
-            if (displayGame->records[displayGame->slots[localSlot]].cents < ferryCents) {
-                QueueAction(FerryCost);
-                return 1;
-            }
-        }
-        if (event->detail.where.h == guide &&
-            displayGame->records[displayGame->slots[localSlot]].supplies[clothes] < guideClothes) {
-            QueueAction(GuideCost);
-            return 1;
-        }
-        if (event->detail.where.h == helpButton) {
-            QueueAction(RiverHelp);
-            return 1;
-        }
-        StartCrossing(event->detail.where.h);
-        break;
-    case closeItem:
-        break;
-    }
-    return 1;
-}
-
 /* Notify the host once the scene exists. AnimateRiver handles the
    sprites while CrossingNotice displays the title separately. */
 unsigned long ShowRiver(ItemHandle item, ItemEvent *event)
@@ -461,297 +330,12 @@ unsigned long ShowRiver(ItemHandle item, ItemEvent *event)
     if (event->kind == openItem) {
         if ((**item).data) {
             SendModelCommand(enterCrossing, 0, 0);
-            SetItemHandler(item, 1, AnimateRiver, 0);
+            SetDPItem(item, 1, AnimateRiver, 0);
         }
-        return DIALOG_RESOURCE(sceneStyle, riverImagesID);
+        return DIALOG_RESOURCE(crossingSceneStyle, riverImagesID);
     }
     return 0;
 }
-
-/* Supply the crossing title before the dialog opens, then set its
-   alignment once the first text item exists. */
-unsigned long CrossingNotice(ItemHandle item, ItemEvent *event)
-{
-    Str255 title;
-
-    switch (event->kind) {
-    case openItem:
-        if (!(**item).data) {
-            GetIndString(title, riverText, crossingTitle);
-            ParamText(title, 0, 0, 0);
-        } else
-            SetItemAlignment(item, 1, 1);
-        return DIALOG_RESOURCE(titleStyle, 5400);
-    }
-    return 0;
-}
-
-/* Broadcast the choice, charge the local wagon and roll the crossing.
-   The game asks SendMessage for 22 bytes starting at the eight-byte
-   notice, the size of a Crossing. That read extends past the local
-   record. The exact source expression for the size is unknown. */
-void StartCrossing(short choice)
-{
-    short i;
-    MenuHandle menu;
-    struct {
-        unsigned char command, slot;
-        short supplies[supplyCount];
-        long cents;
-    } payment;
-    struct {
-        unsigned short year;
-        unsigned char month, day, event, kind, detail;
-    } notice;
-
-    menu = GetMHandle(fileMenu);
-    DisableItem(menu, quitGame);
-    DisableItem(menu, exitGame);
-    DisableItem(menu, saveGame);
-    DisableItem(menu, exportLog);
-    notice.year = displayGame->year;
-    notice.month = displayGame->month;
-    notice.day = displayGame->day;
-    if (displayGame->count == 1)
-        notice.event = soloDecision;
-    else
-        notice.event = trainDecision;
-    /* Pack the wagon slot into the low five bits and the zero-based
-       crossing method into the high three for JournalDecision. */
-    notice.kind = riverDecision;
-    notice.detail = localSlot + ((choice - 1) << 5);
-    SendMessage(0, broadcast, &notice, sizeof(Crossing), true);
-
-    /* Send the host a change in inventory. A guide costs three
-       sets of clothing and the ferry costs five dollars. */
-    if (choice == guide || choice == ferry) {
-        for (i = 0; i < supplyCount; ++i)
-            payment.supplies[i] = 0;
-        if (choice == guide) {
-            payment.supplies[clothes] = -guideClothes;
-            payment.cents = 0;
-        } else
-            payment.cents = -ferryCents;
-        payment.slot = localSlot;
-        payment.command = buyGoods;
-        SendMessage(2, displayGame->host, &payment, sizeof(payment), true);
-    }
-    crossingChoice = choice;
-    CrossRiver();
-    for (i = 0; i < supplyCount; ++i)
-        crossing.lost[i] = 0;
-    for (i = 0; i < partySize; ++i)
-        crossing.drowned[i] = false;
-
-    if (crossingCount == 1) {
-        CloseAction(RiverDialog);
-        QueueAction(ShowRiver);
-        QueueAction(CrossingNotice);
-    } else {
-        SendModelCommand(readyToCross, 0, 0);
-        CloseAction(RiverDialog);
-        QueueAction(WaitForCrossing);
-    }
-}
-
-unsigned char crossingHost;
-unsigned long crossingDeadline;
-short readyCount, waitingCount, previousReady, previousWaiting;
-Rect readyBounds, waitingBounds;
-
-/* Erase both counters so a shorter new count leaves no stale
-   digits. QuickDraw places text by its baseline, one ascent below
-   the top of each rectangle. */
-void DrawWagonCounts(short ready, short waiting, Rect readyArea, Rect waitingArea)
-{
-    Str255 text;
-    FontInfo info;
-    short font, size, face;
-
-    font = qd.thePort->txFont;
-    size = qd.thePort->txSize;
-    face = qd.thePort->txFace;
-    TextFont(trailFont);
-    TextSize(wagonCountSize);
-    TextFace(bold);
-    GetFontInfo(&info);
-    NumToString(ready, text);
-    EraseRect(&readyArea);
-    MoveTo(readyArea.left, readyArea.top + info.ascent);
-    DrawString(text);
-    NumToString(waiting, text);
-    EraseRect(&waitingArea);
-    MoveTo(waitingArea.left, waitingArea.top + info.ascent);
-    DrawString(text);
-    TextFont(font);
-    TextSize(size);
-    TextFace(face);
-}
-
-/* In a train, wait for the other wagons. If the host changes or
-   the local flag is still clear after 300 ticks, close the wait
-   panel and start the animation. */
-unsigned long WaitForCrossing(ItemHandle item, ItemEvent *event)
-{
-    ItemHandle field;
-
-    switch (event->kind) {
-    case openItem:
-        if ((**item).data) {
-            crossingHost = displayGame->host;
-            crossingDeadline = TickCount() + 300;
-            field = FindItem(item, 2);
-            readyBounds = (**field).bounds;
-            StartTimer(item, 0);
-            field = FindItem(item, 3);
-            waitingBounds = (**field).bounds;
-            SetItemSize(item, 1, wagonCountSize);
-            SetItemFace(item, 1, bold);
-            SetItemSize(item, 4, wagonCountSize);
-            SetItemFace(item, 4, bold);
-            SetItemSize(item, 5, wagonCountSize);
-            SetItemFace(item, 5, bold);
-            waitingCount = 0;
-            readyCount = 0;
-            previousWaiting = 0;
-            previousReady = 0;
-            /* Show the local wagon as ready until the host's first count
-               arrives. Poll the model every quarter second. */
-            DrawWagonCounts(1, displayGame->count - 1, readyBounds, waitingBounds);
-            StartTimer(item, 15);
-        }
-        return DIALOG_RESOURCE(waitStyle, 6360);
-    case tickItem:
-        previousReady = readyCount;
-        previousWaiting = waitingCount;
-        readyCount = CountFlags(displayGame, -1, 0, wagonReady);
-        waitingCount = displayGame->count - readyCount;
-        /* The five-second deadline applies only when the host has yet
-           to mark this wagon ready. Other wagons may take longer. */
-        if (waitingCount == 0 ||
-            (TickCount() > crossingDeadline &&
-             !(displayGame->records[displayGame->slots[localSlot]].extraFlags & wagonReady)) ||
-            displayGame->host != crossingHost) {
-            DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
-            CloseAction(WaitForCrossing);
-            return 1;
-        }
-        if (readyCount == previousReady && waitingCount == previousWaiting)
-            return 1;
-        DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
-        previousReady = readyCount;
-        previousWaiting = waitingCount;
-        break;
-    case drawItem:
-        DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
-        break;
-    case closeItem:
-        StopTimer(item);
-        QueueAction(ShowRiver);
-        QueueAction(CrossingNotice);
-        break;
-    default:
-        return 0;
-    }
-    return 1;
-}
-
-/* Draw the local loss report while EndCrossing is open. */
-unsigned long DrawCrossingLosses(ItemHandle item, ItemEvent *event)
-{
-    short i, count, x, y, lineHeight;
-    FontInfo info;
-    ItemStyle saved;
-    Str255 text;
-
-    switch (event->kind) {
-    case drawItem:
-        (**item).attributes = lossStyle;
-        UseItemStyle(item, &saved);
-        GetFontInfo(&info);
-        x = (**item).bounds.left;
-        y = (**item).bounds.top + info.ascent;
-        lineHeight = info.ascent + info.descent + info.leading;
-        /* Count affected supply types and people. A mishap can leave
-           everyone and everything intact, which gets a two-line notice. */
-        count = 0;
-        for (i = 0; i < supplyCount; ++i)
-            if (crossing.lost[i])
-                ++count;
-        for (i = 0; i < partySize; ++i)
-            if (crossing.drowned[i])
-                ++count;
-        MoveTo(x, y);
-        if (count == 0) {
-            GetIndString(text, riverText, recoveredFirstLine);
-            DrawString(text);
-            y += lineHeight;
-            MoveTo(x, y);
-            GetIndString(text, riverText, recoveredSecondLine);
-            DrawString(text);
-        } else {
-            GetIndString(text, riverText, itemsLost);
-            DrawString(text);
-            /* Start the list beside the heading on the same baseline.
-               Reuse count for the quantity on each line. Oxen appear
-               in yokes, with an unpaired ox rounded up. */
-            x += 50;
-            for (i = 0; i < supplyCount; ++i) {
-                if (crossing.lost[i]) {
-                    MoveTo(x, y);
-                    text[0] = 0;
-                    count = crossing.lost[i];
-                    if (i == oxen)
-                        count = (count + 1) / 2;
-                    AppendSupply(text, i, count);
-                    DrawString(text);
-                    y += lineHeight;
-                }
-            }
-            /* A leader's death replaces the individual notices. When
-               the leader survives, member 1 uses the first stored name. */
-            if (crossing.drowned[0]) {
-                MoveTo(x, y);
-                GetIndString(text, partyText, leaderDrowned);
-                DrawString(text);
-                y += lineHeight;
-            } else {
-                Record *party = &displayGame->records[displayGame->slots[localSlot]];
-                for (i = 1; i < partySize; ++i) {
-                    if (crossing.drowned[i]) {
-                        MoveTo(x, y);
-                        DrawString(party->names[i - 1]);
-                        GetIndString(text, riverText, drownedSuffix);
-                        DrawString(text);
-                        y += lineHeight;
-                    }
-                }
-            }
-        }
-        UseItemStyle(0, &saved);
-        break;
-    default:
-        return 0;
-    }
-    return 1;
-}
-
-/* The diskette animation loads 18 frames, without the two snowy
-   alternatives added on the CD. Only frames 7, 9 and 12 need masks. */
-short displayDepth = 1;
-GDHandle displayDevice;
-Boolean riverActive;
-SpriteFrame *riverFrames, *riverMasks;
-ImageListHandle riverImages;
-Animator riverAnimator;
-unsigned long riverTime;
-short riverStep;
-
-ImageListHandle OpenImages(short monoID, short colorID, short first, short count, short depth);
-void LoadFrames(ImageListHandle, SpriteFrame *, short, short, Boolean);
-void InitAnimator(Animator *, const Rect *, short, short, GDHandle);
-void StepAnimator(Animator *, const Rect *, Boolean, Boolean);
-void MakeMask(SpriteFrame *, SpriteFrame *);
 
 /* A crossing runs until the last scripted sprite leaves the list.
    A redraw may replay the elapsed steps without drawing them.
@@ -857,4 +441,430 @@ unsigned long AnimateRiver(ItemHandle item, ItemEvent *event)
         return 0;
     }
     return 1;
+}
+
+/* In a train, wait for the other wagons. If the host changes or
+   the local flag is still clear after 300 ticks, close the wait
+   panel and start the animation. */
+unsigned long WaitForCrossing(ItemHandle item, ItemEvent *event)
+{
+    ItemHandle field;
+
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data) {
+            crossingHost = displayGame->host;
+            crossingDeadline = TickCount() + 300;
+            field = FindItem(item, 2);
+            readyBounds = (**field).bounds;
+            StartTimer(item, 0);
+            field = FindItem(item, 3);
+            waitingBounds = (**field).bounds;
+            SetItemSize(item, 1, wagonCountSize);
+            SetItemFace(item, 1, bold);
+            SetItemSize(item, 4, wagonCountSize);
+            SetItemFace(item, 4, bold);
+            SetItemSize(item, 5, wagonCountSize);
+            SetItemFace(item, 5, bold);
+            waitingCount = 0;
+            readyCount = 0;
+            previousWaiting = 0;
+            previousReady = 0;
+            /* Show the local wagon as ready until the host's first count
+               arrives. Poll the model every quarter second. */
+            DrawWagonCounts(1, displayGame->count - 1, readyBounds, waitingBounds);
+            StartTimer(item, 15);
+        }
+        return DIALOG_RESOURCE(crossingWaitStyle, 6360);
+    case tickItem:
+        previousReady = readyCount;
+        previousWaiting = waitingCount;
+        readyCount = CountFlags(displayGame, -1, 0, wagonReady);
+        waitingCount = displayGame->count - readyCount;
+        /* The five-second deadline applies only when the host has yet
+           to mark this wagon ready. Other wagons may take longer. */
+        if (waitingCount == 0 ||
+            (TickCount() > crossingDeadline &&
+             !(displayGame->records[displayGame->slots[localSlot]].extraFlags & wagonReady)) ||
+            displayGame->host != crossingHost) {
+            DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
+            CloseAction(WaitForCrossing);
+            return 1;
+        }
+        if (readyCount == previousReady && waitingCount == previousWaiting)
+            return 1;
+        DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
+        previousReady = readyCount;
+        previousWaiting = waitingCount;
+        break;
+    case drawItem:
+        DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
+        break;
+    case closeItem:
+        StopTimer(item);
+        QueueAction(ShowRiver);
+        QueueAction(CrossingNotice);
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* Erase both counters so a shorter new count leaves no stale
+   digits. QuickDraw places text by its baseline, one ascent below
+   the top of each rectangle. */
+void DrawWagonCounts(short ready, short waiting, Rect readyArea, Rect waitingArea)
+{
+    Str255 text;
+    FontInfo info;
+    short font, size, face;
+
+    font = qd.thePort->txFont;
+    size = qd.thePort->txSize;
+    face = qd.thePort->txFace;
+    TextFont(trailFont);
+    TextSize(wagonCountSize);
+    TextFace(bold);
+    GetFontInfo(&info);
+    NumToString(ready, text);
+    EraseRect(&readyArea);
+    MoveTo(readyArea.left, readyArea.top + info.ascent);
+    DrawString(text);
+    NumToString(waiting, text);
+    EraseRect(&waitingArea);
+    MoveTo(waitingArea.left, waitingArea.top + info.ascent);
+    DrawString(text);
+    TextFont(font);
+    TextSize(size);
+    TextFace(face);
+}
+
+/* Broadcast the choice, charge the local wagon and roll the crossing.
+   The game asks SendMessage for 22 bytes starting at the eight-byte
+   notice, the size of a Crossing. That read extends past the local
+   record. The exact source expression for the size is unknown. */
+void StartCrossing(short choice)
+{
+    short i;
+    MenuHandle menu;
+    struct {
+        unsigned char command, slot;
+        short supplies[supplyCount];
+        long cents;
+    } payment;
+    struct {
+        unsigned short year;
+        unsigned char month, day, event, kind, detail;
+    } notice;
+
+    menu = GetMHandle(fileMenu);
+    DisableItem(menu, quitGame);
+    DisableItem(menu, exitGame);
+    DisableItem(menu, saveGame);
+    DisableItem(menu, exportLog);
+    notice.year = displayGame->year;
+    notice.month = displayGame->month;
+    notice.day = displayGame->day;
+    if (displayGame->count == 1)
+        notice.event = soloDecision;
+    else
+        notice.event = trainDecision;
+    /* Pack the wagon slot into the low five bits and the zero-based
+       crossing method into the high three for JournalDecision. */
+    notice.kind = riverDecision;
+    notice.detail = localSlot + ((choice - 1) << 5);
+    SendMessage(0, broadcast, &notice, sizeof(Crossing), true);
+
+    /* Send the host a change in inventory. A guide costs three
+       sets of clothing and the ferry costs five dollars. */
+    if (choice == guide || choice == ferry) {
+        for (i = 0; i < supplyCount; ++i)
+            payment.supplies[i] = 0;
+        if (choice == guide) {
+            payment.supplies[clothes] = -guideClothes;
+            payment.cents = 0;
+        } else
+            payment.cents = -ferryCents;
+        payment.slot = localSlot;
+        payment.command = buyGoods;
+        SendMessage(2, displayGame->host, &payment, sizeof(payment), true);
+    }
+    crossingChoice = choice;
+    CrossRiver();
+    for (i = 0; i < supplyCount; ++i)
+        crossing.lost[i] = 0;
+    for (i = 0; i < partySize; ++i)
+        crossing.drowned[i] = false;
+
+    if (crossingCount == 1) {
+        CloseAction(RiverDialog);
+        QueueAction(ShowRiver);
+        QueueAction(CrossingNotice);
+    } else {
+        SendModelCommand(readyToCross, 0, 0);
+        CloseAction(RiverDialog);
+        QueueAction(WaitForCrossing);
+    }
+}
+
+/* Supply the crossing title before the dialog opens, then set its
+   alignment once the first text item exists. */
+unsigned long CrossingNotice(ItemHandle item, ItemEvent *event)
+{
+    Str255 title;
+
+    switch (event->kind) {
+    case openItem:
+        if (!(**item).data) {
+            GetIndString(title, riverText, crossingTitle);
+            ParamText(title, 0, 0, 0);
+        } else
+            SetItemAlignment(item, 1, 1);
+        return DIALOG_RESOURCE(crossingCaptionStyle, 5400);
+    }
+    return 0;
+}
+
+/* Draw the local loss report while EndCrossing is open. */
+unsigned long DrawCrossingLosses(ItemHandle item, ItemEvent *event)
+{
+    short i, count, x, y, lineHeight;
+    FontInfo info;
+    ItemStyle saved;
+    Str255 text;
+
+    switch (event->kind) {
+    case drawItem:
+        (**item).attributes = lossStyle;
+        UseItemStyle(item, &saved);
+        GetFontInfo(&info);
+        x = (**item).bounds.left;
+        y = (**item).bounds.top + info.ascent;
+        lineHeight = info.ascent + info.descent + info.leading;
+        /* Count affected supply types and people. A mishap can leave
+           everyone and everything intact, which gets a two-line notice. */
+        count = 0;
+        for (i = 0; i < supplyCount; ++i)
+            if (crossing.lost[i])
+                ++count;
+        for (i = 0; i < partySize; ++i)
+            if (crossing.drowned[i])
+                ++count;
+        MoveTo(x, y);
+        if (count == 0) {
+            GetIndString(text, riverText, recoveredFirstLine);
+            DrawString(text);
+            y += lineHeight;
+            MoveTo(x, y);
+            GetIndString(text, riverText, recoveredSecondLine);
+            DrawString(text);
+        } else {
+            GetIndString(text, riverText, itemsLost);
+            DrawString(text);
+            /* Start the list beside the heading on the same baseline.
+               Reuse count for the quantity on each line. Oxen appear
+               in yokes, with an unpaired ox rounded up. */
+            x += 50;
+            for (i = 0; i < supplyCount; ++i) {
+                if (crossing.lost[i]) {
+                    MoveTo(x, y);
+                    text[0] = 0;
+                    count = crossing.lost[i];
+                    if (i == oxen)
+                        count = (count + 1) / 2;
+                    AppendSupply(text, i, count);
+                    DrawString(text);
+                    y += lineHeight;
+                }
+            }
+            /* A leader's death replaces the individual notices. When
+               the leader survives, member 1 uses the first stored name. */
+            if (crossing.drowned[0]) {
+                MoveTo(x, y);
+                GetIndString(text, partyText, leaderDrowned);
+                DrawString(text);
+                y += lineHeight;
+            } else {
+                Record *party = &displayGame->records[displayGame->slots[localSlot]];
+                for (i = 1; i < partySize; ++i) {
+                    if (crossing.drowned[i]) {
+                        MoveTo(x, y);
+                        DrawString(party->names[i - 1]);
+                        GetIndString(text, riverText, drownedSuffix);
+                        DrawString(text);
+                        y += lineHeight;
+                    }
+                }
+            }
+        }
+        UseItemStyle(0, &saved);
+        break;
+    default:
+        return 0;
+    }
+    return 1;
+}
+
+/* Accumulated rain adds to each river's base risk.
+   The diskette switch uses 9 (Soda Springs). Snake River is 11 and
+   falls through without a case, just as on the CD. The original 68000
+   code then uses the incoming D7. Leaving difficulty uninitialized
+   reproduces this behavior with MPW C but is undefined in portable C. */
+short RiverDifficulty(void)
+{
+    short difficulty;
+
+    switch (displayGame->landmark) {
+    case kansasRiver:  difficulty = 300; break;
+    case bigBlueRiver: difficulty = 200; break;
+    case greenRiver:   difficulty = 500; break;
+    case sodaSprings:  difficulty = 700; break;
+    }
+    difficulty = (difficulty + displayGame->totalRain) / 100;
+    return difficulty;
+}
+
+/* The command packet includes all five member flags. Report deaths
+   separately only when at least one party member survives. */
+void SendCrossingLosses(void)
+{
+    short i, drowned;
+    Record *party;
+
+    party = &displayGame->records[displayGame->slots[localSlot]];
+    crossing.command = applyLosses;
+    crossing.slot = localSlot;
+    SendMessage(2, displayGame->host, &crossing, sizeof(crossing), true);
+    for (i = 0, drowned = 0; i < partySize; ++i) {
+        if (crossing.drowned[i] && party->healthCondition[i] != dead)
+            ++drowned;
+    }
+    if (drowned && party->living - drowned > 0)
+        BroadcastPartyEvent(drowningEvent, localSlot, drowned, false);
+}
+
+/* Explain why the wagon cannot pay the five-dollar ferry fare. */
+unsigned long FerryCost(ItemHandle item, ItemEvent *event)
+{
+    RiverNotice(item, event);
+    if (event->kind == openItem) {
+        if (crossingCount == 1)
+            return DIALOG_RESOURCE(riverSingle, shortOfCash);
+        else
+            return DIALOG_RESOURCE(riverTrain, shortOfCash);
+    }
+    return 1;
+}
+
+/* Tell the party the ferry is closed when the depth falls below 2.5 feet. */
+unsigned long NoFerry(ItemHandle item, ItemEvent *event)
+{
+    RiverNotice(item, event);
+    if (event->kind == openItem) {
+        if (crossingCount == 1)
+            return DIALOG_RESOURCE(riverSingle, ferryClosed);
+        else
+            return DIALOG_RESOURCE(riverTrain, ferryClosed);
+    }
+    return 1;
+}
+
+/* Clicking a notice returns to the crossing choices. */
+void RiverNotice(ItemHandle item, ItemEvent *event)
+{
+    switch (event->kind) {
+    case openItem:
+        if ((**item).data)
+            SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
+        break;
+    case clickItem:
+        QueueAction(RiverDialog);
+        break;
+    case closeItem:
+        ClearDialogKeys();
+        if (crossingCount != 1)
+            StopTimer(item);
+        break;
+    }
+}
+
+/* Disable the same ferry and guide options in help as in the crossing menu. */
+unsigned long RiverHelp(ItemHandle item, ItemEvent *event)
+{
+    RiverNotice(item, event);
+    if (event->kind == openItem) {
+        if ((**item).data) {
+            if (displayGame->landmark == bigBlueRiver || displayGame->landmark == snakeRiver)
+                SuspendIndexedItem(item, ferry);
+            if (displayGame->landmark != snakeRiver)
+                SuspendIndexedItem(item, guide);
+        }
+        (**item).attributes = helpStyle;
+        if (crossingCount == 1)
+            return DIALOG_RESOURCE(riverSingle, riverInstructions);
+        else
+            return DIALOG_RESOURCE(riverTrain, riverInstructions);
+    }
+    return 1;
+}
+
+/* The guide asks for three sets of clothes. Warn when the wagon has fewer. */
+unsigned long GuideCost(ItemHandle item, ItemEvent *event)
+{
+    RiverNotice(item, event);
+    if (event->kind == openItem) {
+        if (crossingCount == 1)
+            return DIALOG_RESOURCE(riverSingle, shortOfClothes);
+        else
+            return DIALOG_RESOURCE(riverTrain, shortOfClothes);
+    }
+    return 1;
+}
+
+/* Test once per pair, then cap the loss at the actual team size. */
+void LoseOxen(short chance)
+{
+    short i, pairs;
+    Record *party;
+
+    party = &displayGame->records[displayGame->slots[localSlot]];
+    pairs = (party->supplies[oxen] + 1) / 2;
+    for (i = 0; i < pairs; ++i)
+        if (GameRandom(100) < chance)
+            ++crossing.lost[oxen];
+    crossing.lost[oxen] *= 2;
+    if (crossing.lost[oxen] > party->supplies[oxen])
+        crossing.lost[oxen] = party->supplies[oxen];
+}
+
+/* Only test the leader if the other rolls leave one survivor. */
+void LosePeople(short chance)
+{
+    short member, remaining;
+    Record *party;
+
+    party = &displayGame->records[displayGame->slots[localSlot]];
+    remaining = party->living;
+    for (member = 1; member < party->members; ++member) {
+        if (party->healthCondition[member] != dead && GameRandom(100) < chance) {
+            crossing.drowned[member] = 1;
+            --remaining;
+        }
+    }
+    if (remaining == 1 && party->healthCondition[0] != dead && GameRandom(100) < chance)
+        crossing.drowned[0] = 1;
+}
+
+/* Roll once per supply type other than oxen, then choose how many
+   units to lose. This edition has no wagon weight penalty. */
+void LoseSupplies(short chance)
+{
+    short i;
+    Record *party;
+
+    party = &displayGame->records[displayGame->slots[localSlot]];
+    for (i = clothes; i <= food; ++i)
+        if (party->supplies[i] && GameRandom(100) < chance)
+            crossing.lost[i] = GameRandom(party->supplies[i] + 1);
 }

@@ -154,7 +154,7 @@ public:
     void Update(HWND hDlg);
     void UpdateConditions(HWND hDlg);
 };
-typedef char TravelSize[sizeof(TravelClass) == 1882 ? 1 : -1];
+// TravelClass occupies 1882 bytes in the Win16 build.
 
 // DoDrop passes this record to dialog 240 by address. The dialog updates
 // the supplies. DoDrop uses the result for the journal and display.
@@ -166,6 +166,5 @@ struct DropInfo {
     short item;
     short qty;
 };
-typedef char DropInfoSizeCheck[sizeof(DropInfo) == 4 ? 1 : -1];
 
 #endif

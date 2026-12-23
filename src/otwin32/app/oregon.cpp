@@ -63,7 +63,7 @@ BOOL CALLBACK SimSpeedDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
             // Only the three single-digit presets reach the INI file. The
             // second character of numStr holds the terminator.
             Main::simSpeed = curSimSpeed;
-            _itoa(curSimSpeed, numStr, 10);
+            itoa(curSimSpeed, numStr, 10);
             WritePrivateProfileStringA(
                 "Game Configuration",
                 "simulation speed",
@@ -150,7 +150,7 @@ BOOL CALLBACK HuntTimeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
             }
 
             Main::huntTime = curHuntTime;
-            _itoa(curHuntTime, numStr, 10);
+            itoa(curHuntTime, numStr, 10);
             WritePrivateProfileStringA(
                 "Game Configuration",
                 "hunt time",
@@ -175,20 +175,4 @@ BOOL CALLBACK HuntTimeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
     default:
         return 0;
     }
-}
-
-// Flip the check mark by command ID in the third submenu. The insLoc
-// argument does not affect the lookup.
-void MainWindow::ToggleItem(
-    int itemID,
-    int insLoc)
-{
-    HMENU hMenu = GetSubMenu(GetMenu(hWnd), 2);
-    UINT item = itemID;
-    if (GetMenuState(hMenu, item, MF_BYCOMMAND) & MF_CHECKED) {
-        CheckMenuItem(hMenu, item, MF_UNCHECKED);
-    } else {
-        CheckMenuItem(hMenu, item, MF_CHECKED);
-    }
-    DrawMenuBar(hWnd);
 }

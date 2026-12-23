@@ -1,23 +1,32 @@
-#include "travel.h"
-#include "oregon.h"
-#include "rivmodel.h"
-#include "river/crossing_result.h"
-#include "otctrl.h"
-#include "app/midi_device.h"
-#include "midi.h"
-#include "app/playback_status.h"
-#include "log.h"
-#include "gamevars.h"
-#include "app/display_mode.h"
-#include "landmark.h"
-#include "trail/route.h"
-#include "rndevent.h"
-#include "trail/events.h"
-#include "usermsg.h"
-#include "trail/messages.h"
-#include <string.h>
-#include <mmsystem.h>
+// Advance the journey between landmarks.
 #include <stdlib.h>
+#include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "constant.h"
+
+// Travel connects the clock, the party and the current route.
+// A stop or a pending event can interrupt the wagon before it
+// reaches the next landmark.
+
+#include "usergame.h"
+#include "usermsg.h"
+#include "landmark.h"
+#include "rndevent.h"
+#include "oregon.h"
+#include "otctrl.h"
+#include "log.h"
+#include "trvbox.h"
+#include "animate.h"
+#include "hunting.h"
+#include "rivmodel.h"
+#include "river.h"
+#include "travel.h"
+
+#include "midi.h"
+
+// The travel window receives completion notices for the sequencer.
+// Check the device ID before resuming the journey.
 
 // The travel dialog owns the clock, but event handlers also need
 // to know whether the wagon is stopped at a landmark. The flag
@@ -75,10 +84,10 @@ void TravelClass::Animate(HWND hDlg)
 
     } else if (atLandmark) {
 
-        if (!Game::usergame->GetWagonCondition())
+        if (!usergame->GetWagonCondition())
             landmarkDisplay->Display(hDlg, hDC);
 
-    } else if (!Game::usergame->GetWagonCondition()) {
+    } else if (!usergame->GetWagonCondition()) {
 
         trottyOx->DisplayOx(hDC, trailTics, travelTics, travelTicsPerDay,
                             timeOfDay, 0);
@@ -92,9 +101,9 @@ void TravelClass::Animate(HWND hDlg)
 // until the player continues.
 int TravelClass::ArrivedAtLandmark(HWND hDlg)
 {
-    Game::usergame->Arrived();
-    trailLog->AddEntry(Route::landmark->JounalEntry());
-    landmarkDisplay->Set(Route::landmark->GetSceneID(), Route::landmark->GetName(), 0);
+    usergame->Arrived();
+    trailLog->AddEntry(landmark->JounalEntry());
+    landmarkDisplay->Set(landmark->GetSceneID(), landmark->GetName(), 0);
     Stop(hDlg);
     UpdateConditions(hDlg);
     if (Main::musicOn && simState != simmoving)
@@ -132,43 +141,20 @@ int TravelClass::CheckContinue(HWND hDlg)
     int canContinue = 0;
     signed char *Title = "Can't Continue";
     // Check the oxen first, then the wheel, axle and tongue.
-    if ((Game::usergame->GetWagonCondition() & needox) || Game::usergame->GetOxen() <= 0) {
-        if (Game::usergame->GetOxen() <= 0)
+    if ((usergame->GetWagonCondition() & needox) || usergame->GetOxen() <= 0) {
+        if (usergame->GetOxen() <= 0)
             OTMessageBox(hDlg, OT_TEXT_NO_OXEN, Title, 0);
         else
             OTMessageBox(hDlg, OT_TEXT_SICK_OX, Title, 0);
     } else {
-#if __BORLANDC__ >= 0x500
-        // BC5 folds the common ends of chained else-if statements. The nested
-        // alternatives here and below keep the separate calls emitted by BC3.1.
-        if (Game::usergame->GetWagonCondition() & needwheel) {
-            OTMessageBox(hDlg,
-                OT_TEXT_NEED_WHEEL,
-                Title, 0);
-        } else {
-            if (Game::usergame->GetWagonCondition() & needaxle) {
-                OTMessageBox(hDlg,
-                    OT_TEXT_NEED_AXLE,
-                    Title, 0);
-            } else {
-                if (Game::usergame->GetWagonCondition() & needtongue) {
-                    OTMessageBox(hDlg,
-                        OT_TEXT_NEED_TONGUE,
-                        Title, 0);
-                } else if (Game::usergame->PeopleCount() > 0)
-                    canContinue = 1;
-            }
-        }
-#else
-        if (Game::usergame->GetWagonCondition() & needwheel)
+        if (usergame->GetWagonCondition() & needwheel)
             OTMessageBox(hDlg, OT_TEXT_NEED_WHEEL, Title, 0);
-        else if (Game::usergame->GetWagonCondition() & needaxle)
+        else if (usergame->GetWagonCondition() & needaxle)
             OTMessageBox(hDlg, OT_TEXT_NEED_AXLE, Title, 0);
-        else if (Game::usergame->GetWagonCondition() & needtongue)
+        else if (usergame->GetWagonCondition() & needtongue)
             OTMessageBox(hDlg, OT_TEXT_NEED_TONGUE, Title, 0);
-        else if (Game::usergame->PeopleCount() > 0)
+        else if (usergame->PeopleCount() > 0)
             canContinue = 1;
-#endif
     }
     return canContinue;
 }
@@ -178,15 +164,9 @@ int TravelClass::CheckContinue(HWND hDlg)
 // until the remaining trip can be completed.
 int TravelClass::CheckLocation(HWND hDlg, int *estMilesToNextLandmark)
 {
-#if __BORLANDC__ >= 0x500
-    // An early exit gives BC5 the two short branches used by BC3.1.
-    if (*estMilesToNextLandmark > 0)
-        return 0;
-#else
     if (*estMilesToNextLandmark <= 0)
-#endif
     {
-        if (!Game::usergame->GetWagonCondition() &&
+        if (!usergame->GetWagonCondition() &&
             travelTics < travelTicsPerDay) {
             *estMilesToNextLandmark = 0;
             atLandmark = 1;
@@ -195,8 +175,8 @@ int TravelClass::CheckLocation(HWND hDlg, int *estMilesToNextLandmark)
 
         // The last two routes into the valley end the journey even
         // if the estimate was just adjusted for a stopped wagon.
-        if (Route::landmark->GetLandmarkID() == columbia_river ||
-            Route::landmark->GetLandmarkID() == barlow_toll_road)
+        if (landmark->GetLandmarkID() == columbia_river ||
+            landmark->GetLandmarkID() == barlow_toll_road)
             PostMessage(GetParent(hDlg), OTM_ARRIVE_IN_VALLEY, 0, 0L);
     }
 
@@ -223,7 +203,119 @@ void TravelClass::Cleanup()
     delete map;
 }
 
-#include "trail/travel_continue.inl"
+// Start or resume the trip from the current view.
+//
+// A return of 100 tells the caller that the rafting window is
+// taking over. Other paths return zero, including a failed attempt
+// to continue. The simulation state records whether time advances.
+
+int TravelClass::Continue(HWND hDlg)
+{
+
+    // Two distances serve different views. The remaining miles
+    // position the next stop in the wagon view. The mile marker
+    // is the total distance along the route, including the part
+    // of the current day already traveled.
+
+    int canContinue;
+
+    int estMilesToNextLandmark;
+    int estMileMark;
+
+    // The non-CD path can reach CloseMidi twice when a wave
+    // device was still active at the landmark.
+    if (atLandmark && mci_playing) {
+        CloseMCI();
+        if (!Main::cdROMversion)
+            CloseMidi();
+    }
+    if (!Main::cdROMversion)
+        CloseMidi();
+
+    // Changes to pace or simulation speed take effect here.
+    UpdateTicCounts();
+
+    // Read both distances before a route choice changes the destination.
+    EstimateDistance(&estMilesToNextLandmark, &estMileMark);
+
+    // Check the party and wagon even if the next action is a rest.
+    canContinue = CheckContinue(hDlg);
+
+    if (atLandmark && (usergame->GetWagonCondition() & resting)) {
+        RestAtLandmark(hDlg);
+
+    } else {
+
+        if (atLandmark && landmark->GetLandmarkType() == river && !usergame->GetWagonCondition()) {
+            InitRiverCrossing(hDlg);
+
+        } else if (atLandmark) {
+            if (ContinueFromLandmark(hDlg) == 100)
+                return 100;
+        }
+    }
+
+    // The calls above can change both atLandmark and wagonState.
+    //
+    //     Current action        What happens to the travel view
+    //     Rest at a stop        The landmark remains visible.
+    //     Take the raft         Control has already returned above.
+    //     Cancel a crossing     The party remains at the river.
+    //     Begin a crossing      The crossing animation owns the view.
+    //     Choose a route       The new landmark approaches as the
+    //                          wagon travels toward it.
+    //
+    // During setup a crossing dialog can dispatch messages of its
+    // own. Check both crossing states here before redrawing the
+    // ordinary map and wagon.
+    //
+    // ContinueOnTrail also handles a party that cannot move. It
+    // draws the trail first, then calls Stop to reset the controls.
+    if (!atLandmark &&
+        wagonState != rivercrossing &&
+        wagonState != setuprivercrossing)
+        ContinueOnTrail(hDlg, canContinue, estMileMark);
+
+    // Refresh the status fields even when the party stayed put.
+    UpdateConditions(hDlg);
+
+    return 0;
+}
+
+// Choose a route before advancing the next landmark. The Columbia
+// River uses a separate rafting window. It leaves the travel dialog
+// through a posted message and the special return value 100.
+
+int TravelClass::ContinueFromLandmark(HWND hDlg)
+{
+    int which;
+
+    // A second destination marks a fork. At other stops the
+    // only valid choice is route zero.
+    if (landmark->GetNextLandmark(1) > 0) {
+        which = GetRoute(hDlg);
+    } else {
+        which = 0;
+    }
+
+    // The parent opens the rafting window on the next message.
+    if (landmark->GetNextLandmark(which) == columbia_river) {
+
+        PostMessage(GetParent(hDlg), OTM_START_RAFTING, 0, 0L);
+        return 100;
+    }
+
+    // Resting keeps the current stop. On departure the visited
+    // landmarks determine which path the map will draw.
+    if (!(usergame->GetWagonCondition() & resting)) {
+        usergame->UpdateLandmark(which);
+        atLandmark = 0;
+        map->SetPath();
+        trottyOx->SetLandmark(Main::hSuppInst, landmark->GetLittleBmpID());
+    }
+
+    return 0;
+}
 
 // Redraw the wagon and map before deciding whether to run the clock.
 // The active random event can supply its own wagon picture.
@@ -240,7 +332,7 @@ int TravelClass::ContinueOnTrail(HWND hDlg, int canContinue, int estMileMark)
 
     if (eventInProgress)
         trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                          timeOfDay, Events::currentevent.eventID);
+                          timeOfDay, currentevent.eventID);
     else
         trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
                           timeOfDay, 0);
@@ -250,28 +342,22 @@ int TravelClass::ContinueOnTrail(HWND hDlg, int canContinue, int estMileMark)
 
     ReleaseDC(hDlg, hDC);
 
-#if __BORLANDC__ >= 0x500
-    // Share the failure path explicitly to keep the short test in BC5.
-    if (!canContinue)
-        goto halt;
-#else
     if (canContinue)
-#endif
     {
 
         simState = simmoving;
         wagonState = wagonmoving;
         SetButtons(hDlg, 1);
         if (Main::cdROMversion && Main::musicOn) {
-            if (!MidiDevice::midi_playing) {
+            if (!midi_playing) {
                 CloseMidi();
                 SetTunes(hDlg);
-                if (!Game::usergame->GetWagonCondition()) {
+                if (!usergame->GetWagonCondition()) {
                     CloseMCI();
                     PlayMidi(0);
                 }
             } else {
-                if (!Game::usergame->GetWagonCondition()) {
+                if (!usergame->GetWagonCondition()) {
                     CloseMCI();
                     PlayMidi(-1L);
                 }
@@ -279,13 +365,7 @@ int TravelClass::ContinueOnTrail(HWND hDlg, int canContinue, int estMileMark)
         } else if (!Main::cdROMversion && Main::musicOn)
             CloseMidi();
 
-#if __BORLANDC__ >= 0x500
-    }
-    return 0;
-halt:
-#else
     } else
-#endif
         Stop(hDlg);
 
     // Either branch has now set the simulation state.
@@ -374,7 +454,7 @@ void TravelClass::Display(HWND hDlg, HDC hDC)
         map->Update(hDlg, estMileMark);
         if (eventInProgress)
             trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                              timeOfDay, Events::currentevent.eventID);
+                              timeOfDay, currentevent.eventID);
         else
             trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
                               timeOfDay, 0);
@@ -382,7 +462,28 @@ void TravelClass::Display(HWND hDlg, HDC hDC)
     trailLog->ResetCaret();
 }
 
-#include "trail/travel_oxbox.inl"
+// Repaint the foreground after a change in wagon condition.
+// At a stop the large landmark picture covers the wagon.
+// On the trail an event can replace the normal wagon image.
+// Between events, pass zero so the wagon condition selects the picture.
+void TravelClass::DisplayOxBoxCondition(HWND hDlg)
+{
+    HDC hDC = GetDC(hDlg);
+    SelectPalette(hDC, Main::hPal, 0);
+    RealizePalette(hDC);
+    if (atLandmark) {
+        landmarkDisplay->Display(hDlg, hDC);
+    } else {
+        landmarkDisplay->Hide();
+        if (eventInProgress)
+            trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
+                              timeOfDay, currentevent.eventID);
+        else
+            trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
+                              timeOfDay, 0);
+    }
+    ReleaseDC(hDlg, hDC);
+}
 
 // The caption strings occupy contiguous groups in the application.
 
@@ -403,13 +504,7 @@ void TravelClass::DisplayTherm(HDC hDC)
     int mercuryHeight;
     signed char text[40];
     short temperature;
-#if __BORLANDC__ >= 0x500
-    // BC5 needs long to save the same 32-bit text color with one store.
-    // BC5 saves the same 32 bits in one store with long.
-    long oldTextColor;
-#else
     COLORREF oldTextColor;
-#endif
     RECT clearRect;
     HFONT hOldFont;
     HPEN hOldPen, hPen;
@@ -421,7 +516,7 @@ void TravelClass::DisplayTherm(HDC hDC)
     hPen = CreatePen(PS_SOLID, 2, PALETTEINDEX(clr_redline));
     hOldPen = SelectObject(hDC, hPen);
     MoveTo(hDC, CenterX(thermDIB.rect) - 1, thermDIB.rect.top + 45);
-    mercuryHeight = 45 - Game::usergame->GetTemperature() * 5;
+    mercuryHeight = 45 - usergame->GetTemperature() * 5;
     LineTo(hDC, CenterX(thermDIB.rect) - 1, thermDIB.rect.top + mercuryHeight);
     SelectObject(hDC, hOldPen);
     retval = DeleteObject(hPen);
@@ -431,37 +526,15 @@ void TravelClass::DisplayTherm(HDC hDC)
     SetBkMode(hDC, TRANSPARENT);
     SetTextAlign(hDC, TA_CENTER);
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_TEMPERATURE + Game::usergame->GetTemperature(),
+    LoadString(Main::hInstance, IDS_TEMPERATURE + usergame->GetTemperature(),
                text, sizeof text - 1);
     clearRect.left = thermDIB.rect.left - 15;
     clearRect.top = thermDIB.rect.bottom + 5;
     clearRect.right = thermDIB.rect.right + 15;
     clearRect.bottom = thermDIB.rect.bottom + 22;
     FillRect(hDC, &clearRect, Main::hBackBrush);
-    temperature = Game::usergame->GetTemperature();
+    temperature = usergame->GetTemperature();
     oldTextColor = GetTextColor(hDC);
-#if __BORLANDC__ >= 0x500
-    if (temperature == veryhot) {
-        SetTextColor(hDC, RGB(255, 0, 0));
-    } else {
-        if (temperature == hot) {
-            SetTextColor(hDC, RGB(127, 0, 0));
-        } else {
-            if (temperature == warm) {
-                SetTextColor(hDC, RGB(255, 0, 127));
-            } else {
-                if (temperature == cool) {
-                    SetTextColor(hDC, RGB(127, 0, 127));
-                } else {
-                    if (temperature == cold)
-                        SetTextColor(hDC, RGB(0, 0, 127));
-                    else
-                        SetTextColor(hDC, RGB(0, 0, 255));
-                }
-            }
-        }
-    }
-#else
     if (temperature == veryhot)
         SetTextColor(hDC, RGB(255, 0, 0));
     else if (temperature == hot)
@@ -474,7 +547,6 @@ void TravelClass::DisplayTherm(HDC hDC)
         SetTextColor(hDC, RGB(0, 0, 127));
     else
         SetTextColor(hDC, RGB(0, 0, 255));
-#endif
     TextOut(hDC, CenterX(clearRect), clearRect.top, text, strlen(text));
     SetTextColor(hDC, oldTextColor);
 
@@ -492,7 +564,7 @@ void TravelClass::DisplayWeather(HDC hDC)
     HFONT hOldFont;
 
     // The weather value is both a bitmap index and a string offset.
-    weatherDIBs[Game::usergame->GetWeather()].Display(hDC, 0, 0);
+    weatherDIBs[usergame->GetWeather()].Display(hDC, 0, 0);
 
     // Stop the caption background short of the thermometer.
     rect.left = conditionsPanel.rect.left + 3;
@@ -507,7 +579,7 @@ void TravelClass::DisplayWeather(HDC hDC)
     hOldFont = SelectObject(hDC, Main::hSmallFont);
     oldAlign = SetTextAlign(hDC, TA_CENTER);
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_WEATHER + Game::usergame->GetWeather(),
+    LoadString(Main::hInstance, IDS_WEATHER + usergame->GetWeather(),
                text, sizeof text - 1);
     TextOut(hDC, CenterX(weatherDIBs[0].rect), weatherDIBs[0].rect.bottom + 5,
             text, strlen(text));
@@ -533,12 +605,6 @@ void TravelClass::DisplayWeather(HDC hDC)
 
 // Record discarded supplies in the journal when the player confirms.
 
-#if __BORLANDC__ >= 0x500
-// In BC5 the 286 setting passes resource IDs as two words. Switch
-// back to 386 mode for the methods with 32-bit arithmetic and stores.
-// BC3.1 emits the original instructions without these switches.
-#pragma option -2
-#endif
 void TravelClass::DoDrop(HWND hDlg)
 {
     char text[100], supply[40];
@@ -554,7 +620,7 @@ void TravelClass::DoDrop(HWND hDlg)
 
         memset(text, 0, sizeof text);
         memset(numStr, 0, sizeof numStr);
-        if (Game::usergame->PeopleCount() > 1)
+        if (usergame->PeopleCount() > 1)
             strcpy(text, OT_TEXT_PARTY_DROP);
         else
             strcpy(text, OT_TEXT_SOLO_DROP);
@@ -566,20 +632,6 @@ void TravelClass::DoDrop(HWND hDlg)
         strlwr(supply);
         if (di.qty == 1) {
             // Most plurals become singular by dropping the final s.
-#if __BORLANDC__ >= 0x500
-            if (di.item == bullet) {
-                strcpy(supply, OT_TEXT_AMMO_UNIT);
-            } else {
-                if (di.item == clothes) {
-                    strcpy(supply, OT_TEXT_CLOTHING_UNIT);
-                } else {
-                    if (di.item == food)
-                        strcpy(supply, OT_TEXT_FOOD_UNIT);
-                    else
-                        supply[strlen(supply) - 1] = 0;
-                }
-            }
-#else
             if (di.item == bullet)
                 strcpy(supply, OT_TEXT_AMMO_UNIT);
             else if (di.item == clothes)
@@ -588,7 +640,6 @@ void TravelClass::DoDrop(HWND hDlg)
                 strcpy(supply, OT_TEXT_FOOD_UNIT);
             else
                 supply[strlen(supply) - 1] = 0;
-#endif
         }
         strncat(text, supply, sizeof text - strlen(text) - 2);
         strcat(text, ".");
@@ -597,7 +648,7 @@ void TravelClass::DoDrop(HWND hDlg)
     }
 
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
@@ -609,15 +660,12 @@ void TravelClass::DoDrop(HWND hDlg)
 //
 // ProcessTrvCommand decides whether to start the clock again
 // after the dialog has closed.
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 void TravelClass::DoGuideBook(HWND hDlg, int page)
 {
     ShowModalDialog(Main::hSuppInst, hDlg, (DLGPROC)GuideDlgProc, 250, page);
 
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
@@ -626,57 +674,40 @@ void TravelClass::DoGuideBook(HWND hDlg, int page)
 // The steady pace needs no comparison with the previous setting.
 // The other two settings use the direction of the change.
 
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
 void TravelClass::DoPace(HWND hDlg)
 {
     int which;
     char text1[100], text2[25];
     int oldPace;
 
-    oldPace = Game::usergame->GetPace();
+    oldPace = usergame->GetPace();
 
     ShowModalDialog(Main::hInstance, hDlg, (DLGPROC)ChangePaceDlgProc, 244, (long)(void *)&which);
     if (which > -1) {
-        ChangePace(hDlg, Game::usergame->GetPace(), which);
-        Game::usergame->SetPace(which);
+        ChangePace(hDlg, usergame->GetPace(), which);
+        usergame->SetPace(which);
     }
 
-    if (Game::usergame->GetPace() != oldPace) {
+    if (usergame->GetPace() != oldPace) {
 
         memset(text1, 0, sizeof text1);
         memset(text2, 0, sizeof text2);
-        if (Game::usergame->PeopleCount() > 1)
+        if (usergame->PeopleCount() > 1)
             strcpy(text1, OT_TEXT_PARTY_PACE);
         else
             strcpy(text1, OT_TEXT_SOLO_PACE);
-        LoadString(Main::hInstance, IDS_PACE + Game::usergame->GetPace(), text2, sizeof text2 - 1);
+        LoadString(Main::hInstance, IDS_PACE + usergame->GetPace(), text2, sizeof text2 - 1);
         strlwr(text2);
         strcat(text2, " pace.");
-#if __BORLANDC__ >= 0x500
-        if (Game::usergame->GetPace() == steady) {
+        if (usergame->GetPace() == steady) {
             strcat(text1, text2);
-        } else {
-            if (Game::usergame->GetPace() > oldPace) {
-                strcat(text1, "more ");
-                strcat(text1, text2);
-            } else {
-                strcat(text1, "less ");
-                strcat(text1, text2);
-            }
-        }
-#else
-        if (Game::usergame->GetPace() == steady) {
-            strcat(text1, text2);
-        } else if (Game::usergame->GetPace() > oldPace) {
+        } else if (usergame->GetPace() > oldPace) {
             strcat(text1, "more ");
             strcat(text1, text2);
         } else {
             strcat(text1, "less ");
             strcat(text1, text2);
         }
-#endif
         trailLog->AddEntry((signed char *)text1);
 
             // Choose music using the new pace before resuming travel.
@@ -687,7 +718,7 @@ void TravelClass::DoPace(HWND hDlg)
     }
 
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
@@ -704,24 +735,24 @@ void TravelClass::DoRations(HWND hDlg)
     int oldRations;
     char text1[100], text2[25];
 
-    oldRations = Game::usergame->GetRations();
+    oldRations = usergame->GetRations();
     // The dialog stores the ration level in which. Cancel leaves it negative.
     ShowModalDialog(Main::hInstance, hDlg, (DLGPROC)ChangeRationsDlgProc,
                     243, (long)(void *)&which);
     if (which > -1) {
-        ChangeRations(hDlg, Game::usergame->GetRations(), which);
-        Game::usergame->SetRations(which);
+        ChangeRations(hDlg, usergame->GetRations(), which);
+        usergame->SetRations(which);
     }
 
-    if (Game::usergame->GetRations() != oldRations) {
+    if (usergame->GetRations() != oldRations) {
 
         memset(text1, 0, sizeof text1);
         memset(text2, 0, sizeof text2);
-        if (Game::usergame->PeopleCount() > 1)
+        if (usergame->PeopleCount() > 1)
             strcpy(text1, OT_TEXT_PARTY_RATIONS);
         else
             strcpy(text1, OT_TEXT_SOLO_RATIONS);
-        LoadString(Main::hInstance, IDS_RATIONS + Game::usergame->GetRations(),
+        LoadString(Main::hInstance, IDS_RATIONS + usergame->GetRations(),
                    text2, sizeof text2 - 1);
         strlwr(text2);
         strcat(text1, text2);
@@ -730,7 +761,7 @@ void TravelClass::DoRations(HWND hDlg)
     }
 
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
@@ -739,9 +770,6 @@ void TravelClass::DoRations(HWND hDlg)
 //
 // The journal reports the number of days the player requested.
 
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 void TravelClass::DoRest(HWND hDlg)
 {
     int daysToRest;
@@ -751,17 +779,17 @@ void TravelClass::DoRest(HWND hDlg)
     ShowModalDialog(Main::hInstance, hDlg, (DLGPROC)RestDlgProc, 242, (long)(void *)&daysToRest);
     if (daysToRest > 0) {
 
-        Game::usergame->UpdateMiles(travelTics * 100 / travelTicsPerDay);
+        usergame->UpdateMiles(travelTics * 100 / travelTicsPerDay);
         if (travelTics > 1)
             // Count the unfinished day before the requested days.
-            Game::usergame->DowngradeWagonCondition(resting, daysToRest + 1);
+            usergame->DowngradeWagonCondition(resting, daysToRest + 1);
         else
-            Game::usergame->DowngradeWagonCondition(resting, daysToRest);
+            usergame->DowngradeWagonCondition(resting, daysToRest);
         travelTics = 1;
         Continue(hDlg);
 
         // Use the party size to choose the journal voice.
-        if (Game::usergame->PeopleCount() > 1)
+        if (usergame->PeopleCount() > 1)
             strcpy(text, OT_TEXT_PARTY_REST);
         else
             strcpy(text, OT_TEXT_SOLO_REST);
@@ -779,16 +807,13 @@ void TravelClass::DoRest(HWND hDlg)
     // Canceling leaves the wagon and journal unchanged. Restore
     // the tune if the party is still looking at a landmark.
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
 // Open the modeless party status window using a procedure instance
 // that lasts until Cleanup. UpdateConditions posts changes to the
 // window while travel continues.
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
 void TravelClass::DoStatus(HWND hDlg)
 {
     if (IsBadCodePtr(lpStatusDlgProc))
@@ -801,23 +826,20 @@ void TravelClass::DoStatus(HWND hDlg)
                  hDlg, lpStatusDlgProc);
 
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
 // Pass the current speaker to the dialog, then select the next
 // speaker for this landmark. Wrap back to the first one after
 // the last conversation.
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 void TravelClass::DoTalk(HWND hDlg)
 {
     ShowModalDialog(Main::hSuppInst, hDlg,
                     (DLGPROC)TalkDlgProc, 245, curTalker);
     curTalker = (curTalker + 1) % TalkersPerLandmark;
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
@@ -830,25 +852,197 @@ void TravelClass::DoTrade(HWND hDlg)
 
     ShowModalDialog(Main::hInstance, hDlg, (DLGPROC)TradeDlgProc, 252, (long)(void *)&tradeDone);
     if (tradeDone) {
-        trailLog->AddEntry(Messages::usermessage.GetFinishedMessage(firstperson));
+        trailLog->AddEntry(usermessage.GetFinishedMessage(firstperson));
         UpdateConditions(hDlg);
     }
 
     if (Main::musicOn && simState != simmoving)
-        if (atLandmark && !Game::usergame->GetWagonCondition())
+        if (atLandmark && !usergame->GetWagonCondition())
             landmarkDisplay->PlayTune(hDlg);
 }
 
-#include "trail/travel_buttons.inl"
+// The travel dialog draws its own buttons. Each action has a bitmap
+// for each of the three visual states. A disabled button uses the
+// dim image when Windows requests a full repaint.
+void TravelClass::DrawBtnDim(HDC hDC, UINT id)
+{
+    switch (id) {
+    case ID_DROP:
+        dropBtnDim.Display(hDC);
+        break;
+    case ID_GUIDE:
+        guideBtnDim.Display(hDC);
+        break;
+    case ID_STATUS:
+        statusBtnDim.Display(hDC);
+        break;
+    case ID_FILLING:
+        fillingBtnDim.Display(hDC);
+        break;
+    case ID_MEAGER:
+        meagerBtnDim.Display(hDC);
+        break;
+    case ID_BARE_BONES:
+        bareBonesBtnDim.Display(hDC);
+        break;
+    case ID_STORE:
+        storeBtnDim.Display(hDC);
+        break;
+
+    case ID_TRADE:
+        tradeBtnDim.Display(hDC);
+        break;
+    case ID_TALK:
+        talkBtnDim.Display(hDC);
+        break;
+    case ID_REST:
+        restBtnDim.Display(hDC);
+        break;
+    case ID_STEADY:
+        steadyBtnDim.Display(hDC);
+        break;
+    case ID_STRENUOUS:
+        strenuousBtnDim.Display(hDC);
+        break;
+    case ID_GRUELING:
+        gruelingBtnDim.Display(hDC);
+        break;
+    case ID_HUNT:
+        huntBtnDim.Display(hDC);
+        break;
+    // Both travel controls are dimmed during a river crossing.
+    case ID_CONTINUE:
+        continueBtnDim.Display(hDC);
+        break;
+    case ID_TIMEOUT:
+        timeoutBtnDim.Display(hDC);
+        break;
+    }
+}
+
+// A selection change can arrive without a full repaint. DrawBtn
+// uses these pressed images while ODS_SELECTED is set, even for
+// the pace and ration choices that share a position.
+void TravelClass::DrawBtnDown(HDC hDC, UINT id)
+{
+    switch (id) {
+    case ID_DROP:
+        dropBtnDown.Display(hDC);
+        break;
+    case ID_GUIDE:
+        guideBtnDown.Display(hDC);
+        break;
+    case ID_STATUS:
+        statusBtnDown.Display(hDC);
+        break;
+    case ID_FILLING:
+        fillingBtnDown.Display(hDC);
+        break;
+    case ID_MEAGER:
+        meagerBtnDown.Display(hDC);
+        break;
+    case ID_BARE_BONES:
+        bareBonesBtnDown.Display(hDC);
+        break;
+    case ID_STORE:
+        storeBtnDown.Display(hDC);
+        break;
+    // The right column contains three actions, the current pace and Hunt.
+    case ID_TRADE:
+        tradeBtnDown.Display(hDC);
+        break;
+    case ID_TALK:
+        talkBtnDown.Display(hDC);
+        break;
+    case ID_REST:
+        restBtnDown.Display(hDC);
+        break;
+    case ID_STEADY:
+        steadyBtnDown.Display(hDC);
+        break;
+    case ID_STRENUOUS:
+        strenuousBtnDown.Display(hDC);
+        break;
+    case ID_GRUELING:
+        gruelingBtnDown.Display(hDC);
+        break;
+    case ID_HUNT:
+        huntBtnDown.Display(hDC);
+        break;
+    // Pressing either control changes its image first. WM_COMMAND changes the simulation.
+    case ID_CONTINUE:
+        continueBtnDown.Display(hDC);
+        break;
+    case ID_TIMEOUT:
+        timeoutBtnDown.Display(hDC);
+        break;
+    }
+}
+
+// Draw the normal image when a button becomes visible or the
+// player releases it. The IDs are control numbers. Init has already
+// loaded the matching resource into each bitmap object.
+void TravelClass::DrawBtnUp(HDC hDC, UINT id)
+{
+    switch (id) {
+    case ID_DROP:
+        dropBtnUp.Display(hDC);
+        break;
+    case ID_GUIDE:
+        guideBtnUp.Display(hDC);
+        break;
+    case ID_STATUS:
+        statusBtnUp.Display(hDC);
+        break;
+    case ID_FILLING:
+        fillingBtnUp.Display(hDC);
+        break;
+    case ID_MEAGER:
+        meagerBtnUp.Display(hDC);
+        break;
+    case ID_BARE_BONES:
+        bareBonesBtnUp.Display(hDC);
+        break;
+    case ID_STORE:
+        storeBtnUp.Display(hDC);
+        break;
+    // Only the visible pace needs repainting. The three controls share a position.
+    case ID_TRADE:
+        tradeBtnUp.Display(hDC);
+        break;
+    case ID_TALK:
+        talkBtnUp.Display(hDC);
+        break;
+    case ID_REST:
+        restBtnUp.Display(hDC);
+        break;
+    case ID_STEADY:
+        steadyBtnUp.Display(hDC);
+        break;
+    case ID_STRENUOUS:
+        strenuousBtnUp.Display(hDC);
+        break;
+    case ID_GRUELING:
+        gruelingBtnUp.Display(hDC);
+        break;
+    case ID_HUNT:
+        huntBtnUp.Display(hDC);
+        break;
+    // DrawBtn chooses the dim image instead if the command was disabled during the press.
+    case ID_CONTINUE:
+        continueBtnUp.Display(hDC);
+        break;
+    case ID_TIMEOUT:
+        timeoutBtnUp.Display(hDC);
+        break;
+    }
+}
 
 // Change the state of a travel button.
 //
 // The caller passes a redraw flag along with the requested state.
 // The CD leaves repainting to Windows and the owner-draw handler.
 // The third argument remains part of the calling convention.
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 void TravelClass::EnableButton(HWND hButton, int enable, int redraw)
 {
 
@@ -864,7 +1058,25 @@ void TravelClass::EnableButton(HWND hButton, int enable, int redraw)
 
 }
 
-#include "trail/travel_distance.inl"
+// Estimate the current position between the last mileage update
+// and the next landmark. Clamp the distance at both ends, so the
+// map cannot advance past a stop while the clock catches up.
+void TravelClass::EstimateDistance(int *estMilesToNextLandmark, int *estMileMark)
+{
+    int milesTo;
+
+    milesTo = usergame->MilesToNextLandmark();
+    if (milesTo < 0)
+        milesTo = 0;
+
+    // Scale today's mileage by the fraction of travel time used.
+    *estMilesToNextLandmark = milesTo -
+        usergame->GetMilesToday() * travelTics / travelTicsPerDay;
+    if (*estMilesToNextLandmark < 0)
+        *estMilesToNextLandmark = 0;
+
+    *estMileMark = usergame->GetTotalMiles() + (milesTo - *estMilesToNextLandmark);
+}
 
 // The dialog receives the fork number in which and writes the
 // selected route back into the same word. Its template identifies
@@ -874,10 +1086,10 @@ int TravelClass::GetRoute(HWND hDlg)
     int which;
     unsigned int dlgTemplate;
 
-    if (Route::landmark->GetNextLandmark(1) == green_river) {
+    if (landmark->GetNextLandmark(1) == green_river) {
         dlgTemplate = 231;
         which = 1;
-    } else if (Route::landmark->GetNextLandmark(1) == dalles) {
+    } else if (landmark->GetNextLandmark(1) == dalles) {
         dlgTemplate = 232;
         which = 2;
     } else {
@@ -904,9 +1116,9 @@ void TravelClass::HandleRiverCrossingResults(HWND hDlg)
     wagonState = wagonmoving;
     SetButtons(hDlg, 1);
     // Address the player directly in the message box.
-    OTMessageBox(hDlg, Messages::usermessage.GetFinishedMessage(secondperson),
+    OTMessageBox(hDlg, usermessage.GetFinishedMessage(secondperson),
                  (const signed char *)"River Crossing", 0);
-    trailLog->AddEntry(Messages::usermessage.GetFinishedMessage(firstperson));
+    trailLog->AddEntry(usermessage.GetFinishedMessage(firstperson));
     delete riverCrossing;
     riverCrossing = 0;
 
@@ -916,7 +1128,7 @@ void TravelClass::HandleRiverCrossingResults(HWND hDlg)
     SelectPalette(hDC, Main::hPal, 0);
     RealizePalette(hDC);
     trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                      timeOfDay, Events::currentevent.eventID);
+                      timeOfDay, currentevent.eventID);
     map->Display(hDlg, hDC, estMileMark);
     ReleaseDC(hDlg, hDC);
 
@@ -933,37 +1145,23 @@ void TravelClass::HandleRiverCrossingResults(HWND hDlg)
 
 // Build the travel screen around the current journey record.
 
-#if __BORLANDC__ >= 0x500
-// BC5 uses the 286 instruction forms for the constructor arguments
-// and timer call. Keep 386 stores for the clock and dialog state.
-#pragma option -2
-#endif
 void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
 {
 
     // Clear the shutdown flag left by a previous travel dialog.
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
     shutDown = 0;
 
     // Begin each counter one tick into its interval.
     tics = trailTics = travelTics = 1;
 
     // A new travel window has no active sequencer.
-    MidiDevice::midi_playing = 0;
+    midi_playing = 0;
 
     // Each display reads its dimensions from a separate descriptor.
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
     trailLog = new LogClass(hInstance, hDlg, 4001);
     landmarkDisplay = new LandmarkDisplay(hInstance, hDlg, 4000);
     map = new MapClass(hInstance, 4002);
     trottyOx = new TrottyOxClass(hInstance, hDlg, 4007);
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
     riverCrossing = 0;
 
     // The background spans the whole interior of the dialog.
@@ -992,11 +1190,11 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
     storeBtnDown.LoadRes(hInstance, 4119);
     storeBtnDim.LoadRes(hInstance, 4120);
 
-    if (Game::usergame->GetRations() != filling)
+    if (usergame->GetRations() != filling)
         ShowWindow(GetDlgItem(hDlg, ID_FILLING), SW_HIDE);
-    if (Game::usergame->GetRations() != meager)
+    if (usergame->GetRations() != meager)
         ShowWindow(GetDlgItem(hDlg, ID_MEAGER), SW_HIDE);
-    if (Game::usergame->GetRations() != barebones)
+    if (usergame->GetRations() != barebones)
         ShowWindow(GetDlgItem(hDlg, ID_BARE_BONES), SW_HIDE);
 
     tradeBtnUp.LoadRes(hInstance, 4121);
@@ -1021,11 +1219,11 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
     huntBtnDown.LoadRes(hInstance, 4140);
     huntBtnDim.LoadRes(hInstance, 4141);
 
-    if (Game::usergame->GetPace() != steady)
+    if (usergame->GetPace() != steady)
         ShowWindow(GetDlgItem(hDlg, ID_STEADY), SW_HIDE);
-    if (Game::usergame->GetPace() != strenuous)
+    if (usergame->GetPace() != strenuous)
         ShowWindow(GetDlgItem(hDlg, ID_STRENUOUS), SW_HIDE);
-    if (Game::usergame->GetPace() != grueling)
+    if (usergame->GetPace() != grueling)
         ShowWindow(GetDlgItem(hDlg, ID_GRUELING), SW_HIDE);
 
     continueBtnUp.LoadRes(hInstance, 4142);
@@ -1039,45 +1237,23 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
     SetDlgControl(hDlg, ID_DROP, 5, 12);
     SetDlgControl(hDlg, ID_GUIDE, 5, 96);
     SetDlgControl(hDlg, ID_STATUS, 5, 180);
-#if __BORLANDC__ >= 0x500
-    if (Game::usergame->GetRations() == filling) {
+    if (usergame->GetRations() == filling)
         SetDlgControl(hDlg, ID_FILLING, 5, 264);
-    } else {
-        if (Game::usergame->GetRations() == meager)
-            SetDlgControl(hDlg, ID_MEAGER, 5, 264);
-        else
-            SetDlgControl(hDlg, ID_BARE_BONES, 5, 264);
-    }
-#else
-    if (Game::usergame->GetRations() == filling)
-        SetDlgControl(hDlg, ID_FILLING, 5, 264);
-    else if (Game::usergame->GetRations() == meager)
+    else if (usergame->GetRations() == meager)
         SetDlgControl(hDlg, ID_MEAGER, 5, 264);
     else
         SetDlgControl(hDlg, ID_BARE_BONES, 5, 264);
-#endif
     SetDlgControl(hDlg, ID_STORE, 5, 348);
 
     SetDlgControl(hDlg, ID_TRADE, 574, 12);
     SetDlgControl(hDlg, ID_TALK, 574, 96);
     SetDlgControl(hDlg, ID_REST, 574, 180);
-#if __BORLANDC__ >= 0x500
-    if (Game::usergame->GetPace() == steady) {
+    if (usergame->GetPace() == steady)
         SetDlgControl(hDlg, ID_STEADY, 574, 264);
-    } else {
-        if (Game::usergame->GetPace() == strenuous)
-            SetDlgControl(hDlg, ID_STRENUOUS, 574, 264);
-        else
-            SetDlgControl(hDlg, ID_GRUELING, 574, 264);
-    }
-#else
-    if (Game::usergame->GetPace() == steady)
-        SetDlgControl(hDlg, ID_STEADY, 574, 264);
-    else if (Game::usergame->GetPace() == strenuous)
+    else if (usergame->GetPace() == strenuous)
         SetDlgControl(hDlg, ID_STRENUOUS, 574, 264);
     else
         SetDlgControl(hDlg, ID_GRUELING, 574, 264);
-#endif
     SetDlgControl(hDlg, ID_HUNT, 574, 348);
 
     SetDlgControl(hDlg, ID_CONTINUE, 67, 210);
@@ -1094,7 +1270,7 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
     thermDIB.LoadRes(hInstance, 4251);
 
     // Recalculate the mileage for this party without advancing time.
-    Game::usergame->UpdateMiles(0);
+    usergame->UpdateMiles(0);
 
     // A stopped party can still be on the trail.
     simState = simstopped;
@@ -1103,7 +1279,7 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
     eventInProgress = 0;
     checkOutcome = 0;
     curTalker = 0;
-    if (!Game::usergame->MilesToNextLandmark()) {
+    if (!usergame->MilesToNextLandmark()) {
         atLandmark = 1;
 
         if (Main::musicOn && simState != simmoving)
@@ -1115,10 +1291,10 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
     UpdateTicCounts();
 
     // Install both the large scene and its approaching silhouette.
-    landmarkDisplay->Set(Route::landmark->GetSceneID(), Route::landmark->GetName(), 0);
-    trottyOx->SetLandmark(Main::hSuppInst, Route::landmark->GetLittleBmpID());
+    landmarkDisplay->Set(landmark->GetSceneID(), landmark->GetName(), 0);
+    trottyOx->SetLandmark(Main::hSuppInst, landmark->GetLittleBmpID());
     UpdateConditions(hDlg);
-    trailLog->AddEntry(Messages::usermessage.GetFinishedMessage(firstperson));
+    trailLog->AddEntry(usermessage.GetFinishedMessage(firstperson));
 
     // The modeless windows are created on demand. Their procedure
     // instances start out empty and are released by Cleanup.
@@ -1132,13 +1308,7 @@ void TravelClass::Init(HINSTANCE hInstance, HWND hDlg)
 
     lpGBDlgProc = 0;
     lpStatusDlgProc = 0;
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
     hTimer = SetTimer(hDlg, 4900, 50, 0);
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
     SetButtons(hDlg, 0);
 }
 
@@ -1171,11 +1341,11 @@ int TravelClass::InitRiverCrossing(HWND hDlg)
         UpdateConditions(hDlg);
 
         // Choose a dialog containing only the available paid services.
-        if (Route::landmark->FerryAvail() && Route::landmark->GuideAvail())
+        if (landmark->FerryAvail() && landmark->GuideAvail())
             dlgTemplate = kFerryOrGuide;
-        else if (Route::landmark->FerryAvail())
+        else if (landmark->FerryAvail())
             dlgTemplate = kFerryOnly;
-        else if (Route::landmark->GuideAvail())
+        else if (landmark->GuideAvail())
             dlgTemplate = kGuideOnly;
         else
             dlgTemplate = kNoAssistance;
@@ -1196,15 +1366,15 @@ int TravelClass::InitRiverCrossing(HWND hDlg)
         // A result of -1 asks for another choice. Positive values count days.
         days = SetupRiverCrossing(hDlg, method);
         while (days > 0) {
-            Game::usergame->DowngradeWagonCondition(waiting, 1);
+            usergame->DowngradeWagonCondition(waiting, 1);
             UpdateConditions(hDlg);
             WaitAtRiver(hDlg);
 
             // Charge a day of supplies without traveling any miles.
-            Game::usergame->ANewDay(0);
+            usergame->ANewDay(0);
             --days;
-            landmarkDisplay->Set(Route::landmark->GetSceneID(),
-                                 Route::landmark->GetName(), 1);
+            landmarkDisplay->Set(landmark->GetSceneID(),
+                                 landmark->GetName(), 1);
             DisplayOxBoxCondition(hDlg);
         }
     } while (days == -1 || method == waitandsee);
@@ -1215,9 +1385,9 @@ int TravelClass::InitRiverCrossing(HWND hDlg)
     Main::working = 1;
     SetCursor(LoadCursor(0, IDC_WAIT));
     if ((days = DoRiverCrossing(hDlg)) > 0)
-        Game::usergame->DowngradeWagonCondition(delayed, days);
+        usergame->DowngradeWagonCondition(delayed, days);
 
-    riverCrossing = new RiverCrossClass(hDlg, method, RiverModel::crossinganimation);
+    riverCrossing = new RiverCrossClass(hDlg, method, crossinganimation);
     Main::working = 0;
     SetCursor(LoadCursor(0, IDC_ARROW));
 
@@ -1225,10 +1395,10 @@ int TravelClass::InitRiverCrossing(HWND hDlg)
     atLandmark = 0;
 
     // The far bank is the start of the next leg.
-    Game::usergame->UpdateLandmark(0);
-    trottyOx->SetLandmark(Main::hSuppInst, Route::landmark->GetLittleBmpID());
+    usergame->UpdateLandmark(0);
+    trottyOx->SetLandmark(Main::hSuppInst, landmark->GetLittleBmpID());
     landmarkDisplay->Hide();
-    landmarkDisplay->Set(Route::landmark->GetSceneID(), Route::landmark->GetName(), 0);
+    landmarkDisplay->Set(landmark->GetSceneID(), landmark->GetName(), 0);
 
     // Resume the clock with the crossing still on screen.
     wagonState = rivercrossing;
@@ -1245,17 +1415,52 @@ int TravelClass::InitRiverCrossing(HWND hDlg)
     return 1;
 }
 
-#include "trail/travel_resume.inl"
+// Test whether mileage can advance on this tick. A party can
+// spend time at a landmark, resting or in the river without
+// making any progress on the map.
+int TravelClass::OnTheTrail()
+{
+    if (atLandmark == 0 &&
+        usergame->GetWagonCondition() == 0 &&
+        wagonState != rivercrossing &&
+        simState != simstopped &&  // A suspended trip still counts.
+        travelTics < travelTicsPerDay)
+        return 1;
+    else
+        return 0;
+}
+
+// At a landmark the wagon remains out of view. Restart the clock
+// to count down the rest days and enable the appropriate buttons.
+
+int TravelClass::RestAtLandmark(HWND hDlg)
+{
+
+    simState = simmoving;
+    SetButtons(hDlg, 1);
+    return 0;
+}
+
+// Restore the landmark tune when a dialog closes. The wagon must
+// be ready to travel and the selected MCI or MIDI device idle.
+// The caller handles restarting travel separately.
+void TravelClass::Resume(HWND hDlg)
+{
+
+    if (atLandmark && Main::musicOn && simState != simmoving) {
+        if (!usergame->GetWagonCondition()) {
+            if ((Main::cdROMversion && !mci_playing) ||
+                (!Main::cdROMversion && !midi_playing))
+                landmarkDisplay->PlayTune(hDlg);
+        }
+    }
+}
 
 // Refresh the controls for the current travel and crossing states.
 //
 // EnableWindow can dispatch messages. Read the pace and rations
 // again after changing the preceding controls, then update just
 // the visible button in each group.
-#if __BORLANDC__ >= 0x500
-#pragma option -O-
-#pragma option -2
-#endif
 void TravelClass::SetButtons(HWND hDlg, int redraw)
 {
     // A river crossing locks both action columns, including the current pace and ration.
@@ -1263,88 +1468,44 @@ void TravelClass::SetButtons(HWND hDlg, int redraw)
         EnableButton(GetDlgItem(hDlg, ID_DROP), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_STATUS), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_GUIDE), 0, redraw);
-#if __BORLANDC__ >= 0x500
-        if (Game::usergame->GetRations() == filling) {
+        if (usergame->GetRations() == filling) {
             EnableButton(GetDlgItem(hDlg, ID_FILLING), 0, redraw);
-        } else {
-            if (Game::usergame->GetRations() == meager)
-                EnableButton(GetDlgItem(hDlg, ID_MEAGER), 0, redraw);
-            else
-                EnableButton(GetDlgItem(hDlg, ID_BARE_BONES), 0, redraw);
-        }
-#else
-        if (Game::usergame->GetRations() == filling) {
-            EnableButton(GetDlgItem(hDlg, ID_FILLING), 0, redraw);
-        } else if (Game::usergame->GetRations() == meager)
+        } else if (usergame->GetRations() == meager)
             EnableButton(GetDlgItem(hDlg, ID_MEAGER), 0, redraw);
         else
             EnableButton(GetDlgItem(hDlg, ID_BARE_BONES), 0, redraw);
-#endif
         // The second column contains the pace button and three ways to spend time in camp.
         EnableButton(GetDlgItem(hDlg, ID_TALK), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_TRADE), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_REST), 0, redraw);
-#if __BORLANDC__ >= 0x500
-        if (Game::usergame->GetPace() == steady) {
+        if (usergame->GetPace() == steady) {
             EnableButton(GetDlgItem(hDlg, ID_STEADY), 0, redraw);
-        } else {
-            if (Game::usergame->GetPace() == strenuous)
-                EnableButton(GetDlgItem(hDlg, ID_STRENUOUS), 0, redraw);
-            else
-                EnableButton(GetDlgItem(hDlg, ID_GRUELING), 0, redraw);
-        }
-#else
-        if (Game::usergame->GetPace() == steady) {
-            EnableButton(GetDlgItem(hDlg, ID_STEADY), 0, redraw);
-        } else if (Game::usergame->GetPace() == strenuous)
+        } else if (usergame->GetPace() == strenuous)
             EnableButton(GetDlgItem(hDlg, ID_STRENUOUS), 0, redraw);
         else
             EnableButton(GetDlgItem(hDlg, ID_GRUELING), 0, redraw);
-#endif
 
         // Outside a crossing the same actions become available again.
     } else {
         EnableButton(GetDlgItem(hDlg, ID_DROP), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_STATUS), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_GUIDE), 1, redraw);
-#if __BORLANDC__ >= 0x500
-        if (Game::usergame->GetRations() == filling) {
+        if (usergame->GetRations() == filling) {
             EnableButton(GetDlgItem(hDlg, ID_FILLING), 1, redraw);
-        } else {
-            if (Game::usergame->GetRations() == meager)
-                EnableButton(GetDlgItem(hDlg, ID_MEAGER), 1, redraw);
-            else
-                EnableButton(GetDlgItem(hDlg, ID_BARE_BONES), 1, redraw);
-        }
-#else
-        if (Game::usergame->GetRations() == filling) {
-            EnableButton(GetDlgItem(hDlg, ID_FILLING), 1, redraw);
-        } else if (Game::usergame->GetRations() == meager)
+        } else if (usergame->GetRations() == meager)
             EnableButton(GetDlgItem(hDlg, ID_MEAGER), 1, redraw);
         else
             EnableButton(GetDlgItem(hDlg, ID_BARE_BONES), 1, redraw);
-#endif
         // Only one of the three pace controls is visible at a time.
         EnableButton(GetDlgItem(hDlg, ID_TALK), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_TRADE), 1, redraw);
         EnableButton(GetDlgItem(hDlg, ID_REST), 1, redraw);
-#if __BORLANDC__ >= 0x500
-        if (Game::usergame->GetPace() == steady) {
+        if (usergame->GetPace() == steady) {
             EnableButton(GetDlgItem(hDlg, ID_STEADY), 1, redraw);
-        } else {
-            if (Game::usergame->GetPace() == strenuous)
-                EnableButton(GetDlgItem(hDlg, ID_STRENUOUS), 1, redraw);
-            else
-                EnableButton(GetDlgItem(hDlg, ID_GRUELING), 1, redraw);
-        }
-#else
-        if (Game::usergame->GetPace() == steady) {
-            EnableButton(GetDlgItem(hDlg, ID_STEADY), 1, redraw);
-        } else if (Game::usergame->GetPace() == strenuous)
+        } else if (usergame->GetPace() == strenuous)
             EnableButton(GetDlgItem(hDlg, ID_STRENUOUS), 1, redraw);
         else
             EnableButton(GetDlgItem(hDlg, ID_GRUELING), 1, redraw);
-#endif
     }
 
     // Handle the hunting button separately. The crossing state
@@ -1360,28 +1521,14 @@ void TravelClass::SetButtons(HWND hDlg, int redraw)
     // Only a stopped or suspended party can enter a store.
     if ((simState == simstopped || simState == simsuspended) &&
         atLandmark &&
-        (Route::landmark->GetLandmarkType() == fort ||
-         Game::usergame->GetNextLandmark() == independence))
+        (landmark->GetLandmarkType() == fort ||
+         usergame->GetNextLandmark() == independence))
         // Independence has a store even though it is not a fort.
         EnableButton(GetDlgItem(hDlg, ID_STORE), 1, redraw);
     else
         EnableButton(GetDlgItem(hDlg, ID_STORE), 0, redraw);
 
     // Neither Continue nor Time Out can interrupt a river crossing.
-#if __BORLANDC__ >= 0x500
-    if (wagonState == setuprivercrossing || wagonState == rivercrossing) {
-        EnableButton(GetDlgItem(hDlg, ID_CONTINUE), 0, redraw);
-        EnableButton(GetDlgItem(hDlg, ID_TIMEOUT), 0, redraw);
-        return;
-    }
-    if (simState == simstopped) {
-        EnableButton(GetDlgItem(hDlg, ID_CONTINUE), 1, redraw);
-        EnableButton(GetDlgItem(hDlg, ID_TIMEOUT), 0, redraw);
-    } else {
-        EnableButton(GetDlgItem(hDlg, ID_CONTINUE), 0, redraw);
-        EnableButton(GetDlgItem(hDlg, ID_TIMEOUT), 1, redraw);
-    }
-#else
     if (wagonState == setuprivercrossing || wagonState == rivercrossing) {
         EnableButton(GetDlgItem(hDlg, ID_CONTINUE), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_TIMEOUT), 0, redraw);
@@ -1392,7 +1539,6 @@ void TravelClass::SetButtons(HWND hDlg, int redraw)
         EnableButton(GetDlgItem(hDlg, ID_CONTINUE), 0, redraw);
         EnableButton(GetDlgItem(hDlg, ID_TIMEOUT), 1, redraw);
     }
-#endif
 }
 
 // Select the travel tune by pace. The CD still makes these calls
@@ -1403,23 +1549,12 @@ void TravelClass::SetTunes(HWND hDlg)
     if (!Main::cdROMversion)
         return;
 
-#if __BORLANDC__ >= 0x500
-    if (Game::usergame->GetPace() == steady) {
+    if (usergame->GetPace() == steady) {
         OpenMidi(hDlg, (signed char *)"steady.mid");
-        return;
-    }
-    if (Game::usergame->GetPace() == strenuous)
+    } else if (usergame->GetPace() == strenuous)
         OpenMidi(hDlg, (signed char *)"stren.mid");
     else
         OpenMidi(hDlg, (signed char *)"grueling.mid");
-#else
-    if (Game::usergame->GetPace() == steady) {
-        OpenMidi(hDlg, (signed char *)"steady.mid");
-    } else if (Game::usergame->GetPace() == strenuous)
-        OpenMidi(hDlg, (signed char *)"stren.mid");
-    else
-        OpenMidi(hDlg, (signed char *)"grueling.mid");
-#endif
 
 }
 
@@ -1435,11 +1570,11 @@ void TravelClass::Stop(HWND hDlg)
     simState = simstopped;
     SetButtons(hDlg, 1);
 
-    if (MidiDevice::midi_playing)
+    if (midi_playing)
         StopMidi();
     if (Main::cdROMversion)
         CloseMCI();
-    else if (MidiDevice::midi_playing)
+    else if (midi_playing)
         CloseMidi();
     UpdateConditions(hDlg);
 }
@@ -1447,9 +1582,6 @@ void TravelClass::Stop(HWND hDlg)
 // Pause for a command or event. Preserve a deliberate stop so
 // closing a dialog cannot start the wagon by itself.
 
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 void TravelClass::Suspend(HWND hDlg)
 {
     if (simState != simstopped)
@@ -1458,7 +1590,74 @@ void TravelClass::Suspend(HWND hDlg)
         StopMidi();
 }
 
-#include "trail/travel_update.inl"
+// Process one tick of the running simulation.
+//
+// Three counters have different roles.
+//
+//     tics         Timer messages, including time spent stopped.
+//     trailTics    Progress through the current phase or wait.
+//     travelTics   Distance covered in the current travel day.
+//
+// Estimate the position before changing phases. A transition into
+// night can leave the scene animated while the remaining travel
+// time has already run out.
+void TravelClass::Update(HWND hDlg)
+{
+    int estMilesToNextLandmark;
+    int estMileMark;
+
+    UpdateTicCounts();
+
+    // Use the current settings, which may have changed in a dialog.
+    EstimateDistance(&estMilesToNextLandmark, &estMileMark);
+
+    // During a crossing the river animation owns the route transition.
+    if (atLandmark == 0 &&
+        wagonState != rivercrossing &&
+        wagonState != setuprivercrossing &&
+        travelTics < travelTicsPerDay) {
+        CheckLocation(hDlg, &estMilesToNextLandmark);
+    }
+
+    // CheckLocation may have set atLandmark. The Barlow road
+    // posts an arrival directly to the valley window, bypassing
+    // the usual landmark display.
+    if (atLandmark &&
+        wagonState != rivercrossing &&
+        wagonState != setuprivercrossing &&
+        !usergame->GetWagonCondition() &&
+        travelTics < travelTicsPerDay) {
+
+        if (landmark->GetLandmarkID() != barlow_toll_road)
+            ArrivedAtLandmark(hDlg);
+
+        // The next timer message will see the stopped state.
+    } else {
+
+        if (wagonState == rivercrossing) {
+            UpdateRiverCrossing(hDlg);
+        } else {
+            if ((usergame->GetWagonCondition() & resting) || (usergame->GetWagonCondition() & delayed)) {
+                UpdateWaitDay(hDlg);
+            } else if (timeOfDay < 2)
+                UpdateHalfDay(hDlg);
+            else
+                // Sunset and night use the shorter timer.
+                UpdateHalfNight(hDlg);
+        }
+    }
+
+    if (OnTheTrail() != 0) {
+        if (++travelTics >= travelTicsPerDay)
+            // The wagon has reached its camping time.
+            UpdateConditions(hDlg);
+    }
+    ++trailTics;
+
+    // A phase change can have stopped travel since the first test.
+    if (OnTheTrail() != 0 && ticsPerMile > 0)
+        map->Update(hDlg, estMileMark);
+}
 
 // Refresh the conditions panel and the text fields beside the map.
 //
@@ -1472,11 +1671,11 @@ void TravelClass::UpdateConditions(HWND hDlg)
     signed char oldText[40];
 
     // The simulated date changes at the start of a new day.
-    strncpy(text, Game::usergame->SimTime.GetDate(), sizeof text - 1);
+    strncpy(text, usergame->SimTime.GetDate(), sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_DATE), oldText, sizeof oldText - 1);
     if (strcmp(text, oldText))
         SetWindowText(GetDlgItem(hDlg, ID_DATE),
-                      Game::usergame->SimTime.GetDate());
+                      usergame->SimTime.GetDate());
 
     // Both images use the game palette.
     HDC hDC = GetDC(hDlg);
@@ -1490,14 +1689,14 @@ void TravelClass::UpdateConditions(HWND hDlg)
     int miles;
     memset(text, 0, sizeof text);
     strcpy(text, "To ");
-    LoadString(Main::hSuppInst, Route::landmark->GetShortName(),
+    LoadString(Main::hSuppInst, landmark->GetShortName(),
                text + 3, sizeof text - 5);
     strcat(text, ":");
     GetWindowText(GetDlgItem(hDlg, ID_DESTINATION), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_DESTINATION), text);
     memset(text, 0, sizeof text);
-    miles = Game::usergame->MilesToNextLandmark();
+    miles = usergame->MilesToNextLandmark();
     if (miles < 0)
         miles = 0;
     itoa(miles, text, 10);
@@ -1507,21 +1706,21 @@ void TravelClass::UpdateConditions(HWND hDlg)
 
     // The total reflects the mileage already credited to the journey.
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetTotalMiles(), text, 10);
+    itoa(usergame->GetTotalMiles(), text, 10);
     GetWindowText(GetDlgItem(hDlg, ID_MILES_TRAVELED), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_MILES_TRAVELED), text);
 
     // Count both stored food and perishables.
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetFood() + Game::usergame->GetPerishableFood(), text, 10);
+    itoa(usergame->GetFood() + usergame->GetPerishableFood(), text, 10);
     GetWindowText(GetDlgItem(hDlg, ID_FOOD), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_FOOD), text);
 
     // The group health rating selects a string from the health table.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_GROUP_HEALTH + Game::usergame->GetGroupHealthID(),
+    LoadString(Main::hInstance, IDS_GROUP_HEALTH + usergame->GetGroupHealthID(),
                text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_HEALTH), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
@@ -1529,7 +1728,7 @@ void TravelClass::UpdateConditions(HWND hDlg)
 
     // Ration values index the same names used for the journal.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_RATIONS + Game::usergame->GetRations(),
+    LoadString(Main::hInstance, IDS_RATIONS + usergame->GetRations(),
                text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_RATIONS), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
@@ -1537,7 +1736,7 @@ void TravelClass::UpdateConditions(HWND hDlg)
 
     // The pace setting also has a matching group of captions.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_PACE + Game::usergame->GetPace(),
+    LoadString(Main::hInstance, IDS_PACE + usergame->GetPace(),
                text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_PACE), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
@@ -1545,51 +1744,21 @@ void TravelClass::UpdateConditions(HWND hDlg)
 
     // The game supplies a string ID for the current weight category.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, Game::usergame->GetWagonWeightStr(), text, sizeof text - 1);
+    LoadString(Main::hInstance, usergame->GetWagonWeightStr(), text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_WEIGHT), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_WEIGHT), text);
     // A stop takes priority over the wagon flags. Once the
     // travel day ends, Camping takes priority over Waiting.
     memset(text, 0, sizeof text);
-#if __BORLANDC__ >= 0x500
-    // Keep the long state test in branches that BC5 can encode with
-    // the same short jumps and independent SetWindowText calls.
-    if (simState == simstopped)
-        goto stopped;
-    {
-        if (Game::usergame->GetWagonCondition() & resting)
-            SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Resting");
-        else {
-            if (Game::usergame->GetWagonCondition() & delayed)
-                SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Delayed");
-            else {
-                if (travelTics >= travelTicsPerDay)
-                    SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Camping");
-                else {
-                    if (Game::usergame->GetWagonCondition() & waiting)
-                        SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Waiting");
-                    else {
-                        if (wagonState == wagonmoving)
-                            SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Moving");
-                        else
-                            SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "River-crossing");
-                    }
-                }
-            }
-        }
-    }
-    goto refresh;
-stopped:
-#else
     if (simState != simstopped) {
-        if (Game::usergame->GetWagonCondition() & resting)
+        if (usergame->GetWagonCondition() & resting)
             SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Resting");
-        else if (Game::usergame->GetWagonCondition() & delayed)
+        else if (usergame->GetWagonCondition() & delayed)
             SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Delayed");
         else if (travelTics >= travelTicsPerDay)
             SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Camping");
-        else if (Game::usergame->GetWagonCondition() & waiting)
+        else if (usergame->GetWagonCondition() & waiting)
             SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Waiting");
         else if (wagonState == wagonmoving)
             SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Moving");
@@ -1597,37 +1766,43 @@ stopped:
             // The remaining wagon states belong to the river.
             SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "River-crossing");
     } else
-#endif
         SetWindowText(GetDlgItem(hDlg, ID_WAGON_STATE), "Stopped");
 
     // Modeless status updates run after the current message.
-#if __BORLANDC__ >= 0x500
-refresh:
-#endif
     if (IsWindow(Main::hNonModalChild2))
         PostMessage(Main::hNonModalChild2, OTM_REFRESH_STATUS, 0, 0L);
 }
 
-#include "trail/travel_day.inl"
+// Advance at the midpoint of the day and again at sunset.
+//
+// Only the midday transition generates events here. After that
+// transition reset the phase counter so the afternoon gets a full
+// half day of its own.
+int TravelClass::UpdateHalfDay(HWND hDlg)
+{
+
+    if (trailTics % ticsPerHalfDay == 0) {
+        ++timeOfDay;
+        if (timeOfDay == 1) {
+            GenerateRandomEvents(hDlg, timeOfDay);
+            trailTics = 1;
+        }
+        UpdateConditions(hDlg);
+    }
+    return 0;
+}
 
 // The first night transition checks for events. The next one
 // credits the fraction of the day spent traveling and starts a
 // new morning at the current location.
 int TravelClass::UpdateHalfNight(HWND hDlg)
 {
-#if __BORLANDC__ >= 0x500
-    // BC5 needs a short exit for a tick that leaves the phase unchanged.
-    if (trailTics % ticsPerHalfNight != 0)
-        return 0;
-    {
-#else
     if (trailTics % ticsPerHalfNight == 0) {
-#endif
         ++timeOfDay;
         if (timeOfDay == night) {
             GenerateRandomEvents(hDlg, timeOfDay);
         } else if (timeOfDay > night) {
-            Game::usergame->ANewDay(travelTics * 100 / travelTicsPerDay);
+            usergame->ANewDay(travelTics * 100 / travelTicsPerDay);
             timeOfDay = earlyAM;
             GenerateRandomEvents(hDlg, timeOfDay);
             tics = travelTics = 1;
@@ -1639,7 +1814,65 @@ int TravelClass::UpdateHalfNight(HWND hDlg)
     return 0;
 }
 
-#include "trail/travel_clock.inl"
+// At the end of the animation apply the result before checking
+// for survivors. Only a surviving party can receive a new event.
+// A party with no survivors returns to the main window for the death dialog.
+int TravelClass::UpdateRiverCrossing(HWND hDlg)
+{
+
+    if (trailTics % ticsPerRiverCrossing == 0) {
+        Stop(hDlg);
+        HandleRiverCrossingResults(hDlg);
+
+        if (!usergame->PeopleCount()) {
+            PostMessage(GetParent(hDlg), OTM_SHOW_DEATH, 0, 0L);
+        } else {
+
+            GenerateRandomEvents(hDlg, 0);
+            travelTics = trailTics = 1;
+        }
+    }
+    return 0;
+}
+
+// Convert simulation speed and pace into timer intervals.
+//
+// Waiting days and river animations have fixed durations. For
+// ordinary travel, the speed setting scales the daylight period
+// and the two night phases. Pace determines how much of the
+// first night phase the party can use for travel.
+void TravelClass::UpdateTicCounts()
+{
+
+    ticsPerWaitDay = 25;
+    ticsPerRiverCrossing = 110;
+
+    // Each WM_TIMER interval represents 50 milliseconds.
+    ticsPerHalfDay = Main::simSpeed * 500 / 50;
+
+    // The sunset transition lasts three times as long as the
+    // second half of the night. Update recalculates this interval
+    // on each tick, including the first tick of a new phase.
+    if (timeOfDay <= 2)
+        ticsPerHalfNight = Main::simSpeed * 9;
+    else
+        ticsPerHalfNight = Main::simSpeed * 3;
+
+    // A steady party stops at sunset. Faster parties travel later.
+    if (usergame->GetPace() == steady)
+        // Use both daylight intervals and none of the night.
+        travelTicsPerDay = ticsPerHalfDay * 2;
+    else if (usergame->GetPace() == strenuous)
+        travelTicsPerDay = 2 * ticsPerHalfDay + ticsPerHalfNight / 4;
+    else
+        travelTicsPerDay = 2 * ticsPerHalfDay + ticsPerHalfNight;
+
+    // At the start of a journey, use a twenty-mile day.
+    if (usergame->GetMilesToday() == 0)
+        ticsPerMile = travelTicsPerDay / 20;
+    else
+        ticsPerMile = travelTicsPerDay / usergame->GetMilesToday();
+}
 
 // Spend a full day resting or delayed. Run the midday, night and
 // morning events in order. When the delay ends, a party at a
@@ -1647,23 +1880,17 @@ int TravelClass::UpdateHalfNight(HWND hDlg)
 int TravelClass::UpdateWaitDay(HWND hDlg)
 {
 
-#if __BORLANDC__ >= 0x500
-    if (trailTics % ticsPerWaitDay != 0)
-        return 0;
-    {
-#else
     if (trailTics % ticsPerWaitDay == 0) {
-#endif
         GenerateRandomEvents(hDlg, midday);
         GenerateRandomEvents(hDlg, night);
-        Game::usergame->ANewDay(travelTics * 100 / travelTicsPerDay);
+        usergame->ANewDay(travelTics * 100 / travelTicsPerDay);
         GenerateRandomEvents(hDlg, earlyAM);
-        landmarkDisplay->Set(Route::landmark->GetSceneID(),
-                             Route::landmark->GetName(), 1);
+        landmarkDisplay->Set(landmark->GetSceneID(),
+                             landmark->GetName(), 1);
         DisplayOxBoxCondition(hDlg);
         tics = travelTics = trailTics = 1;
         timeOfDay = midday;
-        if (!Game::usergame->GetWagonCondition()) {
+        if (!usergame->GetWagonCondition()) {
 
             if (atLandmark) {
 
@@ -1671,7 +1898,7 @@ int TravelClass::UpdateWaitDay(HWND hDlg)
                 Stop(hDlg);
             } else {
                 if (Main::cdROMversion && Main::musicOn) {
-                    if (MidiDevice::midi_playing)
+                    if (midi_playing)
                         PlayMidi(-1L);
                     else {
                         CloseMCI();
@@ -1728,9 +1955,9 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
     case MM_MCINOTIFY:
         // Only the sequencer device can request a restart here.
         if (wParam == MCI_NOTIFY_SUCCESSFUL &&
-            LOWORD(lParam) == MidiDevice::midi_open.wDeviceID) {
+            LOWORD(lParam) == midi_open.wDeviceID) {
 
-            if (Main::cdROMversion && MidiDevice::midi_playing && Main::musicOn) {
+            if (Main::cdROMversion && midi_playing && Main::musicOn) {
                 CloseMCI();
                 PlayMidi(0);
             }
@@ -1797,7 +2024,7 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
                 SelectObject(wParam, Main::hFont);
                 break;
             case ID_FOOD:
-                if (Game::usergame->GetTotalFood() < 100) {
+                if (usergame->GetTotalFood() < 100) {
                     SetTextColor(wParam, RGB(255, 0, 0));
                     SelectObject(wParam, Main::hFont);
                 } else {
@@ -1806,7 +2033,7 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
                 }
                 break;
             case ID_HEALTH:
-                if (Game::usergame->GetGroupHealthID() == verypoorhealth) {
+                if (usergame->GetGroupHealthID() == verypoorhealth) {
                     SetTextColor(wParam, RGB(255, 0, 0));
                     SelectObject(wParam, Main::hFont);
                 } else {
@@ -1815,7 +2042,7 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
                 }
                 break;
             case ID_WEIGHT:
-                if (Game::usergame->GetWagonWeight() > 3000) {
+                if (usergame->GetWagonWeight() > 3000) {
                     SetTextColor(wParam, RGB(255, 0, 0));
                     SelectObject(wParam, Main::hFont);
                 } else {
@@ -1853,13 +2080,7 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
 
         // The CD also saves dis after drawing and never reads it again.
         DrawBtn(hDlg, (LPDRAWITEMSTRUCT)lParam, wParam);
-#if __BORLANDC__ >= 0x500
-        // Later compilers reject an initializer crossed by the next case.
-        LPDRAWITEMSTRUCT dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#else
         LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         return 1;
     case WM_TIMER:
 
@@ -1894,32 +2115,32 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
     case OTM_TRAIL_EVENT:
 
         // Skip the grave marker event when epitaphs are off.
-        if (Events::currentevent.eventID == 12 &&
+        if (currentevent.eventID == 12 &&
             !Main::enableEpitaphs)
             return 1;
 
         oldSimState = traveling->simState;
-        if (Events::currentevent.eventID > 0) {
+        if (currentevent.eventID > 0) {
             traveling->Suspend(hDlg);
             traveling->eventInProgress = 1;
             traveling->UpdateConditions(hDlg);
             traveling->DisplayOxBoxCondition(hDlg);
             if (traveling->checkOutcome &&
-                Events::currentevent.answer > 0) {
-                OTMessageBox(hDlg, Events::currentevent.summary, "", 0);
+                currentevent.answer > 0) {
+                OTMessageBox(hDlg, currentevent.summary, "", 0);
                 traveling->checkOutcome = 0;
             } else {
                 UINT dlgTemplate;
-                if (Events::currentevent.answer == -1) {
+                if (currentevent.answer == -1) {
 
-                    if (Events::currentevent.guidebookpage > -1)
+                    if (currentevent.guidebookpage > -1)
                         // Template 249 includes a guidebook button.
                         dlgTemplate = 249;
                     else
                         dlgTemplate = 248;
                 } else {
 
-                    if (Events::currentevent.guidebookpage > -1)
+                    if (currentevent.guidebookpage > -1)
                         // Use the guidebook version of the choice dialog.
                         dlgTemplate = 247;
                     else
@@ -1927,12 +2148,12 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
                 }
                 ShowModalDialog(Main::hInstance, hDlg,
                                 (DLGPROC)EventDlgProc, dlgTemplate, -1);
-                if (Events::currentevent.answer > 0)
+                if (currentevent.answer > 0)
                     traveling->checkOutcome = 1;
                 else
                     traveling->checkOutcome = 0;
             }
-            if (!Game::usergame->GetWagonCondition())
+            if (!usergame->GetWagonCondition())
                 traveling->eventInProgress = 0;
 
             if (!atLandmark && oldSimState == simmoving)
@@ -1944,13 +2165,13 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
                 traveling->simState = simmoving;
 
             // Some events supply only a dialog and leave no journal text.
-            if (*Events::currentevent.logsummary)
-                traveling->trailLog->AddEntry(Events::currentevent.logsummary);
+            if (*currentevent.logsummary)
+                traveling->trailLog->AddEntry(currentevent.logsummary);
         }
         return 1;
     case OTM_PAUSE_AUDIO:
 
-        if (MidiDevice::midi_playing)
+        if (midi_playing)
             CloseMidi();
         if (Main::cdROMversion)
             CloseMCI();  // Fall through to pause the simulation.
@@ -2015,16 +2236,6 @@ void DrawBtn(HWND hDlg, LPDRAWITEMSTRUCT dis, UINT id)
             traveling->DrawBtnUp(dis->hDC, id);
         break;
     case ODA_SELECT:
-#if __BORLANDC__ >= 0x500
-        if (dis->itemState & ODS_SELECTED) {
-            traveling->DrawBtnDown(dis->hDC, id);
-        } else {
-            if (dis->itemState & ODS_DISABLED)
-                traveling->DrawBtnDim(dis->hDC, id);
-            else
-                traveling->DrawBtnUp(dis->hDC, id);
-        }
-#else
         if (dis->itemState & ODS_SELECTED)
             // Show the pressed bitmap while the button is held.
             traveling->DrawBtnDown(dis->hDC, id);
@@ -2033,7 +2244,6 @@ void DrawBtn(HWND hDlg, LPDRAWITEMSTRUCT dis, UINT id)
         else
             // Releasing an enabled button restores its normal image.
             traveling->DrawBtnUp(dis->hDC, id);
-#endif
         break;
     }
 }
@@ -2042,10 +2252,6 @@ void DrawBtn(HWND hDlg, LPDRAWITEMSTRUCT dis, UINT id)
 //
 // Map the text fields and owner-drawn buttons using the current
 // dialog base units before loading the travel graphics.
-#if __BORLANDC__ >= 0x500
-// BC5 would otherwise merge calls in the dialog and command handlers.
-#pragma option -Od
-#endif
 void InitTravelDlg(HWND hDlg)
 {
     int i;
@@ -2125,7 +2331,7 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
     oldSimState = traveling->simState;
     traveling->Suspend(hDlg);
     if (Main::cdROMversion) {
-        if (PlaybackStatus::mci_playing)
+        if (mci_playing)
             CloseMCI();
     } else
         CloseMidi();
@@ -2138,17 +2344,17 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
         // Dropping supplies can make travel possible again.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
         break;
     case ID_GUIDE:
 
-        traveling->DoGuideBook(hDlg, Route::landmark->GuideBookPage());
+        traveling->DoGuideBook(hDlg, landmark->GuideBookPage());
 
         // Reading the guide does not itself change the route.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
         break;
     case ID_STATUS:
@@ -2170,12 +2376,12 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
         // The dialog can return without changing the ration level.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
         break;
     case ID_STORE:
 
-        if (!atLandmark || !Route::landmark->GetStoreBmpID()) {
+        if (!atLandmark || !landmark->GetStoreBmpID()) {
 
             OTMessageBox(hDlg, OT_TEXT_NO_STORE, "Store", 0);
         } else {
@@ -2189,7 +2395,7 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
         // The exchange may have supplied a needed part.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
         break;
     case ID_TALK:
@@ -2199,7 +2405,7 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
         // Return to the same scene after the conversation.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
 
         break;
@@ -2210,7 +2416,7 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
         // An accepted rest can start its own whole-day clock.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
         break;
     case ID_STEADY:
@@ -2222,47 +2428,39 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
         // Recompute the travel intervals after a pace change.
         if (oldSimState == simmoving)
             if (!atLandmark ||
-                (atLandmark && Game::usergame->GetWagonCondition()))
+                (atLandmark && usergame->GetWagonCondition()))
                 traveling->Continue(hDlg);
         break;
     case ID_HUNT:
 
-#if __BORLANDC__ >= 0x500
-        // Separate the assignment in BC5 because more case labels follow.
-        int cantHunt;
-#else
         int cantHunt = 1;
-#endif
         signed char header[10];
         signed char text[80];
 
-#if __BORLANDC__ >= 0x500
-        cantHunt = 1;
-#endif
         memset(text, 0, sizeof(text));
         LoadString(Main::hInstance, 0x3d4, header, 9);
         if (atLandmark) {
             LoadString(Main::hInstance, 0x3d5, text, 79);
             OTMessageBox(hDlg, text, header, 0);
 
-        } else if (DisplayMode::video_256 && traveling->timeOfDay >= sunset) {
+        } else if (video_256 && traveling->timeOfDay >= sunset) {
             LoadString(Main::hInstance, 0x3d6, text, 79);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (Game::usergame->GetWeather() == veryrainy ||
-                   Game::usergame->GetWeather() == thunderstorm) {
+        } else if (usergame->GetWeather() == veryrainy ||
+                   usergame->GetWeather() == thunderstorm) {
             LoadString(Main::hInstance, 0x3d7, text, 79);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (Game::usergame->GetWeather() == verysnowy ||
-                   Game::usergame->GetWeather() == blizzard) {
+        } else if (usergame->GetWeather() == verysnowy ||
+                   usergame->GetWeather() == blizzard) {
             LoadString(Main::hInstance, 0x3d8, text, 79);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (Game::usergame->GetWeather() == hail) {
+        } else if (usergame->GetWeather() == hail) {
             LoadString(Main::hInstance, 0x3d9, text, 79);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (Game::usergame->GetWeather() == duststorm) {
+        } else if (usergame->GetWeather() == duststorm) {
             LoadString(Main::hInstance, 0x3da, text, 79);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (Game::usergame->GetWeather() == fog) {
+        } else if (usergame->GetWeather() == fog) {
             LoadString(Main::hInstance, 0x3db, text, 79);
             OTMessageBox(hDlg, text, header, 0);
         } else {
@@ -2275,8 +2473,8 @@ long ProcessTrvCommand(HWND hDlg, unsigned int wParam, long lParam)
             PostMessage(GetParent(hDlg), OTM_START_HUNT, 0, 0);
             traveling->Stop(hDlg);
 
-            Game::usergame->DowngradeWagonCondition(delayed, 1);
-            Game::usergame->ANewDay(traveling->travelTics * 100 / traveling->travelTicsPerDay);
+            usergame->DowngradeWagonCondition(delayed, 1);
+            usergame->ANewDay(traveling->travelTics * 100 / traveling->travelTicsPerDay);
             traveling->tics = traveling->travelTics = 1;
         }
         break;

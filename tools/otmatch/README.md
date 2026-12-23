@@ -1,9 +1,35 @@
-# Build and comparison tools
+# Reconstruction and verification tools
 
-Start with the [build guide](../../src/README.MD). Each driver invokes the matching compiler and checks its own outputs.
+For a normal build use the [period build guide](../period/README.md). GNU Make runs the Windows command files or the Mac shell drivers under `tools/period`. Win95 reads [the module definition](oregon.def) here. Win16 reads [the recovered source dates](win16/bc31-source-dates.csv) for staged copies. The period builds never invoke the Python or PowerShell drivers in this directory.
 
-* [Windows 95](build-release-win32.ps1) builds the comparison DLLs, then links the products from the [product manifest](vc4-exe-product-sources.txt). The [function manifest](functions.vc40-real-cpp.csv) maps both shipped images. The [report generator](gen_decomp_dev_report.py) uses the final unmasked results and [per-function instruction counts](win32-progress.csv).
-* [Windows 3.1](win16/build-release-win16.py) assembles the recovered compiler units, builds both links and checks the [debug declarations](win16/check_bc31_declarations.py).
-* [Macintosh](build-release-mac.py) runs the offline compilers, links code and data and produces a [resource map and inspection fork](../../docs/recovery/mac-build.md).
+## What the separate reconstruction uses
 
-Both Windows drivers read the original English messages with [cd_messages.py](cd_messages.py). It checks the CD image digest before looking up text. The Win95 build expands the message names in private source copies under the output directory. A forced include changes VC4 code generation in 40 of the tracked functions. The DOS build substitutes the same named constants while staging source files, preserving Borland's header list and line numbers. The Mac build reads two button faces and two alerts from the local resource fork. None of these steps imports executable instructions.
+The [source makefile](../../src/MAKEFILE) selects these drivers when you request `reconstruct`. Follow the [reference CD guide](../../src/README.MD) or [earlier edition guide](../../docs/recovery/mac-diskette.md) for commands. The old MPW object checks depend on the earlier versions of several sources. [The Mac guide](../../docs/recovery/mac-build.md) explains how they are kept separate from the current build.
+
+| Target | Driver and work beyond a direct vendor link |
+| --- | --- |
+| `win16`, `win16-dll` | [Windows 3.1](win16/build-release-win16.py) checks Borland declarations, prepares the [link inputs](win16/build_bc31.py), and uses a [DLL writer](win16/link_dll.py). The IDE path also [converts debug declarations](win16/link_bc31_declarations.py) before linking. |
+| `mac` | [Mac CD](build-release-mac.py) drives MPW, [resolves the CODE resources](link_mac_code.py) and [writes the fork](mac_resource_fork.py). The media supplies [two button images, a palette and 13 messages](../../docs/recovery/mac-build.md#data-read-from-the-supplied-cd) as well as the non-program resources. |
+| `mac10`, `mac12`, `mac13` | [Diskette and demo](build_mac10.py) use the selected edition’s object layout, [initialized data](mac10_data.py) and resource map. |
+| `cd11` | [1995 disc](build_cd11.py) invokes both the Win16 IDE and Mac CD reconstructions and checks the earlier packaging. |
+
+The [period message reader](../period/messages.c) expands 74 original interface strings per Windows edition in temporary source copies. The older Win16 workflow uses [cd_messages.py](cd_messages.py).
+
+Several files called `check_*` supply code for the reconstruction itself. For example, the Mac drivers import the resource reader from [check_mac_comparison.py](check_mac_comparison.py). [prepare_mps.py](prepare_mps.py) is used once when preparing the Macintosh emulator.
+
+## Independent checks and reports
+
+For [DOS Deluxe](../../src/otdos/README.md), the [DOS verifier](dos/verify_dos.py) identifies three installed versions and compares the complete EXE, including overlays. `make identify TARGET=dos30` checks the input only. `make verify TARGET=dos30` also requires a separately rebuilt executable.
+
+Use [`make compare-objects TARGET=dos30`](dos/compare_objects.py) after compiling the DOS modules. It compares the resident code and overlays separately, checks the overlay entry offsets and counts every difference. It separates bytes in fields marked for the linker, confirmed local call changes and other differences. Where the layouts agree, it checks the destinations of calls and callbacks. It also checks that references to shared data agree with the positions of the variables in their defining objects. If a full or partial link exists, it checks the six calls from the audio and file interfaces into the memory manager. With a complete EXE it also compares linked overlay bodies at their respective starting positions. It reports changes in size, entry order or relocation lists separately. Only `verify` checks the whole file at its original offsets.
+
+- Run [the read-only target check](verify_period.py) with `make verify TARGET=win32` or the target you built. For more detail, [verify_cd_images.py](verify_cd_images.py) reports Windows hashes and [check_mac_comparison.py](check_mac_comparison.py) breaks down Mac resource fork differences.
+- Check the [source trees](check_source_trees.py), [comments](check_comments.py), [Win95 declarations](check_vc4_declarations.py), [product sources](audit-vc4-product-sources.ps1) and [historical address masks](audit-function-masks.ps1). The [matcher tests](test-verification-contract.ps1) exercise the verifier with synthetic inputs.
+- The [Mac assembly study](../../docs/recovery/mac-assembly-review.md) and [Windows sprite study](../../docs/recovery/win95-sprite-loops-2026-12-14.md) document the optional behavior tests.
+- `make report` runs the [Win95 report generator](gen_decomp_dev_report.py) after the direct build. It reads both VC4 outputs and their maps, the original files, the [function manifest](functions.vc40-real-cpp.csv) and the [instruction counts](win32-progress.csv). It ignores the manifest’s old comparison masks. GitHub checks the saved report without game media.
+
+See [file formats](../../docs/file-formats.md) to read the data and [source evidence](../../docs/recovery/source-hygiene.md) to understand the decompilation.
+
+## Reading the Win95 manifest
+
+`expected_status` is the target for each range. The [report](../../build/report.json) gives the measured result. Older notes describe tests that allowed operands such as addresses to change. The `historical_mask` column preserves those ranges for the audit. Neither the report nor the [second range checker](match-functions.ps1) skips these bytes when reading this manifest. The direct build uses each source file’s basename for its object. Both checkers resolve the older directory-qualified names to those objects.

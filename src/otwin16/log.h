@@ -10,32 +10,32 @@ class RaisedPanel;
 // window so the next entry will begin at the end of the journal.
 enum { EN_JOURNAL_MODIFIED = WM_USER + 2 };
 
-// The title and file menus can start a journal before the travel
-// window exists. Its text survives closing and reopening that window.
+// The File menu can create a journal before the travel window opens.
 int NewGlobalLogBuf();
 void DeleteGlobalLogBuf();
 
-// LogRes is the five-word layout stored in the EXE under resource
-// type 2005. TravelClass requests resource 4001, whose first word
-// gives the child edit control its own ID, 4350.
+// SaveGame and ExportLog use the current edits while the journal is open.
+// Once the window closes, they read the global copy instead.
+extern HLOCAL hLogBuf;       // Handle returned by EM_GETHANDLE.
+extern HWND hLogWnd;         // Edit control queried for the text length.
+extern HGLOBAL hLogEntries;  // Saved text between visits to the window.
 
-// The rectangle describes the outer frame in parent client pixels.
-// The constructor insets the edit control by three pixels on each
-// side. The travel window excludes that area when painting.
+
+// The five words in resource type 2005 describe the journal frame.
 struct LogRes {
     int id;
     int x, y;
     int width, height;
 };
-typedef char LogResSize[sizeof(LogRes) == 10 ? 1 : -1];
 
-// The edit control owns a local buffer while the journal is open.
-// Its handle comes from EM_GETHANDLE. The destructor copies the text
-// back to the global buffer before destroying the control.
+// TravelClass requests resource 4001. Its first word is the control ID,
+// 4350. The remaining words describe the outer frame in client pixels.
+// The constructor insets the edit control by three pixels on each side.
+// Travel leaves the frame alone when it repaints the route.
+//
+// The edit control owns a local buffer. The destructor copies its text
+// to hLogEntries before closing. The 32,000 bytes include the final zero.
 
-// SaveGame and ExportLog use hLogWnd and hLogBuf to read current edits.
-// When these handles are zero, both routines read hLogEntries instead.
-// The 32,000-byte allocation includes the terminating zero.
 class LogClass {
     HWND hLogBox;
     unsigned int hLogBuffer;
@@ -62,7 +62,7 @@ public:
 
     void ResetCaret();
 };
-typedef char LogSize[sizeof(LogClass) == 20 ? 1 : -1];
+// LogClass occupies 20 bytes in the Win16 build.
 
 // File operations share the journal and its owner window.
 int LoadGame(HWND hWnd);

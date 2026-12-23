@@ -2,19 +2,11 @@
 #include <windows.h>
 #include "gendlg.h"
 #include "main.h"
-// Dialog placement, display, cursor and trail helpers.
+// Busy cursor selection for dialog transitions.
 
 #if !defined(_MSC_VER) || !defined(_M_IX86)
-#error "This match-candidate file must be compiled with 32-bit MSVC."
+#error "This file needs the 32-bit Microsoft C++ compiler."
 #endif
-
-#include "../trail/trail_event_context_source.h"
-
-#include "../trail/usermsg.h"
-
-#include "../trail/trail_event_dialog_runtime.h"
-
-#include "../trail/usergame.h"
 
 // 0040d530
 //
@@ -36,30 +28,4 @@ int SelectDialogCursor(
     }
 
     return static_cast<unsigned long>(cursor) >= 1;
-}
-
-// 004163c0
-//
-// Copies the active trail-event descriptor fields into the global text context
-// consumed by the event dialog.
-void CRandomEvent::CopyDefaults()
-{
-    CurrentEvent::currentevent.answer = 0;
-    CurrentEvent::currentevent.eventID = eventID;
-    CurrentEvent::currentevent.smallbmp = littlebmp;
-
-    CurrentEvent::currentevent.guidebookpage = guidebookpage;
-
-    short scene = CUserGame::usergame->Accumsnow != 0;
-    if (CUserGame::usergame->Weather != 0) {
-        scene += 2;
-    }
-
-    CurrentEvent::currentevent.bigbmp = bigbmp[scene];
-    CurrentEvent::currentevent.digiID = soundeffect;
-    CurrentEvent::currentevent.midiID = midisound;
-    unsigned int id = eventID;
-    CurrentEvent::currentevent.summary = CUserMessage::usermessage.GetFinishedMessage(0);
-    CurrentEvent::currentevent.logsummary = CUserMessage::usermessage.GetFinishedMessage(1);
-    CurrentEvent::currentevent.eventnamestring = id + 600;
 }

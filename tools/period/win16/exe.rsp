@@ -1,0 +1,5 @@
+/Twe /c /s /v /A=512 /P=16 c0wl intro about usergame landmark usermsg rndevent+
+gendlg mciwrap otctrl legends title welcome whoami+
+strtdate store log trvbox trdmodel trade trvdlg+
+gb rivmodel river graves travel animate hunting+
+rafting death willvall score loadsave oregon,oregon.exe,oregon.map,import cwl,oregon.def

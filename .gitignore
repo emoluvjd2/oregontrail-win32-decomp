@@ -1,6 +1,4 @@
-# User-supplied game media and anything extracted from it. The disc, the two
-# shipped PE images, and every asset dumped out of them stay outside source
-# control.
+# Local copies of the games and extracted assets.
 Sample/
 resources/
 original/
@@ -14,12 +12,58 @@ out/
 bin/
 obj/
 
-# The MSVC 4.0 toolchain is user-supplied and not redistributable.
+# User-supplied toolchains.
 msdev/
 toolchain/
+# Private DOS SDK inputs and the two reconstructed interfaces.
+DIGPLAY.ASM
+MIDPAK.ASM
+MIDPAK.INC
+DOSCALLS.ASM
+PROLOGUE.MAC
+TASM.EXE
 
 # Ghidra projects, inventories, and exported metrics.
 tools/ghidra/
+
+# Private compiler experiments, recovery tools and their test harnesses.
+# Keep new build helpers and independent verification scripts visible to Git.
+/tools/otmatch/canary-toolchain-comparison.ps1
+/tools/otmatch/diff-symbol-bytes.ps1
+/tools/otmatch/diff-symbol-disasm.ps1
+/tools/otmatch/dump-pe-imports.ps1
+/tools/otmatch/find-semantic-duplicates.ps1
+/tools/otmatch/generate-function-dossier.ps1
+/tools/otmatch/get-candidate-graph-lock-status.ps1
+/tools/otmatch/invoke-product-reanchor-evidence.ps1
+/tools/otmatch/parse-pe-fingerprint.ps1
+/tools/otmatch/parse-rich-header.ps1
+/tools/otmatch/reanchor-blank-candidate-rvas.ps1
+/tools/otmatch/report-source-hygiene.ps1
+/tools/otmatch/run-reccmp-report.ps1
+/tools/otmatch/strings-grep.ps1
+/tools/otmatch/sweep-c2-flags.ps1
+/tools/otmatch/test-build-cache-contract.ps1
+/tools/otmatch/test-diff-symbol-disasm-contract.ps1
+/tools/otmatch/test-function-dossier-contract.ps1
+/tools/otmatch/test-product-reanchor-evidence-contract.ps1
+# Superseded by the resource extractor built with Visual C++ 4.0.
+/tools/otresdump/
+
+# The old Win95 reconstruction adjusted COFF sections, imports and dates.
+# Kept privately for historical comparisons outside the period build.
+/tools/otmatch/build-match-candidates.ps1
+/tools/otmatch/build-release-win32.ps1
+/tools/otmatch/build-vc4-products.ps1
+/tools/otmatch/match_dll_anchors.cpp
+/tools/otmatch/match_dll_anchors_dllcrt.cpp
+/tools/otmatch/match_dll_anchors_lcmt.cpp
+/tools/otmatch/oregon32-dll-layout.ps1
+/tools/otmatch/oregon32-exe-import-names.txt
+/tools/otmatch/oregon32-exe-imports.txt
+/tools/otmatch/oregon32-exe-layout.ps1
+/tools/otmatch/oregon32-exe-runtime.txt
+/tools/otmatch/oregon32-resource-time.ps1
 
 # Binary and link products
 *.obj
@@ -41,6 +85,7 @@ tools/ghidra/
 
 # MSVC /FA compiler listings (transient match-attempt artifacts)
 *.asm
+!/src/otdos/sprite.asm
 
 # Local tool settings, worktrees and environment files
 .*/
@@ -54,6 +99,7 @@ __pycache__/
 
 # Local compilers, emulator kits, reports and private comparisons.
 /a/
+/local/
 *.o
 *.rsrc
 *.toast
@@ -85,6 +131,9 @@ otwin.local.mk
 
 # Macintosh media, tool forks, Resource Manager output and archives.
 *.chd
+*.gxl
+*.red
+OREGON.00[1-3]
 *.cue
 *.aif
 *.aifc
@@ -95,6 +144,7 @@ otwin.local.mk
 *.sitx
 *.dmg
 *.a
+!/tools/period/mac/buttons.a
 !/src/otmac/background.a
 !/src/otmac/callbacks.a
 !/src/otmac/rows.a

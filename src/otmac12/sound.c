@@ -13,10 +13,10 @@ enum { effectLimit = 8, sampleBase = 10000, endMarker = 'Paul' };
 enum { playingSample = 1, sampleComplete = 2 };
 
 SndChannelPtr soundChannel;
-Boolean effectsEnabled = true;
+Boolean effectsEnabled;
 short effectCount;
 short queuedEffects[effectLimit];
-short soundResource = -1;
+short soundResource;
 SignedByte resourceState;
 
 Handle effectResource;

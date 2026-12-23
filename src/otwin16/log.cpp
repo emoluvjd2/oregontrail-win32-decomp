@@ -1,14 +1,44 @@
-#include "log.h"
+// Display the journal and edit the player's entries.
+
 #include <string.h>
-#include "gamevars.h"
-#include "trail/journal.h"
+
+#include <windows.h>
+#include <mmsystem.h>
+
+
+#include "usergame.h"
+#include "constant.h"
+#include "landmark.h"
+#include "oregon.h"
+#include "otctrl.h"
+#include "log.h"
+
+// The journal follows the simulation calendar. Several events can
+// occur on a single day, so the party records the date of the last
+// entry in LogTime. A new heading is needed only when SimTime has
+// advanced beyond that date.
+//
+// Entries can also come from the keyboard. The journal watches for
+// a change of focus so the travel window can resume adding entries
+// after the player finishes typing. A change marks both the journal
+// and the saved game as needing an update.
+//
+// The edit control and the saved journal have different lifetimes.
+// LOG.H declares the handles shared with the save and export code.
+// Each window gets a local buffer while the global block survives
+// until the game releases the journal.
+
+// LogWndProc intercepts a few messages sent to the edit control.
+// Windows still needs to handle the rest. Save the previous window
+// procedure so the journal can pass those messages on.
+
 FARPROC DefEditWndProc;  // Original edit-control procedure, saved before subclassing.
 
-HLOCAL Journal::hLogBuf = 0;
-HWND Journal::hLogWnd = 0;
+HLOCAL hLogBuf = 0;
+HWND hLogWnd = 0;
 
 // The global journal survives closing and reopening the travel window.
-HGLOBAL Journal::hLogEntries = 0;
+HGLOBAL hLogEntries = 0;
 static int BoxHeight = 0;  // Height of the edit control inside its frame.
 
 // The journal has two copies while the travel window is open.
@@ -25,26 +55,26 @@ static int BoxHeight = 0;  // Height of the edit control inside its frame.
 // receives a quit message and the caller gets a failure result.
 int NewGlobalLogBuf()
 {
-    if (!Journal::hLogEntries) {
-        if ((Journal::hLogEntries = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, LogClass::logCapacity)) == 0) {
+    if (!hLogEntries) {
+        if ((hLogEntries = GlobalAlloc(GMEM_MOVEABLE | GMEM_ZEROINIT, LogClass::logCapacity)) == 0) {
             MessageBox(0, OT_TEXT_JOURNAL_ALLOC, "memory error", MB_OK);
             PostQuitMessage(0);
             return 0;
         }
     }
-    void *logentries = GlobalLock(Journal::hLogEntries);
+    void *logentries = GlobalLock(hLogEntries);
     memset(logentries, 0, LogClass::logCapacity);
-    GlobalUnlock(Journal::hLogEntries);
+    GlobalUnlock(hLogEntries);
     return 1;
 }
 
 // Discard the saved text when the game shuts down.
 void DeleteGlobalLogBuf()
 {
-    if (Journal::hLogEntries) {
-        GlobalUnlock(Journal::hLogEntries);
-        GlobalFree(Journal::hLogEntries);
-        Journal::hLogEntries = 0;
+    if (hLogEntries) {
+        GlobalUnlock(hLogEntries);
+        GlobalFree(hLogEntries);
+        hLogEntries = 0;
     }
 }
 
@@ -104,9 +134,9 @@ int LogClass::AddEntry(signed char *entry)
         return 0;
 
     // Add the date only once even if several events occur today.
-    if (strcmp(Game::usergame->LogTime.GetDate(), Game::usergame->SimTime.GetDate())) {
-        Game::usergame->LogTime = Game::usergame->SimTime;
-        dateStr = (signed char *)Game::usergame->LogTime.GetDate();
+    if (strcmp(usergame->LogTime.GetDate(), usergame->SimTime.GetDate())) {
+        usergame->LogTime = usergame->SimTime;
+        dateStr = (signed char *)usergame->LogTime.GetDate();
         len = strlen(dateStr);
 
         newLogLen = GetWindowTextLength(hLogBox) + len + 2;
@@ -196,15 +226,9 @@ LogClass::LogClass(HINSTANCE p_hInstance, HWND p_hParent, unsigned int p_res)
     LogRes *logRes;
 
     // Borland 3.1 reads p_res as a resource ID in the far pointer's low word.
-#if __BORLANDC__ == 0x410
     if ((hGlobal = LoadResource(p_hInstance,
             FindResource(p_hInstance, (LPCSTR)p_res,
                          MAKEINTRESOURCE(2005)))) == 0) {
-#else
-    hGlobal = LoadResource(p_hInstance,
-        FindResource(p_hInstance, MAKEINTRESOURCE(p_res), MAKEINTRESOURCE(2005)));
-    if (!hGlobal) {
-#endif
         MessageBox(p_hParent, OT_TEXT_JOURNAL_RESOURCE,
                    "LogClass constructor", MB_OK);
         return;
@@ -225,7 +249,7 @@ LogClass::LogClass(HINSTANCE p_hInstance, HWND p_hParent, unsigned int p_res)
     BoxHeight = logRes->height - 6;
 
     // Keep the handle available to the save and export commands.
-    Journal::hLogWnd = hLogBox = CreateWindow("edit", 0,
+    hLogWnd = hLogBox = CreateWindow("edit", 0,
         WS_CHILD | WS_VSCROLL | ES_WANTRETURN | ES_AUTOVSCROLL | ES_MULTILINE,
         logRes->x + 3,
         logRes->y + 3,
@@ -246,10 +270,10 @@ LogClass::LogClass(HINSTANCE p_hInstance, HWND p_hParent, unsigned int p_res)
     // The edit control keeps its own copy of the saved journal text.
     SendMessage(hLogBox, WM_SETFONT, Main::hSmallFont, 0L);
 
-    signed char *logEntries = GlobalLock(Journal::hLogEntries);
+    signed char *logEntries = GlobalLock(hLogEntries);
     SetWindowText(hLogBox, logEntries);
-    Journal::hLogBuf = hLogBuffer = (HLOCAL)SendMessage(hLogBox, EM_GETHANDLE, 0, 0L);
-    GlobalUnlock(Journal::hLogEntries);
+    hLogBuf = hLogBuffer = (HLOCAL)SendMessage(hLogBox, EM_GETHANDLE, 0, 0L);
+    GlobalUnlock(hLogEntries);
 
     // Reserve the last byte for the terminating zero.
     SendMessage(hLogBox, EM_LIMITTEXT, logCapacity - 1, 0L);
@@ -277,13 +301,13 @@ LogClass::~LogClass()
     // GetWindowTextLength excludes the terminating zero. Include
     // that byte in the maximum size passed to GetWindowText below.
 
-    if ((logEntries = GlobalLock(Journal::hLogEntries)) != 0) {
+    if ((logEntries = GlobalLock(hLogEntries)) != 0) {
         textsize = GetWindowTextLength(hLogBox);
         GetWindowText(hLogBox, logEntries, textsize + 1);
-        GlobalUnlock(Journal::hLogEntries);
+        GlobalUnlock(hLogEntries);
     }
 
-    Journal::hLogWnd = Journal::hLogBuf = 0;
+    hLogWnd = hLogBuf = 0;
     FreeProcInstance(NewWndProcInst);
     DestroyWindow(hLogBox);
 }
@@ -297,13 +321,7 @@ void LogClass::MakeSpace(unsigned int bytes)
     signed char *logEntries;
     int textsize;
 
-#if __BORLANDC__ == 0x410
-    if ((logEntries = GlobalLock(Journal::hLogEntries)) != 0) {
-#else
-    // The early exit prevents BC5 from shortening the branch.
-    if ((logEntries = GlobalLock(Journal::hLogEntries)) == 0) return;
-    {
-#endif
+    if ((logEntries = GlobalLock(hLogEntries)) != 0) {
         textsize = GetWindowTextLength(hLogBox);
         GetWindowText(hLogBox, logEntries, textsize);
         memcpy(logEntries, logEntries + bytes, logCapacity - bytes);
@@ -311,13 +329,13 @@ void LogClass::MakeSpace(unsigned int bytes)
         SetWindowText(hLogBox, logEntries);
         SendMessage(hLogBox, EM_LIMITTEXT, logCapacity - 1, 0L);
         ResetCaret();
-        GlobalUnlock(Journal::hLogEntries);
+        GlobalUnlock(hLogEntries);
     }
 }
 
 // ReadLog only tests the file name. It never opens the file.
-// Keep separate return paths for empty and nonempty names.
-#pragma option -Od
+// An empty name tells the caller that no file has been selected.
+
 int LogClass::ReadLog(signed char *fileName)
 {
     if (strlen(fileName) == 0)
@@ -325,7 +343,7 @@ int LogClass::ReadLog(signed char *fileName)
     else
         return 1;
 }
-#pragma option -O-
+
 
 // New entries are appended after the text already in the control.
 // An empty selection at the end puts the caret after the last journal

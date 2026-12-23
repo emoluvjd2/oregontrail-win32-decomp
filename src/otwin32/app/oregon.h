@@ -29,8 +29,10 @@
 #define IDM_HLPHELP              132
 #define IDM_ABOUT                133
 
+#define DLG_ABOUT                200
 #define DLG_SIMSPEED             201
 #define DLG_HUNTTIME             202
+#define DLG_INTRODUCTION         203
 #define DLG_CHECK_SAVE_GAME      204
 #define DLG_LEGENDS              210
 #define DLG_HUNT                 217
@@ -58,6 +60,10 @@
 
 #define HUNT_MOVE_ID             2304
 #define HUNT_STOP_ID             2305
+
+// The two editions register the main window with different icons.
+#define OTCD_ICON                1000
+#define OTWIN_ICON               1001
 
 #define FRAME1                   3000
 #define FRAME2                   3001

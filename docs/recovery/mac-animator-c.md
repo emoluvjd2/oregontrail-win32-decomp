@@ -17,7 +17,7 @@ the comparison when MPW Asm is present. The second runs just the
 experimental C comparison against the disc.
 
 ```powershell
-mingw32-make -f src/MAKEFILE TARGET=mac MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs MAC_CHECK_68K=1
+mingw32-make -f src/MAKEFILE reconstruct TARGET=mac MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs MAC_CHECK_68K=1
 mingw32-make -f src/MAKEFILE mac-animator-c MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs
 ```
 

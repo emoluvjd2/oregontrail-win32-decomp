@@ -1,36 +1,7 @@
-// Shared wave device state and playback.
+// MCIWRAP.CPP. Play the current recording on the wave device.
 #include <windows.h>
 #include "playback.h"
 #include "mci_device.h"
-
-int SoundState::mci_playing;
-
-// MCIWRAP.CPP (Win16 9:0304). Release the wave device and clear its ID.
-void CloseMCI()
-{
-    SoundState::mci_playing = 0;
-
-    if (MCIWaveParams::mci_open.wDeviceID > 0) {
-        MCIWaveParams::mci_status.dwReturn = 0;
-
-        if (mciSendCommandA(
-                MCIWaveParams::mci_open.wDeviceID,
-                MCI_STATUS,
-                MCI_STATUS_ITEM,
-                (DWORD)&MCIWaveParams::mci_status) == 0 &&
-            MCIWaveParams::mci_status.dwReturn != 0) {
-            mciSendCommandA(
-                MCIWaveParams::mci_open.wDeviceID,
-                MCI_CLOSE,
-                MCI_WAIT,
-                (DWORD)&MCIWaveParams::mci_gen);
-            MCIWaveParams::mci_open.wDeviceID = 0;
-            return;
-        }
-
-        MCIWaveParams::mci_open.wDeviceID = 0;
-    }
-}
 
 // Start the wave device at zero and request a completion message. Clear
 // the device ID if the callback window or the status query fails.

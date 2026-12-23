@@ -104,7 +104,9 @@ frameBytes      EQU     46
         ENDM
 
 TRANSFERBITS PROC EXPORT
+        IF      &TYPE('localTables') = 'UNDEFINED' THEN
         IMPORT  transferEdges
+        ENDIF
         LINK    A6,#-frameBytes
         MOVEM.L D3-D7/A2-A4,-(SP)
 
@@ -608,5 +610,10 @@ done
         ADDA.W  #argBytes,SP
         OPT     ALL
         JMP     (A0)
+
+        IF      &TYPE('localTables') <> 'UNDEFINED' THEN
+transferEdges
+        INCLUDE 'transferEdges.inc'
+        ENDIF
 
         END

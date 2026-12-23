@@ -1,10 +1,17 @@
-// SCORE.CPP. Tally the party's score at the end of the trail.
+// Score the surviving party, animals, cash and supplies.
 #include <stdlib.h>
 #include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "constant.h"
+
+#include "usergame.h"
+#include "oregon.h"
 #include "otctrl.h"
-#include "gamevars.h"
 #include "legends.h"
 #include "score.h"
+// SCORE.CPP. Tally the party's score at the end of the trail.
+
 // The score sheet pairs eight descriptions with eight point values.
 enum {
     kFirstScoreControl = 7001, kLegendNotice, kArrivalDate,
@@ -20,7 +27,7 @@ struct ScoreDlgInfo {
     DIBObj okDown;
     DIBObj backDIB;
 };
-typedef char ScoreDlgSize[sizeof(ScoreDlgInfo) == 84 ? 1 : -1];
+// ScoreDlgInfo occupies 84 bytes in the Win16 build.
 
 void InitScoreDlg(HWND hDlg);
 
@@ -69,13 +76,7 @@ int far pascal ScoreDlgProc(HWND hDlg, unsigned short iMsg,
         RealizePalette(wParam);
         SetBkMode(wParam, TRANSPARENT);
         SetTextColor(wParam, 0);
-#if __BORLANDC__ == 0x410
         unsigned int id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#else
-        // BC5 rejects initializers that later case labels bypass.
-        unsigned int id;
-        id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#endif
         if (HIWORD(lParam) == CTLCOLOR_BTN ||
             id == kFirstScoreControl ||
             id == kLegendNotice ||
@@ -123,12 +124,7 @@ int far pascal ScoreDlgProc(HWND hDlg, unsigned short iMsg,
         return TRUE;
 
     case WM_DRAWITEM:
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (ScoreDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
@@ -169,10 +165,6 @@ int far pascal ScoreDlgProc(HWND hDlg, unsigned short iMsg,
     return FALSE;
 }
 
-#if __BORLANDC__ >= 0x500
-// BC5 needs separate constructor result loads on success and failure.
-#pragma option -Od
-#endif
 // Score the party and supplies, apply the occupation bonus and update
 // Legends. Each entry in points supplies one row of the score sheet.
 // The multiplier is in tenths. The final division discards any fraction.
@@ -211,39 +203,39 @@ void InitScoreDlg(HWND hDlg)
     MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
 
     // The score sheet awards points for four health levels.
-    if (Game::usergame->GetGroupHealthID() == goodhealth)
+    if (usergame->GetGroupHealthID() == goodhealth)
         peopleBonus = good_health_score;
-    if (Game::usergame->GetGroupHealthID() == fairhealth)
+    if (usergame->GetGroupHealthID() == fairhealth)
         peopleBonus = fair_health_score;
-    if (Game::usergame->GetGroupHealthID() == poorhealth)
+    if (usergame->GetGroupHealthID() == poorhealth)
         peopleBonus = poor_health_score;
-    if (Game::usergame->GetGroupHealthID() == verypoorhealth)
+    if (usergame->GetGroupHealthID() == verypoorhealth)
         peopleBonus = very_poor_health_score;
-    points[0] = Game::usergame->PeopleCount() * peopleBonus;
+    points[0] = usergame->PeopleCount() * peopleBonus;
     points[1] = wagon_score;
-    points[2] = Game::usergame->GetOxen() * oxen_score;
-    points[3] = (Game::usergame->GetWheels() + Game::usergame->GetAxles() +
-                 Game::usergame->GetTongues()) * spare_parts_score;
-    points[4] = Game::usergame->GetClothing() * clothing_score;
-    points[5] = Game::usergame->GetBullets() / bullet_score;
-    points[6] = Game::usergame->GetTotalFood() / food_score;
-    points[7] = (Game::usergame->GetMoney() / 100) / money_score;
+    points[2] = usergame->GetOxen() * oxen_score;
+    points[3] = (usergame->GetWheels() + usergame->GetAxles() +
+                 usergame->GetTongues()) * spare_parts_score;
+    points[4] = usergame->GetClothing() * clothing_score;
+    points[5] = usergame->GetBullets() / bullet_score;
+    points[6] = usergame->GetTotalFood() / food_score;
+    points[7] = (usergame->GetMoney() / 100) / money_score;
     subTotal = 0;
     for (i = 0; i < 8; ++i)
         subTotal += points[i];
-    if (Game::usergame->GetOccupation() == banker)
+    if (usergame->GetOccupation() == banker)
         bonus = banker_bonus;
-    else if (Game::usergame->GetOccupation() == blacksmith)
+    else if (usergame->GetOccupation() == blacksmith)
         bonus = blacksmith_bonus;
-    else if (Game::usergame->GetOccupation() == carpenter)
+    else if (usergame->GetOccupation() == carpenter)
         bonus = carpenter_bonus;
-    else if (Game::usergame->GetOccupation() == doctor)
+    else if (usergame->GetOccupation() == doctor)
         bonus = doctor_bonus;
-    else if (Game::usergame->GetOccupation() == farmer)
+    else if (usergame->GetOccupation() == farmer)
         bonus = farmer_bonus;
-    else if (Game::usergame->GetOccupation() == merchant)
+    else if (usergame->GetOccupation() == merchant)
         bonus = merchant_bonus;
-    else if (Game::usergame->GetOccupation() == saddlemaker)
+    else if (usergame->GetOccupation() == saddlemaker)
         bonus = saddlemaker_bonus;
     else
         bonus = teacher_bonus;
@@ -252,23 +244,23 @@ void InitScoreDlg(HWND hDlg)
     if (Main::enableLegends != 0) {
         // Hide the notice if the party falls short of the high scores.
         legends.Load();
-        if (legends.AddScore((signed char *)Game::usergame->GetName(0), totalScore) == 0) {
+        if (legends.AddScore((signed char *)usergame->GetName(0), totalScore) == 0) {
             ShowWindow(GetDlgItem(hDlg, kLegendNotice), SW_HIDE);
         }
     }
 
     GetWindowText(GetDlgItem(hDlg, kArrivalDate), text, sizeof(text));
-    strcat(text, Game::usergame->SimTime.GetDate());
+    strcat(text, usergame->SimTime.GetDate());
     LoadString(Main::hInstance, 530,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
     SetWindowText(GetDlgItem(hDlg, kArrivalDate), text);
 
     // The left column explains the calculation. The right shows the points.
     memset(text, 0, sizeof(text));
-    itoa(Game::usergame->PeopleCount(), text, 10);
+    itoa(usergame->PeopleCount(), text, 10);
     LoadString(Main::hInstance, 531,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
-    LoadString(Main::hInstance, Game::usergame->GetGroupHealthID() + 176,
+    LoadString(Main::hInstance, usergame->GetGroupHealthID() + 176,
                (LPSTR)text + strlen(text),
                sizeof(text) - strlen(text) - 1);
     LoadString(Main::hInstance, 532,
@@ -291,7 +283,7 @@ void InitScoreDlg(HWND hDlg)
 
     // The team earns points for individual oxen, including an unpaired ox.
     memset(text, 0, sizeof(text));
-    itoa(Game::usergame->GetOxen(), text, 10);
+    itoa(usergame->GetOxen(), text, 10);
     LoadString(Main::hInstance, 533,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
     itoa(oxen_score, (LPSTR)text + strlen(text), 10);
@@ -302,8 +294,8 @@ void InitScoreDlg(HWND hDlg)
 
     // Wheels, axles and tongues all earn the same rate.
     memset(text, 0, sizeof(text));
-    itoa(Game::usergame->GetWheels() + Game::usergame->GetAxles() +
-         Game::usergame->GetTongues(), text, 10);
+    itoa(usergame->GetWheels() + usergame->GetAxles() +
+         usergame->GetTongues(), text, 10);
     LoadString(Main::hInstance, 534,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
     itoa(spare_parts_score, (LPSTR)text + strlen(text), 10);
@@ -314,7 +306,7 @@ void InitScoreDlg(HWND hDlg)
 
     // Clothing is counted in complete sets.
     memset(text, 0, sizeof(text));
-    itoa(Game::usergame->GetClothing(), text, 10);
+    itoa(usergame->GetClothing(), text, 10);
     LoadString(Main::hInstance, 535,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
     itoa(clothing_score, (LPSTR)text + strlen(text), 10);
@@ -325,7 +317,7 @@ void InitScoreDlg(HWND hDlg)
 
     // Only complete groups of bullets count.
     memset(text, 0, sizeof(text));
-    itoa(Game::usergame->GetBullets(), text, 10);
+    itoa(usergame->GetBullets(), text, 10);
     LoadString(Main::hInstance, 536,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
     itoa(bullet_score, (LPSTR)text + strlen(text), 10);
@@ -336,7 +328,7 @@ void InitScoreDlg(HWND hDlg)
 
     // Combine the food supplies before counting whole groups.
     memset(text, 0, sizeof(text));
-    itoa(Game::usergame->GetTotalFood(), text, 10);
+    itoa(usergame->GetTotalFood(), text, 10);
     LoadString(Main::hInstance, 537,
                (LPSTR)text + strlen(text), sizeof(text) - strlen(text) - 1);
     itoa(food_score, (LPSTR)text + strlen(text), 10);
@@ -348,9 +340,9 @@ void InitScoreDlg(HWND hDlg)
     // Money is stored in cents. The original prints the remainder without padding.
     memset(text, 0, sizeof(text));
     text[0] = '$';
-    itoa(Game::usergame->GetMoney() / 100, text + 1, 10);
+    itoa(usergame->GetMoney() / 100, text + 1, 10);
     strcat(text, ".");
-    itoa(Game::usergame->GetMoney() % 100, (LPSTR)text + strlen(text), 10);
+    itoa(usergame->GetMoney() % 100, (LPSTR)text + strlen(text), 10);
     strcat(text, " / ");
     itoa(money_score, (LPSTR)text + strlen(text), 10);
     strcat(text, "  =  ");
@@ -365,7 +357,7 @@ void InitScoreDlg(HWND hDlg)
 
     // Multipliers are in tenths. Omit the decimal point for whole numbers.
     memset(text, 0, sizeof(text));
-    LoadString(Main::hInstance, Game::usergame->GetOccupationName(),
+    LoadString(Main::hInstance, usergame->GetOccupationName(),
                text, 99);
     strcat(text, " bonus x ");
     SetWindowText(GetDlgItem(hDlg, kOccupationLine), text);

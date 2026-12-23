@@ -1,16 +1,26 @@
-// GRAVES.CPP. Persist the location and inscription of a grave.
-#include "oregon.h"
-#include "gamevars.h"
-#include "landmark.h"
-#include "graves.h"
-#include <string.h>
+// Save the inscription and position of a grave along the trail.
+#include <windows.h>
+#include <mmsystem.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "constant.h"
 
+// A grave belongs to a stretch of trail between landmarks.
+
+#include "usergame.h"
+#include "usermsg.h"
+#include "landmark.h"
+#include "rndevent.h"
+#include "rivmodel.h"
+#include "graves.h"
+#include "oregon.h"
+// GRAVES.CPP. Persist the location and inscription of a grave.
 // InitGameData creates one grave object for the whole journey.
 // The epitaph dialog writes through this pointer. On a later trip,
 // the daily update can find the marker and queue a grave event.
 // CleanupGameData releases the object along with the other game data.
-#include "graveyard.h"
-CGrave *Graveyard::grave = 0;
+
+CGrave *grave = 0;
 
 // The settings file keeps one marker per weather zone. Each section
 // holds both the inscription and its position on the trail.
@@ -66,10 +76,7 @@ int CGrave::GraveSetting()
 //
 // GetZone reads the weather zone from the loaded landmark record.
 // LoadGrave and SaveGrave use that same zone number.
-#include "trail/route.h"
-#if __BORLANDC__ >= 0x500  // BC5 otherwise shortens the branch around the update.
-#pragma option -2
-#endif
+
 
 // Load the grave only when the party enters a different zone.
 // Missing location fields default to -1. The two landmark IDs
@@ -81,7 +88,7 @@ void CGrave::LoadGrave()
 {
     char section[10];
 
-    int z = Route::landmark->GetZone();
+    int z = landmark->GetZone();
     if (zone != z) {
         zone = z;
         wsprintf(section, "Zone %d", z);
@@ -93,9 +100,6 @@ void CGrave::LoadGrave()
         seen = 0;
     }
 }
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
 
 // The profile stores the text and three location fields under the
 // same zone key. The next run reads these back in LoadGrave.
@@ -115,11 +119,11 @@ void CGrave::SaveGrave(signed char *p_epitaph)
     char section[10];
     char buf[10];
 
-    zone = Route::landmark->GetZone();
-    lastlandmark = Game::usergame->GetLastLandmark();
-    nextlandmark = Game::usergame->GetNextLandmark();
-    milestonext = Game::usergame->MilesToNextLandmark();
-    strcpy(name, (signed char *)Game::usergame->GetName(0));
+    zone = landmark->GetZone();
+    lastlandmark = usergame->GetLastLandmark();
+    nextlandmark = usergame->GetNextLandmark();
+    milestonext = usergame->MilesToNextLandmark();
+    strcpy(name, (signed char *)usergame->GetName(0));
     strncpy(epitaph, p_epitaph, sizeof epitaph);
 
     wsprintf(section, "Zone %d", zone);
@@ -152,16 +156,16 @@ void CGrave::SaveGrave(signed char *p_epitaph)
 // A match queues event 12. CGraveSite sets seen when it reports the
 // inscription, and LoadGrave clears it when the zone changes.
 
-#pragma option -Od
+
 int CGrave::GraveToday()
 {
     if (!GraveSetting() || seen == 1)
         return 0;
     // Include the starting marker. A marker at today's endpoint must wait.
-    if (lastlandmark == Game::usergame->GetLastLandmark() &&
-        nextlandmark == Game::usergame->GetNextLandmark() &&
-        milestonext <= Game::usergame->MilesToNextLandmark() &&
-        Game::usergame->MilesToNextLandmark() - Game::usergame->GetMilesToday() < milestonext)
+    if (lastlandmark == usergame->GetLastLandmark() &&
+        nextlandmark == usergame->GetNextLandmark() &&
+        milestonext <= usergame->MilesToNextLandmark() &&
+        usergame->MilesToNextLandmark() - usergame->GetMilesToday() < milestonext)
         return 1;
     return 0;
 }

@@ -1,8 +1,8 @@
 // OREGON.CPP, MainWindow::LocalWndProc (Win16 34:185c).
 #include <windows.h>
-#include "main.h"
 #include "application_runtime_lifecycle.h"
 #include "../hunt/hunt_outcome.h"
+#include "../trade/supplies.h"
 #include "../trail/usergame.h"
 #include "../audio/playback.h"
 #include <string.h>
@@ -12,6 +12,7 @@
 #include "../trail/landmark.h"
 
 #include "gendlg.h"
+#include "main.h"
 
 struct HWND__;
 typedef BOOL CALLBACK GameDialog(HWND, UINT, WPARAM, LPARAM);
@@ -28,10 +29,7 @@ GameDialog TravelDlgProc;
 GameDialog StoreDlgProc;
 GameDialog ScoreDlgProc;
 
-// OREGON.CPP retains this flag until the first store visit ends.
-static int firstShop;
-
-enum { kSplashTimer = 700, kHuntLimit = 200, kSoloHuntLimit = 100 };
+enum { kHuntLimit = 200, kSoloHuntLimit = 100 };
 
 long MainWindow::LocalWndProc(
         unsigned int iMessage,
@@ -335,10 +333,12 @@ long MainWindow::LocalWndProc(
             hr->poundsCarriedBack = kSoloHuntLimit;
         }
 
-        if (hr->poundsCarriedBack + CUserGame::usergame->GetTotalFood() <= 2000) {
+        // The hunters can bring back more than the wagon has room for.
+        // Count the provisions already on board before adding fresh meat.
+        if (hr->poundsCarriedBack + CUserGame::usergame->GetTotalFood() <= foodmax) {
             hr->poundsAccumulated = hr->poundsCarriedBack;
         } else {
-            hr->poundsAccumulated = 2000 - CUserGame::usergame->GetTotalFood();
+            hr->poundsAccumulated = foodmax - CUserGame::usergame->GetTotalFood();
         }
 
         DialogBoxParamA(

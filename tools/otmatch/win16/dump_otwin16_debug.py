@@ -151,12 +151,15 @@ class BorlandDebug:
             records = []
             for n, stamp in self.sources[first:first+count]:
                 require(0 < n < len(self.names), f'Invalid source name for {name}')
-                # DOS file times have two-second resolution and no time zone.
-                modified = datetime(1980 + (stamp >> 25), (stamp >> 21) & 15,
-                                    (stamp >> 16) & 31, (stamp >> 11) & 31,
-                                    (stamp >> 5) & 63, (stamp & 31) * 2)
-                records.append(dict(path=self.names[n], dos_timestamp=stamp,
-                                    modified=modified.isoformat()))
+                # BCW can record all ones when a header date is unavailable.
+                # Keep the original word for comparison, even without a date.
+                modified = None
+                if stamp != 0xffffffff:
+                    # DOS file times have two-second resolution and no time zone.
+                    modified = datetime(1980 + (stamp >> 25), (stamp >> 21) & 15,
+                                        (stamp >> 16) & 31, (stamp >> 11) & 31,
+                                        (stamp >> 5) & 63, (stamp & 31) * 2).isoformat()
+                records.append(dict(path=self.names[n], dos_timestamp=stamp, modified=modified))
             require(records[0]['path'] == name + '.CPP', f'Wrong source for {name}')
             result.append(dict(module=name, segment=segment, source=records[0], headers=records[1:]))
             cursor += count

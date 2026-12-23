@@ -1,17 +1,47 @@
-#include "otctrl.h"
-#include "gamevars.h"
+// Let the player request supplies and consider a trade offer.
 #include <stdlib.h>
-#if __BORLANDC__ >= 0x500
-#include "dialognum.h"
-#endif
-#include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "constant.h"
+
+#include "usergame.h"
+
+#include "landmark.h"
+#include "oregon.h"
+#include "otctrl.h"
+#include "log.h"
+#include "trvbox.h"
+#include "animate.h"
+#include "river.h"
+#include "travel.h"
 
 // SetupTrade passes the proposed item and quantity to the trade model.
 int pascal SetupTrade(short item, short qty);
 
 enum { kTradeOffer = 0x64fa };
 static int lastTradeItem = -1;
-#include "trade.h"
+
+// The dialog writes through tradeDone when the offer is accepted.
+struct TradeDlgInfo {
+    DIBObj okUp, okDown, cancelUp, cancelDown;
+    int *tradeDone;
+};
+// TradeDlgInfo occupies 116 bytes in the Win16 build.
+
+int HandleTrade(HWND hDlg, short *itemSelected, short *qty);
+void InitTradeDlg(HWND hDlg, int *tradeDone);
+
+struct TradeDudeDlgInfo {
+    DIBObj balloon, figure;
+    int *tradeDone;
+    DIBObj yesUp, yesDown, noUp, noDown, okUp, okDown;
+};
+// TradeDudeDlgInfo occupies 228 bytes in the Win16 build.
+
+unsigned int pascal GetTraderBMP();
+signed char *pascal GetTraderText();
+void pascal DoTrade();
+
 // Show the trader's reply and carry out an accepted exchange.
 int far pascal TradeDudeDlgProc(HWND hDlg, unsigned short iMsg,
                                 unsigned short wParam, long lParam)
@@ -245,16 +275,6 @@ int far pascal TradeDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPara
         return TRUE;
 
     case WM_SETCURSOR:
-#if __BORLANDC__ >= 0x500
-        // BC5 needs a common return to keep this handler separate from repaint.
-        if (Main::working)
-            SetCursor(LoadCursor(0, IDC_WAIT));
-        else if (GetClassWord(wParam, GCW_HCURSOR))
-            SetCursor(GetClassWord(wParam, GCW_HCURSOR));
-        else
-            return FALSE;
-        return TRUE;
-#else
         if (Main::working) {
             SetCursor(LoadCursor(0, IDC_WAIT));
             return TRUE;
@@ -265,7 +285,6 @@ int far pascal TradeDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPara
             } else
                 return FALSE;
         }
-#endif
 
     case WM_ERASEBKGND:
         // Fill the update region before the stock fields are redrawn.
@@ -279,14 +298,8 @@ int far pascal TradeDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPara
                 FillRect(wParam, &rect, Main::hBackBrush);
             Main::working = 0;
             SetCursor(LoadCursor(0, IDC_ARROW));
-#if __BORLANDC__ >= 0x500
-            // BC5 needs this return inside the block to preserve the jump table.
-            return TRUE;
-        }
-#else
         }
         return TRUE;
-#endif
 
     case WM_CTLCOLOR: {
         // The editable quantity needs an opaque background.
@@ -433,14 +446,14 @@ void InitTradeDlg(HWND hDlg, int *tradeDone)
     LoadString(Main::hInstance, 0x385, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kFirstItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetOxen(), text, 10);
+    itoa(usergame->GetOxen(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kOxenStock), text);
 
     memset(text, 0, sizeof text);
     LoadString(Main::hInstance, 0x387, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kClothingItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetClothing(), text, 10);
+    itoa(usergame->GetClothing(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kClothingStock), text);
 
     memset(text, 0, sizeof text);
@@ -448,40 +461,40 @@ void InitTradeDlg(HWND hDlg, int *tradeDone)
     AnsiLower(text);
     SetWindowText(GetDlgItem(hDlg, kBulletsItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetBullets(), text, 10);
+    itoa(usergame->GetBullets(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kBulletsStock), text);
 
     memset(text, 0, sizeof text);
     LoadString(Main::hInstance, 0x38b, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kWheelsItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetWheels(), text, 10);
+    itoa(usergame->GetWheels(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kWheelsStock), text);
 
     memset(text, 0, sizeof text);
     LoadString(Main::hInstance, 0x38d, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kAxlesItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetAxles(), text, 10);
+    itoa(usergame->GetAxles(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kAxlesStock), text);
 
     memset(text, 0, sizeof text);
     LoadString(Main::hInstance, 0x38f, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kTonguesItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetTongues(), text, 10);
+    itoa(usergame->GetTongues(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kTonguesStock), text);
 
     LoadString(Main::hInstance, 0x391, text, sizeof text);
     SetWindowText(GetDlgItem(hDlg, kFoodItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetTotalFood(), text, 10);
+    itoa(usergame->GetTotalFood(), text, 10);
     SetWindowText(GetDlgItem(hDlg, kFoodStock), text);
 
     strcpy(text, "money (in dollars)");
     SetWindowText(GetDlgItem(hDlg, kLastItem), text);
     memset(text, 0, sizeof text);
-    itoa(Game::usergame->GetMoney() / 100, text, 10);
+    itoa(usergame->GetMoney() / 100, text, 10);
     SetWindowText(GetDlgItem(hDlg, kMoneyStock), text);
 
     // Restore the previous selection without carrying over its quantity.

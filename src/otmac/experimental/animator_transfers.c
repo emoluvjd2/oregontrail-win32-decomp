@@ -24,6 +24,8 @@ pascal void MaskRows(Ptr source, Ptr dest, short srcStride, short dstStride,
     }
 }
 
+/* The two images can have different row padding. Copy only the visible
+   bytes, then advance each pointer by its own stride. */
 pascal void CopyRows(Ptr source, Ptr dest, short srcStride, short dstStride,
                      short width, short height)
 {
@@ -54,6 +56,8 @@ static short PixelDepth(BitMap *bits)
     return bits->rowBytes < 0 ? ((PixMapPtr)bits)->pixelSize : 1;
 }
 
+/* Clamp each edge to the clip rectangle. Disjoint boxes can leave the
+   result empty or inverted. */
 static void ClipBox(Rect *area, Rect *clip)
 {
     if (area->left < clip->left)
@@ -228,6 +232,8 @@ static void ClearSpan(RowSpan *span, unsigned short rows)
     }
 }
 
+/* Set only the covered bits in the end words. Every word between them
+   lies entirely inside the span. */
 static void FillSpan(RowSpan *span, unsigned short rows)
 {
     short group;

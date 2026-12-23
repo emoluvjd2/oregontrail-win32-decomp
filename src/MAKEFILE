@@ -6,6 +6,7 @@ repo := $(dir $(build_file))..
 
 TARGET ?= win32
 toolchain.win32 := vc4
+toolchain.win32-dll := vc4
 toolchain.win16 := bc31
 toolchain.win16-dll := bc5
 toolchain.mac := mpwc
@@ -21,7 +22,6 @@ MAC_REQUIRE_COMPLETE ?= 0
 MAC_CHECK_68K ?= 0
 
 PYTHON ?= python
-POWERSHELL ?= pwsh.exe
 OUT ?= a/release
 VC4 ?= a/toolchains/vc4
 RESOURCES ?= a/resources
@@ -46,7 +46,7 @@ MAC_CD ?=
 MPW_LINK_KIT ?=
 
 ifeq ($(toolchain.$(TARGET)),)
-$(error Unknown TARGET '$(TARGET)'. Use win32, win16, win16-dll, mac, mac10, mac12, mac13, cd11 or all)
+$(error Unknown TARGET '$(TARGET)'. Use win32, win32-dll, win16, win16-dll, mac, mac10, mac12, mac13, cd11 or all)
 endif
 ifneq ($(MAC_CHECK_68K),0)
 ifneq ($(MAC_CHECK_68K),1)
@@ -69,23 +69,29 @@ $(error PRESERVE_SYMBOLS=1 applies only to TARGET=win16)
 endif
 endif
 
-.PHONY: build all help mac-animator-c mac-main-c
-all:
-	+@$(MAKE) -f "$(build_file)" TARGET=win32 COMPILER=vc4 build
-	+@$(MAKE) -f "$(build_file)" TARGET=win16 COMPILER=bc31ide build
-	+@$(MAKE) -f "$(build_file)" TARGET=mac COMPILER=mpwc build
+.PHONY: build period prepare all resources reconstruct reconstruct-all help mac-animator-c mac-main-c
+build period prepare all resources:
+	+@$(MAKE) -C "$(repo)" -f MAKEFILE $@
+
+# Keep the comparison pipeline separate from the vendor-only links.
+reconstruct-all:
+	@echo Historical reconstruction applies to Windows 3.1 and Mac. Use make all for the three direct builds.
+	+@$(MAKE) -f "$(build_file)" TARGET=win16 COMPILER=bc31ide reconstruct
+	+@$(MAKE) -f "$(build_file)" TARGET=mac COMPILER=mpwc reconstruct
 
 recursive_make := $(MAKE)
 ifeq ($(TARGET),all)
-build: all
+reconstruct: reconstruct-all
 else
-build:
-ifeq ($(TARGET),cd11)
+reconstruct:
+ifeq ($(TARGET),win32-dll)
+	$(error Use make TARGET=win32-dll for a direct VC4 link)
+else ifeq ($(TARGET),cd11)
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build_cd11.py --make "$(recursive_make)" --output-dir "$(OUT)/cd11" --runtime-dir "$(MPW_LIBS)" $(if $(strip $(CD11)),--disc "$(CD11)")
 else ifeq ($(COMPILER),mpwc31)
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build_mac10.py --edition $(TARGET) $(if $(filter 1,$(CHECK_INPUTS)),--check-inputs) --asm-kit "$(MPW_KIT)" --kit "$(MPW_CONTROLS)" --runtime-dir "$(MPW_LIBS)" --output-dir "$(OUT)/$(TARGET)" $(if $(strip $($(disk_target)_FORK)),--fork "$($(disk_target)_FORK)") $(if $(strip $($(disk_target)_COLOR)),--color "$($(disk_target)_COLOR)") $(if $(filter 1,$(MAC_CHECK_68K)),--check-68k)
 else ifeq ($(COMPILER),vc4)
-	@cd "$(repo)" && "$(POWERSHELL)" -NoProfile -ExecutionPolicy Bypass -File tools/otmatch/build-release-win32.ps1 -Python "$(PYTHON)" -VcToolsRoot "$(VC4)" -ResourceRoot "$(RESOURCES)" -OutputDirectory "$(OUT)/win32"
+	$(error The historical Win95 correction scripts have been retired. Use make TARGET=win32 then make report)
 else ifeq ($(COMPILER),mpwc)
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/build-release-mac.py --kit "$(MPW_KIT)" $(if $(strip $(MPW_LIBS)),--runtime-dir "$(MPW_LIBS)") $(if $(strip $(MPW_CONTROLS)),--control-kit "$(MPW_CONTROLS)") $(if $(strip $(MPW_LINK_KIT)),--apple-link-kit "$(MPW_LINK_KIT)") $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") $(if $(strip $(MAC_CD)),--cd-image "$(MAC_CD)") --output-dir "$(OUT)/mac" --self-test $(if $(filter 1,$(MAC_CHECK_68K)),--check-68k) $(if $(filter 1,$(MAC_REQUIRE_COMPLETE)),--require-complete)
 else
@@ -101,17 +107,28 @@ mac-main-c:
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/check_mac_main_c.py --kit "$(MPW_KIT)" $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") --output-dir "$(OUT)/mac-main-c" --self-test
 
 help:
-	@echo make -f MAKEFILE all
-	@echo make -f MAKEFILE TARGET=win32       COMPILER=vc4
-	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31  PRESERVE_SYMBOLS=0
-	@echo make -f MAKEFILE TARGET=win16       COMPILER=bc31ide BC31_IDE_KIT="$(BC31_IDE_KIT)"
-	@echo make -f MAKEFILE TARGET=win16-dll   COMPILER=bc5
-	@echo make -f MAKEFILE TARGET=cd11
-	@echo make -f MAKEFILE TARGET=mac10       COMPILER=mpwc31
-	@echo make -f MAKEFILE TARGET=mac12       COMPILER=mpwc31
-	@echo make -f MAKEFILE TARGET=mac13       COMPILER=mpwc31
+	@echo Default builds use the original compilers and linkers.
+	@echo make -f MAKEFILE TARGET=win32
+	@echo To reuse private input files, run these two commands separately.
+	@echo make -f MAKEFILE prepare TARGET=win32
+	@echo make -f MAKEFILE TARGET=win32 PREPARED=1
+	@echo Targets include win32, win32-dll, win16, win16-dll, mac, mac10, mac12, mac13, cd11 and all.
+	@echo See tools/period/README.md for requirements and known differences.
+	@echo.
+	@echo The older Windows 3.1 and Mac reconstructions use modern scripts to change the layout.
+	@echo The old Mac CD comparison reads source templates from revision 3804a4e.
+	@echo Their results are excluded from the period build totals.
+	@echo make -f MAKEFILE reconstruct-all MAC_REQUIRE_COMPLETE=1
+	@echo For Windows 95 run make -f MAKEFILE report after the direct build.
+	@echo make -f MAKEFILE reconstruct TARGET=win16       COMPILER=bc31  PRESERVE_SYMBOLS=0
+	@echo make -f MAKEFILE reconstruct TARGET=win16       COMPILER=bc31ide BC31_IDE_KIT="$(BC31_IDE_KIT)"
+	@echo make -f MAKEFILE reconstruct TARGET=win16-dll   COMPILER=bc5
+	@echo make -f MAKEFILE reconstruct TARGET=cd11
+	@echo make -f MAKEFILE reconstruct TARGET=mac10       COMPILER=mpwc31
+	@echo make -f MAKEFILE reconstruct TARGET=mac12       COMPILER=mpwc31
+	@echo make -f MAKEFILE reconstruct TARGET=mac13       COMPILER=mpwc31
 	@echo For mac10, mac12 and mac13, set CHECK_INPUTS=1 to verify kits and media without compiling.
-	@echo make -f MAKEFILE TARGET=mac         COMPILER=mpwc MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
+	@echo make -f MAKEFILE reconstruct TARGET=mac         COMPILER=mpwc MPW_LIBS=a/mpw-libs MPW_CONTROLS=a/mpw31-kit
 	@echo make -f MAKEFILE mac-animator-c MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs
 	@echo make -f MAKEFILE mac-main-c MPW_KIT=a/mpw-kit
 	@echo Set MPW_LINK_KIT with MPW_LIBS to check the Mac link and initializer using Apple Link.

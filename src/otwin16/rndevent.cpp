@@ -1,60 +1,240 @@
-// Event defaults, individual handlers and the daily rolls.
-#ifndef OTWIN_GROUPED
-#include "oregon.h"
-#include "eventapi.h"
-#include "evclass.h"
-#include "trail/events.h"
+// Choose a trail event and apply its effects to the party.
+#include <windows.h>
+#include <mmsystem.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "constant.h"
+
+// A day can leave several events pending. The travel window asks
+// for the next one at each point in the journey. A handler updates
+// the party before the window displays its message.
+
+#include "usergame.h"
 #include "usermsg.h"
-#include "trail/messages.h"
-#include "gamevars.h"
 #include "landmark.h"
-#include "trail/route.h"
+#include "rndevent.h"
+#include "rivmodel.h"
 #include "graves.h"
-#include "graveyard.h"
-#include <string.h>
-#include "random.h"
+#include "oregon.h"
+
+// These limits apply to the whole event table.
+// Only RNDEVENT.CPP owns the event handlers. The user interface and the
+// river model receive a CurrentEvent after a handler has made its changes.
+
+const int scenesperevent = 8;
+const int firstevent = 1;
+const int lastevent = 34;
+
+// Trigger tests each threshold against a roll from 0 through 999.
+const int snakechance = 7;
+const int indianchance = 50;
+const int fruitchance = 40;
+const int spoilchance = 100;
+const int stormchance = 150;
+const int fogchance = 60;
+const int losttrailchance = 20;
+const int roughtrailchance = 50;
+const int prehallbrokenchance = 40;
+const int posthallbrokenchance = 70;
+const int lostchance = 10;
+const int abandonedchance = 10;
+const int badwaterchance = 500;
+const int evenchance = 500;
+
+// These are the endpoints of the extra breakage risk in pounds.
+const int safeweight = 2750;
+const int maxweight = 4330;
+
+// Offsets into an event's eight illustration slots.
+const int summerscene = 0;
+const int winterscene = 1;
+const int clouds = 2;
+
+// Every resource of type 1000 describes one event. CopyDefaults
+// prepares its message, illustration and sound for the travel window.
+// The handlers below change the party before notifying the window.
+
+// RNDEVENT.CPP. In the Win16 dispatch table SetPending precedes DoEvent.
+class CRandomEvent {
+protected:
+    unsigned int eventID;
+    int pending, eventtime;
+    unsigned int title_id, base_id, bigbmp[scenesperevent], littlebmp;
+    unsigned int soundeffect, midisound;
+    int guidebookpage, travelingevent;
+
+public:
+    CRandomEvent();
+    CRandomEvent(short eventid);
+    virtual void SetPending(int state);
+    int GetPending();
+    int GetTime();
+    // The CD records these resource getters as declarations only.
+    inline unsigned int GetLittleBmp();
+    inline unsigned int GetWav();
+    inline unsigned int GetMidi();
+    virtual void DoEvent();
+    unsigned int GetBigBmp();
+    void TellTheUser();
+    void CopyDefaults();
+    void DoDelay(short days);
+    int IsTravelEvent();
+};
+
+// CRandomEvent occupies 38 bytes in the Win16 build.
+
+// The game keeps the current stop loaded during travel. Use
+// IsAtLandmark to tell whether the party has actually stopped.
+// The next landmark alone cannot distinguish the two cases.
+
+// An event may be restricted to travel between stops.
 int IsAtLandmark();
 
+// The event table has one unused slot before event 1.
 CRandomEvent *events[eventtypes];
-CurrentEvent Events::currentevent;
+CurrentEvent currentevent;
 static HWND mainwind;
 signed char partname[30];
 
-int Trigger(short chance);
-#endif
+// Raft accidents happen while the player is steering. They bypass
+// the daily event table and return a message directly to the caller.
+//
+// CSupplyList records what the party loses. It has one slot per
+// kind of supply and one per traveler. TakeFromWagon applies the
+// losses before the message is built.
+//
+// If there are losses, FillInSupplies formats the list and reports
+// how many extra lines the dialog needs. A collision that costs
+// nothing has its own message.
+//
+// The returned text lives in the shared message buffer, so deleting
+// the temporary supply list leaves it available to the caller.
+
+// A raft collision can cost both supplies and lives. A person lost
+// here gets the same casualty label as in the river dialog.
+char *raftaccident()
+{
+    short i;
+    char drowned[12];
+    CSupplyList *slist = new CSupplyList;
+
+    // Each ox has a separate 40 percent chance of being lost.
+    // Other goods lose a quantity from zero to the entire stock.
+    for (i = 0; i < usergame->GetOxen(); ++i)
+        if (random(100) < 40)
+            ++slist->sl[ox];
+    slist->sl[wheel] = random(usergame->GetWheels() + 1);
+    slist->sl[food] = random(usergame->GetTotalFood() + 1);
+    slist->sl[axle] = random(usergame->GetAxles() + 1);
+    slist->sl[tongue] = random(usergame->GetTongues() + 1);
+    slist->sl[bullet] = random(usergame->GetBullets() + 1);
+    slist->sl[clothes] = random(usergame->GetClothing() + 1);
+
+    if (usergame->PeopleCount() == 1) {
+        if (random(100) < 40)
+            slist->sl[people] = 1;
+    } else {
+        // With companions the leader is safe. Skip slot zero.
+        for (i = 1; i < peoplemax; ++i) {
+            if (random(100) < 40)
+                slist->sl[people + i] = 1;
+        }
+    }
+
+    // TakeFromWagon excludes travelers who have already died.
+    slist->TakeFromWagon();
+
+    // The original asks the support DLL for the drowning label.
+    // That string actually belongs to the EXE.
+    if (slist->SomethingThere()) {
+        LoadString(Main::hSuppInst, 943, drowned, 11);
+        currentevent.extralines = slist->FillInSupplies(drowned);
+        usermessage.FillInMessage(940);
+    } else {
+        // The wagon survived without losing anything.
+        usermessage.FillInMessage(941);
+    }
+    delete slist;
+    return usermessage.GetFinishedMessage(secondperson);
+}
+
+// The event resources and the base class have the same layout.
+// The record starts with a blank word where Borland stores the
+// pointer to the class's virtual function table. Next come the
+// event number, its pending flag and its time of day.
+//
+// The eight pictures are followed by the small illustration,
+// sound IDs, guidebook page and travel restriction. A derived
+// constructor replaces the blank pointer after the copy.
+//
+// The empty constructor leaves the event inactive. A handler
+// with a resource ID instead takes its settings from the DLL.
+// The event number also selects the handler in the daily table.
+
+CRandomEvent::CRandomEvent()
+{
+    int i;
+    for (i = 0; i < scenesperevent; ++i)
+        bigbmp[i] = 0;
+    eventID = pending = eventtime = littlebmp = soundeffect = midisound = 0;
+}
+
+// The resource constructor loads all 38 bytes, including the blank word.
+CRandomEvent::CRandomEvent(short eventid)
+{
+    HGLOBAL hEvent;
+    HRSRC evres;
+    CRandomEvent *lpEvent;
+    DWORD rsize;
+
+    // The event ID selects the record in the resource DLL.
+    // FindResource takes the ID before the type.
+    evres = FindResource(Main::hSuppInst,
+                         MAKEINTRESOURCE(eventid),
+                         MAKEINTRESOURCE(1000));
+    rsize = sizeof(CRandomEvent);
+
+    hEvent = LoadResource(Main::hSuppInst, evres);
+    lpEvent = (CRandomEvent *)LockResource(hEvent);
+
+    memcpy(this, lpEvent, rsize);
+
+    FreeResource(hEvent);
+}
+
+// Event defaults, individual handlers and the daily rolls.
 void CRandomEvent::DoDelay(short days)
 {
-    if (Game::usergame->GetRestingDays() < days)
-        Game::usergame->DowngradeWagonCondition(delayed, days);
-    Messages::usermessage.SetDelay(days);
+    if (usergame->GetRestingDays() < days)
+        usergame->DowngradeWagonCondition(delayed, days);
+    usermessage.SetDelay(days);
 }
 
 // Lines 215-236. Snow adds one to the scene index. Any non-clear sky adds two.
 // BCC 5 doubles the index by addition where the original shifts.
 void CRandomEvent::CopyDefaults()
 {
-    Events::currentevent.answer = 0;
-    Events::currentevent.eventID = eventID;
-    Events::currentevent.smallbmp = littlebmp;
-    Events::currentevent.guidebookpage = guidebookpage;
+    currentevent.answer = 0;
+    currentevent.eventID = eventID;
+    currentevent.smallbmp = littlebmp;
+    currentevent.guidebookpage = guidebookpage;
 
     int scene;
-    if (Game::usergame->GetAccumsnow())
+    if (usergame->GetAccumsnow())
         scene = winterscene;
     else
         scene = summerscene;
-    if (Game::usergame->GetWeather())
+    if (usergame->GetWeather())
         scene += clouds;
-    Events::currentevent.bigbmp = bigbmp[scene];
+    currentevent.bigbmp = bigbmp[scene];
 
-    Events::currentevent.digiID = soundeffect;
-    Events::currentevent.midiID = midisound;
-    Events::currentevent.eventnamestring = eventID + 600;
-    Events::currentevent.summary = Messages::usermessage.GetFinishedMessage(secondperson);
-    Events::currentevent.logsummary = Messages::usermessage.GetFinishedMessage(firstperson);
+    currentevent.digiID = soundeffect;
+    currentevent.midiID = midisound;
+    currentevent.eventnamestring = eventID + 600;
+    currentevent.summary = usermessage.GetFinishedMessage(secondperson);
+    currentevent.logsummary = usermessage.GetFinishedMessage(firstperson);
 }
 
-#ifdef OTWIN_GROUPED
 // A pending event waits for its assigned time of day.
 // The same flag also clears an event after it runs.
 inline void CRandomEvent::SetPending(int state)
@@ -72,41 +252,49 @@ inline int CRandomEvent::GetTime()
 {
     return eventtime;
 }
-#endif
 
-#include "trail/trail_event_table.h"
 
-#ifdef OTWIN_GROUPED
+// The event number also indexes the pending event flags.
+// Names inferred from the class constructed for each resource ID.
+enum TrailEventId {
+    kPartyDeathEvent = 1, kOxDeathEvent = 2, kWellAgainEvent = 3,
+    kEatAnOxEvent = 4, kBlizzardEvent = 5, kDustStormEvent = 6,
+    kFogEvent = 7, kFoundFruitEvent = 8, kNoWaterEvent = 9,
+    kSickOxEvent = 10, kThunderstormEvent = 11, kGraveSiteEvent = 12,
+    kAbandonedWagonEvent = 13, kBadWaterEvent = 14, kBrokenArmEvent = 15,
+    kBrokenLegEvent = 16, kBrokenAxleEvent = 17, kBrokenTongueEvent = 18,
+    kBrokenWheelEvent = 19, kHailEvent = 20, kImpassableTrailEvent = 21,
+    kIndianHelpEvent = 22, kLostOxEvent = 23, kLostPersonEvent = 24,
+    kLostTrailEvent = 25, kNoGrassEvent = 26, kRoughTrailEvent = 27,
+    kSnakeBiteEvent = 28, kSnowBoundEvent = 29, kSpoiledMeatEvent = 30,
+    kWrongTrailEvent = 31, kWagonFireEvent = 32, kThiefEvent = 33,
+    kSickPersonEvent = 34
+};
+
+
 inline void CRandomEvent::TellTheUser()
 {
     // The final death notice is still shown when the entire party dies.
     // SendMessage returns only after the player answers.
-    if (Game::usergame->PeopleCount() > 0 || eventID == kPartyDeathEvent)
-        SendMessage(mainwind, 0x477, eventID, (long)&Events::currentevent);
+    if (usergame->PeopleCount() > 0 || eventID == kPartyDeathEvent)
+        SendMessage(mainwind, 0x477, eventID, (long)&currentevent);
 }
-#endif
 
 // Only a derived handler can supply a real message.
 void CRandomEvent::DoEvent()
 {
-    Events::currentevent.summary = (signed char *)OT_TEXT_EVENT_MISSING;
+    currentevent.summary = (signed char *)OT_TEXT_EVENT_MISSING;
 }
 
-#ifdef OTWIN_GROUPED
 // Travel events need a moving wagon between landmarks.
 inline int CRandomEvent::IsTravelEvent()
 {
     return travelingevent;
 }
-#endif
 
-// The full module emits each constructor at first use. The separate
-// build supplies its definition in eventmethods.inl instead.
-#ifdef OTWIN_GROUPED
+// Each event subclass passes its resource ID to the same base constructor.
+// The specific handler decides when the event can occur and what it costs.
 #define EVENT_CONSTRUCTOR(name) name(unsigned int id) : CRandomEvent(id) {}
-#else
-#define EVENT_CONSTRUCTOR(name) name(unsigned int id);
-#endif
 
 // A blizzard changes the sky after selecting its illustration.
 
@@ -122,9 +310,9 @@ void CBlizzard::DoEvent()
 {
     CopyDefaults();
     DoDelay(1);
-    Messages::usermessage.FillInMessage(720);
-    Game::usergame->SetWeather(blizzard);
-    Game::usergame->SetAccumsnow(Game::usergame->GetAccumsnow() + 800);
+    usermessage.FillInMessage(720);
+    usergame->SetWeather(blizzard);
+    usergame->SetAccumsnow(usergame->GetAccumsnow() + 800);
     TellTheUser();
 }
 
@@ -145,11 +333,11 @@ public:
 void CDeadOx::DoEvent()
 {
     CopyDefaults();
-    Messages::usermessage.FillInMessage(741);
-    Game::usergame->SetSickOx(0);
-    Game::usergame->SetOxen(Game::usergame->GetOxen() - 1);
-    if (!Game::usergame->GetOxen())
-        Game::usergame->DowngradeWagonCondition(needox, 0);
+    usermessage.FillInMessage(741);
+    usergame->SetSickOx(0);
+    usergame->SetOxen(usergame->GetOxen() - 1);
+    if (!usergame->GetOxen())
+        usergame->DowngradeWagonCondition(needox, 0);
     TellTheUser();
 }
 
@@ -159,13 +347,9 @@ class CWellAgain : public CRandomEvent {
     friend void pascal SetWellEvent(short v);
     int people[peoplemax];
 public:
-#ifdef OTWIN_GROUPED
     CWellAgain(unsigned int id) : CRandomEvent(id) {
         memset(people, 0, sizeof people);
     }
-#else
-    CWellAgain(unsigned int id);
-#endif
     virtual void SetPending(int state);
     virtual void DoEvent();
 };
@@ -186,8 +370,8 @@ void CWellAgain::DoEvent() {
     CopyDefaults();
     for (i = 0; i < peoplemax; ++i) {
         if (people[i] == 1) {
-            Messages::usermessage.SetEntity((signed char *)Game::usergame->GetName(i));
-            Messages::usermessage.FillInMessage(712);
+            usermessage.SetEntity((signed char *)usergame->GetName(i));
+            usermessage.FillInMessage(712);
             people[i] = 0;
             TellTheUser();
         }
@@ -204,11 +388,7 @@ class CEatAnOx : public CRandomEvent {
     friend class CDeath;
     int oktoask;
 public:
-#ifdef OTWIN_GROUPED
     CEatAnOx(unsigned int id) : CRandomEvent(id) { oktoask = 1; }
-#else
-    CEatAnOx(unsigned int id);
-#endif
     virtual void DoEvent();
 };
 
@@ -219,26 +399,26 @@ void CEatAnOx::DoEvent()
     CopyDefaults();
 
     // If ammunition remains, the party can still hunt.
-    if (!oktoask || Game::usergame->GetBullets())
+    if (!oktoask || usergame->GetBullets())
         return;
-    LoadString(Main::hInstance, 900 + (Game::usergame->GetOxen() > 1), temp, 29);
-    wsprintf(partname, "%d %s", Game::usergame->GetOxen(), temp);
-    Messages::usermessage.SetSupply(partname);
+    LoadString(Main::hInstance, 900 + (usergame->GetOxen() > 1), temp, 29);
+    wsprintf(partname, "%d %s", usergame->GetOxen(), temp);
+    usermessage.SetSupply(partname);
 
-    Messages::usermessage.FillInMessage(716);
-    Events::currentevent.answer = -1;
+    usermessage.FillInMessage(716);
+    currentevent.answer = -1;
     TellTheUser();
 
-    if (Events::currentevent.answer == 6 || Events::currentevent.answer == 1) {
+    if (currentevent.answer == 6 || currentevent.answer == 1) {
         DoDelay(1);
         yield = 175 + random(100);
-        Game::usergame->SetPerishableFood(yield);
-        Game::usergame->SetSickOx(0);
-        Game::usergame->SetOxen(Game::usergame->GetOxen() - 1);
-        if (!Game::usergame->GetOxen())
-            Game::usergame->DowngradeWagonCondition(needox, 0);
+        usergame->SetPerishableFood(yield);
+        usergame->SetSickOx(0);
+        usergame->SetOxen(usergame->GetOxen() - 1);
+        if (!usergame->GetOxen())
+            usergame->DowngradeWagonCondition(needox, 0);
         wsprintf(partname, "%d", yield);
-        Messages::usermessage.FillInMessage(717);
+        usermessage.FillInMessage(717);
         TellTheUser();
     } else
         oktoask = 0;
@@ -249,11 +429,7 @@ void CEatAnOx::DoEvent()
 class CDeath : public CRandomEvent {
     friend void pascal SetDrowningEvent(short v);
 public:
-#ifdef OTWIN_GROUPED
     CDeath(unsigned int id) : CRandomEvent(id) { memset(drownedfolk, 0, sizeof drownedfolk); }
-#else
-    CDeath(unsigned int id);
-#endif
     virtual void SetPending(int state);
     virtual void DoEvent();
 private:
@@ -278,7 +454,7 @@ void CDeath::DoEvent()
 
     for (i = peoplemax - 1; i >= 0; --i) {
         if (drownedfolk[i]) {
-            drownednames[drownedcount] = Game::usergame->GetName(i);
+            drownednames[drownedcount] = usergame->GetName(i);
             ++drownedcount;
         }
     }
@@ -303,8 +479,8 @@ void CDeath::DoEvent()
                      drownednames[0], drownednames[1], drownednames[2], drownednames[3], drownednames[4]);
             break;
         }
-        strcpy(Messages::usermessage.GetFinishedMessage(secondperson), msg);
-        strcpy(Messages::usermessage.GetFinishedMessage(firstperson), "");
+        strcpy(usermessage.GetFinishedMessage(secondperson), msg);
+        strcpy(usermessage.GetFinishedMessage(firstperson), "");
         memset(drownedfolk, 0, sizeof drownedfolk);
     }
     CopyDefaults();
@@ -332,8 +508,8 @@ void CDustStorm::DoEvent()
 {
     CopyDefaults();
     DoDelay(1);
-    Game::usergame->SetWeather(duststorm);
-    Messages::usermessage.FillInMessage(724);
+    usergame->SetWeather(duststorm);
+    usermessage.FillInMessage(724);
     TellTheUser();
 }
 
@@ -354,8 +530,8 @@ void CFog::DoEvent()
 {
     CopyDefaults();
     DoDelay(1);
-    Game::usergame->SetWeather(fog);
-    Messages::usermessage.FillInMessage(728);
+    usergame->SetWeather(fog);
+    usermessage.FillInMessage(728);
     TellTheUser();
 }
 
@@ -376,13 +552,13 @@ public:
 void CFoundFruit::DoEvent()
 {
     int newfood = 20;
-    int totalfood = Game::usergame->GetFood() + Game::usergame->GetPerishableFood();
+    int totalfood = usergame->GetFood() + usergame->GetPerishableFood();
 
     CopyDefaults();
     if (totalfood + newfood > foodmax)
         newfood = foodmax - totalfood;
-    Game::usergame->SetPerishableFood(Game::usergame->GetPerishableFood() + newfood);
-    Messages::usermessage.FillInMessage(732);
+    usergame->SetPerishableFood(usergame->GetPerishableFood() + newfood);
+    usermessage.FillInMessage(732);
     TellTheUser();
 }
 
@@ -398,8 +574,8 @@ public:
 void CNoWater::DoEvent()
 {
     CopyDefaults();
-    Game::usergame->SetHealthRisk(10);
-    Messages::usermessage.FillInMessage(736);
+    usergame->SetHealthRisk(10);
+    usermessage.FillInMessage(736);
     TellTheUser();
 }
 
@@ -416,26 +592,26 @@ void CSickOx::DoEvent()
 {
     int healed = 0;
 
-    if (!Game::usergame->GetOxen())
+    if (!usergame->GetOxen())
         return;
 
-    if (Game::usergame->GetOccupation() == farmer) {
+    if (usergame->GetOccupation() == farmer) {
         healed = random(2);
         if (healed)
             return;
     }
 
-    if (Game::usergame->GetSickOx()) {
+    if (usergame->GetSickOx()) {
         events[kOxDeathEvent]->DoEvent();
         return;
     }
 
-    Game::usergame->SetSickOx(1);
+    usergame->SetSickOx(1);
     CopyDefaults();
-    Messages::usermessage.FillInMessage(740);
+    usermessage.FillInMessage(740);
     TellTheUser();
-    if (Game::usergame->GetOxen() == 1) {
-        Game::usergame->DowngradeWagonCondition(needox, 0);
+    if (usergame->GetOxen() == 1) {
+        usergame->DowngradeWagonCondition(needox, 0);
     }
 }
 
@@ -452,9 +628,9 @@ void CThunderstorm::DoEvent()
 {
     CopyDefaults();
     DoDelay(1);
-    Game::usergame->SetWeather(thunderstorm);
-    Game::usergame->SetAccumrain(Game::usergame->GetAccumrain() + 100);
-    Messages::usermessage.FillInMessage(746);
+    usergame->SetWeather(thunderstorm);
+    usergame->SetAccumrain(usergame->GetAccumrain() + 100);
+    usermessage.FillInMessage(746);
     TellTheUser();
 }
 
@@ -469,9 +645,9 @@ public:
 void CGraveSite::DoEvent()
 {
     CopyDefaults();
-    Messages::usermessage.FillInMessage(750);
+    usermessage.FillInMessage(750);
     TellTheUser();
-    Graveyard::grave->seen = 1;
+    grave->seen = 1;
 }
 
 // The party may salvage wagon parts, ammunition or clothes.
@@ -505,10 +681,10 @@ void CAbandonedWagon::DoEvent()
     // The message lists just the goods actually taken.
     slist->AddToWagon();
     if (slist->SomethingThere()) {
-        Events::currentevent.extralines = slist->FillInSupplies((signed char *)"");
-        Messages::usermessage.FillInMessage(754);
+        currentevent.extralines = slist->FillInSupplies((signed char *)"");
+        usermessage.FillInMessage(754);
     } else
-        Messages::usermessage.FillInMessage(755);
+        usermessage.FillInMessage(755);
 
     TellTheUser();
     delete slist;
@@ -526,8 +702,8 @@ public:
 void CBadWater::DoEvent()
 {
     CopyDefaults();
-    Game::usergame->SetHealthRisk(20);
-    Messages::usermessage.FillInMessage(758);
+    usergame->SetHealthRisk(20);
+    usermessage.FillInMessage(758);
     TellTheUser();
 }
 
@@ -542,15 +718,15 @@ public:
 // Roll 28 to 33 days for the fracture and keep the longer recovery.
 void CBrokenArm::DoEvent()
 {
-    int vic = Game::usergame->GetVictim();
-    Game::usergame->SetHealthCondition(vic, broken_arm);
+    int vic = usergame->GetVictim();
+    usergame->SetHealthCondition(vic, broken_arm);
     int downtime = random(6) + 28;
-    if (Game::usergame->GetHealthCounter(vic) < downtime)
-        Game::usergame->SetHealthCounter(vic, downtime);
+    if (usergame->GetHealthCounter(vic) < downtime)
+        usergame->SetHealthCounter(vic, downtime);
 
     CopyDefaults();
-    Messages::usermessage.SetEntity((signed char *)Game::usergame->GetName(vic));
-    Messages::usermessage.FillInMessage(762);
+    usermessage.SetEntity((signed char *)usergame->GetName(vic));
+    usermessage.FillInMessage(762);
     TellTheUser();
 }
 
@@ -565,15 +741,15 @@ public:
 // Replace the diagnosis with a broken leg even if the old timer is longer.
 void CBrokenLeg::DoEvent()
 {
-    int vic = Game::usergame->GetVictim();
-    Game::usergame->SetHealthCondition(vic, broken_leg);
+    int vic = usergame->GetVictim();
+    usergame->SetHealthCondition(vic, broken_leg);
     int downtime = random(6) + 28;
-    if (Game::usergame->GetHealthCounter(vic) < downtime)
-        Game::usergame->SetHealthCounter(vic, downtime);
+    if (usergame->GetHealthCounter(vic) < downtime)
+        usergame->SetHealthCounter(vic, downtime);
 
     CopyDefaults();
-    Messages::usermessage.SetEntity((signed char *)Game::usergame->GetName(vic));
-    Messages::usermessage.FillInMessage(766);
+    usermessage.SetEntity((signed char *)usergame->GetName(vic));
+    usermessage.FillInMessage(766);
     TellTheUser();
 }
 
@@ -592,16 +768,16 @@ short FixWagonPart(CRandomEvent *e, short spares, short brokepart)
     unsigned int tryfactor = 3;
 
     e->CopyDefaults();
-    Messages::usermessage.FillInMessage(774);
-    Events::currentevent.answer = -1;
+    usermessage.FillInMessage(774);
+    currentevent.answer = -1;
     e->TellTheUser();
 
     // Both Yes and OK accept the repair.
     chanceoffixing = 0;
-    if (Events::currentevent.answer == 6 || Events::currentevent.answer == 1) {
+    if (currentevent.answer == 6 || currentevent.answer == 1) {
         e->DoDelay(1);
         tryfactor = 0;
-        if (Game::usergame->GetOccupation() == blacksmith || Game::usergame->GetOccupation() == carpenter)
+        if (usergame->GetOccupation() == blacksmith || usergame->GetOccupation() == carpenter)
             chanceoffixing = 75;
         else
             chanceoffixing = 50;
@@ -616,10 +792,10 @@ short FixWagonPart(CRandomEvent *e, short spares, short brokepart)
         } else {
             // The party must find a replacement part.
             str = 773 + tryfactor;
-            Game::usergame->DowngradeWagonCondition(brokepart, 0);
+            usergame->DowngradeWagonCondition(brokepart, 0);
         }
     }
-    Messages::usermessage.FillInMessage(str);
+    usermessage.FillInMessage(str);
     e->TellTheUser();
     return spares;
 
@@ -637,10 +813,10 @@ public:
 void CBrokenAxle::DoEvent()
 {
     LoadString(Main::hInstance, 908, partname, sizeof partname - 1);
-    Messages::usermessage.SetSupply(partname);
+    usermessage.SetSupply(partname);
 
     // FixWagonPart returns the number of spares left after the attempt.
-    Game::usergame->SetAxles(FixWagonPart(this, Game::usergame->GetAxles(), needaxle));
+    usergame->SetAxles(FixWagonPart(this, usergame->GetAxles(), needaxle));
 }
 
 // A failed repair leaves the wagon without a tongue unless
@@ -655,10 +831,10 @@ public:
 void CBrokenTongue::DoEvent()
 {
     LoadString(Main::hInstance, 910, partname, sizeof partname - 1);
-    Messages::usermessage.SetSupply(partname);
+    usermessage.SetSupply(partname);
 
     // FixWagonPart returns the number of spares left after the attempt.
-    Game::usergame->SetTongues(FixWagonPart(this, Game::usergame->GetTongues(), needtongue));
+    usergame->SetTongues(FixWagonPart(this, usergame->GetTongues(), needtongue));
 }
 
 // Count spare wheels only. The wheel on the wagon is
@@ -673,10 +849,10 @@ public:
 void CBrokenWheel::DoEvent()
 {
     LoadString(Main::hInstance, 906, partname, sizeof partname - 1);
-    Messages::usermessage.SetSupply(partname);
+    usermessage.SetSupply(partname);
 
     // FixWagonPart returns the number of spares left after the attempt.
-    Game::usergame->SetWheels(FixWagonPart(this, Game::usergame->GetWheels(), needwheel));
+    usergame->SetWheels(FixWagonPart(this, usergame->GetWheels(), needwheel));
 }
 
 // Hail adds half as much rain as a thunderstorm and costs
@@ -692,9 +868,9 @@ void CHail::DoEvent()
 {
     CopyDefaults();
     DoDelay(1);
-    Game::usergame->SetWeather(hail);
-    Game::usergame->SetAccumrain(Game::usergame->GetAccumrain() + 50);
-    Messages::usermessage.FillInMessage(778);
+    usergame->SetWeather(hail);
+    usergame->SetAccumrain(usergame->GetAccumrain() + 50);
+    usermessage.FillInMessage(778);
     TellTheUser();
 }
 
@@ -711,7 +887,7 @@ void CImpassableTrail::DoEvent()
 {
     CopyDefaults();
     DoDelay(random(10) + 1);
-    Messages::usermessage.FillInMessage(780);
+    usermessage.FillInMessage(780);
     TellTheUser();
 }
 
@@ -727,12 +903,12 @@ public:
 void CIndianHelp::DoEvent()
 {
     int scene = 0;
-    int lm = Game::usergame->GetNextLandmark();
+    int lm = usergame->GetNextLandmark();
 
     CopyDefaults();
 
-    if (Game::usergame->GetAccumsnow() > 10) {
-        if (Game::usergame->GetNextLandmark() <= soda_springs)
+    if (usergame->GetAccumsnow() > 10) {
+        if (usergame->GetNextLandmark() <= soda_springs)
             scene = 0;
         else
             scene = 1;
@@ -774,12 +950,12 @@ void CIndianHelp::DoEvent()
         }
     }
 
-    Events::currentevent.bigbmp = bigbmp[scene];
+    currentevent.bigbmp = bigbmp[scene];
 
     // The gift goes directly into the perishable food reserve.
     // This handler adds the full amount without a capacity test.
-    Game::usergame->SetPerishableFood(Game::usergame->GetPerishableFood() + 30);
-    Messages::usermessage.FillInMessage(784);
+    usergame->SetPerishableFood(usergame->GetPerishableFood() + 30);
+    usermessage.FillInMessage(784);
     TellTheUser();
 }
 
@@ -796,7 +972,7 @@ void CLostOx::DoEvent()
 {
     CopyDefaults();
     DoDelay(random(3) + 1);
-    Messages::usermessage.FillInMessage(788);
+    usermessage.FillInMessage(788);
     TellTheUser();
 }
 
@@ -812,11 +988,11 @@ public:
 void CLostPerson::DoEvent()
 {
     CopyDefaults();
-    int vic = Game::usergame->GetVictim();
+    int vic = usergame->GetVictim();
     if (vic) {
-        Messages::usermessage.SetEntity((signed char *)Game::usergame->GetName(vic));
+        usermessage.SetEntity((signed char *)usergame->GetName(vic));
         DoDelay(random(5) + 1);
-        Messages::usermessage.FillInMessage(792 + random(3));
+        usermessage.FillInMessage(792 + random(3));
         TellTheUser();
     }
 }
@@ -834,7 +1010,7 @@ void CLostTrail::DoEvent()
 {
     CopyDefaults();
     DoDelay(random(5) + 1);
-    Messages::usermessage.FillInMessage(796);
+    usermessage.FillInMessage(796);
     TellTheUser();
 }
 
@@ -850,11 +1026,11 @@ public:
 void CNoGrass::DoEvent()
 {
     signed char oxstr[10];
-    if (Game::usergame->GetOxen()) {
+    if (usergame->GetOxen()) {
         CopyDefaults();
-        LoadString(Main::hInstance, 900 + (Game::usergame->GetOxen() > 1), oxstr, 9);
-        Messages::usermessage.SetSupply(oxstr);
-        Messages::usermessage.FillInMessage(800);
+        LoadString(Main::hInstance, 900 + (usergame->GetOxen() > 1), oxstr, 9);
+        usermessage.SetSupply(oxstr);
+        usermessage.FillInMessage(800);
         TellTheUser();
     }
 }
@@ -871,8 +1047,8 @@ public:
 void CRoughTrail::DoEvent()
 {
     CopyDefaults();
-    Game::usergame->SetHealthRisk(10);
-    Messages::usermessage.FillInMessage(804);
+    usergame->SetHealthRisk(10);
+    usermessage.FillInMessage(804);
     TellTheUser();
 }
 
@@ -888,13 +1064,13 @@ public:
 void CSnakeBite::DoEvent()
 {
     CopyDefaults();
-    int vic = Game::usergame->GetVictim();
+    int vic = usergame->GetVictim();
     int downtime = random(4) + 9;
-    Game::usergame->SetHealthCondition(vic, snake_bite);
-    if (Game::usergame->GetHealthCounter(vic) < downtime)
-        Game::usergame->SetHealthCounter(vic, downtime);
-    Messages::usermessage.SetEntity((signed char *)Game::usergame->GetName(vic));
-    Messages::usermessage.FillInMessage(808);
+    usergame->SetHealthCondition(vic, snake_bite);
+    if (usergame->GetHealthCounter(vic) < downtime)
+        usergame->SetHealthCounter(vic, downtime);
+    usermessage.SetEntity((signed char *)usergame->GetName(vic));
+    usermessage.FillInMessage(808);
     TellTheUser();
 }
 
@@ -911,7 +1087,7 @@ void CSnowBound::DoEvent()
 {
     CopyDefaults();
     DoDelay(random(10) + 1);
-    Messages::usermessage.FillInMessage(812);
+    usermessage.FillInMessage(812);
     TellTheUser();
 }
 
@@ -928,14 +1104,14 @@ void CSpoiledMeat::DoEvent()
 {
     signed char temp[40];
     signed char foodstr[40];
-    int spoils = Game::usergame->GetPerishableFood() * 10 / 100;
+    int spoils = usergame->GetPerishableFood() * 10 / 100;
     if (spoils) {
-        Game::usergame->SetPerishableFood(Game::usergame->GetPerishableFood() - spoils);
+        usergame->SetPerishableFood(usergame->GetPerishableFood() - spoils);
         CopyDefaults();
         LoadString(Main::hInstance, 912 + (spoils > 1), temp, 39);
         wsprintf(foodstr, "%d %s", spoils, temp);
-        Messages::usermessage.SetSupply(foodstr);
-        Messages::usermessage.FillInMessage(816);
+        usermessage.SetSupply(foodstr);
+        usermessage.FillInMessage(816);
         TellTheUser();
     }
 }
@@ -953,7 +1129,7 @@ void CWrongTrail::DoEvent()
 {
     CopyDefaults();
     DoDelay(random(5) + 1);
-    Messages::usermessage.FillInMessage(820);
+    usermessage.FillInMessage(820);
     TellTheUser();
 }
 
@@ -979,48 +1155,48 @@ void CSickPerson::DoEvent()
 
     CopyDefaults();
 
-    vic = Game::usergame->GetVictim();
+    vic = usergame->GetVictim();
     disease = random(6) + 1;
     strid = 699 + disease;
-    Messages::usermessage.SetEntity((signed char *)Game::usergame->GetName(vic));
-    health = Game::usergame->GetHealthCondition(vic);
+    usermessage.SetEntity((signed char *)usergame->GetName(vic));
+    health = usergame->GetHealthCondition(vic);
     if (health != healthy) {
         death = 1;
-        int AtFort = !Game::usergame->MilesToNextLandmark() && Route::landmark->GetLandmarkType() == fort;
+        int AtFort = !usergame->MilesToNextLandmark() && landmark->GetLandmarkType() == fort;
         // Only a companion can be saved here.
-        if (vic && (AtFort || Game::usergame->GetOccupation() == doctor)) {
+        if (vic && (AtFort || usergame->GetOccupation() == doctor)) {
             if (health == broken_leg || health == broken_arm) {
                 chanceofsaving = 50;
             } else chanceofsaving = 30;
             if (random(100) < chanceofsaving) {
                 death = 0;
-                Messages::usermessage.FillInMessage(713);
+                usermessage.FillInMessage(713);
                 TellTheUser();
-                PTO = Game::usergame->GetHealthCounter(vic);
+                PTO = usergame->GetHealthCounter(vic);
                 if (PTO < 3)
-                    Game::usergame->SetHealthCounter(vic, PTO + random(3));
+                    usergame->SetHealthCounter(vic, PTO + random(3));
                 return;
             }
         }
     } else {
         // The first illness starts a nine to eleven day recovery.
-        Game::usergame->SetHealthCondition(vic, disease);
-        Game::usergame->SetHealthCounter(vic, random(3) + 9);
+        usergame->SetHealthCondition(vic, disease);
+        usergame->SetHealthCounter(vic, random(3) + 9);
     }
     if (death) {
-        Game::usergame->SetHealthCondition(vic, dead);
+        usergame->SetHealthCondition(vic, dead);
         strid += deathoffset;
-        if (Game::usergame->GetGroupHealth() > 105)
-            Game::usergame->SetGroupHealth(105);
+        if (usergame->GetGroupHealth() > 105)
+            usergame->SetGroupHealth(105);
         if (!vic) {
-            Messages::usermessage.EndOfJournal = 1;
-            Game::usergame->LogTime = Game::usergame->SimTime;
-            Game::usergame->LogTime.NextDay();
+            usermessage.EndOfJournal = 1;
+            usergame->LogTime = usergame->SimTime;
+            usergame->LogTime.NextDay();
         }
     }
 
     // The death event delivers its own notification.
-    Messages::usermessage.FillInMessage(strid);
+    usermessage.FillInMessage(strid);
     if (death)
         events[kPartyDeathEvent]->SetPending(1);
     else
@@ -1047,17 +1223,17 @@ void CThief::DoEvent()
     int stolengood = random(4);
     switch (stolengood) {
     case 0:
-        slist->sl[ox] = random(Game::usergame->GetOxen()) + 1;
+        slist->sl[ox] = random(usergame->GetOxen()) + 1;
         item = ox;
         if (!random(4))
-            Game::usergame->SetSickOx(0);
-        if (Game::usergame->GetOxen() == slist->sl[ox]) {
-            Game::usergame->SetSickOx(0);
-            Game::usergame->DowngradeWagonCondition(needox, 0);
+            usergame->SetSickOx(0);
+        if (usergame->GetOxen() == slist->sl[ox]) {
+            usergame->SetSickOx(0);
+            usergame->DowngradeWagonCondition(needox, 0);
         }
         break;
     case 1:
-        slist->sl[clothes] = random(Game::usergame->GetClothing()) + 1;
+        slist->sl[clothes] = random(usergame->GetClothing()) + 1;
         item = clothes;
         break;
     case 2:
@@ -1074,9 +1250,9 @@ void CThief::DoEvent()
         item = dollar;
         slist->sl[dollar] = random(100) + 1;
         slist->TakeFromWagon();
-        if (Game::usergame->GetMoney() < 100) {
+        if (usergame->GetMoney() < 100) {
             --slist->sl[dollar];
-            Game::usergame->SetMoney(Game::usergame->GetMoney() + 100);
+            usergame->SetMoney(usergame->GetMoney() + 100);
             if (slist->sl[dollar] < 1)
                 thwarted = TRUE;
         }
@@ -1085,8 +1261,8 @@ void CThief::DoEvent()
         CopyDefaults();
         LoadString(Main::hInstance, 900 + item * 2 + (slist->sl[item] > 1), itemname, sizeof itemname - 1);
         wsprintf(ItemAndQty, "%d %s", slist->sl[item], itemname);
-        Messages::usermessage.SetSupply(ItemAndQty);
-        Messages::usermessage.FillInMessage(824);
+        usermessage.SetSupply(ItemAndQty);
+        usermessage.FillInMessage(824);
         TellTheUser();
     }
     delete slist;
@@ -1107,24 +1283,24 @@ void CWagonFire::DoEvent()
     CSupplyList *slist = new CSupplyList;
 
     if (random(2))
-        slist->sl[wheel] = random(Game::usergame->GetWheels() + 1);
+        slist->sl[wheel] = random(usergame->GetWheels() + 1);
     if (random(2))
-        slist->sl[food] = random(Game::usergame->GetTotalFood() + 1);
+        slist->sl[food] = random(usergame->GetTotalFood() + 1);
     if (random(2))
-        slist->sl[axle] = random(Game::usergame->GetAxles() + 1);
+        slist->sl[axle] = random(usergame->GetAxles() + 1);
     if (random(2))
-        slist->sl[tongue] = random(Game::usergame->GetTongues() + 1);
+        slist->sl[tongue] = random(usergame->GetTongues() + 1);
     if (random(2))
-        slist->sl[bullet] = random(Game::usergame->GetBullets() + 1);
+        slist->sl[bullet] = random(usergame->GetBullets() + 1);
     if (random(2))
-        slist->sl[clothes] = random(Game::usergame->GetClothing() + 1);
+        slist->sl[clothes] = random(usergame->GetClothing() + 1);
 
     CopyDefaults();
     // Report the actual losses after adjusting the inventory.
     slist->TakeFromWagon();
     if (slist->SomethingThere()) {
-        Events::currentevent.extralines = slist->FillInSupplies((signed char *)"");
-        Messages::usermessage.FillInMessage(828);
+        currentevent.extralines = slist->FillInSupplies((signed char *)"");
+        usermessage.FillInMessage(828);
         TellTheUser();
     }
     delete slist;
@@ -1203,13 +1379,11 @@ void cleanupevents()
         delete events[i];
 }
 
-#ifdef OTWIN_GROUPED
 // The thresholds at the start of the module are in thousandths.
 inline int Trigger(short chance)
 {
     return random(1000) < chance;
 }
-#endif
 
 void SetEvent(int e)
 {
@@ -1263,7 +1437,7 @@ void BreakAPart()
 //
 // The early tests cover snow, temperature, food and foraging.
 // The later tests cover the route and the condition of the party.
-#pragma option -3
+
 void DaysEvents()
 {
     int i, j;
@@ -1274,17 +1448,17 @@ void DaysEvents()
     int WagonStopped;
 
     // Fort Hall itself is still on the first part of the trail.
-    if (Game::usergame->GetNextLandmark() > fort_hall)
+    if (usergame->GetNextLandmark() > fort_hall)
         AfterFortHall = 1;
     else
         AfterFortHall = 0;
 
     // Deep snow can stop the wagon even on a day with no new snow.
-    if (Game::usergame->GetAccumsnow() > 3000)
+    if (usergame->GetAccumsnow() > 3000)
         SetEvent(kSnowBoundEvent);
 
     // Bites and spoiled meat each get their own roll.
-    if (Game::usergame->GetTemperature() >= warm) {
+    if (usergame->GetTemperature() >= warm) {
         if (Trigger(snakechance))
             SetEvent(kSnakeBiteEvent);
         if (Trigger(spoilchance))
@@ -1292,29 +1466,29 @@ void DaysEvents()
     }
 
     // Only a party that has run out of food rolls for help.
-    if (!Game::usergame->GetTotalFood())
+    if (!usergame->GetTotalFood())
         if (Trigger(indianchance))
             SetEvent(kIndianHelpEvent);
 
     // Forage between landmarks or at stops other than forts.
-    if (Game::usergame->MilesToNextLandmark() > 0 || Route::landmark->GetLandmarkType() != fort) {
-        i = Game::usergame->SimTime.GetMonth();
+    if (usergame->MilesToNextLandmark() > 0 || landmark->GetLandmarkType() != fort) {
+        i = usergame->SimTime.GetMonth();
         if (i >= may && i <= september)
             if (Trigger(fruitchance))
                 SetEvent(kFoundFruitEvent);
     }
 
-    WagonStopped = Game::usergame->GetRestingDays() > 0 || Game::usergame->GetWagonCondition();
+    WagonStopped = usergame->GetRestingDays() > 0 || usergame->GetWagonCondition();
 
     // Sky and temperature together determine the possible storms.
-    i = Game::usergame->GetWeather();
-    j = Game::usergame->GetTemperature();
+    i = usergame->GetWeather();
+    j = usergame->GetTemperature();
     if (i == veryrainy || i == snowy || i == verysnowy ||
         i == thunderstorm || i == blizzard || i == hail || j == cold || j == verycold) {
         if (Trigger(stormchance) && !WagonStopped) {
-            if (Game::usergame->GetAccumrain() < 5 && !Game::usergame->GetAccumsnow() &&
-                Game::usergame->GetNextLandmark() > fort_kearney &&
-                Game::usergame->GetNextLandmark() <= snake_river)
+            if (usergame->GetAccumrain() < 5 && !usergame->GetAccumsnow() &&
+                usergame->GetNextLandmark() > fort_kearney &&
+                usergame->GetNextLandmark() <= snake_river)
                 SetEvent(kDustStormEvent);
             else {
                 if (j == verycold || j == cold)
@@ -1381,12 +1555,8 @@ void DaysEvents()
     }
 
     // Excess weight increases the risk, up to a fifty percent chance.
-    if ((i = Game::usergame->GetWagonWeight()) > safeweight) {
-#if __BORLANDC__ >= 0x500
-        chanceofbreak = (i - long(safeweight)) * evenchance / (maxweight - safeweight);
-#else
+    if ((i = usergame->GetWagonWeight()) > safeweight) {
         chanceofbreak = (i - safeweight) * long(evenchance) / (maxweight - safeweight);
-#endif
         if (chanceofbreak > evenchance)
             chanceofbreak = evenchance;
         if (!BrokenPart && Trigger(chanceofbreak))
@@ -1412,46 +1582,33 @@ void DaysEvents()
         }
     }
 
-    // Borland 5 shares the call when the event ID is selected first.
-#if __BORLANDC__ >= 0x500
-    if (Trigger(abandonedchance))
-        SetEvent(Trigger(evenchance) ? kAbandonedWagonEvent : kThiefEvent);
-#else
+    // Split a successful roll evenly between the wagon and the thief.
     if (Trigger(abandonedchance)) {
         if (Trigger(evenchance))
             SetEvent(kAbandonedWagonEvent);
         else
             SetEvent(kThiefEvent);
     }
-#endif
 
     // Dry ground can leave the animals without grass or water.
-    if (Game::usergame->GetAccumrain() <= 10 && Trigger(badwaterchance)) {
+    if (usergame->GetAccumrain() <= 10 && Trigger(badwaterchance)) {
         if (Trigger(400))
             SetEvent(kNoGrassEvent);
-#if __BORLANDC__ >= 0x500
-        else
-            SetEvent(Trigger(400) ? kNoWaterEvent : kBadWaterEvent);
-#else
         // Only a failed grass roll reaches the second water test.
         else if (Trigger(400))
             SetEvent(kNoWaterEvent);
         else
             SetEvent(kBadWaterEvent);
-#endif
     }
 
     // The daily illness roll is skipped at a fort. Its threshold
     // uses group health, while the handler tests the chosen person.
-    if (Game::usergame->MilesToNextLandmark() > 0 || Route::landmark->GetLandmarkType() != fort) {
-        if (random(60) < Game::usergame->GetGroupHealth() / 15 + 1)
+    if (usergame->MilesToNextLandmark() > 0 || landmark->GetLandmarkType() != fort) {
+        if (random(60) < usergame->GetGroupHealth() / 15 + 1)
             SetEvent(kSickPersonEvent);
     }
 
 }
-#ifndef OTWIN_GROUPED
-#pragma option -2
-#endif
 
 // Dispatch pending events
 //
@@ -1479,9 +1636,9 @@ int GenerateRandomEvents(HWND hwnd, unsigned int time)
         // Only the handlers examined in this pass have their flags cleared.
 
         if (events[i]->GetPending() && events[i]->GetTime() == time) {
-            if (!events[i]->IsTravelEvent() || (!IsAtLandmark() && !Game::usergame->GetWagonCondition())) {
+            if (!events[i]->IsTravelEvent() || (!IsAtLandmark() && !usergame->GetWagonCondition())) {
                 didevent = 1;
-                Events::currentevent.extralines = 0;
+                currentevent.extralines = 0;
                 events[i]->DoEvent();
             }
             events[i]->SetPending(0);
@@ -1489,7 +1646,3 @@ int GenerateRandomEvents(HWND hwnd, unsigned int time)
     }
     return didevent;
 }
-
-#ifndef OTWIN_GROUPED
-#include "eventmethods.inl"
-#endif

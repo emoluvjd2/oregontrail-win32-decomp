@@ -1,0 +1,8 @@
+; The Picture control has no A5 globals. Export the button faces in
+; its own segment so IconPushButton can address them relative to the PC.
+        SEG     'Controls'
+buttonUp PROC EXPORT
+        INCLUDE 'buttonUp.inc'
+buttonDown PROC EXPORT
+        INCLUDE 'buttonDown.inc'
+        END

@@ -1,7 +1,7 @@
 """Build and validate the Macintosh string and graphics routines."""
 from hashlib import sha256
 
-from check_mac_mpw import ROOT, read_object, require
+from check_mac_mpw import historical_template, read_object, require
 from mac_mpw_guest import compile_unit
 from mac_pixel_flow import LAYOUT
 
@@ -69,7 +69,7 @@ def build(root, kit):
     directory.mkdir()
     objects = {}
     for name, (pin, size) in SOURCES.items():
-        source = (ROOT/'src/otmac'/f'{name}.a').read_bytes().replace(b'\r\n', b'\n')
+        source = historical_template(f'{name}.a')
         objects[name+'.o'] = compile_unit(directory, kit, name, source, pin, size)
     modules(objects)
     for filename, raw in objects.items():

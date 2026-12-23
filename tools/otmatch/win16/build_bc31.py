@@ -21,7 +21,7 @@ import check_bc31_link
 from build_resources import compare_layout, read_resources
 from link_exe import MODULES, check_layout, segment_name
 from match_win16 import ROOT, check, digest, omf_records
-from win16_sources import SUBDIR_INCLUDES, cd_messages, unit_source
+from win16_sources import SUBDIR_INCLUDES, cd_messages, historical_sources, unit_source
 
 
 TOOLS = {
@@ -161,20 +161,21 @@ def date_project_sources(folder):
 def stage_sources(folder, source, messages):
     """Resolve each project include before shortening its name for DOS."""
     files = {}
-    include_dirs = [SOURCE / path for path in SUBDIR_INCLUDES.values()]
-    units = {unit_source(SOURCE, u).resolve(): u[:8]+'.cpp' for u in UNITS}
+    templates = historical_sources()
+    include_dirs = [templates / path for path in SUBDIR_INCLUDES.values()]
+    units = {unit_source(templates, u).resolve(): u[:8]+'.cpp' for u in UNITS}
     check(len(set(units.values())) == len(UNITS) == 64, 'Duplicate DOS object name')
 
     def stage(path):
-        check(path.is_relative_to(SOURCE), f'Not a Win16 source: {path}')
-        key = path.relative_to(ROOT).as_posix()
+        check(path.is_relative_to(templates), f'Not a Win16 source: {path}')
+        key = 'src/otwin16/' + path.relative_to(templates).as_posix()
         if key in files:
             return files[key]['name']
         # Keep the root header names in the debugger. Nested headers with
         # the same basename still need distinct aliases.
         header = path.suffix.lower() == '.h'
-        if header and len(path.stem) <= 8 and (path.parent == SOURCE or
-                                              not (SOURCE/path.name).exists()):
+        if header and len(path.stem) <= 8 and (path.parent == templates or
+                                              not (templates/path.name).exists()):
             name = path.name
         else:
             name = units.get(path, f'i{len(files):03d}{path.suffix}')
@@ -184,7 +185,7 @@ def stage_sources(folder, source, messages):
         files[key] = dict(name=name, sha256=digest(data))
 
         def include(match):
-            for root in (SOURCE, path.parent, *include_dirs):
+            for root in (templates, path.parent, *include_dirs):
                 target = (root/match[2]).resolve()
                 if target.is_file():
                     return match[1]+stage(target)+'"'

@@ -132,7 +132,9 @@ done&mode
         ENDM
 
 CLEARBACKGROUND PROC EXPORT
+        IF      &TYPE('localTables') = 'UNDEFINED' THEN
         IMPORT  backgroundEdges
+        ENDIF
         MOVEQ   #0,D0
         BRA.S   paintBox
 FILLBACKGROUND
@@ -294,5 +296,10 @@ clearRows
         PaintRows Clear,AND.L
 fillRows
         PaintRows Fill,OR.L
+
+        IF      &TYPE('localTables') <> 'UNDEFINED' THEN
+backgroundEdges
+        INCLUDE 'backgroundEdges.inc'
+        ENDIF
 
         END

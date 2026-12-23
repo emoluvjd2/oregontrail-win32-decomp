@@ -1,5 +1,12 @@
 // TRAVEL.CPP. Travel commands and dialog transitions.
+#define WIN32_LEAN_AND_MEAN
+#include <stdlib.h>
+#include <string.h>
 #include "travel.h"
+#include "travel_settings.h"
+#include "trvdlg.h"
+#include "rest_dialog.h"
+#include "../constant.h"
 #include "../audio/playback_state.h"
 #include "../audio/playback.h"
 #include "trail_display_windows.h"
@@ -7,92 +14,288 @@
 #include "landmark.h"
 #include "../app/main.h"
 #include "../app/gendlg.h"
-
 #include "trail_journal_state.h"
-
-#if !defined(_MSC_VER) || !defined(_M_IX86)
-#error "This match-candidate file must be compiled with 32-bit MSVC."
-#endif
-
 #include "usermsg.h"
+#include "../app/application_messages.h"
 
+BOOL CALLBACK DropDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam);
+BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam);
+BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam);
 int __stdcall GuideDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 int __stdcall PartyStatusDlgProc(
     HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 int __stdcall TalkDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 long __stdcall TradeDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
-long __stdcall ChooseRouteDlgProc(
-    HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 
-#include "../app/application_messages.h"
-
-// 0042d400
-//
-// Pauses trail travel, updates action controls, stops active audio playback,
-// and refreshes the trail view after the pause transition.
-void TravelClass::Stop(HWND owner_window)
+// A canceled drop leaves di.item at -1. Otherwise write the quantity and
+// supply name to the journal using the party's voice, then refresh the view.
+void TravelClass::DoDrop(HWND hDlg)
 {
-    HWND owner = owner_window;
+    DropInfo di;
+    char numStr[10];
+    char supply[40];
+    char text[100];
 
-    if (simState != simstopped) {
-        simState = simstopped;
-        SetButtons(owner, 1);
+    di.item = kNoDrop;
+    di.qty = 0;
+    ShowModalDialog(Main::hInstance, hDlg, (void*)DropDlgProc, MAKEINTRESOURCE(kDropDialog), (long)&di);
 
-        if (SoundState::midi_playing != 0) {
-            StopMidi();
+    // The dialog has already adjusted the inventory. Its item and
+    // quantity describe the journal entry to write here.
+    if (di.HasSelection()) {
+        memset(text, 0, sizeof(text));
+        memset(numStr, 0, sizeof(numStr));
+
+        if (CUserGame::usergame->PeopleCount() > 1) {
+            strcpy(text, OT_TEXT_PARTY_DROP);
+        } else {
+            strcpy(text, OT_TEXT_SOLO_DROP);
         }
 
-        if (Main::cdROMversion != 0) {
-            CloseMCI();
-        } else if (SoundState::midi_playing != 0) {
-            CloseMidi();
+        itoa((int)di.qty, numStr, 10);
+        strcat(text, numStr);
+        strcat(text, " ");
+
+        // String 500 is for oxen. The six choices use 501 through 506.
+        LoadString(Main::hInstance, 500 + di.item, supply, sizeof supply - 1);
+        strlwr(supply);
+
+        // Labels for wagon parts lose their final plural letter. Clothes,
+        // ammunition and food need a singular unit as well.
+        if (di.qty == 1) {
+            if (di.item == bullet) {
+                strcpy(supply, OT_TEXT_AMMO_UNIT);
+            } else if (di.item == clothes) {
+                strcpy(supply, OT_TEXT_CLOTHING_UNIT);
+            } else if (di.item == food) {
+                strcpy(supply, OT_TEXT_FOOD_UNIT);
+            } else {
+                supply[strlen(supply) - 1] = '\0';
+            }
         }
 
-        UpdateConditions(owner);
+        strncat(text, supply, sizeof text - strlen(text) - 2);
+        strcat(text, ".");
+
+        trailLog->AddEntry(text);
+        UpdateConditions(hDlg);
+    }
+
+    // The modal dialog can interrupt the landmark music even on Cancel.
+    // Check whether the wagon is still stopped there before restarting.
+    if (Main::musicOn != 0 &&
+        simState != simmoving &&
+        atLandmark != 0 &&
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(hDlg);
     }
 }
 
-// 0042b370
-//
 // Opens the guidebook dialog and resumes route audio when travel is still
 // active behind the modal dialog.
 void TravelClass::DoGuideBook(
-    HWND owner_window,
+    HWND owner,
     long guide_page)
 {
-    HWND owner = owner_window;
-
     ShowModalDialog(
         Main::hSuppInst,
         owner,
         (void*)GuideDlgProc,
-        MAKEINTRESOURCE(0xfa),
+        MAKEINTRESOURCE(kGuideDialog),
         guide_page);
 
     if (Main::musicOn != 0 &&
         simState != simmoving &&
         atLandmark != 0 &&
-        CUserGame::usergame->WagonCondition == 0) {
-        landmarkDisplay
-            ->PlayTune(owner);
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(owner);
     }
 }
 
-// 0042b980
-//
-// Opens the status dialog, recreating the cached status dialog window handle
-// if the previous one is invalid.
-void TravelClass::DoStatus(HWND owner_window)
+// Record a change of pace in the journal and select its music on CD.
+void TravelClass::DoPace(HWND owner_window)
 {
-    HWND owner = owner_window;
+    short old_pace = CUserGame::usergame->GetPace();
+    // The original action reads a short even though the modal dialog writes an int.
+    short selected_pace;
+    char pace_text[25];
+    char diary_message[100];
 
+    ShowModalDialog(
+        Main::hInstance,
+        owner_window,
+        (void*)ChangePaceDlgProc,
+        MAKEINTRESOURCE(kPaceDialog),
+        (LPARAM)&selected_pace);
+
+    if (-1 < selected_pace) {
+        ChangePace(
+            owner_window,
+            CUserGame::usergame->GetPace(),
+            selected_pace);
+        CUserGame::usergame->SetPace(selected_pace);
+    }
+
+    if (CUserGame::usergame->GetPace() != old_pace) {
+        memset(diary_message, 0, sizeof(diary_message));
+        memset(pace_text, 0, sizeof(pace_text));
+
+        if (CUserGame::usergame->PeopleCount() > 1) {
+            strcpy(diary_message, OT_TEXT_PARTY_PACE);
+        } else {
+            strcpy(diary_message, OT_TEXT_SOLO_PACE);
+        }
+
+        LoadStringA(
+            Main::hInstance,
+            IDS_PACE + CUserGame::usergame->GetPace(),
+            pace_text,
+            sizeof pace_text - 1);
+        strlwr(pace_text);
+        strcat(pace_text, " pace.");
+
+        if (CUserGame::usergame->GetPace() != steady) {
+            if (old_pace < CUserGame::usergame->GetPace()) {
+                strcat(diary_message, "more ");
+            } else {
+                strcat(diary_message, "less ");
+            }
+        }
+
+        strcat(diary_message, pace_text);
+        trailLog->AddEntry(diary_message);
+
+        if (Main::cdROMversion != 0) {
+            if (Main::musicOn == 0) {
+                return;
+            }
+
+            CloseMidi();
+            SetTunes(owner_window);
+        }
+    }
+
+    if (Main::musicOn != 0 &&
+        simState != simmoving &&
+        atLandmark != 0 &&
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(owner_window);
+    }
+}
+
+// Use the same ration names in the journal and the status panel.
+void TravelClass::DoRations(HWND owner_window)
+{
+    int old_rations = CUserGame::usergame->GetRations();
+    // The original action reads a short even though the modal dialog writes an int.
+    short selected_rations;
+    char ration_text[25];
+    char diary_message[100];
+
+    ShowModalDialog(
+        Main::hInstance,
+        owner_window,
+        (void*)ChangeRationsDlgProc,
+        MAKEINTRESOURCE(kRationsDialog),
+        (LPARAM)&selected_rations);
+
+    if (-1 < selected_rations) {
+        ChangeRations(
+            owner_window,
+            CUserGame::usergame->GetRations(),
+            selected_rations);
+        CUserGame::usergame->SetRations(selected_rations);
+    }
+
+    if (CUserGame::usergame->GetRations() != old_rations) {
+        memset(diary_message, 0, sizeof(diary_message));
+        memset(ration_text, 0, sizeof(ration_text));
+
+        if (CUserGame::usergame->PeopleCount() > 1) {
+            strcpy(diary_message, OT_TEXT_PARTY_RATIONS);
+        } else {
+            strcpy(diary_message, OT_TEXT_SOLO_RATIONS);
+        }
+
+        LoadStringA(
+            Main::hInstance,
+            IDS_RATIONS + CUserGame::usergame->GetRations(),
+            ration_text,
+            sizeof ration_text - 1);
+        strlwr(ration_text);
+        strcat(diary_message, ration_text);
+        strcat(diary_message, " portions.");
+
+        trailLog->AddEntry(diary_message);
+    }
+
+    if (Main::musicOn != 0 &&
+        simState != simmoving &&
+        atLandmark != 0 &&
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(owner_window);
+    }
+}
+
+// Charge any miles already traveled before starting a rest.
+void TravelClass::DoRest(HWND dialog)
+{
+    // The modal dialog writes this output on OK and Cancel. The original
+    // assumes success. A failed dialog can leave rest_days unset.
+    int rest_days;
+
+    // Keep the original journal layout. Four digits put the terminator at
+    // the first character of the sentence, so only three digits fit intact.
+    enum { kNumberSpace = 4, kMessageSpace = 50 };
+    char journal_text[kNumberSpace + kMessageSpace];
+
+    ShowModalDialog(
+        Main::hInstance, dialog, (void*)RestDlgProc,
+        MAKEINTRESOURCE(kRestDialog), (LPARAM)&rest_days);
+
+    if (rest_days > 0) {
+        CUserGame::usergame->UpdateMiles(
+            travelTics * 100 / travelTicsPerDay);
+        if (travelTics > 1) {
+            CUserGame::usergame->DowngradeWagonCondition(resting, static_cast<short>(rest_days + 1));
+        } else {
+            CUserGame::usergame->DowngradeWagonCondition(resting, static_cast<short>(rest_days));
+        }
+        travelTics = 1;
+        Continue(dialog);
+
+        char* message = journal_text + kNumberSpace;
+        if (CUserGame::usergame->PeopleCount() > 1) {
+            strcpy(message, OT_TEXT_PARTY_REST);
+        } else {
+            strcpy(message, OT_TEXT_SOLO_REST);
+        }
+        if (rest_days > 1) {
+            itoa(rest_days, journal_text, 10);
+            strcat(message, journal_text);
+            strcat(message, " days.");
+        } else {
+            strcat(message, "a day.");
+        }
+        trailLog->AddEntry(message);
+    }
+
+    if (Main::musicOn && simState != simmoving &&
+        atLandmark && CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(dialog);
+    }
+}
+
+// Open the modeless status dialog. Restore the callback if its address is stale.
+void TravelClass::DoStatus(HWND owner)
+{
     if (IsBadCodePtr((FARPROC)lpStatusDlgProc) != 0) {
         lpStatusDlgProc = (DLGPROC)PartyStatusDlgProc;
     }
 
     CreateDialogParamA(
         Main::hInstance,
-        MAKEINTRESOURCE(0xf1),
+        MAKEINTRESOURCE(kPartyStatusDialog),
         owner,
         lpStatusDlgProc,
         0);
@@ -100,172 +303,53 @@ void TravelClass::DoStatus(HWND owner_window)
     if (Main::musicOn != 0 &&
         simState != simmoving &&
         atLandmark != 0 &&
-        CUserGame::usergame->WagonCondition == 0) {
-        landmarkDisplay
-            ->PlayTune(owner);
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(owner);
     }
 }
 
-// 0042b9f0
-//
 // Opens one of the cycling talk/info dialogs and advances the cycling index.
-void TravelClass::DoTalk(HWND owner_window)
+void TravelClass::DoTalk(HWND owner)
 {
-    HWND owner = owner_window;
-
     ShowModalDialog(
         Main::hSuppInst,
         owner,
         (void*)TalkDlgProc,
-        MAKEINTRESOURCE(0xf5),
+        MAKEINTRESOURCE(kTalkDialog),
         curTalker);
 
-    curTalker = (curTalker + 1) % 3;
+    curTalker = (curTalker + 1) % TalkersPerLandmark;
 
     if (Main::musicOn != 0 &&
         simState != simmoving &&
         atLandmark != 0 &&
-        CUserGame::usergame->WagonCondition == 0) {
-        landmarkDisplay
-            ->PlayTune(owner);
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(owner);
     }
-
 }
 
-// 0042ba70
-//
 // Runs the trade-selection dialog and refreshes trail state if a trade was
 // accepted.
-void TravelClass::DoTrade(HWND owner_window)
+void TravelClass::DoTrade(HWND owner)
 {
     int accepted;
-    HWND owner = owner_window;
 
     ShowModalDialog(
         Main::hInstance,
         owner,
         (void*)TradeDlgProc,
-        MAKEINTRESOURCE(0xfc),
+        MAKEINTRESOURCE(kTradeDialog),
         (long)&accepted);
 
     if (accepted != 0) {
-        trailLog
-            ->AddEntry(
-                CUserMessage::usermessage.GetFinishedMessage(1));
+        trailLog->AddEntry(CUserMessage::usermessage.GetFinishedMessage(1));
         UpdateConditions(owner);
     }
 
     if (Main::musicOn != 0 &&
         simState != simmoving &&
         atLandmark != 0 &&
-        CUserGame::usergame->WagonCondition == 0) {
-        landmarkDisplay
-            ->PlayTune(owner);
-    }
-}
-
-// 0042c110
-//
-// Opens the route-divide choice dialog. The current route index selects which
-// dialog template and default branch value are shown to the player.
-int TravelClass::GetRoute(HWND owner_window)
-{
-    int route_choice;
-    LPCSTR template_id;
-    short route_id = CLandmark::landmark->alt_nextlandmark;
-
-    if (route_id == 9) {
-        route_choice = 1;
-        template_id = MAKEINTRESOURCE(0xe7);
-    } else if (route_id == 0x10) {
-        route_choice = 2;
-        template_id = MAKEINTRESOURCE(0xe8);
-    } else {
-        route_choice = 3;
-        template_id = MAKEINTRESOURCE(0xe9);
-    }
-
-    ShowModalDialog(
-        Main::hInstance,
-        owner_window,
-        (void*)ChooseRouteDlgProc,
-        template_id,
-        (long)&route_choice);
-
-    return route_choice;
-}
-
-// 00405f00
-//
-// Updates the caption text associated with a bitmap-backed display and reloads
-// the indexed bitmap resource while retaining the display geometry.
-void LandmarkDisplay::Set(
-    unsigned int bitmap_resource_id,
-    unsigned int label_string_id,
-    int preserve_label_visibility)
-{
-    char text[100];
-    LandmarkDisplay* display = this;
-
-    LoadStringA(Main::hSuppInst, label_string_id, text, 0x63);
-    if (preserve_label_visibility == 0) {
-        ShowWindow(display->hLandmarkTitle, 0);
-        SetWindowTextA(display->hLandmarkTitle, text);
-    }
-
-    display->landmarkDIB->LoadDIB(
-        Main::hSuppInst,
-        static_cast<unsigned short>(bitmap_resource_id),
-        0,
-        0,
-        0,
-        0);
-}
-
-// 0042a680
-//
-// Checks whether trail progress has reached a stop state, marks the global
-// landmark flag for normal progress stops, and notifies the parent window for
-// river-stop route nodes.
-int TravelClass::CheckLocation(
-    HWND owner_window,
-    int* stop_state)
-{
-    if (*stop_state <= 0) {
-        if (CUserGame::usergame->WagonCondition == 0 &&
-            travelTics < travelTicsPerDay) {
-            *stop_state = 0;
-            atLandmark = 1;
-        } else {
-            *stop_state = 1;
-        }
-
-        {
-            short route_node = CLandmark::landmark->landmarkID;
-            if (route_node == 0x12 || route_node == 0x11) {
-                PostMessageA(GetParent(owner_window), OTM_ARRIVE_IN_VALLEY, 0, 0);
-            }
-        }
-    }
-
-    return 0;
-}
-
-// 0042f5c0
-//
-// Handles WM_PAINT for the trail game dialog, applying the game palette before
-// delegating the actual scene/control painting to the dialog painter object.
-void PaintTravelDlg(HWND window)
-{
-    RECT update_rect;
-    PAINTSTRUCT paint;
-
-    if (GetUpdateRect(window, &update_rect, 0) != 0) {
-        HDC dc = BeginPaint(window, &paint);
-        SelectPalette(dc, Main::hPal, 0);
-        UnrealizeObject(Main::hPal);
-        RealizePalette(dc);
-        TravelClass::traveling->Display(window, dc);
-        EndPaint(window, &paint);
+        CUserGame::usergame->GetWagonCondition() == 0) {
+        landmarkDisplay->PlayTune(owner);
     }
 }

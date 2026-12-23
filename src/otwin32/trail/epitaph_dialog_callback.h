@@ -1,8 +1,0 @@
-#ifndef OTWIN_TRAIL_EPITAPH_DIALOG_CALLBACK_H
-#define OTWIN_TRAIL_EPITAPH_DIALOG_CALLBACK_H
-
-#include <windows.h>
-
-BOOL CALLBACK EpitaphDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam);
-
-#endif

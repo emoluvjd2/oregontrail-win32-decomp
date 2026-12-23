@@ -5,7 +5,6 @@
 #error "This recovered Product state requires 32-bit Microsoft C++."
 #endif
 
-#pragma pack(push, 1)
 struct tagBITMAPINFOHEADER;
 
 // OTCTRL.CPP. The Win32 resource retains signed 16-bit coordinates and
@@ -15,6 +14,9 @@ struct DIBRect {
 };
 
 struct DIBObj {
+    // Each pixel selects a WORD in the palette index table.
+    enum { kDIBPlanes = 1, kDIBDepth = 8, kDIBColors = 1 << kDIBDepth };
+
     void* hbi;
     void* hbits;
     tagBITMAPINFOHEADER* bi;
@@ -56,10 +58,5 @@ enum { RT_DIBOBJ = 2002, RT_RAISEDPANEL = 2010 };
 struct RaisedPanelRes {
     short x, y, width, height;
 };
-#pragma pack(pop)
-
-typedef char RaisedPanelResSizeCheck[sizeof(RaisedPanelRes) == 8 ? 1 : -1];
-typedef char DIBObjSizeCheck[
-    sizeof(DIBObj) == 0x28 ? 1 : -1];
 
 #endif

@@ -1,27 +1,25 @@
-// USERGAME.CPP. Calendar, wagon, party and daily travel.
-#include "gamevars.h"
-#include "landmark.h"
-#include "trail/route.h"
-#include "trade/store_prices.h"
-#include "graves.h"
-#include "graveyard.h"
-#include "oregon.h"
-#include "usermsg.h"
-#include "trail/messages.h"
-#include <string.h>
+// Keep the calendar, wagon and party in step as each day passes.
+#include <windows.h>
+#include <mmsystem.h>
 #include <stdio.h>
-#include <time.h>
-#if __BORLANDC__ == 0x410  // The 3.1 SDK supplies random and randomize inline.
 #include <stdlib.h>
-#else
-namespace Runtime {
-#include <stdlib.h>
-}
+#include "constant.h"
 
-int random(int max);
-void randomize();
-using Runtime::itoa;
-#endif
+
+// A saved trip contains the party and its supplies. Local prices
+// are calculated from the landmark when the player shops or trades.
+
+#include "usergame.h"
+#include "usermsg.h"
+// The store and trade dialogs use the same base prices.
+#include "landmark.h"
+#include "rndevent.h"
+#include "rivmodel.h"
+#include "graves.h"
+#include "oregon.h"
+// USERGAME.CPP. Calendar, wagon, party and daily travel.
+
+#include <time.h>
 // InitGameData locks one weather table for the entire game.
 // The resource handle is needed again when the window closes.
 // The party, route and last grave also survive a restart of the trip.
@@ -35,7 +33,7 @@ using Runtime::itoa;
 static short monthdays[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 const int numnames = 21;
 static short *lpWeather;
-long StorePrices::basecosts[] = {
+long basecosts[] = {
     oxcost, clothescost, bulletcost, wheelcost, axlecost, tonguecost, foodcost, dollarcost
 };
 static char GameFormatVersion[] = "1.0";
@@ -43,11 +41,12 @@ static char Company[] = "MECC";
 static char GameName[] = OT_TEXT_PRODUCT_TITLE;
 
 // The active game and the weather resource survive window changes.
-CUserGame *Game::usergame = 0;
+CUserGame *usergame = 0;
 static unsigned int hWeather;
 
-#include "rndevent.h"
-#include "eventapi.h"
+// The calendar tracks the date even on days the wagon stays put.
+// Recovery notices are queued separately for each traveler.
+
 // UpdatePartyHealth clears the illness when the counter reaches zero.
 // SetWellEvent saves the party index for the notice.
 
@@ -59,7 +58,19 @@ static unsigned int hWeather;
 
 // USERGAME.CPP, lines 61-73. Advance the display date by one day.
 // At New Year, set February's length for the newly entered year.
-#include "trail/calendar_day.inl"
+void CSimTime::NextDay() {
+    if (++day > monthdays[month]) {
+        day = 1;
+        if (++month > 11) {
+            month = 0;
+            if (++year % 4)  // February gets a leap day every fourth year.
+                monthdays[1] = 28;
+            else
+                monthdays[1] = 29;
+        }
+    }
+    FormatDate();
+}
 
 /*
  * USERGAME.CPP, lines 89-99.
@@ -75,7 +86,17 @@ static unsigned int hWeather;
  * and year digits while strcat appends them to the
  * displayed month.
  */
-#include "trail/calendar_format.inl"
+void CSimTime::FormatDate()
+{
+    char ds[4];
+    char yrs[5];
+    // Month IDs start at zero. Append the day and year in decimal.
+    LoadString(Main::hInstance, month, (LPSTR)DateString, 15);
+    strcat(DateString, " ");
+    strcat(DateString, itoa(day, ds, 10));
+    strcat(DateString, ", ");
+    strcat(DateString, itoa(year, yrs, 10));
+}
 
 /*
  * USERGAME.CPP, lines 115-121.
@@ -91,7 +112,13 @@ static unsigned int hWeather;
  * includes the chosen date before NextDay
  * has run.
  */
-#include "trail/calendar_start.inl"
+void CSimTime::InitMonth(short m)
+{
+    month = m;
+    year = 1848;
+    day = 1;
+    FormatDate();
+}
 
 /*
  * USERGAME.CPP, lines 139-144.
@@ -109,7 +136,38 @@ static unsigned int hWeather;
  * record. GameOK then compares those copies with the
  * program's strings.
  */
-#include "trail/game_signature.inl"
+CUserGame::CUserGame()
+{
+    strcpy(mecc, Company);
+    strcpy(productname, GameName);
+    strcpy(version, GameFormatVersion);
+}
+
+/*
+ * USERGAME.CPP, lines 161-170.
+ *
+ * Validate the saved game's
+ * identifiers.
+ *
+ * Return one when all three checks pass. A difference
+ * in either name rejects the record, even when the
+ * format is familiar.
+ *
+ * The version check uses the ordering of the text
+ * itself. It permits earlier strings and rejects
+ * later ones. It does not parse major or minor
+ * version numbers.
+ */
+int CUserGame::GameOK()
+{
+    int badco = strcmp(mecc, Company);
+    int badname = strcmp(productname, GameName);
+    int badver = strcmp(version, GameFormatVersion) > 0;
+
+    if (badco || badname || badver)
+        return 0;
+    return 1;
+}
 
 /*
  * USERGAME.CPP, lines 184-196.
@@ -179,7 +237,21 @@ unsigned int CUserGame::GetWagonWeightStr()
  * If the list is empty, return zero. Passing zero to random
  * would leave no valid index to choose.
  */
-#include "trail/game_victim.inl"
+short CUserGame::GetVictim()
+{
+    short alive[peoplemax] = { 0, 0, 0, 0, 0 };
+    short i;
+    short j = 0;
+    // Slot zero is the leader. Choose a living companion if possible.
+    for (i = 1; i < peoplemax; ++i) {
+        if (GetHealthCondition(i) != dead)
+            alive[j++] = i;
+    }
+    if (!j)
+        return 0;
+    else
+        return alive[random(j)];
+}
 
 /*
  * USERGAME.CPP, lines 269-316.
@@ -194,7 +266,54 @@ unsigned int CUserGame::GetWagonWeightStr()
  * snow depth. Later months start with less rain
  * and no snow.
  */
-#include "trail/game_month.inl"
+void CUserGame::InitMonth(short m)
+{
+    short temp;
+
+    SimTime.InitMonth(m);
+    LogTime.InitMonth(january);
+    Weather = clear;
+    Accumsnow = 0;
+    switch (m) {
+
+    case march:
+        temp = 33;
+        Accumrain = 500;
+        Accumsnow = random(1200);
+        break;
+
+    case april:
+        temp = 46;
+        Accumrain = 400;
+        break;
+
+    case may:
+        temp = 55;
+        Accumrain = 300;
+        break;
+
+    case june:
+        temp = 65;
+        Accumrain = 200;
+        break;
+
+    case july:
+        temp = 70;
+        Accumrain = 100;
+        break;
+
+    case august:
+        temp = 68;
+        Accumrain = 0;
+        break;
+
+    default:
+        FatalAppExit(0, OT_TEXT_INVALID_MONTH);
+    }
+    // Add the random variation to the monthly baseline before converting to a band.
+    Temperature = (temp + random(40)) / 20;
+    Accumrain += random(100);
+}
 
 /*
  * USERGAME.CPP, lines 336-380.
@@ -214,7 +333,51 @@ unsigned int CUserGame::GetWagonWeightStr()
  * current balance alone and falls through to the same name
  * lookup as the valid cases.
  */
-#include "trail/game_occupation.inl"
+void CUserGame::InitOccupation(short occ)
+{
+    Occupation = occ;
+    switch (occ) {
+
+    case banker:
+        Money = bankermoney;
+        break;
+
+    case blacksmith:
+        Money = blacksmithmoney;
+        break;
+
+    case carpenter:
+        Money = carpentermoney;
+        break;
+
+    case doctor:
+        Money = doctormoney;
+        break;
+
+    case farmer:
+        Money = farmermoney;
+        break;
+
+    case merchant:
+        Money = merchantmoney;
+        break;
+
+    case saddlemaker:
+        Money = saddlemakermoney;
+        break;
+
+    case teacher:
+        Money = teachermoney;
+        break;
+
+    default:
+        printf(OT_TEXT_INVALID_JOB);
+    }
+
+    LoadString(Main::hInstance, 160 + occ, (LPSTR)OccupationWord, sizeof(OccupationWord));
+
+    // The occupation label is saved with the party.
+}
 
 /*
  * USERGAME.CPP, lines 396-419.
@@ -271,14 +434,17 @@ void CUserGame::InitNames()
  * Load the grave record last so grave events refer to
  * the updated route.
  */
-#if __BORLANDC__ >= 0x500
-// BC5 otherwise shortens the branch around this routine's update.
-#pragma option -2
-#endif
-#include "trail/game_landmark.inl"
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
+void CUserGame::UpdateLandmark(short branch)
+{
+    if (!MilesToNext) {
+        CurrentTalker = random(TalkersPerLandmark);
+        Visited[TotalLandmarks++] = NextLandmark;  // Save the stop before moving on.
+        NextLandmark = landmark->GetNextLandmark(branch);
+        MilesToNext = landmark->GetDistance(branch);
+        landmark->InitData(NextLandmark);
+        grave->LoadGrave();
+    }
+}
 
 /*
  * USERGAME.CPP, lines 462-472.
@@ -326,7 +492,7 @@ void CUserGame::UpdateWeather()
     short raintoday = 0;
     short snowtoday = 0;
     int precip = 0;
-    short zone = Route::landmark->GetZone();
+    short zone = landmark->GetZone();
     long raintemp, snowtemp;
     short meltedsnow;
 
@@ -640,7 +806,7 @@ void CUserGame::ANewDay(int percentTraveled)
 
         UpdateMiles(percentTraveled);
 
-    if (Graveyard::grave->GraveToday())
+    if (grave->GraveToday())
         SetEvent(12);
     UpdateWeather();
     UpdateFood();
@@ -677,13 +843,13 @@ void CUserGame::NewGame()
     for (i = 0; i < 20; ++i)
         Visited[i] = 0;
     NextLandmark = independence;
-    for (i = EventRange::firstevent; i <= EventRange::lastevent; ++i)
+    for (i = firstevent; i <= lastevent; ++i)
         ClearEvent(i);
 
     // Clear both message buffers before the next trip.
-    LeftoverMessage = Messages::usermessage.GetFinishedMessage(firstperson);
+    LeftoverMessage = usermessage.GetFinishedMessage(firstperson);
     *LeftoverMessage = '\0';
-    LeftoverMessage = Messages::usermessage.GetFinishedMessage(secondperson);
+    LeftoverMessage = usermessage.GetFinishedMessage(secondperson);
     *LeftoverMessage = '\0';
 }
 
@@ -699,7 +865,11 @@ void CUserGame::NewGame()
  * commits the current stop and follows the
  * selected branch.
  */
-#include "trail/game_arrival.inl"
+void CUserGame::Arrived()
+{
+    TotalMiles += MilesToNext;
+    MilesToNext = 0;
+}
 
 /*
  * USERGAME.CPP, lines 888-919.
@@ -709,66 +879,44 @@ void CUserGame::NewGame()
  * Existing objects are reused. The reset runs after event
  * setup so the event range is available to NewGame.
  *
- * BC3.1 emits word pushes for constructor arguments and the
- * resource ID alongside 386 pointer tests. BC5 needs the
- * CPU switches below and exception handling disabled to
- * reproduce those calls. The switches are reconstruction aids.
+ * The game, route and grave can already exist on a restart.
+ * Reuse those objects and reset their contents below. The
+ * weather table belongs to the application, so it remains
+ * available when the first landmark is loaded.
  */
-#if __BORLANDC__ >= 0x500
-#pragma option -x-
-#pragma option -2
-#endif
 
 void InitGameData()
 {
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
     randomize();
 
-    if (!Game::usergame) {
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
-        Game::usergame = new CUserGame;
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
+    if (!usergame) {
+        usergame = new CUserGame;
     }
-    if (!Route::landmark)
-        Route::landmark = new CLandmark;
+    if (!landmark)
+        landmark = new CLandmark;
 
-    if (!Graveyard::grave) {
-#if __BORLANDC__ >= 0x500
-#pragma option -2
-#endif
-        Graveyard::grave = new CGrave;
+    if (!grave) {
+        grave = new CGrave;
     }
     // The monthly table stays locked until the game shuts down.
 
     hWeather = LoadResource(Main::hInstance,
         FindResource(Main::hInstance, "WEATHER_1", MAKEINTRESOURCE(1200)));
-#if __BORLANDC__ >= 0x500
-#pragma option -3
-#endif
     lpWeather = (short *)LockResource(hWeather);
 
     // Install the event table before NewGame clears its entries.
 
     initevents();
 
-    if (Game::usergame)
-        Game::usergame->NewGame();
-    if (Route::landmark)
-        Route::landmark->InitData(independence);
-    if (Graveyard::grave)
-        Graveyard::grave->LoadGrave();
+    if (usergame)
+        usergame->NewGame();
+    if (landmark)
+        landmark->InitData(independence);
+    if (grave)
+        grave->LoadGrave();
 
     // These objects stay allocated until CleanupGameData.
 }
-#if __BORLANDC__ >= 0x500
-#pragma option -x
-#endif
 
 /*
  * USERGAME.CPP, lines 934-951.
@@ -785,32 +933,19 @@ void InitGameData()
  */
 void CleanupGameData()
 {
-    if (Game::usergame) {
-        delete Game::usergame;
-        Game::usergame = 0;
+    if (usergame) {
+        delete usergame;
+        usergame = 0;
     }
-    if (Route::landmark) {
-        delete Route::landmark;
-        Route::landmark = 0;
+    if (landmark) {
+        delete landmark;
+        landmark = 0;
     }
-    if (Graveyard::grave) {
-        delete Graveyard::grave;
-        Graveyard::grave = 0;
+    if (grave) {
+        delete grave;
+        grave = 0;
     }
 
     cleanupevents();
     FreeResource(hWeather);
 }
-
-#ifndef OTWIN_GROUPED
-#include "gamemethods.inl"
-#endif
-
-#if __BORLANDC__ >= 0x500
-// STDLIB.H, line 189, emitted in USERGAME.CPP.
-#pragma option -2
-void randomize()
-{
-    Runtime::srand((unsigned int)time(0));
-}
-#endif

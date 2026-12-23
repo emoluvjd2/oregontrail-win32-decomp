@@ -15,6 +15,14 @@ const unsigned int raft_trans_color = 23;
 const unsigned int raft_num_objects = 4;
 const int raft_max_frame_size = 30000;
 
+// Each rock follows one of twelve paths. Rocks start near the horizon
+// and leave the screen once their top edge passes the lower edge of the course.
+#define RAFT_ROCK_LANES      12
+#define RAFT_ROCK_START_Y    10
+#define RAFT_ROCK_END_Y     275
+#define RAFT_ROCK_RIGHT     430
+#define RAFT_TIMER_MS        15
+
 // The small progress marker has its own sprite sheet. It does not
 // participate in collisions with the four objects on the river.
 enum RaftObject { raft, rock1, rock2, rock3, raft_marker };

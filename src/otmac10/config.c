@@ -1,7 +1,7 @@
 /* The Oregon Config file and the AppleTalk List of Legends service.
    In single-user mode the file is authoritative. On a network the
    leader holds an in-memory copy and Main writes changes after a delay.
-   Both transports use the Macintosh record layouts below. */
+   The file and the network service share the records in config.h. */
 #include <AppleTalk.h>
 #include <Dialogs.h>
 #include <Menus.h>
@@ -13,10 +13,10 @@
 #include <Errors.h>
 #include <OSUtils.h>
 #include <SegLoad.h>
+#include "config.h"
 
 #pragma segment Config
 
-enum { singleUser, networkUser, networkLeader };
 enum {
     stopService = 1, requestLock, getSettings, getLegends,
     putSettings, putLegends, releaseLock
@@ -25,55 +25,12 @@ enum { applicationStrings = 3000, leaderName = 9, applicationName = 10,
        invalidFile = 12, noAppleTalk = 13, noLeader = 14,
        oldAppleTalk = 15, writeProtectedMessage = 17 };
 enum { networkMenu = 1004, firstModeTitle = 4, networkMenuItem = 6 };
-enum { defaultConfig = 1000, closingDialog = 2030, leaderFoundDialog = 2061 };
+enum { closingDialog = 2030, leaderFoundDialog = 2061 };
 enum { maximumAttempts = 20, ticksPerSecond = 60, retryTicks = 30,
        lockTicks = 5 * ticksPerSecond, saveDelay = 15 * ticksPerSecond };
 enum { leaderDriverVersion = 48, leaderAlreadyExists = 1 };
 enum { lookupInterval = 2, lookupRetries = 4, nameHeaderBytes = 9,
        nameLengthBytes = 3, packetBytes = 578, scoreHeaderBytes = 2 };
-
-/* The 418-byte preferences record is also copied to the local settings.
-   The option numbers identify their destinations in the game model.
-   Bytes with no established meaning keep their offsets in this record. */
-typedef struct {
-    Str255 passwordHint;
-    unsigned char password[12];
-    short network;
-    Boolean unknown270;
-    unsigned char ticksPerDay, huntTimeIndex;
-    unsigned char unknown273[5];
-    Boolean journeyEnabled[8];
-    Str15 journeyNames[8];
-    unsigned char allowWagonTalk, option580, option581, option582;
-} ConfigSettings;
-
-/* Each table holds ten Pascal names and scores. The third word in the
-   header is copied with the table, but Config never interprets it. */
-typedef struct {
-    Str27 name;
-    long points;
-} ScoreEntry;
-
-typedef struct {
-    short count, capacity, unknown4;
-    ScoreEntry entries[10];
-} ScoreList;
-
-/* Volume, directory and name have the same layout as a System 7 FSSpec.
-   The earlier File Manager header has no declaration for it. */
-typedef struct {
-    short vRefNum;
-    long parID;
-    Str63 name;
-} ConfigPath;
-
-typedef struct {
-    OSType signature;
-    short version;
-    Str31 title;
-    ConfigSettings settings;
-    ScoreList scores[2];
-} Configuration;
 
 enum { configBytes = sizeof(Configuration) };
 
@@ -85,10 +42,10 @@ Boolean configPending;
 /* The close error is defined at the end of this file. As in Export,
    an open bound lets MPW defer its address calculation until needed. */
 unsigned char configCloseError[];
-unsigned char configCreateError[14] = "\pConfCreate1";
-unsigned char configFindError[12] = "\pFindMaster";
-unsigned char configDelayError[14] = "\pMasterDelay";
-unsigned char configOpenMasterError[12] = "\pOpenMaster";
+unsigned char configCreateError[14];
+unsigned char configFindError[12];
+unsigned char configDelayError[14];
+unsigned char configOpenMasterError[12];
 unsigned long configLockTick;
 Boolean configLocked;
 BDSElement configReply;
@@ -102,14 +59,14 @@ long configA5;
 ATPParamBlock configRequest;
 MPPParamBlock configName;
 ATPParamBlock configResponse;
-Str32 networkZone = "\p*";
-Str32 networkObject = "\p=";
+Str32 networkZone;
+Str32 networkObject;
 /* Save the original self-send state so CloseConfig can restore it. */
-char selfSendEnabled = 1;
+char selfSendEnabled;
 unsigned long configModified;
-short configFile = -1;
+short configFile;
 Configuration *config;
-ConfigPath configPath;
+FSSpec configPath;
 short configMode;
 
 void ResetConfig(void);
@@ -141,11 +98,6 @@ void StoreSettings(void);
 void ApplySettings(void);
 void UpdateNetworkMenu(void);
 void ConfigWriteError(short error);
-
-/* Calling this empty entry brings the segment into memory. */
-void LoadConfigSegment(void)
-{
-}
 
 void UnlockScores(void)
 {
@@ -899,4 +851,7 @@ void ConfigWriteError(short error)
     }
 }
 
-unsigned char configCloseError[16] = "\pConfCloseFile";
+/* Calling this empty entry brings the segment into memory. */
+void LoadConfigSegment(void)
+{
+}

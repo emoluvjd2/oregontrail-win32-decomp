@@ -8,7 +8,11 @@
         ; These three short entries bridge the system convention to C.
         ; All actual request, message and clock work stays in helpers.c.
 
+        ; The diskette links these three entries together. The CD links
+        ; the ATP entry with configuration and both VBL entries with
+        ; the packet and clock code. The default assembles all three.
         SEG     'Main'
+        IF      &TYPE('timersOnly') = 'UNDEFINED' THEN
 
 ConfigCompletion PROC EXPORT
         IMPORT  ProcessConfigRequest
@@ -23,6 +27,9 @@ ConfigCompletion PROC EXPORT
         MOVEM.L (SP)+,D3-D7/A2-A6
         RTS
 
+        ENDIF
+
+        IF      &TYPE('configOnly') = 'UNDEFINED' THEN
 PACKETRETRACE PROC EXPORT
         IMPORT  DispatchMessages
 
@@ -55,4 +62,5 @@ MODELRETRACE PROC EXPORT
         UNLK    A6
         RTS
 
+        ENDIF
         END

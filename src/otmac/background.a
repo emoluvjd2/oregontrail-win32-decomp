@@ -131,7 +131,6 @@ done&mode
         ENDM
 
 CLEARBACKGROUND PROC EXPORT
-        IMPORT  backgroundEdges
         MOVEQ   #0,D0
         BRA.S   paintBox
 FILLBACKGROUND
@@ -293,5 +292,8 @@ clearRows
         PaintRows Clear,AND.L
 fillRows
         PaintRows Fill,OR.L
+
+backgroundEdges
+        INCLUDE 'backgroundEdges.inc'
 
         END

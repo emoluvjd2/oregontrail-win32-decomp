@@ -1,9 +1,12 @@
-"""Check specific differences between the Macintosh and Windows CD programs.
+"""Compare a Macintosh resource fork with a rebuild or check cross-platform CD evidence.
 
-Read the classic Macintosh resource fork directly. This is a static comparison
-of this disc's named 68K segments. It contributes no Windows match credit.
+With --compare, count all differing bytes and identify changes in resources
+and saved addresses. Without it, check named 68K segments against the Windows
+programs on the CD. Neither operation awards Windows match credit.
 """
 import argparse
+from collections import defaultdict
+from difflib import SequenceMatcher
 import hashlib
 from pathlib import Path
 import struct
@@ -17,11 +20,15 @@ from build_resources import resources
 from dump_otwin16_debug import BorlandDebug
 
 
-def mac_resources(fork):
+def mac_resources(fork, *, rez_output=False, attributes=None, handles=None, name_offsets=None):
     """Read the classic Mac resource map, preserving type, signed ID and name."""
     base, index, data_size, map_size = struct.unpack_from('>4I', fork)
+    # Rez leaves the copy at the start of the map blank. Keep the stricter
+    # check for original media and for the byte-for-byte reconstruction.
+    copy = fork[index:index+16]
     require(16 <= base <= base+data_size <= index and index+map_size == len(fork)
-            and fork[:16] == fork[index:index+16], 'Bad resource fork header')
+            and (copy == fork[:16] or (rez_output and copy == bytes(16))),
+            'Bad resource fork header')
     types, names = struct.unpack_from('>2H', fork, index+24)
     types += index
     names += index
@@ -34,7 +41,7 @@ def mac_resources(fork):
         first = types+offset
         require(types+2+8*count <= first and first+12*(last+1) <= names, 'Bad references')
         for j in range(last+1):
-            number, text, entry = struct.unpack_from('>hhI', fork, first+12*j)
+            number, text, entry, handle = struct.unpack_from('>hhII', fork, first+12*j)
             key = kind.decode('mac_roman'), number
             pos = base+(entry & 0xffffff)
             require(key not in result and pos+4 <= base+data_size, 'Invalid resource reference')
@@ -47,7 +54,13 @@ def mac_resources(fork):
                 end = start+1+fork[start]
                 require(end <= len(fork), 'Truncated resource name')
                 name = fork[start+1:end].decode('mac_roman')
+                if name_offsets is not None:
+                    name_offsets[key] = text
             result[key] = name, fork[pos+4:pos+4+size]
+            if attributes is not None:
+                attributes[key] = (entry >> 24, pos)
+            if handles is not None and handle:
+                handles[key] = handle
     return result
 
 
@@ -305,12 +318,222 @@ def check_cd(cd, fork):
         print('The Mac guide mentions prairie chickens. Images 9169 and 19169 are absent from the application fork.')
 
 
+def map_differences(reference, rebuilt, index):
+    """Count each differing map byte once when both maps have the same boundaries."""
+    def boundaries(image):
+        types, names = struct.unpack_from('>2H', image, index+24)
+        types += index
+        names += index
+        count = struct.unpack_from('>H', image, types)[0] + 1
+        first = types + 2 + 8*count
+        # The Oregon maps pack twelve-byte references together. Only
+        # assign bytes to fields when every slot has exactly one owner.
+        ranges = []
+        for i in range(count):
+            last, offset = struct.unpack_from('>HH', image, types+6+8*i)
+            ranges.append((types + offset, 12 * (last + 1)))
+        cursor = first
+        for start, size in sorted(ranges):
+            if start != cursor:
+                return None
+            cursor += size
+        if cursor != names:
+            return None
+        return types, first, names
+
+    layout = boundaries(reference)
+    if not layout or layout != boundaries(rebuilt):
+        return None
+    types, first, names = layout
+
+    def count(start, end):
+        return sum(reference[i] != rebuilt[i] for i in range(start, end))
+
+    # Work in file order. Two references at the same position can
+    # describe different resources when their type entries move.
+    return {
+        'header copy': count(index, index+16),
+        'map state and offsets': count(index+16, types),
+        'type table': count(types, first),
+        'reference fields': sum(count(i, i+8) for i in range(first, names, 12)),
+        'saved handles': sum(count(i+8, i+12) for i in range(first, names, 12)),
+        'names': count(names, len(reference)),
+    }
+
+
+def report_map_order(expected, actual, original_names, new_names):
+    """Compare directory order independently of the order of the data."""
+    def positions(label, before, after):
+        if set(before) != set(after):
+            print(f'{label} differ between files. Skipping the order comparison.')
+        elif before:
+            same = sum(a == b for a, b in zip(before, after))
+            print(f'{label} in the same position: {same}/{len(before)}.')
+
+    # mac_resources visits the type table in file order. A resource's
+    # name may be stored in a different order from its directory entry.
+    positions('Resource types', list(dict.fromkeys(kind for kind, _ in expected)),
+              list(dict.fromkeys(kind for kind, _ in actual)))
+    segments = []
+    for names in (original_names, new_names):
+        offsets = {number: pos for (kind, number), pos in names.items() if kind == 'CODE'}
+        if len(set(offsets.values())) != len(offsets):
+            print('Some CODE segments share a name entry. Their order is ambiguous.')
+            return
+        segments.append(sorted(offsets, key=offsets.get))
+    positions('CODE name entries', *segments)
+
+
+def report_handle_steps(original, rebuilt, old_layout, new_layout):
+    """Compare address changes in physical file order, independent of heap base."""
+    def sequence(handles, layout):
+        keys = sorted(handles, key=lambda k: layout[k][1])
+        steps = [handles[b] - handles[a] for a, b in zip(keys, keys[1:])]
+        return keys, steps
+
+    # Repeated addresses do not identify distinct storage slots. A file
+    # can also have no saved handles at all after an editor closes it.
+    for handles in (original, rebuilt):
+        if len(handles) < 2 or len(set(handles.values())) != len(handles):
+            return
+    before, left = sequence(original, old_layout)
+    after, right = sequence(rebuilt, new_layout)
+    if before == after:
+        equal = sum(a == b for a, b in zip(left, right))
+        print(f'Handle steps between the same resources: {equal}/{len(left)} agree.')
+        if equal == len(left):
+            return
+    # A common sequence can start at different resources in each file.
+    # This is for studying the writer. It never changes the match result.
+    i, j, count = SequenceMatcher(None, left, right, autojunk=False).find_longest_match(
+        0, len(left), 0, len(right))
+    if count < 2:
+        return
+    print(f'Longest shared sequence in file order: {count} handle steps.')
+    for side, keys, pos in (('original', before, i), ('rebuilt', after, j)):
+        kind, number = keys[pos]
+        last, end = keys[pos + count]
+        print(f'  {side}  {kind} {number} through {last} {end}')
+
+
+def report_handles(original, rebuilt):
+    """Compare saved addresses by resource, even if the map entries moved."""
+    shared = original.keys() & rebuilt.keys()
+    shifts = defaultdict(list)
+    for key in sorted(shared):
+        shifts[rebuilt[key] - original[key]].append(key)
+    same = len(shifts.get(0, ()))
+    print(f'Nonzero handles by resource: {len(original)} original, '
+          f'{len(rebuilt)} rebuilt, {len(shared)} in both, {same} at the same address.')
+    for side, keys in (('original', original.keys() - shared),
+                       ('rebuild', rebuilt.keys() - shared)):
+        if keys:
+            names = [f'{kind} {number}' for kind, number in sorted(keys)[:12]]
+            if len(keys) > len(names):
+                names.append(f'and {len(keys) - len(names)} more')
+            print(f'  Saved only in the {side} ({len(keys)})  ' + ', '.join(names))
+    if same == len(shared):
+        return
+
+    # A change of owners at the same addresses points to allocation order.
+    # Require a one-to-one mapping, since duplicate addresses are ambiguous.
+    slots = set(original.values())
+    if (original.keys() == rebuilt.keys() and len(slots) == len(original)
+            and slots == set(rebuilt.values())):
+        changed = [key for key in shared if original[key] != rebuilt[key]]
+        print(f'Both files use the same addresses. {len(changed)} refer to different resources.')
+        owners = {address: key for key, address in original.items()}
+        for key in sorted(changed, key=rebuilt.get)[:12]:
+            kind, number = owners[rebuilt[key]]
+            print(f'  {rebuilt[key]:#010x}  original {kind} {number}, rebuilt {key[0]} {key[1]}')
+        if len(changed) > 12:
+            print(f'  and {len(changed) - 12} more')
+
+    # A different application heap can move many handles together. A
+    # different allocation order can move just a few relative to the rest.
+    # Never subtract a common shift from the actual byte comparison.
+    largest = max(map(len, shifts.values()))
+    if largest * 2 <= len(shared):
+        print(f'The {len(shared)} shared handles have {len(shifts)} distinct '
+              'address changes. No shift accounts for a majority.')
+        return
+    print('Saved handle shifts in bytes (rebuilt minus original)')
+    for delta, keys in sorted(shifts.items(), key=lambda pair: (-len(pair[1]), pair[0])):
+        label = 'handle' if len(keys) == 1 else 'handles'
+        line = f'  {delta:+d}  {len(keys)} {label}'
+        if len(keys) < largest:
+            line += '  ' + ', '.join(f'{kind} {number}' for kind, number in keys)
+        print(line)
+
+
+def compare_forks(original, candidate):
+    """Report payload matches separately from names and whole-file identity."""
+    require(not original.samefile(candidate), 'Use a separate rebuilt resource fork')
+    reference = original.read_bytes()
+    rebuilt = candidate.read_bytes()
+    original_layout, new_layout = {}, {}
+    original_handles, new_handles = {}, {}
+    original_names, new_names = {}, {}
+    expected = mac_resources(reference, attributes=original_layout, handles=original_handles,
+                             name_offsets=original_names)
+    actual = mac_resources(rebuilt, rez_output=True, attributes=new_layout, handles=new_handles,
+                           name_offsets=new_names)
+    missing = expected.keys() - actual.keys()
+    extra = actual.keys() - expected.keys()
+    changed = sorted(key for key in expected.keys() & actual.keys()
+                     if expected[key][1] != actual[key][1])
+    renamed = sum(expected[key][0] != actual[key][0] for key in expected.keys() & actual.keys())
+    matched = len(expected) - len(missing) - len(changed)
+    print(f'Resource payloads identical: {matched}/{len(expected)}. Names changed: {renamed}.')
+    shared = expected.keys() & actual.keys()
+    flags = sum(original_layout[key][0] != new_layout[key][0] for key in shared)
+    offsets = sum(original_layout[key][1] != new_layout[key][1] for key in shared)
+    print(f'Changed resource flags: {flags}. Changed offsets: {offsets}.')
+    report_map_order(expected, actual, original_names, new_names)
+    if original_handles or new_handles:
+        report_handles(original_handles, new_handles)
+        if original_handles != new_handles:
+            report_handle_steps(original_handles, new_handles, original_layout, new_layout)
+    for label, keys in [('Missing', sorted(missing)), ('Extra', sorted(extra)), ('Changed', changed)]:
+        if keys:
+            print(label + ': ' + ', '.join(f'{kind} {number}' for kind, number in keys))
+    print(f'Original: {len(reference):,} bytes. Rebuilt: {len(rebuilt):,} bytes.')
+    if reference[:16] == rebuilt[:16]:
+        # Identical data and map boundaries allow direct byte counts even
+        # when two maps list the same resources in different orders.
+        start, index, size, _ = struct.unpack_from('>4I', reference)
+        if start == 256:
+            # On these HFS copies the File Manager stored a catalog snapshot
+            # in the middle of the reserved space. Count every byte below.
+            catalog = sum(a != b for a, b in zip(reference[48:126], rebuilt[48:126]))
+            print(f'Saved file record within the reserved header: {catalog} differing bytes.')
+        for label, first, end in (
+                ('Reserved header', 16, start), ('Resource data', start, start+size),
+                ('Gap before map', start+size, index), ('Resource map', index, len(reference))):
+            if first < end:
+                count = sum(a != b for a, b in zip(reference[first:end], rebuilt[first:end]))
+                print(f'{label}: {count:,} differing bytes.')
+        fields = map_differences(reference, rebuilt, index)
+        if fields is not None:
+            total = sum(a != b for a, b in zip(reference[index:], rebuilt[index:]))
+            require(sum(fields.values()) == total, 'Incomplete map comparison')
+            print('Map differences by field: ' + ', '.join(
+                f'{name} {value:,}' for name, value in fields.items()) + '.')
+    different = sum(x != y for x, y in zip(reference, rebuilt)) + abs(len(reference) - len(rebuilt))
+    print(f'Differing bytes including any length change: {different:,}.')
+    print('Entire resource fork matches.' if reference == rebuilt else 'Resource forks differ.')
+    return reference == rebuilt
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--cd', type=Path, default=Path(__file__).resolve().parents[2]/'Sample/Oregon Trail CD')
     parser.add_argument('--fork', type=Path, help='Standalone resource fork if the NTFS stream is unavailable')
+    parser.add_argument('--compare', type=Path, help='Compare a rebuilt fork with the original, including diskette editions')
     args = parser.parse_args()
     source = args.fork or args.cd/'Oregon Trail CD.exe:AFP_Resource'
     if not source.is_file():
         parser.error('Mac resource fork unavailable. Use --fork with a preserved resource fork.')
+    if args.compare is not None:
+        sys.exit(0 if compare_forks(source, args.compare) else 1)
     check_cd(args.cd, source.read_bytes())

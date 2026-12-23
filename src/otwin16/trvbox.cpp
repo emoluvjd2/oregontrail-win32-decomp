@@ -1,13 +1,24 @@
-// TRVBOX.CPP. The route map, landmark and wagon displays share one unit.
-#include "oregon.h"
-#include "trvbox.h"
-#include "gamevars.h"
-#include "app/display_mode.h"
-#include "landmark.h"
-#include "trail/route.h"
-#include "rndevent.h"
-#include "trail/events.h"
+#define MMNOMCI  // The travel view only needs the display setting.
 #include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+
+// Draw the party, route and event pictures from the same game state.
+// The travel window advances the clock and asks these views to repaint.
+
+#include "usergame.h"
+#include "constant.h"
+#include "landmark.h"
+#include "oregon.h"
+#include "rndevent.h"
+#include "otctrl.h"
+#include "trvbox.h"
+#include "log.h"
+#include "animate.h"
+#include "river.h"
+#include "travel.h"
+// TRVBOX.CPP. The route map, landmark and wagon displays share one unit.
+
 #include "midi.h"
 // LandmarkDisplay manages the picture and its caption. MapClass
 // tracks mileage on the chosen route. TrottyOxClass draws the wagon
@@ -27,10 +38,6 @@ enum { landmarkTitleControl = 8000 };
 // Only the title needs a window of its own. Leave it hidden until
 // Display draws the associated picture and shows the control.
 
-#if __BORLANDC__ >= 0x500
-// Only the later compiler needs the instance handle kept on the stack.
-#pragma option -r-
-#endif
 LandmarkDisplay::LandmarkDisplay(HINSTANCE hInstance, HWND hWnd, unsigned int resID)
 {
     signed char text[100];
@@ -56,13 +63,8 @@ LandmarkDisplay::LandmarkDisplay(HINSTANCE hInstance, HWND hWnd, unsigned int re
 
     dibRect.left = lndMrkRes->dibX;
     dibRect.top = lndMrkRes->dibY;
-#if __BORLANDC__ >= 0x500
-    dibRect.right = dibRect.left + lndMrkRes->dibWidth;
-    dibRect.bottom = dibRect.top + lndMrkRes->dibHeight;
-#else
     dibRect.right = lndMrkRes->dibX + lndMrkRes->dibWidth;
     dibRect.bottom = lndMrkRes->dibY + lndMrkRes->dibHeight;
-#endif
 
     titleRect.left = lndMrkRes->titleX;
     titleRect.top = lndMrkRes->titleY;
@@ -88,9 +90,6 @@ LandmarkDisplay::LandmarkDisplay(HINSTANCE hInstance, HWND hWnd, unsigned int re
     GlobalUnlock(hGlobal);
     FreeResource(hGlobal);
 }
-#if __BORLANDC__ >= 0x500
-#pragma option -r
-#endif
 
 // The parent dialog owns the title control. Windows destroys it
 // when the parent closes. The bitmap is a separate allocation,
@@ -128,22 +127,15 @@ void LandmarkDisplay::PlayTune(HWND hDlg)
 {
     signed char text[20];
 
-#if __BORLANDC__ >= 0x500
-    // An early return avoids the later compiler's 386 near conditional jump.
-    if (!Main::musicOn)
-        return;
-    {
-#else
     if (Main::musicOn) {
-#endif
         if (Main::cdROMversion) {
             StopMidi();
-            LoadString(Main::hSuppInst, Route::landmark->GetWaveNameID(), text, sizeof text - 1);
+            LoadString(Main::hSuppInst, landmark->GetWaveNameID(), text, sizeof text - 1);
             OpenMCI(hDlg, text);
             PlayMCI();
         } else {
             CloseMidi();
-            LoadString(Main::hSuppInst, Route::landmark->GetWaveNameID(), text, sizeof text - 1);
+            LoadString(Main::hSuppInst, landmark->GetWaveNameID(), text, sizeof text - 1);
             text[strlen(text) - 4] = 0;
             strcat(text, ".mid");
             OpenMidi(hDlg, text);
@@ -307,10 +299,10 @@ void MapClass::SetPath()
     int theDallesCutoff = 1;
     short visited[20];
 
-    memcpy(visited, Game::usergame->GetTripHistory(), sizeof visited);
-    if (Game::usergame->GetTotalLandmarks() > 0) {
+    memcpy(visited, usergame->GetTripHistory(), sizeof visited);
+    if (usergame->GetTotalLandmarks() > 0) {
         // The first seven stops precede either choice.
-        for (i = 7; i < Game::usergame->GetTotalLandmarks(); ++i) {
+        for (i = 7; i < usergame->GetTotalLandmarks(); ++i) {
             if (visited[i] == fort_bridger)
                 greenRiverCutoff = 0;
             else if (visited[i] == fort_walla_walla)
@@ -318,9 +310,9 @@ void MapClass::SetPath()
         }
     }
 
-    if (Game::usergame->GetNextLandmark() == fort_bridger)
+    if (usergame->GetNextLandmark() == fort_bridger)
         greenRiverCutoff = 0;
-    else if (Game::usergame->GetNextLandmark() == fort_walla_walla)
+    else if (usergame->GetNextLandmark() == fort_walla_walla)
         theDallesCutoff = 0;
 
     // The path numbers follow the order in the map descriptor.
@@ -366,11 +358,7 @@ void MapClass::Update(HWND hWnd, int mileMarker)
         for (i = curPoint + 1; i < numPts; ++i)
             DrawPathPoint(hDC, i - 1u, i);
 
-#if __BORLANDC__ >= 0x500
-        curPoint = numPts - 1u;
-#else
         curPoint = numPts - 1;
-#endif
     }
 
     ReleaseDC(hWnd, hDC);
@@ -393,17 +381,12 @@ void TrottyOxClass::AnimateOx(HDC hDC, unsigned long tics)
 
     const int speed_normal = 5;
 
-    divideBy = Game::usergame->GetMilesToday() / speed_normal;
+    divideBy = usergame->GetMilesToday() / speed_normal;
 
     // Advance the five walking frames once every four ticks.
     if (tics % ox_wagon_delay == 0) {
         // Borland 3.1 takes the remainder through the incremented field.
-#if __BORLANDC__ == 0x410
         (++curFrame) %= 5;
-#else
-        ++curFrame;
-        curFrame %= 5;
-#endif
     }
     oxFrames[curFrame].Display(hDC, 0, 0);
 
@@ -499,7 +482,7 @@ void TrottyOxClass::DisplayLandmark(HDC hDC, unsigned long tics, int travelTicsP
 
 // Events and wagon problems keep the landmark at the start of the day.
 // Only the walking animation advances the landmark toward the wagon.
-// BC5 otherwise combines the two identical DisplayLandmark calls.
+// While the wagon is stopped, a repaint must keep the same scenery.
 
 void TrottyOxClass::DisplayOx(HDC hDC, unsigned long tics, unsigned long travelTics,
                               int travelTicsPerDay, int timeOfDay, int event)
@@ -510,16 +493,10 @@ void TrottyOxClass::DisplayOx(HDC hDC, unsigned long tics, unsigned long travelT
         // DisplayRandomEvent reads the current event to choose the frame.
         DisplayRandomEvent(hDC, event);
         DisplayLandmark(hDC, 0, travelTicsPerDay);
-#if __BORLANDC__ >= 0x500
-        goto update_colors;
-#endif
-    } else if (Game::usergame->GetWagonCondition() || Game::usergame->GetOxen() <= 0) {
+    } else if (usergame->GetWagonCondition() || usergame->GetOxen() <= 0) {
         // A party with no oxen must stop even when the wagon is sound.
         DisplayWagonCondition(hDC);
         DisplayLandmark(hDC, 0, travelTicsPerDay);
-#if __BORLANDC__ >= 0x500
-        goto update_colors;
-#endif
     } else if (travelTics < travelTicsPerDay) {
         // Use elapsed travel time while the party is on the move.
         AnimateOx(hDC, tics);
@@ -532,10 +509,7 @@ void TrottyOxClass::DisplayOx(HDC hDC, unsigned long tics, unsigned long travelT
 
     // Animate the palette even when the scene itself is stationary.
     // The fixed-color path needs no palette updates.
-#if __BORLANDC__ >= 0x500
-update_colors:
-#endif
-    if (DisplayMode::video_256)
+    if (video_256)
         UpdateColors(timeOfDay);
 
     // Display calls UpdateColors twice in palette mode, once before
@@ -554,7 +528,7 @@ void TrottyOxClass::DisplayRandomEvent(HDC hDC, int event)
 {
     HBRUSH hBrush;
 
-    switch (Events::currentevent.eventID) {
+    switch (currentevent.eventID) {
     case wagonFire:
         oxEvents[4].Display(hDC, 0, 0);
         break;
@@ -577,7 +551,7 @@ void TrottyOxClass::DisplayRandomEvent(HDC hDC, int event)
         DeleteObject(hBrush);
         break;
     default:
-        if (Game::usergame->GetOxen() <= 0)
+        if (usergame->GetOxen() <= 0)
             oxEvents[3].Display(hDC, 0, 0);
         else
             oxFrames[curFrame].Display(hDC, 0, 0);
@@ -585,29 +559,29 @@ void TrottyOxClass::DisplayRandomEvent(HDC hDC, int event)
     }
 }
 
-// Disable optimization here to keep a separate Display call for each condition.
-#pragma option -Od
+// If several conditions apply, draw only the first matching image.
+// With no oxen left, the empty team takes precedence over broken parts.
 // Resting and waiting take priority over the damage indicators.
 void TrottyOxClass::DisplayWagonCondition(HDC hDC)
 {
-    if ((Game::usergame->GetWagonCondition() & resting) ||
-        (Game::usergame->GetWagonCondition() & waiting))
+    if ((usergame->GetWagonCondition() & resting) ||
+        (usergame->GetWagonCondition() & waiting))
     {
         oxCamp.Display(hDC, 0, 0);
-    } else if (Game::usergame->GetOxen() <= 0) {
+    } else if (usergame->GetOxen() <= 0) {
         oxEvents[3].Display(hDC, 0, 0);
-    } else if (Game::usergame->GetWagonCondition() & needwheel) {
+    } else if (usergame->GetWagonCondition() & needwheel) {
         oxEvents[1].Display(hDC, 0, 0);
-    } else if (Game::usergame->GetWagonCondition() & needtongue) {
+    } else if (usergame->GetWagonCondition() & needtongue) {
         oxEvents[2].Display(hDC, 0, 0);
-    } else if (Game::usergame->GetWagonCondition() & needaxle) {
+    } else if (usergame->GetWagonCondition() & needaxle) {
         oxEvents[0].Display(hDC, 0, 0);
-    } else if (Game::usergame->GetWagonCondition() & delayed) {
+    } else if (usergame->GetWagonCondition() & delayed) {
         // A delay without damage has no separate image.
     }
 
 }
-#pragma option -O- -k
+
 
 // The caller owns the returned brush. Repaint exposed ground with
 // the same color used for the original background region.
@@ -633,7 +607,7 @@ HBRUSH TrottyOxClass::GetGroundBrush(HDC hDC)
     // The fixed-color path below skips those tests. It always requests
     // the nearest available green, regardless of the current weather.
 
-    if (DisplayMode::video_256)
+    if (video_256)
         hBrush = CreateSolidBrush(PALETTEINDEX(clr_ground));
     else
         hBrush = CreateSolidBrush(GetNearestColor(hDC, cr_green_grass));
@@ -663,7 +637,7 @@ HBRUSH TrottyOxClass::GetSkyBrush(HDC hDC)
     // is used for the sky in clear and cloudy weather alike.
 
     // A fixed display uses an RGB value instead of a palette index.
-    if (DisplayMode::video_256)
+    if (video_256)
         hBrush = CreateSolidBrush(PALETTEINDEX(clr_sky));
     else
         hBrush = CreateSolidBrush(GetNearestColor(hDC, cr_blue_sky));
@@ -682,10 +656,6 @@ TrottyOxClass::TrottyOxClass(HINSTANCE hInstance, HWND hWnd, unsigned int resID)
     HGLOBAL hGlobal = 0;
 
     TrottyOxRes *oxRes;
-#if __BORLANDC__ >= 0x500
-    // BC5 needs the loop counter declared here to keep its stack slot.
-    int i;
-#endif
 
     // The viewport descriptor supplies the five walking frames.
     if (!resID)
@@ -744,11 +714,7 @@ TrottyOxClass::TrottyOxClass(HINSTANCE hInstance, HWND hWnd, unsigned int resID)
     oxY = oxRes->oxY;
     oxWidth = oxRes->oxWidth;
     oxHeight = oxRes->oxHeight;
-#if __BORLANDC__ >= 0x500
-    for (i = 0; i < 5; i++)
-#else
     for (int i = 0; i < 5; i++)
-#endif
         oxFrames[i].LoadDIB(hInstance, oxRes->frameRes[i],
                             oxX, oxY, oxWidth, oxHeight);
 
@@ -773,7 +739,7 @@ TrottyOxClass::TrottyOxClass(HINSTANCE hInstance, HWND hWnd, unsigned int resID)
         pixelsPerMile = (Width(rect) -
                          (Width(oxFrames[0].rect) + ox_wagon_space)) /
                         visible_range;
-        pixelDistance = Game::usergame->MilesToNextLandmark() * pixelsPerMile;
+        pixelDistance = usergame->MilesToNextLandmark() * pixelsPerMile;
         finalLoc = oxX - ox_wagon_space;
         if (pixelDistance > 0) {
             landmarkLoc = finalLoc - pixelDistance - dibLandmark.width;
@@ -816,7 +782,7 @@ void TrottyOxClass::SetLandmark(unsigned int hInstance, unsigned int dibResID)
     pixelsPerMile = (Width(rect) -
                      (Width(oxFrames[0].rect) + ox_wagon_space)) /
                     visible_range;
-    pixelDistance = Game::usergame->MilesToNextLandmark() * pixelsPerMile;
+    pixelDistance = usergame->MilesToNextLandmark() * pixelsPerMile;
     finalLoc = oxX - ox_wagon_space;
     if (pixelDistance > 0) {
         landmarkLoc = finalLoc - pixelDistance - dibLandmark.width;
@@ -840,8 +806,8 @@ void TrottyOxClass::UpdateLandmark(unsigned long tics, int travelTicsPerDay)
     oldLoc = landmarkLoc;
 
     // Subtract the portion of the daily mileage already covered.
-    estMilesToLandmark = Game::usergame->MilesToNextLandmark() -
-        Game::usergame->GetMilesToday() * tics /
+    estMilesToLandmark = usergame->MilesToNextLandmark() -
+        usergame->GetMilesToday() * tics /
         travelTicsPerDay;
 
     // The drawable distance excludes the width of the wagon and
@@ -878,7 +844,7 @@ void TrottyOxClass::UpdateColors(int timeOfDay)
     //
     // Other display modes use the closest available fixed colors.
     // GetGroundBrush and GetSkyBrush choose them during painting.
-    if (!DisplayMode::video_256)
+    if (!video_256)
         return;
 
     int fadeInc;
@@ -888,10 +854,10 @@ void TrottyOxClass::UpdateColors(int timeOfDay)
     fadeInc = 64 / Main::simSpeed;
 
     // Snow takes priority even when the rain total exceeds 20.
-    if (Game::usergame->GetAccumsnow() > 0)
+    if (usergame->GetAccumsnow() > 0)
     {
         color = cr_snow;
-    } else if (Game::usergame->GetAccumrain() > 20)
+    } else if (usergame->GetAccumrain() > 20)
     {
         color = cr_green_grass;
     } else
@@ -906,11 +872,11 @@ void TrottyOxClass::UpdateColors(int timeOfDay)
 
     // A clear sunset keeps the blue component high while red and
     // green fall. A gray sky darkens evenly across all three.
-    if (timeOfDay == sunset && Game::usergame->GetWagonCondition() == wagonOK) {
+    if (timeOfDay == sunset && usergame->GetWagonCondition() == wagonOK) {
         // Read back the previous step before changing any channels.
         GetPaletteEntries(Main::hPal, clr_sky, 1, (PALETTEENTRY *)&color);
         palEntry = (PALETTEENTRY *)&color;
-        if (Game::usergame->GetWeather() <= partlycloudy) {
+        if (usergame->GetWeather() <= partlycloudy) {
             // In a clear sky, leave blue until the other channels fade.
             if (palEntry->peRed > fadeInc)
                 palEntry->peRed -= fadeInc;
@@ -941,11 +907,11 @@ void TrottyOxClass::UpdateColors(int timeOfDay)
             else
                 palEntry->peBlue = 0;
         }
-    } else if (timeOfDay == night && Game::usergame->GetWagonCondition() == wagonOK) {
+    } else if (timeOfDay == night && usergame->GetWagonCondition() == wagonOK) {
         // At night the colors begin returning to the daytime values.
         GetPaletteEntries(Main::hPal, clr_sky, 1, (PALETTEENTRY *)&color);
         palEntry = (PALETTEENTRY *)&color;
-        if (Game::usergame->GetWeather() <= partlycloudy) {
+        if (usergame->GetWeather() <= partlycloudy) {
             // Restore blue first, then raise red and green together.
             if (palEntry->peBlue != 250) {
                 if (palEntry->peBlue < 250 - fadeInc * 2)
@@ -980,7 +946,7 @@ void TrottyOxClass::UpdateColors(int timeOfDay)
         }
     } else {
         // Daylight and wagon problems bypass the gradual transition.
-        if (Game::usergame->GetWeather() <= partlycloudy)
+        if (usergame->GetWeather() <= partlycloudy)
         {
             color = cr_blue_sky;
         } else

@@ -33,6 +33,7 @@
 #define OTM_ARRIVE_IN_VALLEY      0x047b
 #define OTM_SHOW_VALLEY_SUMMARY   0x047c
 #define OTM_SHOW_DEATH            0x047d
+#define OTM_REFRESH_STATUS        0x047e
 
 // Sent synchronously after saving the List of Legends.
 #define OTM_REFRESH_LEGENDS       0x047f

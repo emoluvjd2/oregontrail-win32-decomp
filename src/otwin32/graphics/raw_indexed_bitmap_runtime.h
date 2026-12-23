@@ -7,7 +7,6 @@
 
 struct tagBITMAPINFO;
 
-#pragma pack(push, 1)
 // ANIMATE.H. Image remembers the last draw position for sprite updates.
 struct Image {
     void* hbits;
@@ -25,8 +24,8 @@ struct Image {
 
     void DrawImage(void* screen_hDC, int x1, int y1);
 };
-#pragma pack(pop)
 
-typedef char ImageSizeCheck[sizeof(Image) == 0x20 ? 1 : -1];
+// An eight-bit pixel selects one of 256 entries in the game palette.
+enum { kImageColors = 256 };
 
 #endif

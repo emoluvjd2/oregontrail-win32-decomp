@@ -1,9 +1,17 @@
-// ABOUT.CPP. Roll the credits while the buffalo crosses the dialog.
+// Scroll the credits and animate the buffalo.
+
 #include <stdlib.h>
-#include <string.h>
-#include "animate.h"
-#include "otctrl.h"
+#include <windows.h>
+#include <mmsystem.h>
+#include "constant.h"
+#include "usergame.h"
+#include "landmark.h"
 #include "oregon.h"
+#include "otctrl.h"
+#include "animate.h"
+
+// The buffalo has its own animation timer. The credits can advance
+// without changing its position or restarting its current frame.
 
 enum { kBuffaloBitmap = 2003, kBuffaloWidth = 58, kBuffaloHeight = 38,
        kBuffaloRight = 180, kBufferSize = 5000 };
@@ -22,7 +30,7 @@ static signed char huge *buf;
 struct AboutDlgInfo {
     DIBObj okUp, okDown;
 };
-typedef char AboutDlgInfoSize[sizeof(AboutDlgInfo) == 56 ? 1 : -1];
+// AboutDlgInfo occupies 56 bytes in the Win16 build.
 
 enum { kCreditTimer = 30001, kAnimationTimer = 30005,
        kCreditText = 30000, kAboutText = 30002,

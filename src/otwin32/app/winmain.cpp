@@ -1,7 +1,6 @@
+// OREGON.CPP, lines 2295-2350. Find the previous instance or start a game.
 #include "main.h"
 #include "app_directory.h"
-// OREGON.CPP, lines 2295-2350.
-
 #define WINVER 0x030a
 #define STRICT
 #define WIN32_LEAN_AND_MEAN
@@ -11,13 +10,12 @@
 #include "application_runtime_lifecycle.h"
 #include "video_mode.h"
 
-// WinMain owns both parameter sets. Only the wave device uses dwBufferSeconds.
-
-BOOL CALLBACK find_prev_wnd(HWND wnd, LPARAM lParam);
-
 int ScreenMode::video_256;
+
 // Win95 passes 80 to GetModuleFileName and leaves room for a terminator.
 char AppLocation::exe_path[81];
+
+// Only the wave device uses dwBufferSeconds.
 MCI_GENERIC_PARMS MCIWaveParams::mci_gen;
 MCI_PLAY_PARMS MediaPlayData::mci_play;
 MCI_STATUS_PARMS MCIWaveParams::mci_status;
@@ -30,6 +28,16 @@ int SoundState::midi_playing;
 int MciSupport::midi_available;
 WNDENUMPROC find_prev_wndi;
 HWND prev_wnd;
+
+// Stop at the first top-level window owned by the previous instance.
+BOOL CALLBACK find_prev_wnd(HWND wnd, LPARAM lParam)
+{
+    if (GetParent(wnd) == 0 && GetWindowLongA(wnd, GWL_HINSTANCE) == lParam) {
+        prev_wnd = wnd;
+        return FALSE;
+    }
+    return TRUE;
+}
 
 int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdLine, int nCmdShow)
 {
@@ -70,13 +78,4 @@ int WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpszCmdLi
     // Destruction releases the application resources after the message loop.
     MainWindow MainWnd;
     return Main::MessageLoop();
-}
-
-BOOL CALLBACK find_prev_wnd(HWND wnd, LPARAM lParam)
-{
-    if (GetParent(wnd) == 0 && GetWindowLongA(wnd, GWL_HINSTANCE) == lParam) {
-        prev_wnd = wnd;
-        return FALSE;
-    }
-    return TRUE;
 }

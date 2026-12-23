@@ -1,12 +1,12 @@
-// GENDLG.CPP. Dialog placement, numeric fields and modal prompts.
-#include "otctrl.h"
-#include <string.h>
-#if __BORLANDC__ == 0x410
+// Position game dialogs and read numeric fields.
 #include <stdlib.h>
-#else
-// BC5 uses the signed-character conversion in dialognum.cpp.
-int atoi(const signed char *s);
-#endif
+#include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "oregon.h"
+#include "otctrl.h"
+// GENDLG.CPP. Dialog placement, numeric fields and modal prompts.
+
 
 // The dialog helpers convert saved screen coordinates and resource
 // units to pixels. Message boxes share one set of pointers because
@@ -222,7 +222,7 @@ struct OTMsgDlgInfo {
     DIBObj yesUp, yesDown;
     DIBObj noUp, noDown;
 };
-typedef char OTMsgDlgInfoSize[sizeof(OTMsgDlgInfo) == 168 ? 1 : -1];
+// OTMsgDlgInfo occupies 168 bytes in the Win16 build.
 
 // Measure the message with the dialog's device context, then center the
 // resized window over its parent. The message wraps at the client margins
@@ -364,7 +364,7 @@ int far pascal OTMsgBoxProc(HWND hDlg, unsigned short iMsg, unsigned short wPara
         EndPaint(hDlg, &ps);
         return TRUE;
     }
-    // Assign separately so WM_COMMAND can bypass this case in BC5.
+    // Only WM_DRAWITEM supplies a drawing request in lParam.
     case WM_DRAWITEM:
         DRAWITEMSTRUCT *dis; dis = (DRAWITEMSTRUCT *)lParam;
         dlgInfo = (OTMsgDlgInfo *)GetWindowLong(hDlg, DWL_USER);

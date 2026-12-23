@@ -1,12 +1,21 @@
-#include "gamevars.h"
-#include "landmark.h"
-#include "oregon.h"
+// Decide the outcome of the crossing and the cost to the party.
+#include <windows.h>
+#include <mmsystem.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include "constant.h"
+
+// Choose the outcome before the river dialog plays the crossing.
+// The event message describes any supplies lost or travelers drowned.
+
 #include "usermsg.h"
+#include "landmark.h"
 #include "rndevent.h"
 #include "rivmodel.h"
-#include "river/crossing_result.h"
-#include "random.h"
-int RiverModel::crossinganimation;  // Several outcomes can share an animation.
+#include "graves.h"
+#include "oregon.h"
+
+int crossinganimation;  // Several outcomes can share an animation.
 
 static int crossingmethod;
 static int safetyfactor;
@@ -14,9 +23,7 @@ static int delaydays;
 
 
 // A crossing can change supplies and queue a drowning event.
-#include "trail/route.h"
-#include "trail/messages.h"
-#include "trail/events.h"
+// The travel window displays the result when the crossing finishes.
 
 // String IDs inferred from the resources. Titles follow the method order.
 enum {
@@ -29,7 +36,7 @@ enum {
 };
 
 // Return the preparation time in days. A refusal reopens the dialog.
-#pragma option -3
+// The separate crossing method tells the animation which route to show.
 short pascal SetupRiverCrossing(HWND hWnd, short method)
 {
     const int ferryfare = 500;  // Cents.
@@ -44,51 +51,51 @@ short pascal SetupRiverCrossing(HWND hWnd, short method)
     crossingmethod = method;
     delaydays = 0;
     LoadString(Main::hInstance, method + methodTitleOffset, title, sizeof title);
-    if (Route::landmark->GetLandmarkType() != river)
+    if (landmark->GetLandmarkType() != river)
         return 0;
     switch (method) {
     case ford:
         return 0;
 
     case caulk:  // Allow one day to caulk. Depth is in tenths of a foot.
-        if (Route::landmark->GetRiverDepth() < 15) {
-            OTMessageBox(hWnd, Messages::usermessage.FillInMessage(tooShallowToFloat), title, MB_OK);
+        if (landmark->GetRiverDepth() < 15) {
+            OTMessageBox(hWnd, usermessage.FillInMessage(tooShallowToFloat), title, MB_OK);
             return -1;
         }
         return 1;
 
     case ferry:
-        if (Route::landmark->GetRiverDepth() < 25) {
-            OTMessageBox(hWnd, Messages::usermessage.FillInMessage(ferryClosed), title, MB_OK);
+        if (landmark->GetRiverDepth() < 25) {
+            OTMessageBox(hWnd, usermessage.FillInMessage(ferryClosed), title, MB_OK);
             return -1;
         }
         delaydays = random(6) + 1;
-        Messages::usermessage.SetDelay(delaydays);
-        response = OTMessageBox(hWnd, Messages::usermessage.FillInMessage(ferryOffer), title, MB_YESNO);
+        usermessage.SetDelay(delaydays);
+        response = OTMessageBox(hWnd, usermessage.FillInMessage(ferryOffer), title, MB_YESNO);
         if (response == IDNO)
             return -1;
-        if (Game::usergame->GetMoney() < ferryfare) {
-            OTMessageBox(hWnd, Messages::usermessage.FillInMessage(cannotPayFerry), title, MB_OK);
+        if (usergame->GetMoney() < ferryfare) {
+            OTMessageBox(hWnd, usermessage.FillInMessage(cannotPayFerry), title, MB_OK);
             return -1;
         }
-        Game::usergame->SetMoney(Game::usergame->GetMoney() - ferryfare);
+        usergame->SetMoney(usergame->GetMoney() - ferryfare);
         return delaydays;
 
     case guide:  // A guide chooses the method and reduces the risk.
         guidewage = random(2) + 2;
         LoadString(Main::hInstance, clothingSets, msg2, 39);
         wsprintf(msg, "%d %s", guidewage, msg2);
-        Messages::usermessage.SetSupply(msg);
-        if (Game::usergame->GetClothing() < guidewage) {
-            OTMessageBox(hWnd, Messages::usermessage.FillInMessage(cannotPayGuide), title, MB_OK);
+        usermessage.SetSupply(msg);
+        if (usergame->GetClothing() < guidewage) {
+            OTMessageBox(hWnd, usermessage.FillInMessage(cannotPayGuide), title, MB_OK);
             return -1;
         }
-        response = OTMessageBox(hWnd, Messages::usermessage.FillInMessage(guideOffer), title, MB_YESNO);
+        response = OTMessageBox(hWnd, usermessage.FillInMessage(guideOffer), title, MB_YESNO);
         if (response == IDNO)
             return -1;
-        Game::usergame->SetClothing(Game::usergame->GetClothing() - guidewage);
+        usergame->SetClothing(usergame->GetClothing() - guidewage);
         safetyfactor = 5;
-        if (Route::landmark->GetRiverDepth() < 25) {
+        if (landmark->GetRiverDepth() < 25) {
             crossingmethod = ford;
             response = guideWillFord;
             delaydays = 0;
@@ -97,19 +104,15 @@ short pascal SetupRiverCrossing(HWND hWnd, short method)
             crossingmethod = caulk;
             delaydays = 1;
         }
-        OTMessageBox(hWnd, Messages::usermessage.FillInMessage(response), title, MB_OK);
+        OTMessageBox(hWnd, usermessage.FillInMessage(response), title, MB_OK);
         return delaydays;
 
     case waitandsee:
-        OTMessageBox(hWnd, Messages::usermessage.FillInMessage(campByRiver), title, MB_OK);
+        OTMessageBox(hWnd, usermessage.FillInMessage(campByRiver), title, MB_OK);
         return 1;
     default: return 0;
     }
 }
-#if __BORLANDC__ >= 0x500
-// Only BC3.1 needs 386 multiplication in its out-of-line copy of random.
-#pragma option -2
-#endif
 
 // The three crossing methods build a single list of losses. The order
 // of the rolls varies by method. LoseSupplies always comes last because
@@ -137,19 +140,19 @@ int LoseSupplies(short probability, CSupplyList *slist)
     LoadString(Main::hInstance, drownedSuffix, d, sizeof d);
 
     if (random(100) < probability)
-        slist->sl[clothes] = random(Game::usergame->GetClothing() + 1);
+        slist->sl[clothes] = random(usergame->GetClothing() + 1);
     if (random(100) < probability)
-        slist->sl[bullet] = random(Game::usergame->GetBullets() + 1);
+        slist->sl[bullet] = random(usergame->GetBullets() + 1);
     if (random(100) < probability)
-        slist->sl[wheel] = random(Game::usergame->GetWheels() + 1);
+        slist->sl[wheel] = random(usergame->GetWheels() + 1);
     if (random(100) < probability)
-        slist->sl[axle] = random(Game::usergame->GetAxles() + 1);
+        slist->sl[axle] = random(usergame->GetAxles() + 1);
     if (random(100) < probability)
-        slist->sl[tongue] = random(Game::usergame->GetTongues() + 1);
+        slist->sl[tongue] = random(usergame->GetTongues() + 1);
     if (random(100) < probability)
-        slist->sl[food] = random(Game::usergame->GetTotalFood() + 1);
+        slist->sl[food] = random(usergame->GetTotalFood() + 1);
     slist->TakeFromWagon();
-    Events::currentevent.extralines = slist->FillInSupplies(d);
+    currentevent.extralines = slist->FillInSupplies(d);
     for (i = people; i < people + peoplemax; ++i) {
         if (slist->sl[i])
             SetDrowningEvent(i - people);
@@ -174,10 +177,10 @@ void LoseOxen(short probability, CSupplyList *slist)
 {
     int i;
 
-    for (i = 0; i < Game::usergame->GetOxen(); i++)
+    for (i = 0; i < usergame->GetOxen(); i++)
         if (random(100) < probability) {
             ++slist->sl[ox];
-            Game::usergame->SetSickOx(0);
+            usergame->SetSickOx(0);
         }
 }
 
@@ -208,7 +211,7 @@ void LosePeople(short probability, CSupplyList *slist)
 
     // A single living, unmarked companion protects the leader.
     for (i = people + 1; i < people + peoplemax; ++i) {
-        if (Game::usergame->GetHealthCondition(i - people) != dead && slist->sl[i] != 1)
+        if (usergame->GetHealthCondition(i - people) != dead && slist->sl[i] != 1)
             killTheLeader = 0;
     }
 
@@ -245,9 +248,9 @@ short DoFord()
     short chanceoftrouble;
     CSupplyList *slist = new CSupplyList;
 
-    RiverModel::crossinganimation = fordOK;
-    if (Route::landmark->GetRiverDepth() < wetDepth) {
-        switch (Route::landmark->GetLandmarkID()) {
+    crossinganimation = fordOK;
+    if (landmark->GetRiverDepth() < wetDepth) {
+        switch (landmark->GetLandmarkID()) {
         case kansas_river:
             // Below 2.5 feet the riverbed sets the risk. The Kansas is safe.
             break;
@@ -257,7 +260,7 @@ short DoFord()
             if (random(100) < chanceoftrouble) {
                 outcome = stuck;
                 delaydays = 1;
-                RiverModel::crossinganimation = fordStuck;
+                crossinganimation = fordStuck;
             } else
                 outcome = notstuck;
             break;
@@ -268,30 +271,30 @@ short DoFord()
             chanceoftrouble = 16 / safetyfactor;
             if (random(100) < chanceoftrouble) {
                 outcome = tipped;
-                RiverModel::crossinganimation = fordTip;
+                crossinganimation = fordTip;
                 if (LoseSupplies(random(30) + 10, slist))
                     outcome = tippedwithlosses;
             }
         }
     } else {
-        if (Route::landmark->GetRiverDepth() < deepFord) {
+        if (landmark->GetRiverDepth() < deepFord) {
             outcome = gotwet;
             delaydays = 1;
         } else {
             // In deep water the game rolls separately for each type of loss.
             // Subtract one foot of depth when computing the risk to oxen.
-            chanceoftrouble = (Route::landmark->GetRiverDepth() - 10) / safetyfactor;
+            chanceoftrouble = (landmark->GetRiverDepth() - 10) / safetyfactor;
             LoseOxen(chanceoftrouble, slist);
 
             // Only the depth beyond 2.5 feet counts against the travelers.
-            chanceoftrouble = (Route::landmark->GetRiverDepth() - wetDepth) / safetyfactor;
+            chanceoftrouble = (landmark->GetRiverDepth() - wetDepth) / safetyfactor;
             LosePeople(chanceoftrouble, slist);
 
             // Supplies use the full depth. Any loss triggers the sinking animation.
-            chanceoftrouble = Route::landmark->GetRiverDepth() / safetyfactor;
+            chanceoftrouble = landmark->GetRiverDepth() / safetyfactor;
             if (LoseSupplies(chanceoftrouble, slist)) {
                 outcome = sunk;
-                RiverModel::crossinganimation = fordSink;
+                crossinganimation = fordSink;
             }
         }
     }
@@ -314,17 +317,17 @@ short DoFord()
 short DoCaulk()
 {
     unsigned int outcome = 1032;  // Floated safely across.
-    short chanceoftrouble = Route::landmark->GetRiverDifficulty() * 5 / safetyfactor;
-    RiverModel::crossinganimation = floatOK;
+    short chanceoftrouble = landmark->GetRiverDifficulty() * 5 / safetyfactor;
+    crossinganimation = floatOK;
 
     CSupplyList *slist = new CSupplyList;
-    if (Route::landmark->GetRiverDepth() >= 25) {
+    if (landmark->GetRiverDepth() >= 25) {
         if (random(100) < chanceoftrouble) {
-            chanceoftrouble = (Route::landmark->GetRiverDepth() - 30) * 2 / (safetyfactor * 3);
+            chanceoftrouble = (landmark->GetRiverDepth() - 30) * 2 / (safetyfactor * 3);
             LosePeople(chanceoftrouble, slist);
-            chanceoftrouble = (Route::landmark->GetRiverDifficulty() * 5 + 2) / safetyfactor;
+            chanceoftrouble = (landmark->GetRiverDifficulty() * 5 + 2) / safetyfactor;
             if (LoseSupplies(chanceoftrouble, slist)) {
-                RiverModel::crossinganimation = floatTip;
+                crossinganimation = floatTip;
                 outcome = 1033;  // The floating wagon tipped and lost supplies or people.
             }
         }
@@ -349,8 +352,8 @@ short DoFerry()
 {
     unsigned int outcome = 1051;  // Safe ferry crossing.
     int chanceoftrouble;
-    RiverModel::crossinganimation = ferryOK;
-    int dif = Route::landmark->GetRiverDifficulty();
+    crossinganimation = ferryOK;
+    int dif = landmark->GetRiverDifficulty();
     CSupplyList *slist = new CSupplyList;
 
     if (dif < 5)
@@ -364,7 +367,7 @@ short DoFerry()
         LosePeople(20, slist);
         LoseOxen(50, slist);
         if (LoseSupplies(80, slist)) {
-            RiverModel::crossinganimation = ferryBreak;
+            crossinganimation = ferryBreak;
             outcome = 1052;  // The ferry broke loose.
         } else
             outcome = 1053;  // Trouble on the ferry, but nothing lost.
@@ -394,7 +397,7 @@ short pascal DoRiverCrossing(HWND hWnd)
 
     // Setup's waiting time has elapsed. Count only the days lost crossing.
     delaydays = 0;
-    Events::currentevent.eventnamestring = crossingmethod + methodTitleOffset;
+    currentevent.eventnamestring = crossingmethod + methodTitleOffset;
 
     // Waiting returns the player to the choice dialog. Only the three
     // methods below should reach this point with an outcome to report.
@@ -413,13 +416,9 @@ short pascal DoRiverCrossing(HWND hWnd)
     }
     if (response)
         // Fill both buffers before reading either version.
-        Messages::usermessage.FillInMessage(response);
-    Events::currentevent.summary = Messages::usermessage.GetFinishedMessage(secondperson);
-    Events::currentevent.logsummary = Messages::usermessage.GetFinishedMessage(firstperson);
+        usermessage.FillInMessage(response);
+    currentevent.summary = usermessage.GetFinishedMessage(secondperson);
+    currentevent.logsummary = usermessage.GetFinishedMessage(firstperson);
     return delaydays;  // Travel charges one extra day for a stuck or wet
                        // wagon, even if the party lost no supplies.
 }
-
-#ifndef OTWIN_GROUPED
-#include "rivinfo.inl"
-#endif

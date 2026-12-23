@@ -467,7 +467,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, kFirstItem), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetOxen(), text, 10);
+    itoa(CUserGame::usergame->GetOxen(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ef), text);
 
     memset(text, 0, sizeof(text));
@@ -475,7 +475,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, 0x64e2), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetClothing(), text, 10);
+    itoa(CUserGame::usergame->GetClothing(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64e9), text);
 
     memset(text, 0, sizeof(text));
@@ -484,7 +484,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, 0x64e3), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetBullets(), text, 10);
+    itoa(CUserGame::usergame->GetBullets(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ea), text);
 
     memset(text, 0, sizeof(text));
@@ -492,7 +492,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, 0x64e4), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetWheels(), text, 10);
+    itoa(CUserGame::usergame->GetWheels(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64eb), text);
 
     memset(text, 0, sizeof(text));
@@ -500,7 +500,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, 0x64e5), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetAxles(), text, 10);
+    itoa(CUserGame::usergame->GetAxles(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ec), text);
 
     memset(text, 0, sizeof(text));
@@ -508,7 +508,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, 0x64e6), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetTongues(), text, 10);
+    itoa(CUserGame::usergame->GetTongues(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ed), text);
 
     // Combine fresh and preserved food into one tradable quantity.
@@ -516,7 +516,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, 0x64e7), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetTotalFood(), text, 10);
+    itoa(CUserGame::usergame->GetTotalFood(), text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64ee), text);
 
     // The wagon account stores cents. The trader deals in whole dollars.
@@ -524,7 +524,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
     SetWindowTextA(GetDlgItem(hDlg, kLastItem), text);
 
     memset(text, 0, sizeof(text));
-    _itoa(CUserGame::usergame->GetMoney() / 100, text, 10);
+    itoa(CUserGame::usergame->GetMoney() / 100, text, 10);
     SetWindowTextA(GetDlgItem(hDlg, 0x64f0), text);
 
     // Remember the choice as a zero-based index. The radio buttons

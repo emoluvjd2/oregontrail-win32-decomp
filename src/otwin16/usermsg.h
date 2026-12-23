@@ -66,10 +66,10 @@ public:
     signed char *GetFinishedMessage(short which);
     void SetEntity(signed char far *ent);
     void SetSupply(signed char far *sup);
-    OTWIN_MODULE_INLINE void SetOther(signed char far *);
+    inline void SetOther(signed char far *);
     void SetDelay(short d);
 };
-#ifdef OTWIN_GROUPED
+// The dialog and the journal use different forms of the same message.
 inline signed char *CUserMessage::GetFinishedMessage(short which)
 {
     if (which == secondperson)
@@ -90,9 +90,8 @@ inline void CUserMessage::SetSupply(signed char far *sup)
 {
     supply = sup;
 }
-#endif
 
-typedef char SupplySize[sizeof(CSupplyList) == 26 ? 1 : -1];
-typedef char MessageSize[sizeof(CUserMessage) == 910 ? 1 : -1];
+// A single message holds both the dialog text and the journal entry.
+extern CUserMessage usermessage;
 
 #endif

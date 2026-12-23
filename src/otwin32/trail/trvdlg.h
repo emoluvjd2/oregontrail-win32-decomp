@@ -2,7 +2,15 @@
 #define OTWIN_TRVDLG_H
 
 #include <windows.h>
-#include <stddef.h>
+
+#define kDropDialog 240
+#define kPartyStatusDialog 241
+#define kRestDialog 242
+#define kRationsDialog 243
+#define kPaceDialog 244
+#define kTalkDialog 245
+#define kGuideDialog 250
+#define kTradeDialog 252
 
 #define kDropOk 300
 #define kDropCancel 301
@@ -25,12 +33,18 @@
 #define kTongueCount 0x1208
 #define kFoodCount 0x1209
 
-// TRVDLG.CPP and TRAVEL.CPP share this four-byte result.
+// The dialog numbers its six choices from zero. The journal and the string table
+// use supply numbers starting at one. Cancel leaves no item to log.
+#define kNoDrop         (-1)
+#define kDropDigits      4
+#define kRoundsPerBox    20
+
+// The caller owns the result. Ammunition is counted in boxes.
 struct DropInfo {
     short item;
     short qty;
-};
 
-typedef char DropInfoSizeCheck[sizeof(DropInfo) == 0x4 ? 1 : -1];
+    BOOL HasSelection() const { return item != kNoDrop; }
+};
 
 #endif

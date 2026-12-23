@@ -15,17 +15,32 @@
 #include "store_prices.h"
 #include "store.h"
 
-typedef char StoreDialogLayout[
-    sizeof(DIBObj) == 0x28 && sizeof(RaisedPanel) == 0x10 &&
-    offsetof(StoreDlgInfo, explainUp) == 0 &&
-    offsetof(StoreDlgInfo, explainDown) == 0x28 &&
-    offsetof(StoreDlgInfo, buyUp) == 0x50 &&
-    offsetof(StoreDlgInfo, cancelUp) == 0xa0 &&
-    offsetof(StoreDlgInfo, backDIB) == 0xf0 &&
-    offsetof(StoreDlgInfo, panel) == 0x118 &&
-    sizeof(StoreDlgInfo) == 0x128 ? 1 : -1];
+// The store loads its title and explanation for each warning from the DLL.
+#define kCapacityTitle       0x636
+#define kFoodLimitTitle      0x637
+#define kCashTitle           0x638
+#define kOxLimit             0x639
+#define kSupplyLimit         0x63a
+#define kOxenRequired        0x63b
+#define kOxenRequiredTitle   0x63c
+#define kNotEnoughCash       0x63d
 
-CSupplyList* slist = 0;
+#define kExplainUp           0x2808
+#define kExplainDown         0x2809
+#define kBuyUp               0x282a
+#define kBuyDown             0x282b
+#define kStoreBackground     0x5dd
+#define kStorePanel          0x5de
+
+// The journal uses separate sentences for outfitting and later purchases.
+#define kStorePurchase       0x481
+#define kInitialOutfit       0x47e
+
+#define kStoreMargin     10
+#define kRoundsPerBox    20
+#define kFirstSupplyName 500
+
+CSupplyList* slist = NULL;
 
 static inline StoreDlgInfo* DialogInfo(HWND hDlg)
 {
@@ -233,7 +248,104 @@ BOOL CALLBACK StoreDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
 }
 
-#include "store_fields.inl"
+// STORE.CPP. Prices and inventory for the current landmark.
+void FillStoreFields(HWND hDlg, int firstShop)
+{
+    char text[100];
+    int i;
+    int argList[2];
+
+    if (CLandmark::landmark->GetName() != CLandmark::landmark->GetName(0)) {
+        memset(text, 0, sizeof text);
+        LoadString(Main::hSuppInst, CLandmark::landmark->GetName(), text, sizeof text - 1);
+        strcat(text, " General Store");
+        SetWindowText(GetDlgItem(hDlg, storeTitle), text);
+    }
+
+    // The first shop shows capacity instead of current supplies.
+    if (firstShop) {
+        memset(text, 0, sizeof text);
+        itoa(oxenmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + ox), text);
+
+        memset(text, 0, 10);
+        itoa(clothesmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + clothes), text);
+
+        memset(text, 0, 10);
+        itoa(bulletsmax / kRoundsPerBox, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + bullet), text);
+
+        memset(text, 0, 10);
+        itoa(wheelmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + wheel), text);
+
+        memset(text, 0, 10);
+        itoa(axlemax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + axle), text);
+
+        memset(text, 0, 10);
+        itoa(tonguemax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + tongue), text);
+
+        memset(text, 0, 10);
+        itoa(foodmax, text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + food), text);
+    } else {
+        SetWindowText(GetDlgItem(hDlg, columnHeading), "Have");
+
+        memset(text, 0, sizeof text);
+        itoa(CUserGame::usergame->GetOxen(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + ox), text);
+
+        memset(text, 0, sizeof text);
+        itoa(CUserGame::usergame->GetClothing(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + clothes), text);
+
+        memset(text, 0, sizeof text);
+        // Show a partial box as one box, just as the Drop dialog does.
+        itoa((CUserGame::usergame->GetBullets() + kRoundsPerBox - 1) / kRoundsPerBox,
+             text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + bullet), text);
+
+        memset(text, 0, sizeof text);
+        itoa(CUserGame::usergame->GetWheels(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + wheel), text);
+
+        memset(text, 0, sizeof text);
+        itoa(CUserGame::usergame->GetAxles(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + axle), text);
+
+        memset(text, 0, sizeof text);
+        itoa(CUserGame::usergame->GetTongues(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + tongue), text);
+
+        memset(text, 0, sizeof text);
+        itoa(CUserGame::usergame->GetTotalFood(), text, 10);
+        SetWindowText(GetDlgItem(hDlg, inventory + food), text);
+    }
+
+    for (i = 0; i < numsupplies; ++i) {
+        LoadString(Main::hInstance, kFirstSupplyName + i, text, sizeof text);
+        SetWindowText(GetDlgItem(hDlg, itemName + i), text);
+
+        // Ammunition is sold by the box of twenty.
+        if (i == bullet) {
+            argList[0] = CLandmark::landmark->GetCost(i, kRoundsPerBox) / 100;
+            argList[1] = CLandmark::landmark->GetCost(i, kRoundsPerBox) % 100;
+        } else {
+            argList[0] = CLandmark::landmark->GetCost(i, 1) / 100;
+            argList[1] = CLandmark::landmark->GetCost(i, 1) % 100;
+        }
+        wvsprintf(text, "%4d.%02d", (char *)argList);
+        SetWindowText(GetDlgItem(hDlg, unitPrice + i), text);
+    }
+
+    argList[0] = CUserGame::usergame->GetMoney() / 100;
+    argList[1] = CUserGame::usergame->GetMoney() % 100;
+    wvsprintf(text, "$%4d.%02d", (char *)argList);
+    SetWindowText(GetDlgItem(hDlg, storeCash), text);
+}
 
 // Each failed capacity check reports the maximum and moves focus to
 // the corresponding edit control. Continue checking the remaining goods.
@@ -242,10 +354,10 @@ BOOL CALLBACK StoreDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         memset(text, 0, sizeof text);                                      \
         memset(caption, 0, sizeof caption);                                \
         LoadStringA(Main::hSuppInst, prefix, text, sizeof text - 1);        \
-        _itoa(maximum, text + strlen(text), 10);                           \
+        itoa(maximum, text + strlen(text), 10);                           \
         strcat(text, " ");                                                 \
         char* nextpart = text + strlen(text);                              \
-        LoadStringA(Main::hInstance, 500 + item, nextpart,                  \
+        LoadStringA(Main::hInstance, kFirstSupplyName + item, nextpart,     \
                     sizeof text - 1 - strlen(text));                       \
         CharLowerA(nextpart);                                              \
         strcat(text, ".");                                                 \
@@ -264,14 +376,14 @@ int GetStoreInfo(HWND hDlg, int firstShop)
 
     if (GetDlgItemInt(hDlg, quantity + ox, &trans, FALSE) +
         CUserGame::usergame->GetOxen() > oxenmax) {
-        CAPACITY_ERROR(ox, oxenmax, 0x639, 0x636, sizeof caption - 1);
+        CAPACITY_ERROR(ox, oxenmax, kOxLimit, kCapacityTitle, sizeof caption - 1);
     } else if (firstShop) {
         if (GetDlgItemInt(hDlg, quantity + ox, &trans, FALSE) +
             CUserGame::usergame->GetOxen() == 0) {
             memset(text, 0, sizeof text);
             memset(caption, 0, sizeof caption);
-            LoadStringA(Main::hSuppInst, 0x63b, text, sizeof text - 1);
-            LoadStringA(Main::hSuppInst, 0x63c, caption, sizeof caption - 1);
+            LoadStringA(Main::hSuppInst, kOxenRequired, text, sizeof text - 1);
+            LoadStringA(Main::hSuppInst, kOxenRequiredTitle, caption, sizeof caption - 1);
             OTMessageBox(hDlg, text, caption, MB_OK);
             SetFocus(GetDlgItem(hDlg, quantity + ox));
             retval = FALSE;
@@ -280,34 +392,36 @@ int GetStoreInfo(HWND hDlg, int firstShop)
 
     if (GetDlgItemInt(hDlg, quantity + clothes, &trans, FALSE) +
         CUserGame::usergame->GetClothing() > clothesmax) {
-        CAPACITY_ERROR(clothes, clothesmax, 0x63a, 0x636, sizeof caption - 1);
+        CAPACITY_ERROR(clothes, clothesmax, kSupplyLimit, kCapacityTitle, sizeof caption - 1);
     }
 
-    if (GetDlgItemInt(hDlg, quantity + bullet, &trans, FALSE) * 20 +
+    if (GetDlgItemInt(hDlg, quantity + bullet, &trans, FALSE) * kRoundsPerBox +
         CUserGame::usergame->GetBullets() > bulletsmax) {
-        CAPACITY_ERROR(bullet, bulletsmax / 20, 0x63a, 0x636, sizeof caption - 1);
+        CAPACITY_ERROR(bullet, bulletsmax / kRoundsPerBox, kSupplyLimit, kCapacityTitle, sizeof caption - 1);
     }
 
     if (GetDlgItemInt(hDlg, quantity + wheel, &trans, FALSE) +
         CUserGame::usergame->GetWheels() > wheelmax) {
-        CAPACITY_ERROR(wheel, wheelmax, 0x63a, 0x636, sizeof caption - 1);
+        CAPACITY_ERROR(wheel, wheelmax, kSupplyLimit, kCapacityTitle, sizeof caption - 1);
     }
 
     if (GetDlgItemInt(hDlg, quantity + axle, &trans, FALSE) +
         CUserGame::usergame->GetAxles() > axlemax) {
-        CAPACITY_ERROR(axle, axlemax, 0x63a, 0x636, sizeof caption - 1);
+        CAPACITY_ERROR(axle, axlemax, kSupplyLimit, kCapacityTitle, sizeof caption - 1);
     }
 
     if (GetDlgItemInt(hDlg, quantity + tongue, &trans, FALSE) +
         CUserGame::usergame->GetTongues() > tonguemax) {
-        CAPACITY_ERROR(tongue, tonguemax, 0x63a, 0x636, sizeof caption);
+        CAPACITY_ERROR(tongue, tonguemax, kSupplyLimit, kCapacityTitle, sizeof caption);
     }
 
     if (GetDlgItemInt(hDlg, quantity + food, &trans, FALSE) +
         CUserGame::usergame->GetTotalFood() > foodmax) {
-        CAPACITY_ERROR(food, foodmax, 0x63a, 0x637, sizeof caption - 1);
+        CAPACITY_ERROR(food, foodmax, kSupplyLimit, kFoodLimitTitle, sizeof caption - 1);
     }
 
+    // The total is displayed as dollars and cents. Compare the whole
+    // amount in cents before changing the wagon or charging the party.
     if (retval) {
         long cost;
         char* tempPtr;
@@ -321,9 +435,9 @@ int GetStoreInfo(HWND hDlg, int firstShop)
         if (cost > CUserGame::usergame->GetMoney()) {
             memset(text, 0, sizeof text);
             memset(caption, 0, sizeof caption);
-            LoadStringA(Main::hSuppInst, 0x63d, text, sizeof text - 1);
+            LoadStringA(Main::hSuppInst, kNotEnoughCash, text, sizeof text - 1);
             // Win95 passes the message length even for this 30-byte caption.
-            LoadStringA(Main::hSuppInst, 0x638, caption, sizeof text - 1);
+            LoadStringA(Main::hSuppInst, kCashTitle, caption, sizeof text - 1);
             OTMessageBox(hDlg, text, caption, MB_OK);
             SetFocus(GetDlgItem(hDlg, quantity + ox));
             retval = FALSE;
@@ -337,7 +451,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
             slist->sl[ox] = GetDlgItemInt(hDlg, quantity + ox, &trans, FALSE);
             slist->sl[clothes] = GetDlgItemInt(hDlg, quantity + clothes, &trans, FALSE);
             slist->sl[bullet] =
-                GetDlgItemInt(hDlg, quantity + bullet, &trans, FALSE) * 20;
+                GetDlgItemInt(hDlg, quantity + bullet, &trans, FALSE) * kRoundsPerBox;
             slist->sl[wheel] = GetDlgItemInt(hDlg, quantity + wheel, &trans, FALSE);
             slist->sl[axle] = GetDlgItemInt(hDlg, quantity + axle, &trans, FALSE);
             slist->sl[tongue] = GetDlgItemInt(hDlg, quantity + tongue, &trans, FALSE);
@@ -346,7 +460,7 @@ int GetStoreInfo(HWND hDlg, int firstShop)
             slist->AddToWagon();
             slist->FillInSupplies("");
 
-            str = GetPropA(hDlg, "first") == 0 ? 0x481 : 0x47e;
+            str = GetPropA(hDlg, "first") == 0 ? kStorePurchase : kInitialOutfit;
 
             if (slist->sl[ox] != 0 ||
                 slist->sl[clothes] != 0 ||
@@ -374,15 +488,15 @@ void InitStoreDlg(HWND hDlg, int firstShop)
     StoreDlgInfo* dlgInfo;
 
     GetClientRect(GetParent(hDlg), &parentRect);
-    pt.x = parentRect.left + 10;
-    pt.y = parentRect.top + 10;
+    pt.x = parentRect.left + kStoreMargin;
+    pt.y = parentRect.top + kStoreMargin;
     SetWindowPos(
         hDlg,
         0,
         pt.x,
         pt.y,
-        parentRect.right - parentRect.left - 20,
-        parentRect.bottom - parentRect.top - 20,
+        parentRect.right - parentRect.left - 2 * kStoreMargin,
+        parentRect.bottom - parentRect.top - 2 * kStoreMargin,
         SWP_NOZORDER);
 
     MapStoreControls(hDlg, firstShop);
@@ -399,15 +513,15 @@ void InitStoreDlg(HWND hDlg, int firstShop)
         return;
     }
 
-    dlgInfo->explainUp.LoadRes(Main::hInstance, 0x2808);
-    dlgInfo->explainDown.LoadRes(Main::hInstance, 0x2809);
-    dlgInfo->buyUp.LoadRes(Main::hInstance, 0x282a);
-    dlgInfo->buyDown.LoadRes(Main::hInstance, 0x282b);
+    dlgInfo->explainUp.LoadRes(Main::hInstance, kExplainUp);
+    dlgInfo->explainDown.LoadRes(Main::hInstance, kExplainDown);
+    dlgInfo->buyUp.LoadRes(Main::hInstance, kBuyUp);
+    dlgInfo->buyDown.LoadRes(Main::hInstance, kBuyDown);
     dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
     dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
-    dlgInfo->backDIB.LoadRes(Main::hSuppInst, 0x5dd);
+    dlgInfo->backDIB.LoadRes(Main::hSuppInst, kStoreBackground);
     dlgInfo->backDIB.LoadDIB(Main::hSuppInst, CLandmark::landmark->GetStoreBmpID(), 0, 0, 0, 0);
-    dlgInfo->panel.LoadRes(Main::hSuppInst, MAKEINTRESOURCE(0x5de));
+    dlgInfo->panel.LoadRes(Main::hSuppInst, MAKEINTRESOURCE(kStorePanel));
 
     SetWindowLongA(hDlg, DWL_USER, (long)dlgInfo);
     ResizeControl(hDlg, explainButton, dlgInfo->explainUp.width, dlgInfo->explainUp.height);

@@ -1,9 +1,26 @@
-// LEGENDS.CPP. The List of Legends dialog and its saved scores.
+// Rank completed journeys and save the leaders in the profile.
+#include <stdlib.h>
+#include <string.h>
+#include <windows.h>
+#include <mmsystem.h>
+#include "usergame.h"
+#include "constants.h"
+#include "landmark.h"
 #include "oregon.h"
 #include "legends.h"
-#include <stdlib.h>
-#include "dialognum.h"
-#include <string.h>
+// LEGENDS.CPP. The List of Legends dialog and its saved scores.
+
+// Each row in the profile combines a name and a score. AddScore
+// pads the name to twenty characters, then writes the score where
+// the name's terminating zero was. The dialog can display either
+// column by taking its address within the row.
+//
+// Load checks the count before reading the numbered keys. A missing
+// count restores the initial list and writes it back to the profile.
+// A missing row instead signals an incomplete list to the caller.
+//
+// Save and Load both replace the final character of iniEntryName.
+// The space has to be writable even on the first visit to this dialog.
 
 // The last space in the key holds the row number, from 0 through 9.
 signed char LegendList::iniSectionName[] = "List of Legends";
@@ -33,14 +50,7 @@ int LegendList::AddScore(signed char *name, long newScore)
     {
         isHighScore = 1;
     }
-#if __BORLANDC__ >= 0x500
-    // The early return keeps BC5's short branch to the insertion block.
-    if (!isHighScore)
-        return isHighScore;
-    {
-#else
     if (isHighScore) {
-#endif
         if (numLegends == LEGEND_MAX)
         {
             Delete(numLegends - 1);
@@ -121,9 +131,9 @@ int LegendList::Load()
 
 // Resource 1111 contains ten packed entries without the count. Copy them
 // while the resource is locked so the dialog can edit the list after
-// Windows releases the handle. The 286 setting passes each resource ID
-// as two words, with a zero segment and the ID as the offset.
-#pragma option -2
+// Windows releases the handle. Both the name and the type are numeric
+// identifiers. The default list always supplies all ten positions.
+// A missing resource leaves the current list alone.
 int LegendList::Restore()
 {
     HRSRC hResource;
@@ -142,11 +152,9 @@ int LegendList::Restore()
     FreeResource(hGlobal);
     return 1;
 }
-// Keep the 286 target through Save on BC5. Its 386 loop branch is shorter.
-#if __BORLANDC__ < 0x500
-#pragma option -3
-#endif
 
+// Save the count before writing the rows. A shorter list can leave
+// obsolete keys in the profile, which Load ignores.
 // Only the first numLegends keys are active after a deletion.
 void LegendList::Save()
 {
@@ -165,8 +173,8 @@ void LegendList::Save()
         WritePrivateProfileString(sectionName, entryName, str, Main::iniFileName);
     }
 }
-#pragma option -3
-// The rest of the module uses the 386 target on both Borland compilers.
+
+// The score list is a child of the dialog.
 // The template supplies the buttons. InitLegendDlg adds this list box.
 enum { ID_SCORE_LIST = 500 };
 

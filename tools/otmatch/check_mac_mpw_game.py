@@ -8,7 +8,7 @@ import struct
 import subprocess
 import tempfile
 
-from check_mac_mpw import read_object, unpack_globals
+from check_mac_mpw import historical_template, read_object, unpack_globals
 from check_mac_scopes import (CD_SHA256, ROOT, check_evidence, inventory, jump_table,
                               mac_resources, require, word)
 from mac_mpw_guest import GAME_KIT, verify
@@ -3475,7 +3475,7 @@ HELPER_TEMPLATE = '086f0c16e2d1f4c3f0eb8aab0faa65c68b687952aa996750b52f1312f816e
 def helper_source(resources):
     """Expand the interface messages only in the local MPW input."""
     world = unpack_globals(resources['CODE', 23][1])
-    source = (ROOT/'src/otmac/helpers.c').read_bytes().replace(b'\r\n', b'\n')
+    source = historical_template('helpers.c')
     require(sha256(source).hexdigest() == HELPER_TEMPLATE, 'Unexpected helpers template')
     for name in ('wrongVersionMessage', 'dataFilesMissing', 'savePrompt', 'confirmSavePrompt',
                  'savedGameName', 'pageTotalSuffix', 'exportPrompt', 'logName', 'healthyText',

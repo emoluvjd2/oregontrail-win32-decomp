@@ -1,28 +1,63 @@
-# GNU Make entry point for the standalone decompilation.
+# GNU Make entry point. The default build leaves the vendor linker's output intact.
 .DEFAULT_GOAL := build
-.PHONY: build all help mac-main-c mac-animator-c resources report
--include a/otwin.local.mk
-
-CXX ?= g++
+.PHONY: build period prepare all resources reconstruct reconstruct-all help mac-main-c mac-animator-c report
+include tools/period/settings.mk
 PYTHON ?= python
-RESOURCES ?= a/resources
-CD32 := Sample/Oregon Trail CD/OTWIN32
-DUMPER := a/host/otresdump.exe
-SOURCES := tools/otresdump/main.cpp tools/otresdump/pe_resources.cpp tools/otresdump/raw_resource_dump.cpp
+PERIOD_OUT ?= a/period
+WIN32_MEDIA ?= Sample/Oregon Trail CD/OTWIN32
+WIN16_MEDIA ?= Sample/Oregon Trail CD/OTWIN
+CD11 ?= a/media/cd11
+DOS30_EXE ?= a/media/dos30/OREGON.EXE
+DOS301_EXE ?= a/media/dos301/OREGON.EXE
+DOSDEMO_EXE ?= $(CD11)/DOSDEMO/OTDOSD/OREGON.EXE
 
-build all help mac-main-c mac-animator-c:
+# The guide reuses configured tools. The file selected at the prompt
+# determines the original and the target, even in a configured checkout.
+.PHONY: guide
+ifeq ($(MAKECMDGOALS),guide)
+export VC4 VC4_CRT VC4_CLOCK BC31_BIN BC31_IDE BC31_INCLUDE BC31_LIB
+export BC5_BIN BC5_INCLUDE DOSBOX DOS_KIT DOSCALLS_KIT DOS_GX_KIT DOS_TASM DOS_C_COMPARE
+export MPW_KIT MPW_LIBS MPW_CONTROLS MPW_LINK_KIT MPW_PLUS MPW_SHELL
+endif
+guide:
+	@tools\period\guide.cmd configured
+
+build period:
+	+@$(MAKE) -f tools/period/MAKEFILE
+
+# DOS can compile the game without the third-party libraries needed to link.
+.PHONY: objects link
+objects link:
+	+@$(MAKE) -f tools/period/MAKEFILE $@
+
+prepare:
+	+@$(MAKE) -f tools/period/MAKEFILE PREPARE_ONLY=1
+
+resources all:
+	+@$(MAKE) -f tools/period/MAKEFILE TARGET=$@
+
+# Historical byte comparisons require separate reconstruction and checking tools.
+reconstruct reconstruct-all help mac-main-c mac-animator-c:
 	+@$(MAKE) -f src/MAKEFILE $@
 
-# Preserve physical resource order, including the DLL's original alignment.
-# This command writes only the two .res files needed by the VC4 linker.
-resources: $(DUMPER)
-	@"$(PYTHON)" -c "import pathlib,sys; [pathlib.Path(p).mkdir(parents=True,exist_ok=True) for p in sys.argv[1:]]" "$(RESOURCES)/oregon32_exe" "$(RESOURCES)/oregon32_dll"
-	@"$(DUMPER)" "$(CD32)/Oregon32.exe" --emit-res "$(RESOURCES)/oregon32_exe/oregon32.res" --preserve-resource-order
-	@"$(DUMPER)" "$(CD32)/OREGON32.DLL" --emit-res "$(RESOURCES)/oregon32_dll/oregon32_dll.res" --preserve-resource-order
-
-$(DUMPER): $(SOURCES) tools/otresdump/pe_resources.h tools/otresdump/raw_resource_dump.h
-	@"$(PYTHON)" -c "from pathlib import Path; Path('a/host').mkdir(parents=True,exist_ok=True)"
-	@"$(CXX)" -std=c++20 -O2 $(SOURCES) -o "$@"
-
 report:
-	@"$(PYTHON)" -B tools/otmatch/gen_decomp_dev_report.py
+	@"$(PYTHON)" -B tools/otmatch/gen_decomp_dev_report.py --win32 "$(PERIOD_OUT)/win32" --media "$(WIN32_MEDIA)"
+
+# Read existing files only. No build target depends on this check.
+.PHONY: verify identify compare-objects
+original_dos30 = $(DOS30_EXE)
+original_dos301 = $(DOS301_EXE)
+original_dosdemo = $(DOSDEMO_EXE)
+identify compare-objects:
+ifeq ($(filter dos30 dos301 dosdemo,$(TARGET)),)
+	$(error Choose TARGET=dos30, dos301 or dosdemo)
+else
+	@"$(PYTHON)" -B tools/otmatch/dos/$(if $(filter identify,$@),verify_dos,compare_objects).py $(TARGET) \
+	    --original "$(original_$(TARGET))" $(if $(filter identify,$@),--identify,--out "$(PERIOD_OUT)")
+endif
+
+verify:
+	@"$(PYTHON)" -B tools/otmatch/verify_period.py "$(if $(TARGET),$(TARGET),win32)" --out "$(PERIOD_OUT)" \
+	    --dos30 "$(DOS30_EXE)" --dos301 "$(DOS301_EXE)" --dosdemo "$(DOSDEMO_EXE)" \
+	    --win32 "$(WIN32_MEDIA)" --win16 "$(WIN16_MEDIA)" --cd11 "$(CD11)" \
+	    --mac "$(MAC_FORK)" --mac10 "$(MAC10_FORK)" --mac12 "$(MAC12_FORK)" --mac13 "$(MAC13_FORK)"

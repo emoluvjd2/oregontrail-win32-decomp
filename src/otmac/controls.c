@@ -336,18 +336,7 @@ pascal long IndexCDEF(short variant, ControlHandle control, short message, long 
     return part;
 }
 
-enum { faceWidth = 42, faceHeight = 46, monoIconSize = 128 };
-
-/* Each 42-pixel row has six blank bits at the right to align the next row. */
-const unsigned short buttonDown[faceHeight][3] = {
-    CD_BITMAP(buttonDown)
-};
-
-const unsigned short buttonUp[faceHeight][3] = {
-    CD_BITMAP(buttonUp)
-};
-
-
+#include "button_faces.h"
 
 /* Draw and track the Picture button with a multiline title over an icon. */
 pascal long IconPushButton(short variant, ControlHandle handle, short message, long parameter)

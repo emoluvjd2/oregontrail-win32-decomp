@@ -21,6 +21,13 @@ typedef struct {
    in records. A value of 255 means that slot has no wagon. */
 enum { maxRecords = 32 };
 
+/* These flags describe the whole train. A rest or a delay can run
+   while the train is active. A final update tells each player to stop. */
+enum {
+    trainActive = 1, trainMoving = 2, trainResting = 4, trainDelayed = 8,
+    trainCrossing = 16, trainFinished = 32
+};
+
 typedef struct {
     unsigned short year;
     unsigned char month, day;

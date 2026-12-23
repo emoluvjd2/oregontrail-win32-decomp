@@ -1,21 +1,43 @@
-#include "gamevars.h"
-#include "otctrl.h"
-#include <stdlib.h>
+// Collect the leader, companions and occupation before choosing a date.
+
 #include <string.h>
+#include <stdlib.h>
+#include <windows.h>
+#include <mmsystem.h>
+
+
+#include "usergame.h"
+#include "constants.h"
+#include "landmark.h"
+#include "oregon.h"
+#include "otctrl.h"
+
+// The player can leave gaps between names on the form. The saved
+// party keeps the leader at index zero and packs the other names
+// into consecutive slots. Empty slots at the end are marked dead
+// so they do not consume food or take part in random events.
+//
+// A missing leader leaves the dialog open. Once a leader is present,
+// the main window receives OTM_CHOOSE_START_DATE. Cancel returns
+// to the title screen instead.
+
+// The explanation window has its own controls. Keep its bitmaps
+// separate so closing it leaves the party form ready to repaint.
+
 struct WhoAmIDlgInfo {
     DIBObj explainUp, explainDown;
     DIBObj okUp, okDown;
     DIBObj cancelUp, cancelDown;
     DIBObj backDIB;
 };
-typedef char WhoAmIDlgSize[sizeof(WhoAmIDlgInfo) == 196 ? 1 : -1];
+// WhoAmIDlgInfo occupies 196 bytes in the Win16 build.
 void GetWhoAmIInfo(HWND hDlg);
 void InitWhoAmIDlg(HWND hDlg);
 void PaintWhoAmIDlg(HWND hDlg);
 struct WhoAmIExDlgInfo {
     DIBObj okUp, okDown;
 };
-typedef char WhoAmIExDlgSize[sizeof(WhoAmIExDlgInfo) == 56 ? 1 : -1];
+// WhoAmIExDlgInfo occupies 56 bytes in the Win16 build.
 int far pascal WhoAmIExplainDlgProc(HWND, unsigned short, unsigned short, long);
 enum {
     kInfo = 0x131, kMenuClose = 0x466,
@@ -87,13 +109,7 @@ int far pascal WhoAmIDlgProc(HWND hDlg,
         return 0;
 
     case WM_DRAWITEM:
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        // BC5 rejects initializers that later case labels bypass.
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (WhoAmIDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
@@ -154,7 +170,7 @@ int far pascal WhoAmIDlgProc(HWND hDlg,
         case BTN_OK:
             // A leader is required even if all four other names are blank.
             GetWhoAmIInfo(hDlg);
-            if (strlen(Game::usergame->GetName(0)) == 0) {
+            if (strlen(usergame->GetName(0)) == 0) {
                 OTMessageBox(hDlg,
                              OT_TEXT_LEADER_NAME,
                              "Wagon Leader Name", MB_OK);
@@ -220,27 +236,27 @@ void GetWhoAmIInfo(HWND hDlg)
         strcpy(name, "");
         SetWindowText(GetDlgItem(hDlg, kLeaderName), name);
     }
-    Game::usergame->SetName(0, namePtr);
+    usergame->SetName(0, namePtr);
     for (j = i = 1; i < peoplemax; ++i) {
         GetWindowText(GetDlgItem(hDlg, kLeaderName + i),
                       name, namelength);
         namePtr = name;
         while (*namePtr == ' ') namePtr = namePtr + 1;
         if (strlen(namePtr) > 0) {
-            Game::usergame->SetName(j, namePtr);
+            usergame->SetName(j, namePtr);
             ++j;
         }
     }
     while (j < peoplemax) {
-        Game::usergame->SetName(j, "");
-        Game::usergame->SetHealthCondition(j, dead);
+        usergame->SetName(j, "");
+        usergame->SetHealthCondition(j, dead);
         ++j;
     }
 
     // Only the selected occupation supplies the party's starting funds.
     for (i = 0; i < 8; ++i)
         if (SendMessage(GetDlgItem(hDlg, kFirstOccupation + i), BM_GETCHECK, 0, 0))
-            Game::usergame->InitOccupation(i);
+            usergame->InitOccupation(i);
 }
 
 // Size the dialog to fit inside the main window. Set up the eight
@@ -299,7 +315,7 @@ void InitWhoAmIDlg(HWND hDlg)
     // Fill only the four optional fields.
     for (i = 1; i < peoplemax; ++i) {
         SetWindowText(GetDlgItem(hDlg, i + kLeaderName),
-                      Game::usergame->GetName(i));
+                      usergame->GetName(i));
     }
     for (i = 0; i < peoplemax; ++i) {
         PostMessage(GetDlgItem(hDlg, i + kLeaderName), EM_LIMITTEXT, namelength - 1, 0);
@@ -498,12 +514,7 @@ int far pascal WhoAmIExplainDlgProc(HWND hDlg, unsigned short iMsg, unsigned sho
         // The headings and OK button use the larger font.
         SelectPalette(wParam, Main::hPal, 0);
         RealizePalette(wParam);
-#if __BORLANDC__ == 0x410
         int id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#else
-        int id;
-        id = GetWindowWord(LOWORD(lParam), GWW_ID);
-#endif
         if (HIWORD(lParam) == CTLCOLOR_BTN ||
             id == 0x547 ||
             id == 0x548 ||
@@ -520,12 +531,7 @@ int far pascal WhoAmIExplainDlgProc(HWND hDlg, unsigned short iMsg, unsigned sho
         PAINTSTRUCT ps;
         Main::working = 1;
         SetCursor(LoadCursor(0, IDC_WAIT));
-#if __BORLANDC__ == 0x410
         HDC hDC = BeginPaint(hDlg, &ps);
-#else
-        HDC hDC;
-        hDC = BeginPaint(hDlg, &ps);
-#endif
         SelectPalette(hDC, Main::hPal, 0);
         UnrealizeObject(Main::hPal);
         RealizePalette(hDC);
@@ -537,13 +543,7 @@ int far pascal WhoAmIExplainDlgProc(HWND hDlg, unsigned short iMsg, unsigned sho
         return TRUE;
 
     case WM_DRAWITEM:
-#if __BORLANDC__ == 0x410
         DRAWITEMSTRUCT *dis = (LPDRAWITEMSTRUCT)lParam;
-#else
-        // BC5 rejects initializers that later case labels bypass.
-        DRAWITEMSTRUCT *dis;
-        dis = (LPDRAWITEMSTRUCT)lParam;
-#endif
         dlgInfo = (WhoAmIExDlgInfo *)GetWindowLong(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);

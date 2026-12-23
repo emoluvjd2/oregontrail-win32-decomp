@@ -1,4 +1,7 @@
-// USERGAME.CPP. Daily travel, weather, health and initial game state.
+// USERGAME.CPP. Set up the party and advance the journey one day at a time.
+#include <stdio.h>
+#include <string.h>
+#include "../constant.h"
 #include "usergame.h"
 #include "eventapi.h"
 #include "usermsg.h"
@@ -6,21 +9,290 @@
 #include "trail_event_descriptor.h"
 #include "trail_event_table.h"
 
-#if !defined(_MSC_VER) || !defined(_M_IX86)
-#error "This product source must be compiled with 32-bit MSVC."
-#endif
-
 #include "landmark.h"
 #include "../app/main.h"
 #include "../app/random.h"
 
-const int kFortLaramie = 5;
 const int kMaxWeightPercent = 125;
+const int resting = 16;
 
 struct WeatherEffects {
     short rain;
     short snow;
 };
+
+const int peoplemax = 5;
+const int january = 0, march = 2, april = 3, may = 4, june = 5, july = 6, august = 7;
+
+// USERGAME.CPP, lines 240-254. The wagon leader is only chosen as a last resort.
+short CUserGame::GetVictim()
+{
+    short alive[peoplemax] = { 0, 0, 0, 0, 0 };
+    short i;
+    short count = 0;
+
+    for (i = 1; i < peoplemax; ++i) {
+        if (GetHealthCondition(i) != dead)
+            alive[count++] = i;
+    }
+    if (!count)
+        return 0;
+    else
+        return alive[random(count)];
+}
+
+// The journey starts in the chosen month. The log starts in January.
+// March can have snow on the ground. Later departures start with none.
+void CUserGame::InitMonth(short startMonth)
+{
+    short temperature;
+
+    SimTime.InitMonth(startMonth);
+    LogTime.InitMonth(january);
+    Weather = clear;
+    Accumsnow = 0;
+    switch (startMonth) {
+    case march:
+        temperature = 33;
+        Accumrain = 500;
+        Accumsnow = random(1200);
+        break;
+    case april:
+        temperature = 46;
+        Accumrain = 400;
+        break;
+    case may:
+        temperature = 55;
+        Accumrain = 300;
+        break;
+    case june:
+        temperature = 65;
+        Accumrain = 200;
+        break;
+    case july:
+        temperature = 70;
+        Accumrain = 100;
+        break;
+    case august:
+        temperature = 68;
+        Accumrain = 0;
+        break;
+    default:
+        FatalAppExit(0, OT_TEXT_INVALID_MONTH);
+    }
+    // Add the random variation to the monthly baseline before converting to a band.
+    Temperature = (temperature + random(40)) / 20;
+    Accumrain += random(100);
+}
+
+// USERGAME.CPP, lines 336-380. Set the starting cash in cents and load
+// the occupation name used in the journey record.
+void CUserGame::InitOccupation(short occupation)
+{
+    Occupation = occupation;
+    const int firstOccupationName = 160;
+    switch (occupation) {
+    case banker:
+        Money = bankermoney;
+        break;
+    case blacksmith:
+        Money = blacksmithmoney;
+        break;
+    case carpenter:
+        Money = carpentermoney;
+        break;
+    case doctor:
+        Money = doctormoney;
+        break;
+    case farmer:
+        Money = farmermoney;
+        break;
+    case merchant:
+        Money = merchantmoney;
+        break;
+    case saddlemaker:
+        Money = saddlemakermoney;
+        break;
+    case teacher:
+        Money = teachermoney;
+        break;
+    default:
+        printf(OT_TEXT_INVALID_JOB);
+    }
+    LoadString(Main::hInstance, firstOccupationName + occupation, (LPSTR)OccupationWord,
+               sizeof(OccupationWord));
+}
+
+// Choose distinct names before replacing the leader's name with the default.
+void CUserGame::InitNames()
+{
+    const int firstNameResource = 16, nameCount = 21;
+    short index;
+    int used[nameCount];
+    char candidate[40];
+
+    for (index = 0; index < nameCount; ++index)
+        used[index] = 0;
+
+    short i = 0;
+    for (;;) {
+        if (i >= peoplemax) {
+            // The leader still consumes one draw before receiving the default name.
+            strncpy(name[0], "USERNAME", sizeof(name[0]));
+            return;
+        }
+        short choice;
+        do {
+            choice = random(nameCount);
+        } while (used[choice] != 0);
+
+        used[choice] = 1;
+        LoadString(Main::hInstance, firstNameResource + choice, candidate, sizeof(candidate));
+        strncpy(name[i], candidate, sizeof(name[i]));
+        ++i;
+    }
+}
+
+// USERGAME.CPP, lines 437-447.
+// Record the stop on arrival, then load the next landmark and its zone's grave.
+void CUserGame::UpdateLandmark(short branch)
+{
+    if (MilesToNext)
+        return;
+
+    CurrentTalker = random(TalkersPerLandmark);
+    Visited[TotalLandmarks++] = NextLandmark;
+    NextLandmark = CLandmark::landmark->GetNextLandmark(branch);
+    MilesToNext = CLandmark::landmark->GetDistance(branch);
+    CLandmark::landmark->InitData(NextLandmark);
+    CGrave::grave->LoadGrave();
+}
+
+// USERGAME.CPP. The daily ration depends on the number still living.
+short CUserGame::PeopleCount()
+{
+    short living = 0;
+    short i = 0;
+    do {
+        if (healthcondition[i] != kDead) {
+            ++living;
+        }
+        ++i;
+    } while (i < peoplemax);
+
+    return living;
+}
+
+// Keep the WEATHER_1 resource locked while a game is active.
+static short *lpWeather;
+static HGLOBAL hWeather;
+
+// The weather table pairs monthly temperatures with storm chances.
+void CUserGame::UpdateWeather()
+{
+    WeatherEffects effects = {0, 0};
+    short zone = CLandmark::landmark->GetZone();
+    short ChangeWeather = (short)random(2);
+    int weather = Weather;
+
+    // Thunderstorms, blizzards, hail and fog force a new sky roll.
+    // A dust storm still gets the coin flip.
+    if (weather >= thunderstorm && (weather <= hail || weather == fog)) {
+        ChangeWeather = 1;
+    }
+    if (ChangeWeather != 0) {
+        Weather = (short)random(3);
+    }
+
+    int zone_offset = (int)zone * months;
+    int weather_index = SimTime.month + zone_offset;
+    short t = lpWeather[weather_index];
+    t = (short)(t + random(40));
+    Temperature = (short)(t / 20);
+    // The table holds six rows of monthly temperatures, then six rows
+    // of precipitation chances per thousand, one row for each zone.
+    int precip =
+        lpWeather[6 * months + SimTime.month + zone_offset] > random(1000);
+
+    // Windows compares the raw monthly value plus the draw, before
+    // division by 20. The Mac compares the resulting temperature band.
+    if (precip != 0) {
+        if (t <= 1) {
+            Weather = snowy;
+            if (random(100) < 30) {
+                Weather = verysnowy;
+            }
+        } else {
+            Weather = rainy;
+            if (random(100) < 30) {
+                Weather = veryrainy;
+            }
+        }
+
+        switch (Weather) {
+        case rainy:
+            effects.rain = 20;
+            break;
+        case veryrainy:
+            effects.rain = 80;
+            break;
+        case snowy:
+            effects.snow = 160;
+            break;
+        case verysnowy:
+            effects.snow = 640;
+            break;
+        }
+    }
+
+    // Keep 90 percent of the prior rain and 97 percent of the snow.
+    // Temperatures above cool or heavy rain melt up to 500 snow units,
+    // with ten units of meltwater contributing one unit of rain.
+    effects.rain =
+        (short)(effects.rain +
+                ((int)Accumrain * 9) / 10);
+    Accumrain = effects.rain;
+
+    {
+        int remaining_snow = ((int)Accumsnow * 97) / 100;
+        short snow_cover = effects.snow;
+        snow_cover = (short)(snow_cover + remaining_snow);
+        Accumsnow = snow_cover;
+
+        if (Temperature > cool || Weather == veryrainy) {
+            short meltedsnow = 500;
+            if (snow_cover < 500) {
+                meltedsnow = snow_cover;
+            }
+            Accumsnow = (short)(snow_cover - meltedsnow);
+            Accumrain =
+                (short)(effects.rain + meltedsnow / 10);
+        }
+    }
+}
+
+// Use perishable food before regular stores. At ten pounds a day or
+// more, set aside one pound of regular food for the meal if available.
+void CUserGame::UpdateFood()
+{
+    short totaleats = (short)(PeopleCount() * (3 - GetRations()));
+
+    if (totaleats >= 10 && Food > 0) {
+        Food = (short)(Food - 1);
+        PerishableFood = (short)(PerishableFood + (1 - totaleats));
+    } else {
+        PerishableFood = (short)(PerishableFood - totaleats);
+    }
+
+    if (PerishableFood < 0) {
+        Food = (short)(Food + PerishableFood);
+        PerishableFood = 0;
+
+        if (Food < 0) {
+            Food = 0;
+        }
+    }
+}
 
 // MilesToday holds the planned distance. Cap it at the next landmark,
 // credit the fraction actually traveled, then estimate tomorrow's mileage.
@@ -52,11 +324,11 @@ void CUserGame::UpdateMiles(int percentTraveled)
     i = 0;
     do {
         short party_health_state = healthcondition[i];
-        if (party_health_state != 0 && party_health_state != kDead) {
+        if (party_health_state != healthy && party_health_state != kDead) {
             --health;
         }
         ++i;
-    } while (i < 5);
+    } while (i < peoplemax);
 
     // At most four healthy oxen pull. If none can, set the needox bit
     // and leave MilesToday at the distance used for today's calculation.
@@ -68,7 +340,7 @@ void CUserGame::UpdateMiles(int percentTraveled)
         usefuloxen = 4;
     }
     if (usefuloxen <= 0) {
-        WagonCondition = (unsigned short)(WagonCondition | 1);
+        WagonCondition = (unsigned short)(WagonCondition | needox);
         return;
     }
 
@@ -87,8 +359,8 @@ void CUserGame::UpdateMiles(int percentTraveled)
     }
 
     // Here safeweight changes units from pounds to steady-pace miles.
-    // The base drops from 20 to 12 after Fort Laramie (landmark 5).
-    safeweight = (short)((NextLandmark <= kFortLaramie) ? 20 : 12);
+    // The base drops from 20 to 12 after Fort Laramie.
+    safeweight = (short)((NextLandmark <= fort_laramie) ? 20 : 12);
     milesnumerator = (int)safeweight * (Pace + 2) * snoweffect * usefuloxen * health;
 
     // Normalize for four oxen, steady pace (2), clear ground (4000)
@@ -127,39 +399,38 @@ void CUserGame::UpdatePartyHealth()
     // Skip healthy (0) and dead (15) travelers. Count the sick before
     // advancing their timers, so the last day of an illness still counts.
     do {
-        if (healthcondition[i] != 0 &&
+        if (healthcondition[i] != healthy &&
             healthcondition[i] != kDead) {
             ++sickpeople;
             --healthcounter[i];
             if (healthcounter[i] <= 0) {
                 healthcounter[i] = 0;
                 SetWellEvent(i);
-                healthcondition[i] = 0;
+                healthcondition[i] = healthy;
             }
         }
         ++i;
-    } while (i < 5);
+    } while (i < peoplemax);
 
     // Rest and wagon trouble suppress the pace penalty. Rain adds one point.
     // Snow, thunderstorms, blizzards and hail add two.
     if (RestingDays == 0 && WagonCondition == 0) {
         paceeffect = (short)(Pace * 2 + 2);
         weather = Weather;
-        if (weather >= 3 && weather <= 9) {
+        if (weather >= rainy && weather <= hail) {
             ++paceeffect;
-            if (weather >= 5) {
+            if (weather >= snowy) {
                 ++paceeffect;
             }
         }
     }
 
-    // The same local now holds a temperature band. Cool (2) and warm (3)
-    // carry no temperature penalty.
+    // The same local now holds a temperature band. Cool and warm have no penalty.
     weather = Temperature;
-    if (weather > 3) {
-        temperatureeffect = (short)(weather - 3);
-    } else if (weather < 2) {
-        temperatureeffect = (short)(2 - weather);
+    if (weather > warm) {
+        temperatureeffect = (short)(weather - warm);
+    } else if (weather < cool) {
+        temperatureeffect = (short)(cool - weather);
     }
 
     if (PeopleCount() != 0) {
@@ -173,8 +444,7 @@ void CUserGame::UpdatePartyHealth()
         clothingeffect = 0;
     }
 
-    food_total =
-        (short)(Food + PerishableFood);
+    food_total = GetTotalFood();
     foodeffect = 16;
     if (food_total != 0) {
         foodeffect = (short)(Rations * 2);
@@ -209,7 +479,7 @@ void CUserGame::UpdatePartyHealth()
     }
 
     if (GroupHealth > 130 &&
-        (short)(Food + PerishableFood) == 0 &&
+        GetTotalFood() == 0 &&
         Oxen != 0) {
         SetEvent(kEatAnOxEvent);
     }
@@ -221,7 +491,7 @@ void CUserGame::UpdatePartyHealth()
 void CUserGame::ANewDay(int percentTraveled)
 {
     short days;
-    short resting;
+    short atRest;
     short condition;
 
     SimTime.NextDay();
@@ -229,15 +499,15 @@ void CUserGame::ANewDay(int percentTraveled)
     // Delays from rest, a stop or a river crossing share one countdown.
     // When the timer expires, clear rest (0x10), delay (0x20) and
     // river wait (0x40) together. Missing oxen or parts stay flagged.
-    resting = condition & 0x10;
-    if (resting == 0 && (condition & (delayed | waiting)) == 0) {
+    atRest = condition & resting;
+    if (atRest == 0 && (condition & (delayed | waiting)) == 0) {
         UpdateMiles(percentTraveled);
     } else {
         days = (short)(RestingDays - 1);
         RestingDays = days;
         if (days == 0) {
-            if (resting != 0) {
-                WagonCondition = condition ^ 0x10;
+            if (atRest != 0) {
+                WagonCondition = condition ^ resting;
             }
             condition = WagonCondition;
             if ((condition & delayed) != 0) {
@@ -275,8 +545,8 @@ void CUserGame::NewGame()
     unknownhealthfactor = 0;
     GroupHealth = 0;
     RestingDays = 0;
-    Pace = 0;
-    Rations = 0;
+    Pace = steady;
+    Rations = filling;
     Occupation = 0;
     CurrentTalker = 0;
     SickOx = 0;
@@ -291,8 +561,8 @@ void CUserGame::NewGame()
     Oxen = 0;
     Money = 0;
 
-    for (int party_slot = 0; party_slot < 5; ++party_slot) {
-        healthcondition[party_slot] = 0;
+    for (int party_slot = 0; party_slot < peoplemax; ++party_slot) {
+        healthcondition[party_slot] = healthy;
         healthcounter[party_slot] = 0;
     }
 
@@ -310,95 +580,11 @@ void CUserGame::NewGame()
     CUserMessage::usermessage.message2ndPerson[0] = '\0';
 }
 
-// USERGAME.CPP keeps the WEATHER_1 handle and the locked table for a full
-// session. The Win16 debug records name them separately.
-struct WeatherData {
-    HGLOBAL hWeather;
-    short *lpWeather;
-};
-static WeatherData weatherData;
-
-// The weather table pairs monthly temperatures with storm chances.
-void CUserGame::UpdateWeather()
+// Credit the remaining miles on arrival at a landmark.
+void CUserGame::Arrived()
 {
-    WeatherEffects effects = {0, 0};
-    short zone = CLandmark::landmark->GetZone();
-    short ChangeWeather = (short)random(2);
-    int weather = Weather;
-
-    // Thunderstorms, blizzards, hail and fog force a new sky roll.
-    // Dust storms (10) still use the coin flip.
-    if (weather >= 7 && (weather <= 9 || weather == 11)) {
-        ChangeWeather = 1;
-    }
-    if (ChangeWeather != 0) {
-        Weather = (short)random(3);
-    }
-
-    int zone_offset = (int)zone * 12;
-    int weather_index = SimTime.month + zone_offset;
-    short t = weatherData.lpWeather[weather_index];
-    t = (short)(t + random(40));
-    Temperature = (short)(t / 20);
-    // The six zones have one row of temperatures and one row of storm
-    // probabilities each. Both sets use a twelve-month calendar.
-    int precip = weatherData.lpWeather[72 + SimTime.month + zone_offset] > random(1000);
-
-    // Windows compares the raw monthly value plus the draw, before
-    // division by 20. The Mac compares the resulting temperature band.
-    if (precip != 0) {
-        if (t <= 1) {
-            Weather = 5;
-            if (random(100) < 30) {
-                Weather = 6;
-            }
-        } else {
-            Weather = 3;
-            if (random(100) < 30) {
-                Weather = 4;
-            }
-        }
-
-        switch (Weather) {
-        case 3:
-            effects.rain = 20;
-            break;
-        case 4:
-            effects.rain = 80;
-            break;
-        case 5:
-            effects.snow = 160;
-            break;
-        case 6:
-            effects.snow = 640;
-            break;
-        }
-    }
-
-    // Keep 90 percent of the prior rain and 97 percent of the snow.
-    // Temperatures above cool or heavy rain melt up to 500 snow units,
-    // with ten units of meltwater contributing one unit of rain.
-    effects.rain =
-        (short)(effects.rain +
-                ((int)Accumrain * 9) / 10);
-    Accumrain = effects.rain;
-
-    {
-        int remaining_snow = ((int)Accumsnow * 97) / 100;
-        short snow_cover = effects.snow;
-        snow_cover = (short)(snow_cover + remaining_snow);
-        Accumsnow = snow_cover;
-
-        if (Temperature > 2 || Weather == 4) {
-            short meltedsnow = 500;
-            if (snow_cover < 500) {
-                meltedsnow = snow_cover;
-            }
-            Accumsnow = (short)(snow_cover - meltedsnow);
-            Accumrain =
-                (short)(effects.rain + meltedsnow / 10);
-        }
-    }
+    TotalMiles += MilesToNext;
+    MilesToNext = 0;
 }
 
 // USERGAME.CPP, lines 888-919.
@@ -413,9 +599,9 @@ void InitGameData()
     if (!CGrave::grave)
         CGrave::grave = new CGrave;
 
-    weatherData.hWeather = LoadResource(Main::hInstance,
+    hWeather = LoadResource(Main::hInstance,
         FindResource(Main::hInstance, "WEATHER_1", MAKEINTRESOURCE(1200)));
-    weatherData.lpWeather = (short *)LockResource(weatherData.hWeather);
+    lpWeather = (short *)LockResource(hWeather);
     initevents();
 
     if (CUserGame::usergame)
@@ -444,5 +630,5 @@ void CleanupGameData()
         CGrave::grave = 0;
     }
     cleanupevents();
-    FreeResource(weatherData.hWeather);
+    FreeResource(hWeather);
 }

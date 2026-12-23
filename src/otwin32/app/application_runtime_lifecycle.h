@@ -17,6 +17,10 @@ typedef int (__stdcall *DialogProc)(
 
 struct HuntResultsInfo;
 
+// WM_TIMER ends the splash screen after four seconds.
+#define kSplashTimer 700
+#define kSplashTimeout 4000
+
 // State values from the Win16 AppState debug record.
 #define kNoState 0
 #define kSplashState 1
@@ -44,6 +48,7 @@ public:
 class MainWindow : public Window {
     static char szClassName[14];
     static int registered;
+    static int firstShop;
 
 public:
     virtual long LocalWndProc(

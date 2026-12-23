@@ -18,7 +18,7 @@ enum { titleDuration = 120 * ticksPerSecond, legendsDuration = 10 * ticksPerSeco
 enum { loadButton = 2, travelButton, exportLog = 4 };
 enum { fileMenuID = 1001, gameMenuID = 1003, trailFont = 6322 };
 enum { titleSheet = 9000, legendsSheet = 9010, colorTitleSheet = 19000,
-       colorLegendsSheet = 19010, dialogStyle = 0x010d };
+       colorLegendsSheet = 19010 };
 enum { applicationStrings = 3000, noScores = 4, rankNames = 3004,
        pointsPerRank = 3000, lastRank = 2 };
 
@@ -62,7 +62,7 @@ void StartTimer(ItemHandle item, unsigned long interval);
 void StopTimer(ItemHandle item);
 void ClearDialogKeys(void);
 void SetItemAlignment(ItemHandle item, short index, short value);
-void SetItemHandler(ItemHandle item, short index, ItemAction handler, unsigned long message);
+void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void SetItemPicture(ItemHandle, short, short, short, short, short, Boolean);
 short UseItemStyle(ItemHandle item, ItemStyle *style);
 Boolean PictureClick(ItemHandle item, short index);
@@ -80,13 +80,13 @@ void InitLegends(ItemHandle item);
 unsigned long TitleDialog(ItemHandle item, ItemEvent *event);
 unsigned long TitlePicture(ItemHandle item, ItemEvent *event);
 
-short displayDepth = 1;
+short displayDepth;
 GDHandle displayDevice;
 TEHandle modelText;
 Boolean swapColors, raftPaused;
 
-unsigned char legendParameter[2] = "\p";
-unsigned char titleParameter[2] = "\p";
+unsigned char legendParameter[2];
+unsigned char titleParameter[2];
 ImageListHandle titleImages;
 
 /* The sprite's kind indexes its timing and repeat counts. A run has
@@ -226,7 +226,7 @@ unsigned long LegendsDialog(ItemHandle item, ItemEvent *event)
             ReadScores(0);
             InitLegends(item);
         }
-        return DIALOG_RESOURCE(dialogStyle, legendsSheet);
+        return DIALOG_RESOURCE(fullWindowStyle, legendsSheet);
     case tickItem:
         QueueAction(TitleDialog);
         break;
@@ -324,9 +324,9 @@ void InitLegends(ItemHandle item)
     short i;
 
     StartTimer(item, legendsDuration);
-    SetItemHandler(item, 4, DrawLegends, 0);
+    SetDPItem(item, 4, DrawLegends, 0);
     for (i = 0; i < 5; ++i) {
-        SetItemHandler(item, 5 + i, DisplayPicture, 0);
+        SetDPItem(item, 5 + i, DisplayPicture, 0);
         SetItemPicture(item, 5 + i, legendsSheet, colorLegendsSheet, i, displayDepth, false);
     }
     SetItemAlignment(item, 10, 1);
@@ -350,7 +350,7 @@ unsigned long TitleDialog(ItemHandle item, ItemEvent *event)
             ClearDialogKeys();
             StartTimer(item, titleDuration);
             swapColors = false;
-            SetItemHandler(item, 1, TitlePicture, 0);
+            SetDPItem(item, 1, TitlePicture, 0);
             TextFont(trailFont);
             TextSize(14);
             TextFace(bold);
@@ -363,7 +363,7 @@ unsigned long TitleDialog(ItemHandle item, ItemEvent *event)
                     DisableItem(fileMenu, exportLog);
             }
         }
-        return DIALOG_RESOURCE(dialogStyle, titleSheet);
+        return DIALOG_RESOURCE(fullWindowStyle, titleSheet);
     case tickItem:
         QueueAction(LegendsDialog);
         break;

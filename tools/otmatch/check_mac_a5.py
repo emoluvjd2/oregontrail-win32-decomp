@@ -5,7 +5,7 @@ from pathlib import Path
 import struct
 
 from mac_mpw_guest import compile_unit
-from check_mac_mpw import ROOT, read_object, require, unpack_globals
+from check_mac_mpw import historical_template, read_object, require, unpack_globals
 from check_mac_mpw_game import GLOBALS, OBJECT, check_globals
 
 
@@ -43,7 +43,7 @@ def palette_modules(raw):
 
 def palette_source(world):
     """Read the four-bit display mapping from the supplied A5 initializer."""
-    source = (ROOT/'src/otmac/application_data.c').read_bytes().replace(b'\r\n', b'\n')
+    source = historical_template('application_data.c')
     marker = b'    CD_PALETTE(paletteToNibble)'
     require(sha256(source).hexdigest() == DATA_TEMPLATE and source.count(marker) == 1,
             'Unexpected application data template')

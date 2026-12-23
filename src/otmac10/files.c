@@ -15,31 +15,20 @@
 #include <AppleEvents.h>
 #include <Aliases.h>
 #include "items.h"
-#include "wagon.h"
+#include "journey.h"
 
 #pragma segment Main3
 
-enum { journeyVersion = 1, journalBytes = 10 * 1024 };
 enum { maximumAttempts = 10, retryTicks = 30 };
 enum { applicationStrings = 3000, writeProtectedMessage = 17 };
 enum { openDialogID = -4000, saveDialogID = -3999 };
 enum { systemSeven = 0x0700 };
 
-typedef struct {
-    unsigned char *firstMessage, *endMessages;
-    short indexCount, discardedBytes, discardedEntries;
-    short discardedLines, previousLine, messageCount;
-    short *entryOffsets;
-    short totalLines;
-    short *entryLines;
-    long lastDate;
-} JournalState;
-
 JournalState journalState;
 
-unsigned char *journalData;
+char *journalData;
 Model *displayGame, *game;
-short previousLandmark = -2;
+short previousLandmark;
 SysEnvRec systemInfo;
 FSSpec journeyFile;
 OSType documentType;
@@ -52,13 +41,12 @@ short GameRandom(short limit);
 pascal void CopyString(const unsigned char *source, unsigned char *destination);
 
 enum { wagonShopping = 32, broadcast = 255, partySize = 5 };
-enum { traveling = 2, finishedRafting = 32 };
 enum { huntingStrings = 3022, storeStrings = 3024, raftingStrings = 3026 };
-enum { noticeStyle = 0x010a, noticeDialog = 6320, huntResultsDialog = 6340 };
+enum { noticeDialog = 6320, huntResultsDialog = 6340 };
 
 void QueueAction(ItemAction);
 void CloseAction(ItemAction);
-void SetItemHandler(ItemHandle, short, ItemAction, unsigned long);
+void SetDPItem(ItemHandle, short, ItemAction, unsigned long);
 short UseItemStyle(ItemHandle, ItemStyle *);
 void StartTimer(ItemHandle, unsigned long ticks);
 void StopTimer(ItemHandle);
@@ -110,7 +98,7 @@ unsigned long StoreUnavailable(ItemHandle item, ItemEvent *event)
             ParamText(text, 0, 0, 0);
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
         }
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
         ClearDialogKeys();
         CloseAction(StoreUnavailable);
@@ -120,28 +108,17 @@ unsigned long StoreUnavailable(ItemHandle item, ItemEvent *event)
     return 0;
 }
 
-/* Version 1 starts with a 40-byte identification and location header.
-   The model and journal state are followed on disk by the message buffer. */
-typedef struct {
-    OSType signature;
-    short version;
-    Str31 name;
-    short landmark;
-    Model model;
-    JournalState journal;
-} SavedJourney;
-
 SavedJourney *savedJourney;
-short gameFile = -1;
+short gameFile;
 unsigned char saveAllocationError[];
 unsigned char savedGameName[];
 unsigned char loadAllocationError[];
 unsigned char gameCloseError[];
-unsigned char getFileError[16] = "\pLoadGameGetRes";
+unsigned char getFileError[16];
 unsigned char openPrompt[2];
-unsigned char putFileError[16] = "\pSaveGameGetRes";
-unsigned char savePrompt[24] = DISK_MESSAGE(savePrompt);
-unsigned char confirmSavePrompt[24] = DISK_MESSAGE(confirmSavePrompt);
+unsigned char putFileError[16];
+unsigned char savePrompt[24];
+unsigned char confirmSavePrompt[24];
 
 void CloseGameFile(void);
 short WriteSavedGame(void);
@@ -475,21 +452,16 @@ void GetFileLocation(SFReply *oldReply, StandardFileReply *reply)
     reply->sfReserved2 = 0;
 }
 
-unsigned char saveAllocationError[16] = "\pSaveGameAlloc";
-unsigned char savedGameName[12] = DISK_MESSAGE(savedGameName);
-unsigned char loadAllocationError[16] = "\pLoadGameAlloc";
-unsigned char gameCloseError[16] = "\pGameCloseFile";
-
 /* On the return from the hunt, distinguish the carrying limit from
    the amount of space still available in the wagon. */
 short foodShot, bulletsUsed, foodBroughtBack, huntCarryLimit;
 Boolean hunting;
-unsigned char huntFirstNameKey[4] = "\p^0";
-unsigned char huntFirstValueKey[4] = "\p^1";
-unsigned char huntPartyKey[4] = "\p^0";
-unsigned char huntAmountKey[4] = "\p^1";
-unsigned char huntUnitKey[4] = "\p^2";
-unsigned char huntReturnKey[4] = "\p^0";
+unsigned char huntFirstNameKey[4];
+unsigned char huntFirstValueKey[4];
+unsigned char huntPartyKey[4];
+unsigned char huntAmountKey[4];
+unsigned char huntUnitKey[4];
+unsigned char huntReturnKey[4];
 
 void CloseHunt(void);
 unsigned long HuntNearTown(ItemHandle, ItemEvent *);
@@ -512,7 +484,7 @@ void HuntRequest(void)
         } else if (CountFlags(displayGame, -1, 240, 2))
             SysBeep(1);
         else {
-            game->flags &= ~traveling;
+            game->flags &= ~trainMoving;
             BroadcastTrailAction(3, 0);
             hunting = true;
             BeginHunt();
@@ -527,11 +499,11 @@ unsigned long HuntResults(ItemHandle item, ItemEvent *event)
     switch (event->kind) {
     case openItem:
         if ((**item).data) {
-            SetItemHandler(item, 3, DrawHuntResults, 0);
+            SetDPItem(item, 3, DrawHuntResults, 0);
             StartTimer(item, 600);
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
         }
-        return DIALOG_RESOURCE(noticeStyle, huntResultsDialog);
+        return DIALOG_RESOURCE(centerStyle, huntResultsDialog);
     case clickItem:
     case tickItem:
         OpenTrail();
@@ -604,7 +576,7 @@ unsigned long HuntBadWeather(ItemHandle item, ItemEvent *event)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
             StartTimer(item, 300);
         }
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
     case tickItem:
         OpenTrail();
@@ -631,7 +603,7 @@ unsigned long HuntNearTown(ItemHandle item, ItemEvent *event)
             ParamText(text, 0, 0, 0);
         } else
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
         OpenTrail();
         return 1;
@@ -653,7 +625,7 @@ unsigned long HuntNoBullets(ItemHandle item, ItemEvent *event)
             SetDialogKeys(item, 1, 1, 0, -1, -1, -1, 1);
             StartTimer(item, 300);
         }
-        return DIALOG_RESOURCE(noticeStyle, noticeDialog);
+        return DIALOG_RESOURCE(centerStyle, noticeDialog);
     case clickItem:
     case tickItem:
         OpenTrail();
@@ -733,7 +705,7 @@ void ProcessMenu(long choice, short modifiers)
         case 2:
             /* During travel, show a notice. SaveAfterTravel returns
                to the trail without writing a file. */
-            if (!(displayGame->flags & traveling))
+            if (!(displayGame->flags & trainMoving))
                 SaveJourney();
             else
                 QueueAction(SaveAfterTravel);
@@ -966,7 +938,7 @@ typedef struct {
 
 Crossing raftDamage;
 unsigned char sender;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
+ItemStyle welcomeStyle;
 
 void BeginRafting(void);
 void SendPartyEvent(unsigned char recipient, unsigned char kind,
@@ -997,7 +969,7 @@ unsigned long RaftLanding(ItemHandle item, ItemEvent *event)
             StartTimer(item, 60);
             raftReported = false;
         }
-        return DIALOG_RESOURCE(0x030d, 9202);
+        return DIALOG_RESOURCE(foregroundStyle, 9202);
     case tickItem:
         if (raftReported) {
             /* Once the losses have gone to the host, poll once a second.
@@ -1011,7 +983,7 @@ unsigned long RaftLanding(ItemHandle item, ItemEvent *event)
                 StopTimer(item);
                 if (displayGame->host == sender) {
                     SendPartyEvent(broadcast, 6, 0, 0);
-                    game->flags = finishedRafting;
+                    game->flags = trainFinished;
                 }
                 effect = GetResource('snd ', 9006);
                 if (effect)

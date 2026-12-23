@@ -17,7 +17,7 @@ import tempfile
 
 import bc31
 from build_resources import compare_layout, read_resources
-from win16_sources import SUBDIR_INCLUDES, include_option, stage_bc5, unit_source
+from win16_sources import SUBDIR_INCLUDES, historical_sources, include_option, stage_bc5, unit_source
 from match_win16 import (ABOUT_RANDOM, EVENT_CLASSES, EXE_UNITS, INI_TEXT, LINKED_FUNCTIONS,
                          MCI_BSS, OWNED_SEGMENTS, ROOT, SIM_SPEED_PROC, BorlandDebug, check,
                          debug_publics, digest, linked_debug_index, omf_code, omf_records,
@@ -96,7 +96,7 @@ def check_regrouped(unit, before, after, segment, string31=False):
 def group_modules(directory, manifest, compiler, compiler_502, include, names, support,
                   source, string_header=None):
     """Recompile with Borland segment names. Do not edit object files."""
-    templates = ROOT / 'src/otwin16'
+    templates = historical_sources()
     for base, label in [(templates, 'header_sha256'), (include, 'sdk_header_sha256')]:
         for header, expected in manifest[label].items():
             check(digest((base/header).read_bytes()) == expected, f'Changed header {header}')
@@ -204,7 +204,7 @@ def read_objects(build, manifest, directory):
 
 
 def compile_support(compiler, include, directory, objects):
-    source = ROOT / 'src/otwin16'
+    source = historical_sources()
     common = ['-c', '-a1', '-ml', '-v', '-O-', f'-I{source};{include}',
               '-tW', '-3', '-RT-', '-x-']
     support = {}
@@ -1862,7 +1862,7 @@ def main():
             string_header = bc31.stage_header(directory, args.bc31_include_dir)
         else:
             libraries.append('NOEHWL.LIB')
-        source = stage_bc5(ROOT/'src/otwin16', directory/'src', original)
+        source = stage_bc5(historical_sources(), directory/'src', original)
         order, grouped = group_modules(directory, manifest, compiler, args.compiler_502,
                                        include, names, support, source, string_header)
     rtl = {}

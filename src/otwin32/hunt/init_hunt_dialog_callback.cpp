@@ -3,10 +3,7 @@
 #include <windows.h>
 #include "../app/main.h"
 #include <mmsystem.h>
-#include "hunt_outcome.h"
-#include "hunt_dialog_view.h"
-#include "hunt_states.h"
-#include "hunt_resources.h"
+#include "hunting.h"
 #include "../graphics/raw_indexed_bitmap_runtime.h"
 #include "../app/application_messages.h"
 #include "../app/oregon.h"
@@ -30,12 +27,13 @@ enum {
 
 static inline void RedrawSprites(Hunt* hunting)
 {
-    for (int i = 0; i < 20; ++i) {
+    for (int i = 0; i < max_objects; ++i) {
         hunting->RefreshObjects(hunting->huntDC, i);
     }
 }
 
-// HUNTING.CPP (Win16 28:3d49).
+// Keep the dialog and animation loop in sync when a menu opens, focus
+// changes, or the player moves to a new scene.
 BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam)
 {
     Hunt* hunting;
@@ -125,7 +123,7 @@ BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam
                 pt.x = LOWORD(lParam);
                 pt.y = HIWORD(lParam);
                 ScreenToClient(hDlg, &pt);
-                if (pt.x > 20 && pt.x < kHuntRight && pt.y > 30 && pt.y < kHuntBottom) {
+                if (pt.x > HUNT_BACK_X && pt.x < kHuntRight && pt.y > HUNT_BACK_Y && pt.y < kHuntBottom) {
                     hunting->hit = kHuntCursor;
                 } else {
                     hunting->hit = kArrowCursor;
@@ -167,7 +165,7 @@ BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam
                 HUNT_BACK_HEIGHT,
                 (LPCSTR)(hunting->hunt_background + hunting->background_frame));
             hunting->background->DrawImage(hunting->huntDC, HUNT_BACK_X, HUNT_BACK_Y);
-            for (int slot = 0; slot < 20; ++slot) {
+            for (int slot = 0; slot < max_objects; ++slot) {
                 hunting->object[slot]->status = hunt_unused;
             }
             hunting->scare_timer = 0;

@@ -8,7 +8,6 @@
         SEG     'Main'
 
 UNPACKFIELDS PROC EXPORT
-        IMPORT  unpackTables
 fieldInput      EQU     16
 fieldOutput     EQU     12
 lastIndex       EQU     10
@@ -90,6 +89,9 @@ fieldsDone
         LEA     12(SP),SP
         JMP     (A0)
 
+unpackTables
+        INCLUDE 'unpackTables.inc'
+
 UNPACKRUNS PROC EXPORT
 runResult       EQU     22
 runInput        EQU     18
@@ -170,7 +172,6 @@ runsDone
         JMP     (A0)
 
 EXPANDPALETTEINDICES PROC EXPORT
-        IMPORT  indexContinuation
 indexResult     EQU     24
 indexInput      EQU     20
 indexOutput     EQU     16
@@ -223,5 +224,8 @@ writePixel
         MOVEA.L (SP)+,A0
         LEA     16(SP),SP
         JMP     (A0)
+
+indexContinuation
+        INCLUDE 'indexContinuation.inc'
 
         END
