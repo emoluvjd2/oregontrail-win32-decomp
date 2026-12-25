@@ -191,19 +191,35 @@ PRJCFG and PRJ2MAK printed `-F` for key 254. BCC rejected that switch on the com
 
 ## DOS Deluxe
 
-**All three [DOS builds](../src/otdos/README.md#what-matches-so-far) now link.** The [complete files](#linking-with-all-five-libraries) still differ from the originals. The table below measures the game code before linking. The original Borland overlay directory lists public function entry positions. A private function may have no entry of its own. The total byte counts below exclude resident modules. They measure coverage of the overlay code, which is only part of the executable.
+**All three [DOS builds](../src/otdos/README.md#what-matches-so-far) now link.** All the game code matches. The complete files match with private rebuilt Genus libraries and [differ with the older kit](#linking-with-all-five-libraries). The table below measures the game code before linking. The original Borland overlay directory lists public function entry positions. A private function may have no entry of its own. The total byte counts below exclude resident modules. They measure coverage of the overlay code, which is only part of the executable.
 
 | Edition | Original entries | Entries compiled | Positions agreeing | Compiled bytes / original overlay bytes | Raw differences |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| 3.0 | 241 | 241 | 231 | 115,916 / 115,918 | 15,237 |
-| 3.0.1 | 244 | 244 | 234 | 116,337 / 116,339 | 15,417 |
-| Demo | 224 | 224 | 214 | 98,963 / 98,965 | 13,060 |
+| 3.0 | 241 | 241 | 241 | 115,918 / 115,918 | 12,575 |
+| 3.0.1 | 244 | 244 | 244 | 116,339 / 116,339 | 12,755 |
+| Demo | 224 | 224 | 224 | 98,965 / 98,965 | 10,398 |
 
 The clean builds used [Borland C++ 3.1 in the large memory model](../tools/period/dos/compile.bat) with overlay support. The CD also uses Turbo Assembler 3.1 for the [sprite overlay](../src/otdos/sprite.asm). [Tests with two Borland releases](#which-borland-compiler-fits-dos-deluxe) favor 3.1 for the game code. We have no original project file to establish the precise tool versions. Builds with previously prepared data required no access to the original EXE. The guided CD build, which prepares its own data from the EXE, produced the same code, data and linker references in all 47 game objects. Compiler records can still have different source timestamps.
 
 The 44 diskette, 45 CD and 40 demo overlays with code all have source. The CD also has an empty overlay in directory row 138. [PlayGame and its helpers](../src/otdos/play.c) compile to 13,685 bytes in each retail game and 13,696 in the demo. The demo returns to the menu when the party leaves Fort Kearney. The [hunting overlay](../src/otdos/hunt.c) has 13 entries. Its 10,321 bytes on diskette and in the demo include the drawing code. The CD moves the drawing loops into their own overlay and has 9,245 bytes here. A shot can move three steps per timer tick on diskette and two in the later versions.
 
-### Where the code still differs
+### How we found the missing instruction
+
+The scroll-bar routine [TrackThumb](../src/otdos/list.c) was two bytes short for a long time. The answer was one unused line:
+
+```c
+rows = VISIBLE_ROWS(list);
+```
+
+[TrackArrow](../src/otdos/list.c) starts the same way and uses the count. `TrackThumb` never does. Borland removes the unused division but keeps the `XOR DX,DX` that prepared for it. With this line, `TrackThumb` is 315 bytes and all three DOS editions match.
+
+Changing the whole function had failed many thousands of times. This time we compiled about 9,800 small random functions and looked only for an unused `XOR DX,DX`. Five had one. Reducing those cases showed that DX had to be set and discarded before the first mouse call. We then tried short statements at that point in the real function.
+
+Other unused values also match, such as `list->limit - VISIBLE_ROWS(list)`. The bytes cannot tell us which one the author wrote. We chose the line that `TrackArrow` already has.
+
+### Earlier tests of the scroll bar
+
+These notes describe the source before that fix. They record what we ruled out.
 
 In all three originals, [TrackThumb](../src/otdos/list.c) starts at offset `09C3` in overlay 102. The previous hit test, `InsideTrack`, leaves the click's vertical coordinate in DX. At `09CD` the game clears DX before hiding the cursor. The compiled C leaves the coordinate there. This is the only place where the game clears DX immediately before setting up the argument to `grDisplayMouse`. The diskette and CD overlays each contain 66 calls to hide the pointer and 69 to show it. The demo has 55 and 58 respectively.
 
@@ -385,7 +401,7 @@ Modules with mismatched lengths or entry positions are excluded from address che
 
 An earlier diagnostic on the C versions checked the functions surrounding the size differences. It paired entries by jump table slot only when the order agreed, then compared each equal-length span from its own entry point. It checked segment relocation positions within each span and the destinations of local calls whose distances changed. For instance, the two calls in `RefreshList` reach `DrawList` and `UpdateList` in both versions even though the caller moved two bytes.
 
-This covered 17 more list functions in each edition and four more startup functions on CD and in the demo. Their 67, 140 and 139 additional external calls respectively gave no conflicting addresses. The diagnostic excluded `TrackThumb`, `WindowsActive` and both CD sprite routines. The default comparison above now covers the startup and sprite overlays directly. It skips only the list overlay.
+This covered 17 more list functions in each edition and four more startup functions on CD and in the demo. Their 67, 140 and 139 additional external calls respectively gave no conflicting addresses. The diagnostic excluded `TrackThumb`, `WindowsActive` and both CD sprite routines. The default comparison above now covers the startup and sprite overlays directly. It now includes the list overlay too.
 
 In the earlier partial links the other 17 list entries have the original lengths. Comparing each one from its own start leaves 280 differing bytes per game. Of these, 278 occur in linker operands. The last two are the changed call distances in `RefreshList`. All 36 calls within this module from these entries still reach the intended functions. The list overlay as a whole remains two bytes short.
 
@@ -590,7 +606,7 @@ The linker selected 80 Genus modules. The table groups them by library, using th
 
 Kernel 2.02 is the most useful missing library. For example, the module containing `gxSetConvertPalette` occupies 4,150 bytes in the kit and 1,850 in the games. The Genus initialized data also grew from 14,336 to 14,702 bytes. The extra 366 bytes precede the Graphics, PCX, Effects and Text data. The kernel adds 30 code relocations and two data relocations. A matching kit might still leave differences in link order, addresses or game code.
 
-The [object comparison](../tools/otmatch/dos/compare_objects.py) also checks the linked overlays at their own starting positions. In each edition only [the list module](#where-the-code-still-differs) has a different code length, 5,461 bytes instead of 5,463. Its displaced entries and address fields leave 3,004 differing code bytes in each edition. The following counts exclude that module and the CD’s empty overlay. **Every differing byte in these rows is in a linker address field.** All entry offsets and relocation lists, including their order, agree. All differing bytes still count.
+The [object comparison](../tools/otmatch/dos/compare_objects.py) also checks the linked overlays at their own starting positions. These counts were made before [the list module matched](#how-we-found-the-missing-instruction). At 5,461 bytes instead of 5,463, it had 3,004 differing code bytes in each edition. The following counts exclude that module and the CD’s empty overlay. **Every differing byte in these rows is in a linker address field.** All entry offsets and relocation lists, including their order, agree. All differing bytes still count.
 
 | Edition | Same-length overlays | Code bytes | Differing bytes | Entry offsets | Relocations |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -1036,7 +1052,7 @@ Every difference above lies in an address field marked by the Borland object's `
 
 We tested the order of the Borland libraries by swapping only `OVERLAY` and `CL` in a second response file for each game. All three trials used the same objects and guest dates. TLINK selected the same modules and reported the same unresolved calls. With `OVERLAY` first, its 52-byte error handler starts at `0D70`, followed by a one-byte contribution from `OVRHP` and the C library's `ATEXIT` at `0DA5`. Reversing the libraries puts `ATEXIT` at `0D70` and moves the two overlay contributions to the end of `_TEXT`. The segment lengths stay the same. Differences from `0D70` onward increase to 16,213, 18,799 and 18,070 bytes respectively. The DOS relocation positions in `_TEXT` go from exact agreement to six differences per game. This supports the [current Borland library order](../tools/period/dos/link.bat). We also [tested two link orders with all five Genus libraries](#linking-with-all-five-libraries).
 
-We compared 43 diskette overlays, 44 CD overlays and 39 demo overlays with the original lengths and entry positions. Respectively 6,231, 6,347 and 5,064 code bytes differ, all in linker operands. In these overlays TLINK wrote 1,439 of 2,617 relocation entries on diskette, 1,457 of 2,644 on CD and 1,164 of 2,145 in the demo. Each missing relocation refers to an unresolved symbol. The remaining entries appear in their original order. This comparison excludes only the [scroll-bar overlay](#where-the-code-still-differs).
+We compared 43 diskette overlays, 44 CD overlays and 39 demo overlays with the original lengths and entry positions. Respectively 6,231, 6,347 and 5,064 code bytes differ, all in linker operands. In these overlays TLINK wrote 1,439 of 2,617 relocation entries on diskette, 1,457 of 2,644 on CD and 1,164 of 2,145 in the demo. Each missing relocation refers to an unresolved symbol. The remaining entries appear in their original order. This comparison excludes only the [scroll-bar overlay](#how-we-found-the-missing-instruction).
 
 The original contains 80 additional resident code segments in rows 3 through 82. They have the same lengths and the same 1,060 relocation positions across the three games. The [Genus calls](#identifying-genus-calls) reach the following rows. Their positions suggest a library order but do not establish the order on the original link line.
 

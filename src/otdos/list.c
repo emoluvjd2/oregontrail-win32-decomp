@@ -302,11 +302,16 @@ int InsideTrack(struct Control *list)
 /* Redraw just the thumb during the drag. The rows change on release. */
 int TrackThumb(struct Control *list, struct GXImage **images)
 {
-    int done = 0;
+    int done, rows;
     int mouseX, mouseY;
     long status;
     struct Input input;
 
+    done = 0;
+    /* Never used. TrackArrow starts the same way but needs the count.
+       Borland drops the division yet still clears DX for it, as the
+       original game does. */
+    rows = VISIBLE_ROWS(list);
     grDisplayMouse(grHIDE);
     do {
         grGetMousePos(&mouseX, &mouseY);

@@ -1,6 +1,6 @@
 # The Oregon Trail Deluxe for DOS
 
-**All three DOS editions now build an `OREGON.EXE` with the private developer libraries.** Each file still differs from its original. Three of the five graphics libraries are earlier releases and one scroll-bar routine compiles two bytes short. You can read and compile all the game modules without these libraries.
+**All three DOS editions now build an `OREGON.EXE` with the private developer libraries.** All the game code matches the originals. The complete files match when linked with our private rebuild of the Genus graphics libraries, which is not included here. You can read and compile all the game modules without these libraries.
 
 ## Follow a journey in the source
 
@@ -176,7 +176,9 @@ The same command checks the audio and file interfaces. With the five libraries, 
 
 ## What matches so far
 
-**The three EXEs link, but none matches yet.** These are [whole-file comparisons](../../docs/decompilation-metrics.md#linking-with-all-five-libraries) of the unmodified linker output. In [DOSBox-X startup tests](../../docs/decompilation-metrics.md#dos-startup-tests), all three builds read the same title and high-score assets as the originals. We have not tested a full journey.
+**All the game code matches, and all three EXEs match with the right libraries.** The surviving Genus kit has older versions of three libraries. We wrote replacements for the 31 modules that changed and keep them private. With them, every byte of diskette 3.0, CD 3.0.1 and the demo matches.
+
+The table below shows the result with the older kit instead. These are [whole-file comparisons](../../docs/decompilation-metrics.md#linking-with-all-five-libraries) of the unmodified linker output. In [DOSBox-X startup tests](../../docs/decompilation-metrics.md#dos-startup-tests), all three builds read the same title and high-score assets as the originals. We have not tested a full journey.
 
 | Edition | Original bytes | Rebuilt bytes | Extra bytes |
 | --- | ---: | ---: | ---: |
@@ -184,9 +186,9 @@ The same command checks the audio and file interfaces. With the five libraries, 
 | CD 3.0.1 | 278,480 | 280,736 | 2,256 |
 | Demo | 256,224 | 258,976 | 2,752 |
 
-Counting the overlays and two resident modules, 45 of 46 diskette modules, 46 of 47 CD modules and 41 of 42 demo modules have their original code size. These counts exclude the runtime and third-party libraries.
+Counting the overlays and two resident modules, all 46 diskette modules, 47 CD modules and 42 demo modules have their original code size. These counts exclude the runtime and third-party libraries.
 
-* In the [scroll bar](list.c), the game clears the DX register before hiding the mouse pointer. Borland leaves out that instruction in all three builds. `TrackThumb` is 313 bytes instead of 315. The [instruction comparison](../../docs/decompilation-metrics.md#how-much-of-the-list-code-differs) explains how those two bytes affect the next ten functions.
+* In the [scroll bar](list.c), `TrackThumb` counts the visible rows but never uses the result. That leftover line accounts for the [last two missing bytes](../../docs/decompilation-metrics.md#how-we-found-the-missing-instruction).
 * The CD and demo [check for Windows](startup.c) before loading the sound drivers. All 71 bytes of `WindowsActive` match in each edition.
 * Both CD [sprite routines](sprite.asm) match, including their starting positions. `CopyHunt256` takes 280 bytes and `CopyHunt16` takes 532. The [instruction and behavior tests](../../docs/decompilation-metrics.md#dos-assembly-and-c-comparisons) explain why we kept both versions.
 
@@ -194,9 +196,9 @@ DOS loads part of the game into memory at startup. Borland divides the rest into
 
 | Edition | Overlays compiled | Entry positions that agree / compiled | Unlinked code bytes | Differing bytes | In linker operands | Local call opcodes | Other |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
-| 3.0 diskettes | 44 | 231 / 241 | 115,916 | 15,237 | 12,305 | 259 | 2,673 |
-| 3.0.1 CD | 45 | 234 / 244 | 116,337 | 15,417 | 12,485 | 259 | 2,673 |
-| 3.0.1 demo | 40 | 214 / 224 | 98,963 | 13,060 | 10,152 | 235 | 2,673 |
+| 3.0 diskettes | 44 | 241 / 241 | 115,918 | 12,575 | 12,282 | 293 | 0 |
+| 3.0.1 CD | 45 | 244 / 244 | 116,339 | 12,755 | 12,462 | 293 | 0 |
+| 3.0.1 demo | 40 | 224 / 224 | 98,965 | 10,398 | 10,129 | 269 | 0 |
 
 Two **resident game modules** are measured separately. They have no overlay entry table. Both match their original lengths in each game. All differing positions in these two modules fall in fields marked for the linker. The optional file library has its own comparison.
 
@@ -208,7 +210,7 @@ Two **resident game modules** are measured separately. They have no overlay entr
 
 Borland marks addresses for the linker with records called `FIXUPP`. A difference in one of those fields still counts. For a call within a module, the linker can also change the instruction that makes the call. The comparison checks that both forms reach the same entry before counting that change separately.
 
-The [address checks](../../docs/decompilation-metrics.md#dos-deluxe) cover calls, callbacks and shared variables in modules whose layouts agree. They skip only the scroll-bar module in each game. No conflicts remain among the addresses checked.
+The [address checks](../../docs/decompilation-metrics.md#dos-deluxe) cover calls, callbacks and shared variables in modules whose layouts agree. All of them now do. No conflicts remain among the addresses checked.
 
 The [Genus interface notes](../../docs/decompilation-metrics.md#identifying-genus-calls) help explain the calls in the game. For example, `pcxLibDisplay` reads a picture from the archive and draws it on the screen. `pcxLibVirtual` reads one into memory for later drawing. The [picture and text notes](../../docs/decompilation-metrics.md#how-the-game-stores-pictures-and-text) explain why images and sprites have different types and when they share pixels. The [audio tests](../../docs/decompilation-metrics.md#linking-without-the-sound-and-graphics-kits) show why a later sound kit changes the EXE even when it supplies most of the same functions.
 

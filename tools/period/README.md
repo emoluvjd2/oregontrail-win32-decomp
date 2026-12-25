@@ -289,7 +289,7 @@ python -B tools/otmatch/verify_cd_images.py --win95-exe a/period/win32/OREGON32.
 | Windows 3.1 EXE | [All 4,624,766 bytes match](../../docs/decompilation-metrics.md#windows-31) with the DOS IDE, including 545 functions, 420 resources and 505,214 bytes of debug information. |
 | Windows 95 DLL | All 23,601,152 bytes match with the [Wine clock](#reproduce-the-win95-dates), including all 532 timestamps. |
 | Windows 95 EXE | All 3,994,624 bytes match with the same setting, including all 445 timestamps, 788 function ranges and 198 imports. |
-| DOS Deluxe | [All three EXEs](../../src/otdos/README.md#what-matches-so-far) still differ. The overlay sections have their original lengths. |
+| DOS Deluxe | [All three EXEs](../../src/otdos/README.md#what-matches-so-far) match with private rebuilt Genus libraries. They differ with the older Genus kit. |
 | Mac CD | The [SE and IIci build](mac/se/README.md#save-the-cd-on-a-macintosh-iici) matches all 499,083 bytes on each of the four CDs. The data fork is empty. |
 | Mac diskette 1.0 | All 395 payloads match. The fork has the expected length of 475,442 bytes. |
 | Mac diskette 1.2 and demo 1.3 | All 415 payloads match in each fork. Both have the expected size of 482,262 bytes. |

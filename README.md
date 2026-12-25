@@ -2,7 +2,7 @@
 
 This project reconstructs the source code for several releases of *The Oregon Trail*. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub. You do not need to install anything to read the code.
 
-**The goal is to reproduce every byte with the development tools of the time.** Both Windows games and their DLLs match, including dates, resources and the Windows 3.1 debug information. All four Macintosh CDs match with the [optional Mac desktop setup](tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici). The Mac diskettes, Mac demo and [three DOS editions](src/otdos/) still differ.
+**The goal is to reproduce every byte with the development tools of the time.** Both Windows games and their DLLs match, including dates, resources and the Windows 3.1 debug information. All four Macintosh CDs match with the [optional Mac desktop setup](tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici). The [three DOS editions](src/otdos/) match when linked with private copies of the Genus graphics libraries. The Mac diskettes and Mac demo still differ.
 
 Earlier builds used modern scripts to arrange data and correct differences. Those results are separate from the [current measurements](tools/period/README.md#compare-the-results). The current build keeps the original linkers’ output intact.
 
@@ -12,10 +12,10 @@ Earlier builds used modern scripts to arrange data and correct differences. Thos
 | --- | --- | --- |
 | Macintosh diskette 1.0 | [The early Mac game](src/otmac10/) | `mac10` |
 | Macintosh diskette 1.2, two disks | [The later Mac game](src/otmac12/) and a separate color graphics file | `mac12` |
-| DOS Deluxe, three diskettes | [Deluxe 3.0](src/otdos/) | `dos30` (EXE differs) |
-| DOS Deluxe CD | [Deluxe 3.0.1](src/otdos/) | `dos301` (EXE differs) |
+| DOS Deluxe, three diskettes | [Deluxe 3.0](src/otdos/) | `dos30` (matches with [private libraries](src/otdos/README.md#what-matches-so-far)) |
+| DOS Deluxe CD | [Deluxe 3.0.1](src/otdos/) | `dos301` (matches with private libraries) |
 | CD 1.1, 1995 | [Windows 3.1](src/otwin16/) and the [full Macintosh CD game](src/otmac/) | `cd11` |
-| DOS demo on the 1995 CD | [Deluxe 3.0.1 demonstration](src/otdos/) | `dosdemo` (EXE differs) |
+| DOS demo on the 1995 CD | [Deluxe 3.0.1 demonstration](src/otdos/) | `dosdemo` (matches with private libraries) |
 | Mac demo on the 1995 CD | [The 1.3 demonstration](src/otmac12/), separate from the full game | `mac13` |
 | CD 1.2, 1996, 1997 and 1999 pressings | [Windows 95](src/otwin32/), [Windows 3.1](src/otwin16/) and [Macintosh CD](src/otmac/) | `win32`, `win16`, `mac` |
 
@@ -41,7 +41,7 @@ On Windows we compare the code at each function’s original address. The Mac pr
 | --- | --- | --- |
 | Windows 95 | The EXE and DLL on the 1996, 1997 and 1999 CDs, including all 977 [timestamps](tools/period/README.md#reproduce-the-win95-dates) | None when built with the original dates |
 | Windows 3.1 | The EXE and DLL on the 1995, 1996, 1997 and 1999 CDs | None with the [Borland DOS IDE](tools/period/README.md#windows) |
-| DOS Deluxe 3.0, 3.0.1 and demo | All three link with the [private libraries](src/otdos/README.md#try-the-dos-linker). The linker reproduces each game’s original name and date. | [Three library versions differ](docs/decompilation-metrics.md#linking-with-all-five-libraries). One scroll-bar routine is two bytes short. All three EXEs differ. |
+| DOS Deluxe 3.0, 3.0.1 and demo | All three link with the [private libraries](src/otdos/README.md#try-the-dos-linker). The linker reproduces each game’s original name and date. | All game code matches. The complete EXEs match only with [private rebuilt libraries](src/otdos/README.md#what-matches-so-far), which are not included. With the older Genus kit they [still differ](docs/decompilation-metrics.md#linking-with-all-five-libraries). |
 | Macintosh CD | All 499,083 bytes on the 1995, 1996, 1997 and 1999 CDs | None with the SE build and IIci sound edit |
 | Macintosh diskette 1.0 | All 395 resources and all 256 header bytes | Memory addresses saved during registration |
 | Macintosh diskette 1.2 | All 415 resources and all 256 header bytes | Memory addresses and an open file number in the resource map |
