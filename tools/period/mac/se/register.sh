@@ -5,7 +5,7 @@ register_se() {
     local floppy=$home/work/Floppy.img
     local host_tool=$se/transfer
     source "$tools/se/boot.sh"
-    prepare_se "$home" "$se" "$tools/se/register.lua" "$registration_model"
+    prepare_se "$home" "$se" "${registration_controller:-$tools/se/register.lua}" "$registration_model"
     [[ -f work/$application && ! -L work/$application && ! -s work/$application ]]
     for disk in System.chd Floppy.img; do
         install -m 600 -o 65534 -g 65534 "$se/$disk" "$home/work/"

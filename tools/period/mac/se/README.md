@@ -84,6 +84,25 @@ python3 -B tools/otmatch/check_mac_comparison.py --fork "$original" --compare "$
 
 The minimal SE setup reproduces all 54 saved addresses. Three belong to different resources. The comparison lists the original and rebuilt resource at each of those addresses and still returns failure. If a resource has a saved address in just one file, the comparison lists it separately. See [the three remaining differences](../../../../docs/decompilation-metrics.md#what-changes-with-a-minimal-se-and-a-larger-system-heap).
 
+### Optional: prepare the memory state for diskette 1.0
+
+**With this extra step, diskette 1.0 matches in full.** It runs after the ordinary build and saves a separate copy. The ordinary build still differs in three bytes.
+
+The Mac keeps empty memory slots in a list and hands out the first one. On our emulated SE the next three go to the first code segment, the menu bar and the first menu, in that order. In the original file the first menu has the slot that should have gone first. We do not know what put the slots in that order.
+
+This step repeats the first launch and [reorders the three empty slots](slots.lua) just before the game loads. The Mac then loads the game, takes the typed name and writes the file as usual. Nothing edits the file. **We took the order from the original,** so the match shows which state fits. It does not show what happened on the original Mac.
+
+Use the minimal SE kit above and the `mpw-*` folder from a finished build. In WSL, run this from the checkout root with a new output folder.
+
+```sh
+bash tools/period/mac/se/memory.sh /opt/trail-minimal local/inputs/mac10 local/registered/mac10/mpw-XXXXXXXX local/memory-state
+cmp "$original" local/memory-state/Trail.rsrc
+```
+
+`cmp` prints nothing if the files match. If the Mac starts with a different memory layout, the step stops with an error.
+
+This covers diskette 1.0 only. Diskette 1.2 and the demo were last saved on Macs with far more memory than an SE can hold, by a program we have not identified.
+
 ### Set the default printer on the SE FDHD
 
 On the SE FDHD, the closest 1.0 result uses System 6.0.8 with an ImageWriter printer preference and no cached list of devices. The particular printer is an experimental choice. We have no record of the original machine's printer.

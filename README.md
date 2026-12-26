@@ -43,7 +43,7 @@ On Windows we compare the code at each function’s original address. The Mac pr
 | Windows 3.1 | The EXE and DLL on the 1995, 1996, 1997 and 1999 CDs | None with the [Borland DOS IDE](tools/period/README.md#windows) |
 | DOS Deluxe 3.0, 3.0.1 and demo | All three link with the [private libraries](src/otdos/README.md#try-the-dos-linker). The linker reproduces each game’s original name and date. | All game code matches. The complete EXEs match only with [private rebuilt libraries](src/otdos/README.md#what-matches-so-far), which are not included. With the older Genus kit they [still differ](docs/decompilation-metrics.md#linking-with-all-five-libraries). |
 | Macintosh CD | All 499,083 bytes on the 1995, 1996, 1997 and 1999 CDs | None with the SE build and IIci sound edit |
-| Macintosh diskette 1.0 | All 395 resources and all 256 header bytes | Memory addresses saved during registration |
+| Macintosh diskette 1.0 | All 395 resources and all 256 header bytes | Three bytes of memory addresses saved during registration. An [optional step](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) that sets up the emulated Mac's memory first gives a full match. |
 | Macintosh diskette 1.2 | All 415 resources and all 256 header bytes | Memory addresses and an open file number in the resource map |
 | Macintosh demo 1.3 | All 415 resources and all 256 header bytes | Memory addresses and an open file number in the resource map |
 

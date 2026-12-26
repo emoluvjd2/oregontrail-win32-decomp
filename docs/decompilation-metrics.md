@@ -1512,6 +1512,8 @@ At both sizes the game still assigned the first three slots to the code, menu ba
 #### Does the SE need to start from the hard disk?
 
 The game saved the same file from either startup disk as long as the SCSI disk was attached. We copied System, Finder and AppleShare from the full SE installation of 6.0.8 to an 800 KB startup floppy with the same boot blocks. In each run we opened the [same blank game](#how-did-the-color-pictures-reach-the-10-header) from a second floppy and let it save the registration.
+**What happens if the slots start in the other order?** An [optional step](../tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) relinks the three empty slots to `$29228`, `$29224`, `$2922C` as the game's resource map takes `$29230`. The game then registers itself as before. **All 475,442 bytes match the diskette**, and a second run gave the same file. The same run without the relinking reproduced the ordinary result, with three bytes different. This confirms that the order of those slots is the only thing missing. The order came from the original file, so the counts for the ordinary build stay at three.
+
 
 | Startup disk | 20 MiB SCSI disk attached | System map handle | Game heap start | Bytes different from diskette 1.0 |
 | --- | --- | ---: | ---: | ---: |
