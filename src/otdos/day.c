@@ -290,7 +290,7 @@ int AdvanceDay(struct Game *game, long *lastDay, void *journal,
             picture = game->weather;
         grDisplayMouse(grHIDE);
         gxVirtualDisplay(weather, picture * WEATHER_WIDTH, 0,
-                       400, 100, 438, 147, gxSET);
+                       400, 100, 438, 147, 0);
         grDisplayMouse(grSHOW);
         *lastDay = gxGetTime();
         return 1;
@@ -550,7 +550,7 @@ int ShowBurial(void)
     txSetFont(fonts[2]);
     LoadImage(&image, "DEATH.PCC");
     grDisplayMouse(grHIDE);
-    gxPutImage(image, 0, 116, 32, gxSET);
+    gxPutImage(image, gxSET, 116, 32, 0);
     grSetColor(colors[BLACK]);
     grDrawLine(116, 187, 377, 187);
     grDrawLine(116, 189, 377, 189);

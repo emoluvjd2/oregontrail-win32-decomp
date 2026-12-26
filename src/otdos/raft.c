@@ -270,8 +270,8 @@ int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
                 if (CheckCrash(items, game) <= 0) {
                     if (items[i]->y + items[i]->height - 1 > ROCK_BOTTOM) {
                         grDisplayMouse(grHIDE);
-                        gxPutImage(items[i]->background, 0, items[i]->oldX,
-                                   items[i]->oldY, gxSET);
+                        gxPutImage(items[i]->background, gxSET, items[i]->oldX,
+                                   items[i]->oldY, 0);
                         grDisplayMouse(grSHOW);
                         items[i]->y = ROCK_TOP;
                         items[i]->active = 0;
@@ -380,10 +380,10 @@ int CheckCrash(struct Sprite **items, struct Game *game)
             else
                 items[RAFT]->frame = CRASH_RIGHT;
             grDisplayMouse(grHIDE);
-            gxPutImage(items[i]->background, 0, items[i]->oldX,
-                       items[i]->oldY, gxSET);
-            gxPutImage(items[RAFT]->background, 0, items[RAFT]->oldX,
-                       items[RAFT]->oldY, gxSET);
+            gxPutImage(items[i]->background, gxSET, items[i]->oldX,
+                       items[i]->oldY, 0);
+            gxPutImage(items[RAFT]->background, gxSET, items[RAFT]->oldX,
+                       items[RAFT]->oldY, 0);
             DrawSprites(items, i, SPRITES);
             DrawSprites(items, RAFT, SPRITES);
             cycle = gxGetTime();
@@ -417,10 +417,10 @@ int CheckCrash(struct Sprite **items, struct Game *game)
 
             if (game->condition[0] != DEAD) {
                 grDisplayMouse(grHIDE);
-                gxPutImage(items[i]->background, 0, items[i]->oldX,
-                           items[i]->oldY, gxSET);
-                gxPutImage(items[RAFT]->background, 0, items[RAFT]->oldX,
-                           items[RAFT]->oldY, gxSET);
+                gxPutImage(items[i]->background, gxSET, items[i]->oldX,
+                           items[i]->oldY, 0);
+                gxPutImage(items[RAFT]->background, gxSET, items[RAFT]->oldX,
+                           items[RAFT]->oldY, 0);
                 gxGetImage(items[i]->background, 0, 0, items[i]->width - 1,
                            items[i]->height - 1, 0);
                 grDisplayMouse(grSHOW);

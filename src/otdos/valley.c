@@ -69,7 +69,7 @@ int ShowDeath(void)
     txSetColor(colors[BLACK], colors[BROWN]);
     txPutString(OT_DEATH_LINE1, 320, 280);
     txPutString(OT_DEATH_LINE2, 320, 310);
-    gxPutImage(picture, 0, 180, 70, gxSET);
+    gxPutImage(picture, gxSET, 180, 70, 0);
     gxDestroyVirtual(picture);
     FreeMemory(picture);
 

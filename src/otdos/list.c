@@ -385,14 +385,14 @@ int PressArrow(struct Control *list, struct GXImage **images, int arrow)
         gxVirtualDisplay(images[list->image], TILE_X(DOWN_PRESSED_TILE), 0,
                        BAR_LEFT(list) + 1, TRACK_BOTTOM(list) + 1,
                        BAR_LEFT(list) + BAR_WIDTH - 1, BAR_BOTTOM(list) - 1,
-                       gxSET);
+                       0);
         grDisplayMouse(grSHOW);
     } else {
         grDisplayMouse(grHIDE);
         gxVirtualDisplay(images[list->image], TILE_X(UP_PRESSED_TILE), 0,
                        BAR_LEFT(list) + 1, list->y,
                        BAR_LEFT(list) + BAR_WIDTH - 1, TRACK_TOP(list) - 1,
-                       gxSET);
+                       0);
         grDisplayMouse(grSHOW);
     }
     return 0;
@@ -406,14 +406,14 @@ int ReleaseArrow(struct Control *list, struct GXImage **images, int arrow)
         gxVirtualDisplay(images[list->image], TILE_X(DOWN_TILE), 0,
                        BAR_LEFT(list) + 1, TRACK_BOTTOM(list) + 1,
                        BAR_LEFT(list) + BAR_WIDTH - 1, BAR_BOTTOM(list) - 1,
-                       gxSET);
+                       0);
         grDisplayMouse(grSHOW);
     } else {
         grDisplayMouse(grHIDE);
         gxVirtualDisplay(images[list->image], TILE_X(UP_TILE), 0,
                        BAR_LEFT(list) + 1, list->y,
                        BAR_LEFT(list) + BAR_WIDTH - 1, TRACK_TOP(list) - 1,
-                       gxSET);
+                       0);
         grDisplayMouse(grSHOW);
     }
     return 0;
@@ -499,7 +499,7 @@ int DrawThumb(struct Control *list, struct GXImage **images)
               grFILL | grOUTLINE);
     gxVirtualDisplay(images[list->image], TILE_X(THUMB_TILE), 0,
                    BAR_LEFT(list) + 1, y, BAR_LEFT(list) + BAR_WIDTH - 1,
-                   y + THUMB_HEIGHT, gxSET);
+                   y + THUMB_HEIGHT, 0);
     grDisplayMouse(grSHOW);
     return 0;
 }

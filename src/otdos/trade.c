@@ -250,7 +250,7 @@ int ShowTrader(void)
 
     name[4] = gxGetRandom(9) + '1';
     LoadImage(&image, name);
-    gxVirtualDisplay(image, 0, 0, 116, 32, 377, 232, gxSET);
+    gxVirtualDisplay(image, 0, 0, 116, 32, 377, 232, 0);
     gxDestroyVirtual(image);
     FreeMemory(image);
     return 0;

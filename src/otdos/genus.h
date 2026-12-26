@@ -197,14 +197,14 @@ int far pascal gxCreateVirtual(int memoryType, struct GXImage *image,
                                int mode, int width, int height);
 int far pascal gxClearVirtual(struct GXImage *image, int color);
 int far pascal gxDestroyVirtual(struct GXImage *image);
-int far pascal gxPutImage(struct GXImage *image, int page, int x, int y, int mode);
+int far pascal gxPutImage(struct GXImage *image, int operation, int x, int y, int page);
 int far pascal gxGetImage(struct GXImage *image, int left, int top,
                           int right, int bottom, int page);
 
 /* VirtualDisplay copies to the visible screen. VirtualVirtual copies
    between two offscreen images. */
 int far pascal gxVirtualDisplay(struct GXImage *image, int sourceX, int sourceY,
-                              int left, int top, int right, int bottom, int mode);
+                              int left, int top, int right, int bottom, int page);
 int far pascal gxVirtualVirtual(struct GXImage *source, int left, int top,
                                 int right, int bottom, struct GXImage *destination,
                                 int x, int y, int mode);

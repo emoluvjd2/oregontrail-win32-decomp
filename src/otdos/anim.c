@@ -66,7 +66,7 @@ int DrawFrame(struct Animation *item)
         frame = item->frame;
     grDisplayMouse(grHIDE);
     gxVirtualDisplay(item->image, frame * width, item->sourceY,
-                   left, top, right, bottom, gxSET);
+                   left, top, right, bottom, 0);
     grDisplayMouse(grSHOW);
     item->frame++;
     return 0;
@@ -100,7 +100,7 @@ int DrawSprites(struct Sprite **items, int number, int count)
     grDisplayMouse(grHIDE);
     for (i = 0; i < count; i++) {
         if (order[i] > -1)
-            gxPutImage(items[i]->background, 0, items[i]->oldX, items[i]->oldY, gxSET);
+            gxPutImage(items[i]->background, gxSET, items[i]->oldX, items[i]->oldY, 0);
     }
     gxGetImage(items[number]->background, left, top, right, bottom, 0);
 

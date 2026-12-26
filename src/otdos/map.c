@@ -31,7 +31,7 @@ int DrawMap(struct Game *game, struct Animation **wagon,
 
     grDisplayMouse(grHIDE);
     LoadImage(&map, "MAP.PCC");
-    gxPutImage(map, 0, MAP_LEFT, 114, gxSET);
+    gxPutImage(map, gxSET, MAP_LEFT, 114, 0);
     gxDestroyVirtual(map);
     FreeMemory(map);
     DrawLandscape(game, wagon, hills, hillX, trail, trailX,
@@ -62,7 +62,7 @@ int ShowLandmark(int landmark)
     LoadImage(&image, name);
 
     grDisplayMouse(grHIDE);
-    gxPutImage(image, 0, MAP_LEFT, 32, gxSET);
+    gxPutImage(image, gxSET, MAP_LEFT, 32, 0);
     grSetColor(colors[BLACK]);
     grDrawLine(MAP_LEFT, 187, MAP_RIGHT, 187);
     grDrawLine(MAP_LEFT, 189, MAP_RIGHT, 189);
@@ -99,15 +99,15 @@ void DrawLandscape(struct Game *game, struct Animation **wagon,
     grDrawLine(MAP_LEFT, 113, MAP_RIGHT, 113);
     grSetColor(colors[RED]);
     grDrawLine(MAP_LEFT, 112, MAP_RIGHT, 112);
-    gxVirtualDisplay(hills, hillX, 0, MAP_LEFT, 61, MAP_RIGHT, 74, gxSET);
-    gxVirtualDisplay(trail, trailX, 0, MAP_LEFT, 105, MAP_RIGHT, 110, gxSET);
+    gxVirtualDisplay(hills, hillX, 0, MAP_LEFT, 61, MAP_RIGHT, 74, 0);
+    gxVirtualDisplay(trail, trailX, 0, MAP_LEFT, 105, MAP_RIGHT, 110, 0);
 
     /* On arrival place the landmark beside the wagon. While approaching,
        clip the picture if it starts left of the visible map. */
     if (game->landmark > 0) {
         if (LandmarkMileage(game->route, game->landmark) == game->distance) {
             gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT,
-                           wagon[0]->x - 120, 75, wagon[0]->x - 3, 104, gxSET);
+                           wagon[0]->x - 120, 75, wagon[0]->x - 3, 104, 0);
             *landmarkX = wagon[0]->x - 120;
         } else if (LandmarkMileage(game->route, game->landmark) - APPROACH_MILES <= game->distance) {
             if (*landmarkX < MAP_LEFT) {
@@ -115,11 +115,11 @@ void DrawLandscape(struct Game *game, struct Animation **wagon,
                                row[game->landmark] * LANDMARK_HEIGHT,
                                MAP_LEFT, 75,
                                LANDMARK_WIDTH - 1 - (MAP_LEFT - *landmarkX) + MAP_LEFT,
-                               104, gxSET);
+                               104, 0);
             } else
                 gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT,
                                *landmarkX, 75, *landmarkX + LANDMARK_WIDTH - 1, 104,
-                               gxSET);
+                               0);
         }
     }
     if (!game->brokenPart && game->oxen) {

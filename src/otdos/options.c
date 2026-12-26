@@ -231,11 +231,11 @@ int ShowCredits(void)
     ShowDialog(panel);
     LoadImage(&image, "MECC.PCC");
     grDisplayMouse(grHIDE);
-    gxVirtualDisplay(image, 0, 0, 245, 300, 394, 336, gxSET);
+    gxVirtualDisplay(image, 0, 0, 245, 300, 394, 336, 0);
     gxDestroyVirtual(image);
     FreeMemory(image);
     LoadImage(&image, "BANNER.PCC");
-    gxVirtualDisplay(image, 0, 0, 63, 43, 576, 109, gxSET);
+    gxVirtualDisplay(image, 0, 0, 63, 43, 576, 109, 0);
     gxDestroyVirtual(image);
     FreeMemory(image);
     grDisplayMouse(grSHOW);

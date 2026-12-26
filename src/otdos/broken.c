@@ -27,7 +27,7 @@ int ShowBreakdown(struct Game *game)
             frame = TONGUE_FRAME;
     }
     LoadImage(&image, "EVENT.PCC");
-    gxVirtualDisplay(image, (frame - 1) * FRAME_WIDTH, 0, 309, 76, 375, 101, gxSET);
+    gxVirtualDisplay(image, (frame - 1) * FRAME_WIDTH, 0, 309, 76, 375, 101, 0);
     gxDestroyVirtual(image);
     FreeMemory(image);
     return 0;

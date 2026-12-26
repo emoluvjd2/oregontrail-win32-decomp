@@ -348,7 +348,7 @@ int PlayGame(struct Game *game)
         }
         DrawDay(game);
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(weather, game->weather * 38, 0, 400, 100, 438, 147, gxSET);
+        gxVirtualDisplay(weather, game->weather * 38, 0, 400, 100, 438, 147, 0);
         grSetMouseStyle(grCARROW, colors[WHITE]);
         grDisplayMouse(grSHOW);
         if (firstDay) {
@@ -425,14 +425,14 @@ int PlayGame(struct Game *game)
             if (!game->stopped && !game->delay && !game->rest) {
                 if (gxElapsedTime(lastHills) > 525 - game->pace * 75) {
                     lastHills = gxGetTime();
-                    gxVirtualDisplay(hills, hillX, 0, MAP_LEFT, 61, MAP_RIGHT, 74, gxSET);
+                    gxVirtualDisplay(hills, hillX, 0, MAP_LEFT, 61, MAP_RIGHT, 74, 0);
                     hillX--;
                     if (hillX < 0)
                         hillX = SCROLL_WIDTH;
                 }
                 if (gxElapsedTime(lastGrass) > 175 - game->pace * 50) {
                     lastGrass = gxGetTime();
-                    gxVirtualDisplay(grass, grassX, 0, MAP_LEFT, 105, MAP_RIGHT, 110, gxSET);
+                    gxVirtualDisplay(grass, grassX, 0, MAP_LEFT, 105, MAP_RIGHT, 110, 0);
                     grassX -= 5;
                     if (grassX < 0)
                         grassX = SCROLL_WIDTH;
@@ -993,12 +993,12 @@ int PlayGame(struct Game *game)
                                                    row[game->landmark] * LANDMARK_HEIGHT,
                                                    MAP_LEFT, 75, LANDMARK_WIDTH - 1 -
                                                    (MAP_LEFT - landmarkX) + MAP_LEFT,
-                                                   104, gxSET);
+                                                   104, 0);
                                 else
                                     gxVirtualDisplay(landmarks, 0,
                                                    row[game->landmark] * LANDMARK_HEIGHT,
                                                    landmarkX, 75, landmarkX +
-                                                   LANDMARK_WIDTH - 1, 104, gxSET);
+                                                   LANDMARK_WIDTH - 1, 104, 0);
                                 grDisplayMouse(grSHOW);
                                 landmarkX += 3;
                                 if (wagon[0]->x - 120 <= landmarkX)

@@ -29,7 +29,7 @@ int Talk(int landmark)
     name[4] = '1' + portraits[landmark][speaker];
     LoadImage(&image, name);
     grDisplayMouse(grHIDE);
-    gxVirtualDisplay(image, 0, 0, 116, 32, 377, 232, gxSET);
+    gxVirtualDisplay(image, 0, 0, 116, 32, 377, 232, 0);
     gxDestroyVirtual(image);
     FreeMemory(image);
     txSetFont(fonts[1]);

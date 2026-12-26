@@ -554,7 +554,7 @@ int DrawHuntArea(int index, struct HuntItem **items)
                 DrawHuntItem(buffer, items[i], left, top, bottom - top, right - left);
         }
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(buffer, 0, 0, left, top, right - 1, bottom - 1, gxSET);
+        gxVirtualDisplay(buffer, 0, 0, left, top, right - 1, bottom - 1, 0);
         grDisplayMouse(grSHOW);
     }
     return 0;
@@ -889,7 +889,7 @@ int MoveBullet(struct HuntItem **items)
             if (OVERLAPS(items[i], left, top, right, bottom))
                 DrawHuntItem(buffer, items[i], left, top, bottom - top, right - left);
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(buffer, 0, 0, left, top, right - 1, bottom - 1, gxSET);
+        gxVirtualDisplay(buffer, 0, 0, left, top, right - 1, bottom - 1, 0);
         grDisplayMouse(grSHOW);
     }
     shotSteps--;
@@ -956,7 +956,7 @@ int CheckHit(struct HuntItem **items)
         if (OVERLAPS(items[i], x, y, x + BULLET_SIZE, y + BULLET_SIZE))
             DrawHuntItem(buffer, items[i], x, y, BULLET_SIZE, BULLET_SIZE);
     grDisplayMouse(grHIDE);
-    gxVirtualDisplay(buffer, 0, 0, x, y, x + BULLET_SIZE - 1, y + BULLET_SIZE - 1, gxSET);
+    gxVirtualDisplay(buffer, 0, 0, x, y, x + BULLET_SIZE - 1, y + BULLET_SIZE - 1, 0);
     grDisplayMouse(grSHOW);
     return 0;
 }

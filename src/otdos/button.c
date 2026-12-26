@@ -85,7 +85,7 @@ int DrawButton(struct Control *button, struct GXImage **images)
     gxVirtualDisplay(images[button->image], 0, button->frame * button->height,
                    button->x, button->y,
                    button->x + button->width - 1, button->y + button->height - 1,
-                   gxSET);
+                   0);
     grDisplayMouse(grSHOW);
     return 0;
 }
@@ -97,7 +97,7 @@ int PressButton(struct Control *button, struct GXImage **images)
     gxVirtualDisplay(images[button->image], button->width, button->frame * button->height,
                    button->x, button->y,
                    button->x + button->width - 1, button->y + button->height - 1,
-                   gxSET);
+                   0);
     grDisplayMouse(grSHOW);
     return 0;
 }

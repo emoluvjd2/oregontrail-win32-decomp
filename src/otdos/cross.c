@@ -255,11 +255,11 @@ int AnimateCrossing(int method, int result)
     SAVE_BACKGROUND(banks[FAR_BANK], image);
     SAVE_BACKGROUND(banks[NEAR_BANK], image);
     DrawCrossing(banks, NEAR_BANK, bankCount, image);
-    gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+    gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
     wagon[0]->active = 1;
     SAVE_BACKGROUND(wagon[0], image);
     DrawCrossing(wagon, 0, wagonCount, image);
-    gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+    gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
 
     /* Move out from shore. The fording wagon sinks lower into the
        water as its wheels leave the bank. */
@@ -273,7 +273,7 @@ int AnimateCrossing(int method, int result)
             wagon[0]->x -= 3;
             wagon[0]->y -= 2;
             DrawCrossing(wagon, 0, wagonCount, image);
-            gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+            gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
         }
         if (method == FORD) {
             if (wagon[0]->y < 47)
@@ -296,7 +296,7 @@ int AnimateCrossing(int method, int result)
             banks[NEAR_BANK]->frame++;
             DrawCrossing(banks, NEAR_BANK, bankCount, image);
             DrawCrossing(wagon, 0, wagonCount, image);
-            gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+            gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
         }
         if (banks[NEAR_BANK]->frame == 2)
             done = 1;
@@ -307,7 +307,7 @@ int AnimateCrossing(int method, int result)
         if (gxElapsedTime(banks[NEAR_BANK]->lastDraw) > banks[NEAR_BANK]->interval) {
             RESTORE_BACKGROUND(banks[NEAR_BANK], image);
             DrawCrossing(wagon, 0, wagonCount, image);
-            gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+            gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
             done = 1;
         }
     } while (!done);
@@ -326,7 +326,7 @@ int AnimateCrossing(int method, int result)
                 wagon[0]->lastDraw = gxGetTime();
                 wagon[0]->frame++;
                 DrawCrossing(wagon, 0, wagonCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
             }
             if (wagon[0]->frame == wagon[0]->lastFrame)
                 done = 1;
@@ -337,7 +337,7 @@ int AnimateCrossing(int method, int result)
             if (gxElapsedTime(wagon[0]->lastDraw) > wagon[0]->interval) {
                 wagon[0]->lastDraw = gxGetTime();
                 RESTORE_BACKGROUND(wagon[0], image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
                 done = 1;
             }
         } while (!done);
@@ -379,13 +379,13 @@ int AnimateCrossing(int method, int result)
                 debris[3]->x += 4;
                 debris[3]->y++;
                 DrawCrossing(debris, 0, debrisCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
                 DrawCrossing(debris, 1, debrisCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
                 DrawCrossing(debris, 2, debrisCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
                 DrawCrossing(debris, 3, debrisCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
             }
             if (debris[0]->x <= 60)
                 done = 1;
@@ -402,7 +402,7 @@ int AnimateCrossing(int method, int result)
         banks[FAR_BANK]->lastDraw = gxGetTime();
         DrawCrossing(banks, FAR_BANK, bankCount, image);
         DrawCrossing(wagon, 0, wagonCount, image);
-        gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+        gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
         do {
             CYCLE_WATER(cycle);
             if (gxElapsedTime(banks[FAR_BANK]->lastDraw) > banks[FAR_BANK]->interval) {
@@ -410,7 +410,7 @@ int AnimateCrossing(int method, int result)
                 banks[FAR_BANK]->frame--;
                 DrawCrossing(banks, FAR_BANK, bankCount, image);
                 DrawCrossing(wagon, 0, wagonCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
             }
             if (!banks[FAR_BANK]->frame)
                 done = 1;
@@ -423,7 +423,7 @@ int AnimateCrossing(int method, int result)
                 wagon[0]->x -= 4;
                 wagon[0]->y -= 2;
                 DrawCrossing(wagon, 0, wagonCount, image);
-                gxPutImage(image, 0, SCENE_X, SCENE_Y, gxSET);
+                gxPutImage(image, gxSET, SCENE_X, SCENE_Y, 0);
             }
             if (method == FORD) {
                 if (wagon[0]->y < 23)
