@@ -86,6 +86,7 @@ tools/ghidra/
 # MSVC /FA compiler listings (transient match-attempt artifacts)
 *.asm
 !/src/otdos/sprite.asm
+!/src/genus/*.asm
 
 # Local tool settings, worktrees and environment files
 .*/

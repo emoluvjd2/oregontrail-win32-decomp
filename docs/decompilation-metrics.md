@@ -191,7 +191,7 @@ PRJCFG and PRJ2MAK printed `-F` for key 254. BCC rejected that switch on the com
 
 ## DOS Deluxe
 
-**All three [DOS builds](../src/otdos/README.md#what-matches-so-far) now link.** All the game code matches. The complete files match with private rebuilt Genus libraries and [differ with the older kit](#linking-with-all-five-libraries). The table below measures the game code before linking. The original Borland overlay directory lists public function entry positions. A private function may have no entry of its own. The total byte counts below exclude resident modules. They measure coverage of the overlay code, which is only part of the executable.
+**All three [DOS builds](../src/otdos/README.md#what-matches-so-far) now link.** All the game code matches. The complete files match with the [rebuilt Genus libraries](../src/genus/README.md) and [differ with the older kit](#linking-with-all-five-libraries). The table below measures the game code before linking. The original Borland overlay directory lists public function entry positions. A private function may have no entry of its own. The total byte counts below exclude resident modules. They measure coverage of the overlay code, which is only part of the executable.
 
 | Edition | Original entries | Entries compiled | Positions agreeing | Compiled bytes / original overlay bytes | Raw differences |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -755,6 +755,15 @@ For the two add-ons, these are the code lengths to check in a trial link. We pai
 These six changes account for the 69 bytes missing from Effects and the net 75 missing from Text. Other modules have [different instructions at the same length](#which-parts-of-the-genus-libraries-differ), so matching these sizes alone cannot establish a match.
 
 #### Could we reconstruct the missing Genus revisions?
+
+**Yes. All three games match with libraries built from [our assembly source](../src/genus/README.md).** It covers the 80 modules the games use. No Genus files go into the build.
+
+* **31 modules changed after the older kit.** We disassembled them from the games, using the older modules as a guide to names and structure. The finished games are the check.
+* **The other 49 match the older kit.** We compared each rebuilt object with Genus's own. The code, data, public names and linker references agree, and the far references are in the same order.
+* **Both assemblers are needed.** Turbo Assembler gives `grDL`, `grEQ` and `grPP` the right code but writes the linker records in another order, which changes 419 bytes in the EXE header. Microsoft's assembler matches those too.
+* **The assembly corrected our C.** The arguments of `gxPutImage` are image, operation, column, row and page. The last argument of `gxVirtualDisplay` is a page. We had two of these wrong. The game passes zero for each, so the bytes had always matched.
+
+The rest of this section describes the work before the reconstruction.
 
 All three games need the same 31 code modules investigated. The group contains 21 Kernel modules, two Effects modules and eight Text modules. The other 49 agree outside the address fields that TLINK fills. A reconstruction would also need the right data, module order and linker references. A linked module can include routines that the game never calls. The executables give us no code for modules TLINK left out.
 
@@ -1503,6 +1512,8 @@ On both the SE and SE FDHD, the three System entries for bulk loading, opening t
 
 **Could the blank owner record push the menus into different slots?** The other 394 resources have the same physical order before and after registration. We tested all 395 possible insertion points for the owner record in the stock loader's allocation sequence, both with and without a slot for that record. Even allowing the starting address to vary, at most 37 of the 40 preload addresses matched. The first menu needs a higher address than both entries loaded before it. Adding one allocation to a descending sequence cannot reverse that order.
 
+**What happens if the slots start in the other order?** An [optional step](../tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) relinks the three empty slots to `$29228`, `$29224`, `$2922C` as the game's resource map takes `$29230`. The game then registers itself as before. **All 475,442 bytes match the diskette**, and a second run gave the same file. The same run without the relinking reproduced the ordinary result, with three bytes different. This confirms that the order of those slots is the only thing missing. The order came from the original file, so the counts for the ordinary build stay at three.
+
 An allocation that held `$2922C` through the menu bar load and released it just before the first menu would explain the diskette's order. We have yet to observe one. The [game itself](../src/otmac10/init.c) calls `Personalize` before `InstallMenus`. By then the three slots are already assigned.
 
 **Did the disk cache change the order?** On the minimal SE with the same 162,580-byte setting, we used the General control panel to turn on the RAM cache at 32 KiB and 128 KiB. The emulator saved the preferences in parameter RAM. We confirmed the larger setting after a fresh boot. Each registration used a fresh copy of the same startup disk so opening the control panel could not enlarge its System file.
@@ -1512,8 +1523,6 @@ At both sizes the game still assigned the first three slots to the code, menu ba
 #### Does the SE need to start from the hard disk?
 
 The game saved the same file from either startup disk as long as the SCSI disk was attached. We copied System, Finder and AppleShare from the full SE installation of 6.0.8 to an 800 KB startup floppy with the same boot blocks. In each run we opened the [same blank game](#how-did-the-color-pictures-reach-the-10-header) from a second floppy and let it save the registration.
-**What happens if the slots start in the other order?** An [optional step](../tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) relinks the three empty slots to `$29228`, `$29224`, `$2922C` as the game's resource map takes `$29230`. The game then registers itself as before. **All 475,442 bytes match the diskette**, and a second run gave the same file. The same run without the relinking reproduced the ordinary result, with three bytes different. This confirms that the order of those slots is the only thing missing. The order came from the original file, so the counts for the ordinary build stay at three.
-
 
 | Startup disk | 20 MiB SCSI disk attached | System map handle | Game heap start | Bytes different from diskette 1.0 |
 | --- | --- | ---: | ---: | ---: |

@@ -7,6 +7,7 @@
 /docs/recovery/** text eol=lf
 /src/otwin32/** text eol=lf
 /src/otdos/** text eol=lf
+/src/genus/** text eol=lf
 /src/otmac/** text eol=lf
 /src/otmac10/** text eol=lf
 /src/otmac12/** text eol=lf

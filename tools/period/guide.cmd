@@ -17,7 +17,7 @@ echo Found !description!  [!OT_EDITION!]
 echo All builds require GNU Make for Windows ^(mingw32-make.exe^).
 if "!OT_EDITION:~0,5!"=="win32" echo Tools: Visual C++ 4.0, its original runtime and 32-bit Wine in WSL.
 if "!OT_EDITION:~0,5!"=="win16" echo Tools: Visual C++ 4.0, Borland C++ 3.1 and 5, and DOSBox-X.
-if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and DOSBox-X. Linking also needs the audio and Genus kits.
+if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and DOSBox-X. Linking also needs the audio kit, Turbo Assembler 3.1 and Microsoft Macro Assembler 6.11c.
 if "!OT_EDITION!"=="dos301" if not "!DOS_C_COMPARE!"=="1" echo The retail DOS CD also needs Turbo Assembler 3.1 for the hunting sprites.
 if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link, Lib, the MPW runners and GNU awk in WSL.
 if defined OT_INSPECT exit /b 0
@@ -144,7 +144,16 @@ if not defined DOSCALLS_KIT goto modules
 for %%F in (TASM.EXE PROLOGUE.MAC DOSCALLS.ASM DIGPLAY.ASM MIDPAK.ASM) do (
     if not exist "!DOSCALLS_KIT!\%%F" goto modules
 )
-if not defined DOS_GX_KIT goto modules
+if not defined DOS_GX_KIT (
+    echo The graphics libraries are built once from src\genus and kept in local\genus.
+    if not defined DOS_TASM set "DOS_TASM=!DOSCALLS_KIT!\TASM.EXE"
+    if not defined DOS_TLIB if exist "!DOS_KIT!\BIN\TLIB.EXE" set "DOS_TLIB=!DOS_KIT!\BIN\TLIB.EXE"
+    call :locate DOS_MASM "toolchains\masm611\ML.EXE" - "Microsoft Macro Assembler 6.11c (ML.EXE)" || goto cancelled
+    call :locate DOS_TLIB "toolchains\bc31\BIN\TLIB.EXE" - "Borland librarian 3.02 (TLIB.EXE)" || goto cancelled
+    call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executable" || goto cancelled
+    call tools\period\dos\genus.cmd local\genus || exit /b 1
+    set "DOS_GX_KIT=local/genus"
+)
 for %%F in (GX_CL GR_CL PCX_CL FX_CL TX_CL) do (
     if not exist "!DOS_GX_KIT!\%%F.LIB" goto modules
 )
@@ -152,7 +161,7 @@ set "goal=link"
 echo Found the sound and graphics kits. The EXE will be compared with the original.
 goto dosbox
 :modules
-echo Compiling modules only. To link, set DOSCALLS_KIT and DOS_GX_KIT as described in src\otdos\README.md.
+echo Compiling modules only. To link, set DOSCALLS_KIT as described in src\otdos\README.md.
 :dosbox
 call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executable" || goto cancelled
 goto build

@@ -1,6 +1,6 @@
 # The Oregon Trail Deluxe for DOS
 
-**All three DOS editions now build an `OREGON.EXE` with the private developer libraries.** All the game code matches the originals. The complete files match when linked with our private rebuild of the Genus graphics libraries, which is not included here. You can read and compile all the game modules without these libraries.
+**All three DOS editions build an `OREGON.EXE` that matches the original byte for byte.** The build uses the [graphics libraries](../genus/README.md) in this project and a separate sound kit. You can read and compile all the game modules without these libraries.
 
 ## Follow a journey in the source
 
@@ -31,7 +31,7 @@ The date on a disc can be later than the program it contains. The retail 3.0.1 e
 
 ## Identify, compile and compare
 
-For a guided build, double-click [BUILD.CMD](../../BUILD.CMD) and select the installed `OREGON.EXE`. The guide identifies the edition and asks for the compiler, DOSBox-X and, for the retail CD, Turbo Assembler if needed. If the [audio and graphics kits](#try-the-dos-linker) are configured, it links the game and compares the EXE with your copy. Without them, it stops after compilation.
+For a guided build, double-click [BUILD.CMD](../../BUILD.CMD) and select the installed `OREGON.EXE`. The guide identifies the edition and asks for the compiler, DOSBox-X and, for the retail CD, Turbo Assembler if needed. If the [sound kit](#prepare-the-sound-interfaces) is configured, it also builds the [graphics libraries](#build-the-genus-libraries), links the game and compares the EXE with your copy. Without the sound kit, it stops after compilation.
 
 For the manual commands below, open a Windows command prompt in the repository root. Set your paths in `local/otwin.local.mk`. Make reads the older `a/otwin.local.mk` only if the first file is absent. These are the defaults. Leave spaces unquoted.
 
@@ -112,7 +112,21 @@ bash tools/period/dos/audio.sh local/audio-original local/audio-early
 
 The [preparation script](../../tools/period/dos/audio.sh) checks the four source files, selects the earlier calls and adapts the digital loader for both drivers. It leaves your originals alone. The [music startup call](midstart.inc) is part of this project. Set `DOSCALLS_KIT = local/audio-early` in `local/otwin.local.mk`. The DOS build runs Turbo Assembler and TLINK directly. The Bash step is separate and needs no game files.
 
+### Build the Genus libraries
+
+The game draws with five graphics libraries by Genus Microprogramming. The [genus folder](../genus/README.md) has assembly source for the parts the game uses. We reconstructed it from compiled code and it has no license, so read the note there first.
+
+BUILD.CMD builds the libraries the first time you link a DOS game. To build them alone, set `DOS_MASM` to `ML.EXE` from Microsoft Macro Assembler 6.11c and run the following.
+
+```bat
+mingw32-make -f MAKEFILE genus
+```
+
+The step also uses Turbo Assembler 3.1 and Borland's `TLIB.EXE`. Set `DOS_TASM` and `DOS_TLIB` if they are outside `DOS_KIT/BIN`. The libraries go to `local/genus/`, where the link looks for them.
+
 ### Check a Genus library
+
+This is only for people who find an original Genus library. The build does not need one.
 
 You can check even one extracted library without running an installer or building the game. Put the files in a private folder and keep their original names. The game needs `GX_CL.LIB` 2.02, `GR_CL.LIB` 2.01, `PCX_CL.LIB` 5.01, `FX_CL.LIB` 2.03 and `TX_CL.LIB` 2.03.
 
@@ -134,14 +148,14 @@ Some Kernel kits can contain both `gxCP` and `gxVC`. The checker looks for the m
 
 ### Try the DOS linker
 
-For an EXE, prepare the [sound interfaces](#prepare-the-sound-interfaces) and put the five large-model Genus libraries in `local/genus/`. That folder is ignored by Git. You can also set `DOS_GX_KIT` to another private folder. [BUILD.CMD](../../BUILD.CMD) checks for both kits automatically. To run the same link from the command line, choose a fresh output folder.
+For an EXE, prepare the [sound interfaces](#prepare-the-sound-interfaces) and [build the Genus libraries](#build-the-genus-libraries). To use libraries from another folder, set `DOS_GX_KIT`. [BUILD.CMD](../../BUILD.CMD) handles the libraries and links the game if it finds the sound files. To run the same link from the command line, choose a fresh output folder.
 
 ```bat
 mingw32-make -f MAKEFILE link TARGET=dos30 PERIOD_OUT=local/link-test
 mingw32-make -f MAKEFILE verify TARGET=dos30 PERIOD_OUT=local/link-test
 ```
 
-A successful link writes `local/link-test/dos30/OREGON.EXE`. **Expect the comparison to report differences** with the libraries tested so far. A failed link leaves the missing names in `local/link-test/dos30/link/LINK.TXT`. That folder also holds the response file, map and any `PARTIAL.BIN` left by the linker.
+A successful link writes `local/link-test/dos30/OREGON.EXE`. The comparison should report an exact match. A failed link leaves the missing names in `local/link-test/dos30/link/LINK.TXT`. That folder also holds the response file, map and any `PARTIAL.BIN` left by the linker.
 
 Preparation saves the date from the original's overlay directory in `linkdate.txt`. The [command file](../../tools/period/dos/build.cmd) sets the date inside DOSBox-X for the link only and checks the date that DOS reports. Your computer's clock stays unchanged. To use `PREPARED=1`, first repeat preparation if your private inputs lack the date file.
 
@@ -150,9 +164,9 @@ To investigate a missing library, run `link` with just the files you have. The t
 * With the [file library](#optional-file-library) configured, the [link script](../../tools/period/dos/link.bat) also assembles any `DIGPLAY.ASM` and `MIDPAK.ASM` supplied in `DOSCALLS_KIT`. The [reconstructed interfaces](#prepare-the-sound-interfaces) resolve all 19 sound and music calls. The two unmodified source files together leave three music calls unresolved.
 * Set `DOS_GX_KIT` to a private folder containing any of the [five Genus libraries](../../docs/decompilation-metrics.md#libraries-needed-for-the-link). The build lists missing files and passes the ones it finds to TLINK. Leave the setting empty if you have none.
 
-All five tested libraries together resolve every call. Three are older than the versions in [all three original EXEs](../../docs/decompilation-metrics.md#linking-with-all-five-libraries).
+The rebuilt libraries have the versions in the "Original" column. We first linked with an older set of Genus files. It resolves every call, but [three of its libraries are too old](../../docs/decompilation-metrics.md#linking-with-all-five-libraries) for a match.
 
-| DOS toolkit | Large-model C file | Original | Tested |
+| DOS toolkit | Large-model C file | Original | Older set |
 | --- | --- | ---: | ---: |
 | GX Kernel | `GX_CL.LIB` | **2.02** | 2.01 |
 | GX Effects | `FX_CL.LIB` | **2.03** | 2.02 |
@@ -176,9 +190,9 @@ The same command checks the audio and file interfaces. With the five libraries, 
 
 ## What matches so far
 
-**All the game code matches, and all three EXEs match with the right libraries.** The surviving Genus kit has older versions of three libraries. We wrote replacements for the 31 modules that changed and keep them private. With them, every byte of diskette 3.0, CD 3.0.1 and the demo matches.
+**All three EXEs match, byte for byte.** That covers diskette 3.0, CD 3.0.1 and the demo. The graphics libraries come from the [assembly source](../genus/README.md) in this project.
 
-The table below shows the result with the older kit instead. These are [whole-file comparisons](../../docs/decompilation-metrics.md#linking-with-all-five-libraries) of the unmodified linker output. In [DOSBox-X startup tests](../../docs/decompilation-metrics.md#dos-startup-tests), all three builds read the same title and high-score assets as the originals. We have not tested a full journey.
+The table below shows the result with the older Genus files instead. These are [whole-file comparisons](../../docs/decompilation-metrics.md#linking-with-all-five-libraries) of the unmodified linker output. In [DOSBox-X startup tests](../../docs/decompilation-metrics.md#dos-startup-tests), all three builds read the same title and high-score assets as the originals. We have not tested a full journey.
 
 | Edition | Original bytes | Rebuilt bytes | Extra bytes |
 | --- | ---: | ---: | ---: |

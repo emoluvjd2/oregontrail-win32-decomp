@@ -12,10 +12,10 @@ Earlier builds used modern scripts to arrange data and correct differences. Thos
 | --- | --- | --- |
 | Macintosh diskette 1.0 | [The early Mac game](src/otmac10/) | `mac10` |
 | Macintosh diskette 1.2, two disks | [The later Mac game](src/otmac12/) and a separate color graphics file | `mac12` |
-| DOS Deluxe, three diskettes | [Deluxe 3.0](src/otdos/) | `dos30` (matches with [private libraries](src/otdos/README.md#what-matches-so-far)) |
-| DOS Deluxe CD | [Deluxe 3.0.1](src/otdos/) | `dos301` (matches with private libraries) |
+| DOS Deluxe, three diskettes | [Deluxe 3.0](src/otdos/) | `dos30` ([matches](src/otdos/README.md#what-matches-so-far)) |
+| DOS Deluxe CD | [Deluxe 3.0.1](src/otdos/) | `dos301` (matches) |
 | CD 1.1, 1995 | [Windows 3.1](src/otwin16/) and the [full Macintosh CD game](src/otmac/) | `cd11` |
-| DOS demo on the 1995 CD | [Deluxe 3.0.1 demonstration](src/otdos/) | `dosdemo` (matches with private libraries) |
+| DOS demo on the 1995 CD | [Deluxe 3.0.1 demonstration](src/otdos/) | `dosdemo` (matches) |
 | Mac demo on the 1995 CD | [The 1.3 demonstration](src/otmac12/), separate from the full game | `mac13` |
 | CD 1.2, 1996, 1997 and 1999 pressings | [Windows 95](src/otwin32/), [Windows 3.1](src/otwin16/) and [Macintosh CD](src/otmac/) | `win32`, `win16`, `mac` |
 
@@ -25,7 +25,7 @@ The numbers on the disc and inside the games can differ. The full Mac game on CD
 
 **On Windows, double-click [BUILD.CMD](BUILD.CMD)** and paste the path to your original game file. You can also drag the file onto the script. It checks the contents, identifies the edition and asks for any missing tools. Run `BUILD.CMD --identify` from a command prompt to see your edition and the tools it needs before you install anything.
 
-Use the installed EXE for DOS or Windows. For Windows, keep the game's DLL beside it. For Mac, choose the [application resource fork](tools/period/README.md#guided-build). You need **your own copy of the game**, GNU Make for Windows and the original development tools for that edition. The guide puts each run in a new folder under `local/builds/` and checks completed game files against your originals. For DOS, the guide compiles the game modules and links the EXE when the [private libraries](src/otdos/README.md#try-the-dos-linker) are available.
+Use the installed EXE for DOS or Windows. For Windows, keep the game's DLL beside it. For Mac, choose the [application resource fork](tools/period/README.md#guided-build). You need **your own copy of the game**, GNU Make for Windows and the original development tools for that edition. The guide puts each run in a new folder under `local/builds/` and checks completed game files against your originals. For DOS, the guide compiles the game modules and links the EXE when you have the [sound kit](src/otdos/README.md#prepare-the-sound-interfaces).
 
 - **Build from a command prompt** using the [Make targets](tools/period/README.md#choose-a-game). To work without the disc on later builds, [prepare a private copy of the resources](tools/period/README.md#prepare-private-inputs-once). Use the [Wine clock setting](tools/period/README.md#reproduce-the-win95-dates) to reproduce the 1996 timestamps.
 - **Check a manual build** by running `mingw32-make -f MAKEFILE verify TARGET=win32` after compiling. Replace `win32` with the target you built. The [file comparison guide](tools/period/README.md#compare-the-results) explains how to read any differences.
@@ -41,7 +41,7 @@ On Windows we compare the code at each function’s original address. The Mac pr
 | --- | --- | --- |
 | Windows 95 | The EXE and DLL on the 1996, 1997 and 1999 CDs, including all 977 [timestamps](tools/period/README.md#reproduce-the-win95-dates) | None when built with the original dates |
 | Windows 3.1 | The EXE and DLL on the 1995, 1996, 1997 and 1999 CDs | None with the [Borland DOS IDE](tools/period/README.md#windows) |
-| DOS Deluxe 3.0, 3.0.1 and demo | All three link with the [private libraries](src/otdos/README.md#try-the-dos-linker). The linker reproduces each game’s original name and date. | All game code matches. The complete EXEs match only with [private rebuilt libraries](src/otdos/README.md#what-matches-so-far), which are not included. With the older Genus kit they [still differ](docs/decompilation-metrics.md#linking-with-all-five-libraries). |
+| DOS Deluxe 3.0, 3.0.1 and demo | Every byte of all three EXEs, including the original name and date | None with the [rebuilt graphics libraries](src/genus/) and the [sound kit](src/otdos/README.md#prepare-the-sound-interfaces) |
 | Macintosh CD | All 499,083 bytes on the 1995, 1996, 1997 and 1999 CDs | None with the SE build and IIci sound edit |
 | Macintosh diskette 1.0 | All 395 resources and all 256 header bytes | Three bytes of memory addresses saved during registration. An [optional step](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) that sets up the emulated Mac's memory first gives a full match. |
 | Macintosh diskette 1.2 | All 415 resources and all 256 header bytes | Memory addresses and an open file number in the resource map |
@@ -63,4 +63,4 @@ The [Mac 1.3 demo and diskette 1.2](docs/decompilation-metrics.md#could-the-13-d
 
 See the [Windows 95 progress report](build/report.json) for individual functions. The [verification notes](docs/decompilation-metrics.md) explain what earlier reconstruction scripts changed.
 
-This is an unofficial preservation project. Original game media, extracted artwork, SDKs and build products stay local. The reconstruction includes game-derived identifiers, constants, short labels and tables. See [license scope and third-party notices](LICENSE_SCOPE.md).
+This is an unofficial preservation project. Original game media, extracted artwork, SDKs and build products stay local. The reconstruction includes game-derived identifiers, constants, short labels and tables. The DOS game also needs [graphics libraries](src/genus/) by another company. We reconstructed those from compiled code, without a license. See [license scope and third-party notices](LICENSE_SCOPE.md).

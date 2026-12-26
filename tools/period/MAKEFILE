@@ -141,6 +141,20 @@ $(error Use COMPILER=bc31ide with TARGET=win16)
 endif
 endif
 
+# Assemble the graphics libraries shared by the DOS editions. This needs no
+# game file.
+DOS_KIT ?= a/toolchains/bc31
+DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
+GENUS_OUT ?= local/genus
+.PHONY: genus
+genus: export DOS_KIT := $(DOS_KIT)
+genus: export DOSBOX := $(DOSBOX)
+genus: export DOS_TASM := $(DOS_TASM)
+genus: export DOS_TLIB := $(DOS_TLIB)
+genus: export DOS_MASM := $(DOS_MASM)
+genus:
+	@tools\period\dos\genus.cmd "$(GENUS_OUT)"
+
 .PHONY: period extract
 ifneq ($(and $(filter $(dos_targets),$(TARGET)),$(filter 0,$(PREPARE_ONLY))),)
 period: link
