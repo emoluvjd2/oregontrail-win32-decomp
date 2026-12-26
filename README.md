@@ -1,66 +1,62 @@
 # The Oregon Trail for Windows, Macintosh and DOS
 
-This project reconstructs the source code for several releases of *The Oregon Trail*. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub. You do not need to install anything to read the code.
+This project reconstructs the source code for several releases of *The Oregon Trail* and builds them again with the development tools of the time. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub, without installing anything.
 
-**The goal is to reproduce every byte with the development tools of the time.** Both Windows games and their DLLs match, including dates, resources and the Windows 3.1 debug information. All four Macintosh CDs match with the [optional Mac desktop setup](tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici). The [three DOS editions](src/otdos/) match when linked with private copies of the Genus graphics libraries. The Mac diskettes and Mac demo still differ.
+**The goal is to reproduce every byte of the original program files.** The Windows, DOS and Macintosh CD versions match in full. So does Macintosh diskette 1.0 with one extra step. Macintosh diskette 1.2 and the Mac demo have the right code and resources, but some saved memory addresses still differ.
 
-Earlier builds used modern scripts to arrange data and correct differences. Those results are separate from the [current measurements](tools/period/README.md#compare-the-results). The current build keeps the original linkers’ output intact.
+## What it builds
 
-## Which version do I have?
+| Version | Source | Target | Result |
+| --- | --- | --- | --- |
+| Windows 95, CD 1.2 (1996, 1997 and 1999) | [otwin32](src/otwin32/) | `win32` | EXE and DLL match |
+| Windows 3.1, CD 1.1 (1995) and CD 1.2 | [otwin16](src/otwin16/) | `win16` | EXE and DLL match |
+| DOS Deluxe 3.0, three diskettes | [otdos](src/otdos/) | `dos30` | EXE matches |
+| DOS Deluxe 3.0.1, CD | [otdos](src/otdos/) | `dos301` | EXE matches |
+| DOS demo on the 1995 CD | [otdos](src/otdos/) | `dosdemo` | EXE matches |
+| Macintosh CD (1995, 1996, 1997 and 1999) | [otmac](src/otmac/) | `mac` | Application matches with the [full Mac setup](#macintosh) |
+| Macintosh diskette 1.0 | [otmac10](src/otmac10/) | `mac10` | Application matches with an [extra memory step](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10). Three bytes differ without it. |
+| Macintosh diskette 1.2, two disks | [otmac12](src/otmac12/) | `mac12` | 124 bytes differ |
+| Mac demo 1.3 on the 1995 CD | [otmac12](src/otmac12/) | `mac13` | 166 bytes differ |
 
-| Original media | What’s on it | Target |
+Version numbers on the disc and inside the game can disagree. For example, the full Mac game on CD 1.1 calls itself CD 1.2. [BUILD.CMD](BUILD.CMD) identifies your copy by its contents.
+
+## How to build
+
+You need Windows, **your own copy of the game**, GNU Make for Windows (`mingw32-make.exe`) and the original development tools listed below. The tools and game files are not included.
+
+1. Run `BUILD.CMD --identify` from a command prompt and give it your game file. It names the edition and lists the tools, and builds nothing.
+2. Double-click [BUILD.CMD](BUILD.CMD), or drag the game file onto it. It asks for any tool it cannot find.
+3. Look in the new folder under `local/builds/`. The script compares the finished file with your original and tells you if every byte matches.
+
+| Version | File to choose | Tools |
 | --- | --- | --- |
-| Macintosh diskette 1.0 | [The early Mac game](src/otmac10/) | `mac10` |
-| Macintosh diskette 1.2, two disks | [The later Mac game](src/otmac12/) and a separate color graphics file | `mac12` |
-| DOS Deluxe, three diskettes | [Deluxe 3.0](src/otdos/) | `dos30` ([matches](src/otdos/README.md#what-matches-so-far)) |
-| DOS Deluxe CD | [Deluxe 3.0.1](src/otdos/) | `dos301` (matches) |
-| CD 1.1, 1995 | [Windows 3.1](src/otwin16/) and the [full Macintosh CD game](src/otmac/) | `cd11` |
-| DOS demo on the 1995 CD | [Deluxe 3.0.1 demonstration](src/otdos/) | `dosdemo` (matches) |
-| Mac demo on the 1995 CD | [The 1.3 demonstration](src/otmac12/), separate from the full game | `mac13` |
-| CD 1.2, 1996, 1997 and 1999 pressings | [Windows 95](src/otwin32/), [Windows 3.1](src/otwin16/) and [Macintosh CD](src/otmac/) | `win32`, `win16`, `mac` |
+| Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime, 32-bit Wine in WSL. [Setup](tools/period/README.md#windows) |
+| Windows 3.1 | `OREGON.EXE`, with `OREGONSP.DLL` beside it | Visual C++ 4.0, Borland C++ 3.1 and 5, DOSBox-X. [Setup](tools/period/README.md#windows) |
+| DOS, all three | The installed `OREGON.EXE` | Borland C++ 3.1 for DOS, Turbo Assembler 3.1, Microsoft Macro Assembler 6.11c, DOSBox-X and the [sound files](src/otdos/README.md#prepare-the-sound-interfaces). [Setup](src/otdos/README.md) |
+| Macintosh, all four | The application's [resource fork](tools/period/README.md#guided-build) | Apple's MPW tools and GNU awk in WSL. [Setup](tools/period/README.md#macintosh) |
 
-The numbers on the disc and inside the games can differ. The full Mac game on CD 1.1 identifies itself as CD 1.2. *Oregon Color 1.1* holds pictures. The 1.3 demo has the same 679 game routines as diskette 1.2, so the two builds use the same source. Their dialog boxes, registration information and other resources are verified against each copy separately.
+For DOS, set the sound files up first. Without them the script compiles the game but cannot link an EXE. It builds the [graphics libraries](src/genus/) from source the first time.
 
-## Where do I start?
+You can also [build from the command line](tools/period/README.md#choose-a-game) with Make. Save your [tool paths](src/README.MD#tool-paths) in `local/otwin.local.mk` so you only enter them once.
 
-**On Windows, double-click [BUILD.CMD](BUILD.CMD)** and paste the path to your original game file. You can also drag the file onto the script. It checks the contents, identifies the edition and asks for any missing tools. Run `BUILD.CMD --identify` from a command prompt to see your edition and the tools it needs before you install anything.
+### Macintosh
 
-Use the installed EXE for DOS or Windows. For Windows, keep the game's DLL beside it. For Mac, choose the [application resource fork](tools/period/README.md#guided-build). You need **your own copy of the game**, GNU Make for Windows and the original development tools for that edition. The guide puts each run in a new folder under `local/builds/` and checks completed game files against your originals. For DOS, the guide compiles the game modules and links the EXE when you have the [sound kit](src/otdos/README.md#prepare-the-sound-interfaces).
+BUILD.CMD compiles any of the four Mac versions, but its result still differs from the original. A classic Mac application also records details of the computer that saved it, such as memory addresses. To reproduce those, the build has to run on emulated Macs with your own ROMs and system disks.
 
-- **Build from a command prompt** using the [Make targets](tools/period/README.md#choose-a-game). To work without the disc on later builds, [prepare a private copy of the resources](tools/period/README.md#prepare-private-inputs-once). Use the [Wine clock setting](tools/period/README.md#reproduce-the-win95-dates) to reproduce the 1996 timestamps.
-- **Check a manual build** by running `mingw32-make -f MAKEFILE verify TARGET=win32` after compiling. Replace `win32` with the target you built. The [file comparison guide](tools/period/README.md#compare-the-results) explains how to read any differences.
-- **Explore DOS Deluxe** by [following a journey](src/otdos/play.c), [going hunting](src/otdos/hunt.c) or [crossing a river](src/otdos/cross.c). The [DOS guide](src/otdos/README.md) shows how to identify an original and [build your own EXE](src/otdos/README.md#try-the-dos-linker).
-- **Read game files** with the [file formats guide](docs/file-formats.md). It covers saved journeys, resource files, text, maps and pictures.
-- **Explore the decompilation** through the [source guide](docs/recovery/source-hygiene.md) and [verification notes](docs/decompilation-metrics.md). The [tool guide](tools/otmatch/README.md) identifies which scripts do what.
+| Version | Steps for the closest result |
+| --- | --- |
+| CD | [Build it on an emulated Mac SE](tools/period/mac/se/README.md#build-the-cd-in-mpw-shell), then [save it on a IIci](tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici) |
+| Diskette 1.0 | [Prepare a minimal SE disk](tools/period/mac/se/README.md#prepare-a-minimal-se-startup-disk), [build and register the game](tools/period/mac/se/README.md#build-the-color-file-and-register-diskette-10), then [prepare the memory](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) |
+| Diskette 1.2 | [Package it with MPW Shell](tools/period/mac/se/README.md#package-diskette-12-and-demo-13) |
+| Demo 1.3 | [Package it with MPW Shell](tools/period/mac/se/README.md#package-diskette-12-and-demo-13), then [finish on a Plus](tools/period/mac/se/README.md#finish-the-demo-registration-on-a-plus) |
 
-## How close are the builds?
+For a CD, choose `Oregon Trail CD` at the top level of the disc. The copy in `Macintosh HD Install` has different Finder information. All remaining differences in diskette 1.2 and the demo are [addresses and a file number](docs/decompilation-metrics.md#where-do-the-mac-files-still-differ) saved in the resource map.
 
-On Windows we compare the code at each function’s original address. The Mac program is divided into resources. The Mac counts below include pictures and other game data, so they tell you how much of the file has been reproduced at the resource level. Only a comparison of the entire file can confirm a complete match.
+## Learn more
 
-| Game | What matches | What still differs |
-| --- | --- | --- |
-| Windows 95 | The EXE and DLL on the 1996, 1997 and 1999 CDs, including all 977 [timestamps](tools/period/README.md#reproduce-the-win95-dates) | None when built with the original dates |
-| Windows 3.1 | The EXE and DLL on the 1995, 1996, 1997 and 1999 CDs | None with the [Borland DOS IDE](tools/period/README.md#windows) |
-| DOS Deluxe 3.0, 3.0.1 and demo | Every byte of all three EXEs, including the original name and date | None with the [rebuilt graphics libraries](src/genus/) and the [sound kit](src/otdos/README.md#prepare-the-sound-interfaces) |
-| Macintosh CD | All 499,083 bytes on the 1995, 1996, 1997 and 1999 CDs | None with the SE build and IIci sound edit |
-| Macintosh diskette 1.0 | All 395 resources and all 256 header bytes | Three bytes of memory addresses saved during registration. An [optional step](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) that sets up the emulated Mac's memory first gives a full match. |
-| Macintosh diskette 1.2 | All 415 resources and all 256 header bytes | Memory addresses and an open file number in the resource map |
-| Macintosh demo 1.3 | All 415 resources and all 256 header bytes | Memory addresses and an open file number in the resource map |
-
-For Mac CDs, choose `Oregon Trail CD` at the top level of the disc. The copy in `Macintosh HD Install` has different Finder information.
-
-Each Mac application stores the whole game in its **resource fork**, a part of classic Mac files that some copying tools discard. Its ordinary data fork is empty. The [optional Macintosh Plus build](tools/period/README.md#reproduce-the-mac-resource-directory-order) reproduces the directory order, filenames and creation dates. With the original disk image it also recreates the complete file recovery record for diskette 1.0 and the demo.
-
-Five bytes in each Mac CD file record a memory address and a file number. They depend on what was open on the Mac that saved the game. We used a [Macintosh SE](tools/period/mac/se/README.md#build-the-cd-in-mpw-shell) to build the application, then a [Macintosh IIci](tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici) to finish the sound edit. We [adjusted the desktop settings](docs/decompilation-metrics.md#opening-the-cd-on-a-macintosh-iici) using the 1997 file as a guide. The same settings worked on the other three CDs.
-
-For diskette 1.0, the [Macintosh SE build](tools/period/mac/se/README.md#build-the-color-file-and-register-diskette-10) first builds *Oregon Color* and the game. The game then saves its own registration under System 6. On a [minimal SE installation](tools/period/mac/se/README.md#prepare-a-minimal-se-startup-disk) **three bytes differ** out of 475,442. The Mac used the same three memory slots for the first code segment, menu bar and first menu, but assigned them in a different order. All 395 resources match.
-
-On diskette 1.2 and demo 1.3, the [optional MPW Shell build](tools/period/mac/se/README.md#package-diskette-12-and-demo-13) boots System 7 on an emulated Macintosh SE. For diskette 1.2, prepare the files with `MAC_ICONS=1` to restore the icon position from when the game was saved. All **124 remaining differences** are in the resource map.
-
-For the demo, [finishing registration on a simulated Plus](tools/period/mac/se/README.md#finish-the-demo-registration-on-a-plus) also reproduces the complete file header. All **166 remaining differences** describe files and memory in use when the application was saved. The [comparison table](docs/decompilation-metrics.md#where-do-the-mac-files-still-differ) counts them in full.
-
-The [Mac 1.3 demo and diskette 1.2](docs/decompilation-metrics.md#could-the-13-demo-have-started-as-a-copy-of-diskette-12) contain identical program code. We reproduced the demo’s resource contents and layout by updating a freshly built copy of 1.2. The regular demo build needs only the demo itself.
-
-See the [Windows 95 progress report](build/report.json) for individual functions. The [verification notes](docs/decompilation-metrics.md) explain what earlier reconstruction scripts changed.
+- **Read the DOS game** by [following a journey](src/otdos/play.c), [going hunting](src/otdos/hunt.c) or [crossing a river](src/otdos/cross.c).
+- **Open the game's files** with the [file formats guide](docs/file-formats.md). It covers saved journeys, text, maps and pictures.
+- **See how the source was recovered** in the [source guide](docs/recovery/source-hygiene.md) and [verification notes](docs/decompilation-metrics.md). The [Windows 95 report](build/report.json) lists individual functions.
+- **Check a build yourself** with the [file comparison guide](tools/period/README.md#compare-the-results) and the [tool guide](tools/otmatch/README.md).
 
 This is an unofficial preservation project. Original game media, extracted artwork, SDKs and build products stay local. The reconstruction includes game-derived identifiers, constants, short labels and tables. The DOS game also needs [graphics libraries](src/genus/) by another company. We reconstructed those from compiled code, without a license. See [license scope and third-party notices](LICENSE_SCOPE.md).
