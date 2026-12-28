@@ -2182,7 +2182,9 @@ For each of the 1995, 1996, 1997 and 1999 CDs we prepared the icon position and 
 
 The emulated Macs showed which facts about a machine end up in the file. A [small simulation](../tools/period/mac/native/README.md) now supplies those facts on Windows without a ROM or system disk. In December 2026 it reproduced the four CDs and diskette 1.0 exactly from source, each compared as a whole resource fork.
 
-**Resource order.** We first ran the Plus ROM’s own resource routines and matched the CDs with them. The replacement in [resources.go](../tools/period/mac/native/resources.go) then gave the same bytes. New and enlarged resources go at the end of the file. Saving closes the gaps in order of position.
+**The program.** The first version was a set of changes to [mps](https://github.com/elliotnunn/mps), an MPW emulator written in Go. We then rewrote the parts these builds use as one C program, which the build compiles with the `gcc` that accompanies GNU Make. Both versions produced identical files for all seven Macintosh builds.
+
+**Resource order.** We first ran the Plus ROM’s own resource routines and matched the CDs with them. The replacement in [resources.c](../tools/period/mac/native/resources.c) then gave the same bytes. New and enlarged resources go at the end of the file. Saving closes the gaps in order of position.
 
 **Diskette 1.0.** Registration saves 54 memory addresses. We logged every slot the Mac allocated and released on an emulated SE. It always reuses the slot released last, so the order of allocations decides every address. System routines take six slots, the clipboard one and the resource map the next. The resources marked for loading follow in file order, then the code segments as the game calls them, then the windows and the registration dialog. The game releases one version resource twice. The Mac answers the second request with error −111, and so does the simulation. The file number is `$011C` because three files were already open: the disk’s two directories and System. One detail is fitted. A slot must stay occupied while the first two resources load.
 

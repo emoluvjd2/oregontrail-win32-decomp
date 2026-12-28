@@ -16,15 +16,15 @@ first_use_info() {
     chmod 644 "$initial"
 }
 
-# The Windows runner stands in for the parts of System 6 this step uses.
+# The simulated Mac stands in for the parts of System 6 this step uses.
 register_on_windows() (
     local folder
-    cp "$guest/mps-mac.exe" "$guest/settings" "$home/"
+    cp "$guest/mps.exe" "$guest/settings" "$home/"
     folder=$(cygpath -aw "$home")
     cd "$home/work"
     timeout -k 2s 40s env -i SYSTEMROOT="$SYSTEMROOT" HOME="$folder\\work" USERPROFILE="$folder\\work" MPW="$folder\\work" \
-        TMP="$folder\\tmp" TEMP="$folder\\tmp" GOMAXPROCS=2 MPS_TIME="$mac_time" MPS_APP="$application" \
-        MAC_FILES="$folder" MAC_STATE="$folder\\settings" "$home/mps-mac.exe" </dev/null
+        TMP="$folder\\tmp" TEMP="$folder\\tmp" MPS_TIME="$mac_time" MPS_APP="$application" \
+        MAC_FILES="$folder" MAC_STATE="$folder\\settings" "$home/mps.exe" </dev/null
 )
 
 # Run the freshly linked 1.0 application in a second, private guest.

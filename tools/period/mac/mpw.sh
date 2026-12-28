@@ -3,14 +3,14 @@
 windows=0
 case $(uname -s) in MINGW*|MSYS*) windows=1 ;; esac
 
-native=$(realpath -m "${MPW_NATIVE:-.}")
+# The simulated Mac that runs the tools on Windows. See mac/native.
+simulator=$(realpath -m "${MPS:-.}")
 
 # WSL runs the Apple tools as nobody. Windows runs them as the user.
 owner=(-o 65534 -g 65534)
 if (( windows )); then owner=(); fi
 
-# A settings file describes the Mac that saves the application. It selects
-# the Windows runners that follow those settings. See mac/native.
+# A settings file describes the Mac that saves the application.
 state=
 
 # Convert Make's Windows paths once, on the way in.
@@ -24,7 +24,7 @@ host() {
 
 use_state() {
     if (( !windows )); then
-        echo 'The settings for a simulated Mac need the Windows runners in MPW_NATIVE' >&2
+        echo 'The settings for a simulated Mac work only on Windows, without MPW_WSL=1' >&2
         exit 2
     fi
     state=$(host "$1")
@@ -51,17 +51,12 @@ guest_owns() {
     if (( !windows )); then chown 65534:65534 "$@"; fi
 }
 
-# The same mps source builds both sets of runners.
+# WSL uses three builds of mps. One program does their work on Windows.
 install_runners() {
-    local first=$1 runner
+    local first=$1
     if (( windows )); then
-        for runner in runner nearest link ${state:+mac}; do
-            if [[ -z ${MPW_NATIVE:-} || ! -f $native/mps-$runner.exe ]]; then
-                echo 'Set MPW_NATIVE to the folder with the Windows MPW runners' >&2
-                exit 1
-            fi
-            install -m 555 "$native/mps-$runner.exe" .
-        done
+        [[ -f $simulator ]] || { echo 'Set MPS to the simulated Mac' >&2; exit 1; }
+        install -m 555 "$simulator" mps.exe
         return
     fi
     check 5cb624c8654079c633546d3916f1980fe6f590e412e0fc40effbb0d7ebdc8ee5 "$first/mps-runner"
@@ -149,14 +144,19 @@ run_on_windows() {
     temporary=$(cygpath -aw "$guest/tmp")
     local volume=FS:${folder//:\\/:}
     volume=${volume//\\/:}
-    local settings=
-    if [[ -n $state && $runner == mac ]]; then settings=$folder\\settings; fi
+    # Some sources need constants rounded once. Only the steps that save the
+    # application follow the settings.
+    local settings= nearest=
+    case $runner in
+        nearest|link) nearest=1 ;;
+        mac) if [[ -n $state ]]; then settings=$folder\\settings; fi ;;
+    esac
     (
         cd work
         env -i SYSTEMROOT="$SYSTEMROOT" MPW="$folder\\MPW" HOME="$folder\\work" \
-            TMP="$temporary" TEMP="$temporary" GOMAXPROCS=2 MPS_TIME="${mac_time:-}" MSYS2_ARG_CONV_EXCL='*' \
+            TMP="$temporary" TEMP="$temporary" MPS_TIME="${mac_time:-}" MPS_NEAREST="$nearest" MSYS2_ARG_CONV_EXCL='*' \
             MAC_FILES="$folder" MAC_STATE="$settings" \
-            "$guest/mps-$runner.exe" "$volume:MPW:$command" "${@//FS:MPW:/$volume:MPW:}" </dev/null
+            "$guest/mps.exe" "$volume:MPW:$command" "${@//FS:MPW:/$volume:MPW:}" </dev/null
     )
 }
 

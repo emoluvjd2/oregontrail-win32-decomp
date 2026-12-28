@@ -12,17 +12,13 @@ These programs simulate just enough of one. They run Apple's own compiler, assem
 
 "Exact" refers to the resource fork, which holds the whole program. The data fork is empty.
 
-## Set up once
+## What you need
 
-You need [Git for Windows](https://gitforwindows.org/), [Go](https://go.dev/dl/) 1.18 or later and the [four MPW kit folders](../../README.md#macintosh). We used Go 1.19.13. In Git Bash, at the root of this repository, run
+- [Git for Windows](https://gitforwindows.org/), for its Bash and GNU awk
+- MinGW-w64 with `gcc` and `mingw32-make`
+- the [four MPW kit folders](../../README.md#macintosh)
 
-```sh
-git clone -c core.autocrlf=false https://github.com/elliotnunn/mps local/mps
-git -C local/mps checkout e2b8c66e08caaf31e527e3dbecacd0926e11a47c
-bash tools/period/mac/native/setup.sh local/mps local/mpw-native
-```
-
-The [script](setup.sh) checks the version of [mps](https://github.com/elliotnunn/mps), Elliot Nunn's MPW emulator, and builds four programs from a temporary copy. The guide finds them in `local/mpw-native`. For command-line builds add `MPW_NATIVE := local/mpw-native` to `local/otwin.local.mk`.
+There is nothing to set up. The first Mac build compiles the C files in this folder into `local/mps.exe`, which takes a few seconds. Later builds use it again until a file here changes. Set `HOST_CC` if `gcc` is not on your path.
 
 ## Build
 
@@ -44,10 +40,21 @@ Most values were measured on emulated Macs. **Two were fitted to the originals**
 
 ## How it works
 
-- [resources.go](resources.go) adds, changes, removes and saves resources in the order a Mac would.
-- [slots.go](slots.go) hands out memory slots. A Mac reuses the slot freed last, so the same steps give the same addresses.
-- [remove.go](remove.go) takes the diskette's six sound effects out of the CD game, as its makers did with a sound editor.
-- [register.go](register.go) starts the rebuilt diskette 1.0 game. The game opens its own dialog, checks the owner's name as it is typed and saves it. Only the parts of System 6 it calls are simulated, and nothing is drawn.
-- [settings.go](settings.go) reads the description.
+The simulator is one C program with no libraries beyond Windows. It is based on [mps](https://github.com/elliotnunn/mps), Elliot Nunn's MPW emulator in Go, and keeps its [license](LICENSE.mps).
+
+| Files | Purpose |
+| --- | --- |
+| [main.c](main.c), [mac.h](mac.h) | Prepare the Mac's memory and start a program |
+| [cpu.c](cpu.c), [traps.c](traps.c) | The 68020 processor and the system calls it makes |
+| [memory.c](memory.c), [slots.c](slots.c) | Memory blocks and their slots. A Mac reuses the slot freed last, so the same steps give the same addresses |
+| [disk.c](disk.c), [files.c](files.c) | Mac files on a Windows disk |
+| [resources.c](resources.c), [rez.c](rez.c) | Add, change, remove and save resources in the order a Mac would. Read and write them as Rez text |
+| [text.c](text.c), [sane.c](sane.c) | Macintosh characters and Apple's floating point arithmetic |
+| [toolserver.c](toolserver.c) | Give Apple's ToolServer one command and pass on what it prints |
+| [remove.c](remove.c) | Take the diskette's six sound effects out of the CD game, as its makers did with a sound editor |
+| [register.c](register.c) | Start the rebuilt diskette 1.0 game for the first time. The game opens its own dialog, checks the owner's name as it is typed and saves it. Only the parts of System 6 it calls are simulated, and nothing is drawn |
+| [settings.c](settings.c) | Read the description of the Mac |
+
+It covers what these builds call and stops with a message at anything else, so it does not replace mps for other work.
 
 The [verification notes](../../../../docs/decompilation-metrics.md#simulating-the-mac-on-windows) explain how each part was checked.

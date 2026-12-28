@@ -19,12 +19,16 @@ MPW_VERSION ?= 0
 MPW_STARTUP ?=
 MPW_SE ?=
 MPW_SHELL ?=
-# With mps-mac.exe in MPW_NATIVE, a settings file describes the Mac that
-# saved this edition. Set MPW_STATE to another file, or to nothing for the
-# ordinary build. Diskette 1.0 also needs the color artwork.
-MPW_NATIVE ?=
+MPW_CD_SHELL ?=
+MPW_SYSTEM ?=
+# Windows runs the Mac tools itself. The options that use Macintosh system
+# software need WSL. So does MPW_PLUS, which takes effect with MPW_WSL=1.
+MPW_WSL ?= $(if $(strip $(MPW_SHELL)$(MPW_CD_SHELL)$(MPW_SE)$(MPW_STARTUP)$(MPW_SYSTEM)$(filter 1,$(MPW_VERSION))),1,0)
+# On Windows a settings file describes the Mac that saved this edition. Set
+# MPW_STATE to another file, or to nothing for the ordinary build. Diskette
+# 1.0 also needs the color artwork.
 ifeq ($(origin MPW_STATE),undefined)
-ifneq ($(and $(strip $(MPW_NATIVE)),$(wildcard $(MPW_NATIVE)/mps-mac.exe)),)
+ifneq ($(MPW_WSL),1)
 ifneq ($(if $(filter mac10,$(TARGET)),$(strip $(MAC10_COLOR)),1),)
 MPW_STATE := $(wildcard tools/period/mac/native/$(TARGET).txt)
 endif
@@ -97,7 +101,7 @@ $(error MPW_SOUND must be 0 or 1)
 endif
 ifeq ($(MPW_SOUND),1)
 ifeq ($(strip $(MPW_PLUS)$(MPW_STATE)),)
-$(error MPW_SOUND=1 requires mps-mac.exe in MPW_NATIVE or the MPW_PLUS kit)
+$(error MPW_SOUND=1 requires MPW_STATE, or the MPW_PLUS kit with MPW_WSL=1)
 endif
 sound_option := --sound
 endif
@@ -114,18 +118,28 @@ endif
 cd_shell_option += --iici "$(MPW_IICI)"
 endif
 endif
-# Windows runs the Mac builds with the shell from Git for Windows. The
-# options that use Macintosh system software still need WSL.
+# Windows runs the Mac builds with the shell from Git for Windows and a small
+# simulated Mac, which the C compiler beside GNU Make builds first.
 GIT_BASH ?= C:/Program Files/Git/bin/bash.exe
+HOST_CC ?= gcc
+MPS := local/mps.exe
+ifeq ($(MPW_WSL),1)
 mac_bash := wsl.exe --exec bash
-ifneq ($(strip $(MPW_NATIVE)),)
-ifneq ($(strip $(MPW_SHELL)$(MPW_CD_SHELL)$(MPW_SE)$(MPW_STARTUP)$(MPW_SYSTEM)$(filter 1,$(if $(state_option),,$(MPW_SOUND)) $(MPW_VERSION))),)
-$(error Leave MPW_NATIVE empty for builds that use Macintosh system software)
+else
+ifneq ($(and $(filter mac,$(TARGET)),$(filter 1,$(MPW_SOUND)),$(if $(state_option),,1)),)
+$(error MPW_SOUND=1 without MPW_STATE requires MPW_WSL=1)
 endif
-export MPW_NATIVE
+export MPS
 mac_bash := "$(GIT_BASH)"
 plus_kit :=
+ifneq ($(filter mac mac10 mac12 mac13,$(TARGET)),)
+period: $(if $(filter 0,$(PREPARE_ONLY)),$(MPS))
 endif
+endif
+$(MPS): $(wildcard tools/period/mac/native/*.c tools/period/mac/native/*.h)
+	@echo Compiling the simulated Mac
+	@if not exist local mkdir local
+	@"$(HOST_CC)" -std=c17 -O2 -Wall -o $@ $(filter %.c,$^) -lshell32
 MPW_KIT ?= a/mpw-kit
 MPW_LIBS ?= a/mpw-libs
 MPW_CONTROLS ?= a/mpw31-kit

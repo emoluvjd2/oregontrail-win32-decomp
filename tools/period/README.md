@@ -124,13 +124,9 @@ Use the [CD kit list](../../docs/recovery/mac-build.md#prepare-the-tools) and th
 
 ### Build on Windows without WSL
 
-All four Mac versions build directly on Windows. **The four CDs and diskette 1.0 match the originals byte for byte.** Follow the [setup for the simulated Mac](mac/native/README.md), which needs [Git for Windows](https://gitforwindows.org/) and Go. It puts four programs in `local/mpw-native`, where the guide finds them. For command-line builds, set the folder yourself. Set `GIT_BASH` if Git is installed elsewhere.
+All four Mac versions build directly on Windows. **The four CDs and diskette 1.0 match the originals byte for byte.** The first build compiles a [small simulated Mac](mac/native/README.md) with the `gcc` that comes with `mingw32-make`. You also need [Git for Windows](https://gitforwindows.org/) for its Bash and GNU awk. Set `GIT_BASH` or `HOST_CC` if either is installed elsewhere.
 
-```make
-MPW_NATIVE := local/mpw-native
-```
-
-The CD build then turns on `MPW_SOUND` and `MAC_ICONS` by itself, because both belong to the finished game. Diskette 1.0 needs `MAC10_HFS` and `MAC10_COLOR`. Set `MPW_STATE=` to nothing for the ordinary build, which leaves [saved file information](#macintosh-files) different. Diskette 1.2 and the demo always use the ordinary build here. The sections below use Macintosh system software in WSL. Leave `MPW_NATIVE` empty for those.
+The CD build turns on `MPW_SOUND` and `MAC_ICONS` by itself, because both belong to the finished game. Diskette 1.0 needs `MAC10_HFS` and `MAC10_COLOR`. Set `MPW_STATE=` to nothing for the ordinary build, which leaves [saved file information](#macintosh-files) different. Diskette 1.2 and the demo always use the ordinary build here. The sections below use Macintosh system software in WSL. Most of their settings select WSL by themselves. Pass `MPW_WSL=1` with `MPW_PLUS` alone, or to run an ordinary build there.
 
 ### Build in WSL
 
@@ -150,7 +146,7 @@ This option requires a private Macintosh Plus revision 3 ROM and one extra emula
 
 1. In WSL, start with the same clean [mps source](https://github.com/elliotnunn/mps/tree/e2b8c66e08caaf31e527e3dbecacd0926e11a47c) used for the standard runner. The example assumes that source is in `a/mps` and `GOROOT` points to a Linux x86-64 Go 1.19.13 installation.
 2. From the checkout root in WSL, run `bash tools/period/mac/plus/setup.sh a/mps a/plus`. The [setup script](mac/plus/setup.sh) checks the standard emulator and builds `mps-plus`, `mps-desktop`, `mps-system` and `mps-first` using a temporary copy. The original source and tools stay untouched. Go is only needed for setup.
-3. Put your ROM in `a/plus/rom.bin`. Add `MPW_PLUS := a/plus` to your settings file, or pass `MPW_PLUS=a/plus` on the Make command line. Run `prepare` again if your inputs predate `Finder.dat`.
+3. Put your ROM in `a/plus/rom.bin`. Add `MPW_PLUS := a/plus` to your settings file, or pass `MPW_PLUS=a/plus` on the Make command line. Pass `MPW_WSL=1` with it. Run `prepare` again if your inputs predate `Finder.dat`.
 
 The current kit uses the [Macintosh ROM to create the resource fork](../../docs/decompilation-metrics.md#how-the-application-fork-is-created). The previous Plus kit still works and uses Rez’s direct writer for the first pass. To upgrade, run setup with a new output folder, copy your private ROM and any optional Apple tools there, and point `MPW_PLUS` at that folder. Both paths leave the unused space in a new file clear. The reserved bytes in the surviving copies still count as differences.
 
@@ -169,7 +165,7 @@ For example, use these commands for diskette 1.2 at a Windows command prompt. Ch
 
 ```bat
 mingw32-make -f MAKEFILE prepare TARGET=mac12
-mingw32-make -f MAKEFILE TARGET=mac12 PREPARED=1 MPW_PLUS=a/plus PERIOD_OUT=a/plus-build
+mingw32-make -f MAKEFILE TARGET=mac12 PREPARED=1 MPW_WSL=1 MPW_PLUS=a/plus PERIOD_OUT=a/plus-build
 mingw32-make -f MAKEFILE verify TARGET=mac12 PERIOD_OUT=a/plus-build
 ```
 
@@ -232,8 +228,8 @@ The diskette game keeps six sound effects inside the application. The CD has the
 3. Run the two commands below. For the 1995 CD use `TARGET=cd11` in both. Keep the tools, game files and extracted sounds private.
 
 ```bat
-mingw32-make -f MAKEFILE prepare TARGET=mac MPW_PLUS=a/plus MPW_SOUND=1
-mingw32-make -f MAKEFILE TARGET=mac MPW_PLUS=a/plus MPW_SOUND=1 PREPARED=1 PERIOD_OUT=a/cd-sound
+mingw32-make -f MAKEFILE prepare TARGET=mac MPW_WSL=1 MPW_PLUS=a/plus MPW_SOUND=1
+mingw32-make -f MAKEFILE TARGET=mac MPW_WSL=1 MPW_PLUS=a/plus MPW_SOUND=1 PREPARED=1 PERIOD_OUT=a/cd-sound
 ```
 
 The [packaging script](mac/plus/sound.sh) tells Rez which six effects to include in the draft. The [headless emulator](mac/plus/desktop.go) then launches the editor with that draft and supplies Delete six times followed by Command-Q. The editor saves each edit through the Macintosh Resource Manager. No keys go to the host desktop. Without `MPW_SOUND=1`, the build needs neither the editor nor the separate sound bank.
@@ -251,8 +247,8 @@ Use the copy of `Oregon Trail CD` at the top level of the disc. Keep the raw res
 Use `MAC_ICONS=1` during preparation. If you also supply `MAC_HFS`, the estimate replaces the current icon position and keeps the rest of the catalog information. The Plus build uses the prepared position with or without the sound editor. To include both steps, follow the sound editor setup above and run these commands in a fresh output directory. For the 1995 disc use `TARGET=cd11` throughout.
 
 ```bat
-mingw32-make -f MAKEFILE prepare TARGET=mac MPW_PLUS=a/plus MPW_SOUND=1 MAC_ICONS=1
-mingw32-make -f MAKEFILE TARGET=mac MPW_PLUS=a/plus MPW_SOUND=1 PREPARED=1 PERIOD_OUT=a/cd-layout
+mingw32-make -f MAKEFILE prepare TARGET=mac MPW_WSL=1 MPW_PLUS=a/plus MPW_SOUND=1 MAC_ICONS=1
+mingw32-make -f MAKEFILE TARGET=mac MPW_WSL=1 MPW_PLUS=a/plus MPW_SOUND=1 PREPARED=1 PERIOD_OUT=a/cd-layout
 mingw32-make -f MAKEFILE verify TARGET=mac PERIOD_OUT=a/cd-layout
 ```
 

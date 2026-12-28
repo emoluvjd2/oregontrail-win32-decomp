@@ -19,7 +19,7 @@ if "!OT_EDITION:~0,5!"=="win32" echo Tools: Visual C++ 4.0 and its original runt
 if "!OT_EDITION:~0,5!"=="win16" echo Tools: Visual C++ 4.0, Borland C++ 3.1 and 5, and DOSBox-X.
 if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and DOSBox-X. Linking also needs the audio kit, Turbo Assembler 3.1 and Microsoft Macro Assembler 6.11c.
 if "!OT_EDITION!"=="dos301" if not "!DOS_C_COMPARE!"=="1" echo The retail DOS CD also needs Turbo Assembler 3.1 for the hunting sprites.
-if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link, Lib, and the MPW runners. Git for Windows runs the scripts, or WSL with GNU awk.
+if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link and Lib. Git for Windows runs the scripts, and gcc from MinGW-w64 compiles the simulated Mac.
 if defined OT_INSPECT exit /b 0
 
 rem Identify the file even on a new machine with no developer tools.
@@ -139,16 +139,23 @@ call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executab
 goto build
 
 :mac
-if not defined MPW_NATIVE if exist "local\mpw-native\mps-runner.exe" set "MPW_NATIVE=local/mpw-native"
-if defined MPW_NATIVE goto macTools
-echo Building with MPW under WSL. Set MPW_NATIVE to build on Windows.
-call :wsl || exit /b 1
-wsl.exe --exec gawk --version <nul >nul
-if errorlevel 1 (
-    echo Install GNU awk in WSL. See Macintosh in tools\period\README.md.
+if not defined GIT_BASH set "GIT_BASH=%ProgramFiles%\Git\bin\bash.exe"
+if not exist "!GIT_BASH!" (
+    echo This build also needs Git for Windows. Set GIT_BASH if it is elsewhere.
     exit /b 1
 )
-:macTools
+rem The C compiler comes with GNU Make in the MinGW package.
+if not defined HOST_CC set "HOST_CC=gcc"
+for %%F in ("!OT_MAKE!") do set "PATH=!PATH!;%%~dpF"
+"!HOST_CC!" --version >nul 2>nul
+if errorlevel 1 (
+    echo This build also needs gcc from MinGW-w64. See tools\period\README.md.
+    exit /b 1
+)
+set "MPW_WSL=0"
+set "MPW_SHELL="
+set "MPW_CD_SHELL="
+set "MPW_IICI="
 set "MPW_SOUND=0"
 set "MPW_STATE="
 set "MPW_VERSION=0"
@@ -161,18 +168,10 @@ for %%E in (MAC MAC10 MAC12 MAC13) do (
     if /i "%%E"=="!edition!" set "%%E_FORK=!OT_FILE:\=/!"
 )
 call :savedMac
-call :locate MPW_KIT "mpw-kit" "mps-nearest" "MPW C 3.2.4, Asm and Rez kit folder" || goto cancelled
+call :locate MPW_KIT "mpw-kit" "ToolServer.rsrc" "MPW C 3.2.4, Asm and Rez kit folder" || goto cancelled
 call :locate MPW_CONTROLS "mpw31-kit" "C.rsrc" "MPW C 3.1 kit folder" || goto cancelled
 call :locate MPW_LIBS "mpw-libs" "Runtime323.o" "MPW runtime and interface library folder" || goto cancelled
-call :locate MPW_LINK_KIT "link-kit" "mps-link" "MPW Link 3.2.3 and Lib kit folder" || goto cancelled
-if not defined MPW_PLUS if exist "local\plus\mps-plus" set "MPW_PLUS=local/plus"
-if not defined MPW_PLUS if exist "a\plus\mps-plus" set "MPW_PLUS=a/plus"
-rem The diskette update changed the version in place. The demo moved it.
-rem The disk build verifies the tool before running it in the guest.
-if "!edition!"=="mac12" if not defined MPW_NATIVE if not defined MPW_SHELL if defined MPW_PLUS if exist "!MPW_PLUS!\SetVersion.rsrc" (
-    echo Using Apple SetVersion for the diskette 1.2 update.
-    set "MPW_VERSION=1"
-)
+call :locate MPW_LINK_KIT "link-kit" "Link.rsrc" "MPW Link 3.2.3 and Lib kit folder" || goto cancelled
 
 :build
 rem A new directory keeps an unfinished run from verifying an old output.
@@ -291,14 +290,6 @@ for /l %%N in (1,1,10) do (
 echo Cannot create a private directory under !prefix!.
 exit /b 1
 
-:wsl
-rem Check the isolation used by MPW before compiling anything.
-wsl.exe --exec /usr/bin/unshare --mount --propagation private --net --pid --fork /usr/bin/true <nul
-if not errorlevel 1 exit /b 0
-echo This build needs WSL 2 with permission to create private namespaces.
-echo See tools\period\README.md for setup.
-exit /b 1
-
 :locate
 rem Arguments are the setting, default below local/, required file and prompt.
 set "location=!%~1!"
@@ -358,18 +349,13 @@ if "%1"=="BC31_LIB" (
 )
 if "%1"=="BC5_BIN" set "required=RLINK.EXE RTM.EXE"
 if "%1"=="DOS_KIT" set "required=BIN\TLINK.EXE BIN\DPMI16BI.OVL BIN\DPMILOAD.EXE BIN\DPMIMEM.DLL INCLUDE\SHARE.H INCLUDE\SYS\STAT.H LIB\C0L.OBJ LIB\CL.LIB"
-rem The CD runs the tools with the later kit's runner. The diskette
-rem editions and demo take the runner from the controls kit.
-if "%1"=="MPW_KIT" (
-    set "required=ToolServer.rsrc C.rsrc Asm.rsrc Rez.rsrc"
-    if "!edition!"=="mac" set "required=!required! mps-runner"
-)
+if "%1"=="MPW_KIT" set "required=ToolServer.rsrc C.rsrc Asm.rsrc Rez.rsrc"
 if "%1"=="MPW_CONTROLS" (
     set "required=Types.h Quickdraw.h Controls.h Memory.h OSUtils.h Resources.h"
     if not "!edition!"=="mac" (
         rem The diskette builds also use the MPW 3.1 compiler for the game.
         rem headers.awk combines its interfaces with later declarations.
-        set "required=!required! mps-runner Memory323.p Retrace323.p"
+        set "required=!required! Memory323.p Retrace323.p"
         set "required=!required! Dialogs.h DiskInit.h Errors.h Events.h Files.h Fonts.h Lists.h Menus.h OSEvents.h Palettes.h"
         set "required=!required! QDOffscreen.h Retrace.h Scrap.h SegLoad.h Sound.h TextEdit.h ToolUtils.h Windows.h"
         set "required=!required! Aliases323.h AppleEvents323.h AppleTalk323.h Desk323.h EPPC323.h Files323.h GestaltEqu323.h Lists323.h"
@@ -395,8 +381,6 @@ exit /b 0
 rem Reproduce the details that the original Mac saved in the application.
 rem Without the extra files the game still builds, but those details differ.
 :savedMac
-if not defined MPW_NATIVE goto ordinary
-if not exist "!MPW_NATIVE!\mps-mac.exe" goto ordinary
 if "!edition!"=="mac" goto savedCD
 if not "!edition!"=="mac10" goto ordinary
 echo An exact match also needs the diskette image and the Oregon Color file
