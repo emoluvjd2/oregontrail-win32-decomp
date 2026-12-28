@@ -25,7 +25,7 @@ package() {
     if [[ -f work/about.r ]]; then
         rez_file AboutItems 'rsrcMPS ' about.r
     fi
-    if [[ -n $plus ]]; then
+    if [[ -n $plus$state ]]; then
         source "$tools/plus/package.sh"
         package_with_updates "$1"
     else

@@ -29,7 +29,7 @@ The guide asks for any missing tools for your edition. It checks for required fi
 
 Paste paths as they appear in Explorer, including spaces. Use paths without dollar signs. Press Enter at a required prompt to cancel. If a Windows DLL is in a different folder, the guide asks for its location. Use the matching DLL from the same edition.
 
-For Macintosh the guide uses the standard kit, or the Plus kit if configured. For diskette 1.2 it also looks for [Apple’s version tool](#update-the-diskette-12-version) (`SetVersion.rsrc`) in the Plus kit. With that tool, the version changes in place after the dialogs are installed. Without it, Rez writes the final version directly. The demo has its own update sequence. The optional catalog, registration and sound editor steps use the manual commands below.
+For the CDs and diskette 1.0 the guide [simulates the Mac](mac/native/README.md) that saved them. For the other Macintosh versions it uses the standard kit, or the Plus kit if configured. For diskette 1.2 it also looks for [Apple’s version tool](#update-the-diskette-12-version) (`SetVersion.rsrc`) in the Plus kit. With that tool, the version changes in place after the dialogs are installed. Without it, Rez writes the final version directly. The demo has its own update sequence. The optional catalog, registration and sound editor steps use the manual commands below.
 
 The guide reads tool paths from `local/otwin.local.mk` if present, otherwise from `a/otwin.local.mk`. You can skip both files. Paths entered at prompts last only for that run. The script creates a fresh folder under `local/builds/` with the extracted inputs, compiler log and output. No previous output is reused. A successful compilation can still leave differences. The guide compares the entire file and reports any mismatch, including the known [Mac metadata differences](#macintosh-files).
 
@@ -124,13 +124,13 @@ Use the [CD kit list](../../docs/recovery/mac-build.md#prepare-the-tools) and th
 
 ### Build on Windows without WSL
 
-The ordinary build of all four Mac versions also runs directly on Windows. It needs [Git for Windows](https://gitforwindows.org/), which includes Bash and GNU awk, and Windows copies of the three `mps` runners. Build those from the [same sources](../../docs/recovery/mac-mpw-2026-12-14.md#build-inputs) with `GOOS=windows GOARCH=amd64` set, and name them `mps-runner.exe`, `mps-nearest.exe` and `mps-link.exe`. Put them in `local/mpw-native`, where the guide finds them, or set the folder yourself. Set `GIT_BASH` if Git is installed elsewhere.
+All four Mac versions build directly on Windows. **The four CDs and diskette 1.0 match the originals byte for byte.** Follow the [setup for the simulated Mac](mac/native/README.md), which needs [Git for Windows](https://gitforwindows.org/) and Go. It puts four programs in `local/mpw-native`, where the guide finds them. For command-line builds, set the folder yourself. Set `GIT_BASH` if Git is installed elsewhere.
 
 ```make
 MPW_NATIVE := local/mpw-native
 ```
 
-For the CD, diskettes 1.0 and 1.2 and the demo, the resource forks were identical to those built in WSL with the same inputs. They still differ from the originals in [saved file information](#macintosh-files). The steps that reproduce it use Macintosh system software and still need WSL. Leave `MPW_NATIVE` empty for those.
+The CD build then turns on `MPW_SOUND` and `MAC_ICONS` by itself, because both belong to the finished game. Diskette 1.0 needs `MAC10_HFS` and `MAC10_COLOR`. Set `MPW_STATE=` to nothing for the ordinary build, which leaves [saved file information](#macintosh-files) different. Diskette 1.2 and the demo always use the ordinary build here. The sections below use Macintosh system software in WSL. Leave `MPW_NATIVE` empty for those.
 
 ### Build in WSL
 
@@ -312,6 +312,8 @@ python -B tools/otmatch/win16/check_bc31_types.py a/period/win16/exe/OREGON.EXE 
 Add `--self-test` to check that the verifier catches renamed symbols and references swapped between identical types. These tests use copies of decoded records in memory. The command still reports the actual comparison and returns its exit status. Use the whole-file check above for a match claim.
 
 ### Macintosh files
+
+The [simulated Mac](mac/native/README.md) reproduces the four CDs and diskette 1.0 in full. The counts below come from the other methods.
 
 Keep both `Trail.rsrc` and the empty `Trail.data`. Every edition matches its original program and data resources. The totals include artwork and other data, so a resource count alone cannot tell us how many functions match.
 

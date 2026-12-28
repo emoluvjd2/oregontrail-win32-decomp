@@ -1,0 +1,17 @@
+# The Mac that saved the CD game.
+
+# Disk cache, traced on an emulated Mac. The new application's first block
+# reuses a buffer that last held part of an MPW tool. This routine from
+# Apple's library is the same in every tool. The traced buffer held it from
+# the assembler in MPW for 68000. This is the copy in the standard assembler.
+reused file     = ../MPW/RESOURCE.FRK/Asm
+reused offset   = 0x2ab2c
+
+# Desktop, measured on an emulated IIci with 16 MB, System 7.1 and a 16-color
+# screen. MPW Shell had 46 project files open.
+open files      = 67          # by the system, its fonts and other programs
+application end = 0xF7290C    # top of the memory System 7 gives to programs
+
+# Calibrated against the original CD, not measured. The memory limit set for
+# Apple's sound editor, which made the last change to the game.
+application memory = 2070772

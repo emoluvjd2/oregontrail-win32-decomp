@@ -1,0 +1,19 @@
+# The Mac that saved diskette 1.0, as a Macintosh SE with 4 MB of memory.
+# It ran System 6.0.8 with AppleShare from a hard disk.
+
+# Memory, measured on an emulated SE before the game starts
+system zone      = 0x1600    # the SE keeps 512 more bytes of low memory than a Plus
+system heap      = 162580    # bytes, after AppleShare has enlarged it
+startup handles  = 9         # slots in use before the System file opens
+startup packages = 6        # System routines loaded before the game opens
+open files       = 3        # the disk's extents and catalog, then System
+
+# Disk cache, traced on the same emulator. The new application's first block
+# reuses the buffer that last held this block of the color artwork.
+reused file     = RESOURCE.FRK/Graphics
+reused offset   = 0x6de00
+
+# Fitted to the original diskette, not measured. Something held one slot
+# while the first two resources loaded, then let it go.
+hold from resource  = 1
+hold until resource = 3

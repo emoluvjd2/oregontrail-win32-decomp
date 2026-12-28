@@ -8,6 +8,8 @@ if [[ $(uname -s) == Linux && $$ != 1 ]]; then
     exec env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/unshare \
         --mount --propagation private --net --pid --fork /bin/bash "$0" "$@"
 fi
+state_file=
+if [[ ${1:-} == --state ]]; then state_file=${2:?Missing settings for the simulated Mac}; shift 2; fi
 sound=0
 if [[ ${1:-} == --sound ]]; then sound=1; shift; fi
 shell_kit=
@@ -32,7 +34,7 @@ if [[ $# -lt 6 || $# -gt 7 || -z $4 || -z $5 ]]; then
     echo 'Expected MPW_KIT, MPW_LIBS, MPW_CONTROLS, MPW_LINK_KIT, prepared inputs and output directory' >&2
     exit 2
 fi
-if (( sound )) && [[ -z ${7:-} ]]; then echo 'Missing Plus kit' >&2; exit 2; fi
+if (( sound )) && [[ -z ${7:-}$state_file ]]; then echo 'Missing Plus kit' >&2; exit 2; fi
 
 source tools/period/mac/mpw.sh
 source tools/period/mac/package.sh
@@ -55,6 +57,7 @@ assets=$(host "$5")
 output=$(host "$6")
 plus=
 if [[ $# == 7 ]]; then plus=$(host "$7"); fi
+if [[ -n $state_file ]]; then use_state "$state_file"; fi
 src=$PWD/src/otmac
 tools=$PWD/tools/period/mac
 mkdir -p "$output"
@@ -125,7 +128,7 @@ build_controls
 # The step-by-step build starts with the diskette policy. Rez switches
 # the remaining segments to locked and preloaded when making the CD.
 policy=locked,preload
-if [[ -n $plus ]]; then policy=purgeable; fi
+if [[ -n $plus$state ]]; then policy=purgeable; fi
 attributes=(-code0 "$policy")
 for segment in "${segments[@]}"; do
     if [[ $segment == Main ]]; then

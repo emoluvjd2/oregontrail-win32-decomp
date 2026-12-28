@@ -15,11 +15,31 @@ RESOURCES ?= a/resources
 CD11 ?= a/media/cd11
 # Optional private kit with a second emulator for Rez append operations.
 plus_kit := $(if $(strip $(MPW_PLUS)),"$(MPW_PLUS)")
-MPW_SOUND ?= 0
 MPW_VERSION ?= 0
 MPW_STARTUP ?=
 MPW_SE ?=
 MPW_SHELL ?=
+# With mps-mac.exe in MPW_NATIVE, a settings file describes the Mac that
+# saved this edition. Set MPW_STATE to another file, or to nothing for the
+# ordinary build. Diskette 1.0 also needs the color artwork.
+MPW_NATIVE ?=
+ifeq ($(origin MPW_STATE),undefined)
+ifneq ($(and $(strip $(MPW_NATIVE)),$(wildcard $(MPW_NATIVE)/mps-mac.exe)),)
+ifneq ($(if $(filter mac10,$(TARGET)),$(strip $(MAC10_COLOR)),1),)
+MPW_STATE := $(wildcard tools/period/mac/native/$(TARGET).txt)
+endif
+endif
+endif
+ifneq ($(strip $(MPW_STATE)),)
+state_option := --state "$(MPW_STATE)"
+ifeq ($(TARGET),mac)
+MPW_SOUND ?= 1
+MAC_ICONS ?= 1
+else ifeq ($(TARGET),mac10)
+color_option := --color "$(MAC10_COLOR)"
+endif
+endif
+MPW_SOUND ?= 0
 ifeq ($(TARGET),mac10)
 ifneq ($(strip $(MPW_SE)),)
 ifneq ($(strip $(MPW_STARTUP)),)
@@ -76,8 +96,8 @@ ifneq ($(filter-out 0 1,$(MPW_SOUND)),)
 $(error MPW_SOUND must be 0 or 1)
 endif
 ifeq ($(MPW_SOUND),1)
-ifeq ($(strip $(MPW_PLUS)),)
-$(error MPW_SOUND=1 requires the MPW_PLUS kit)
+ifeq ($(strip $(MPW_PLUS)$(MPW_STATE)),)
+$(error MPW_SOUND=1 requires mps-mac.exe in MPW_NATIVE or the MPW_PLUS kit)
 endif
 sound_option := --sound
 endif
@@ -94,13 +114,12 @@ endif
 cd_shell_option += --iici "$(MPW_IICI)"
 endif
 endif
-# Windows runs the ordinary Mac builds with the shell from Git for Windows.
-# The Macintosh system software and full emulators still need WSL.
-MPW_NATIVE ?=
+# Windows runs the Mac builds with the shell from Git for Windows. The
+# options that use Macintosh system software still need WSL.
 GIT_BASH ?= C:/Program Files/Git/bin/bash.exe
 mac_bash := wsl.exe --exec bash
 ifneq ($(strip $(MPW_NATIVE)),)
-ifneq ($(strip $(MPW_SHELL)$(MPW_CD_SHELL)$(MPW_SE)$(MPW_STARTUP)$(MPW_SYSTEM)$(filter 1,$(MPW_SOUND) $(MPW_VERSION))),)
+ifneq ($(strip $(MPW_SHELL)$(MPW_CD_SHELL)$(MPW_SE)$(MPW_STARTUP)$(MPW_SYSTEM)$(filter 1,$(if $(state_option),,$(MPW_SOUND)) $(MPW_VERSION))),)
 $(error Leave MPW_NATIVE empty for builds that use Macintosh system software)
 endif
 export MPW_NATIVE
@@ -190,9 +209,9 @@ else ifneq ($(filter win32 win32-dll,$(TARGET)),)
 else ifneq ($(filter win16 win16-dll,$(TARGET)),)
 	+@$(MAKE) -f tools/period/win16/MAKEFILE $(if $(filter dll,$(part)),dll,all)
 else ifeq ($(TARGET),mac)
-	@$(mac_bash) tools/period/mac/build.sh $(sound_option) $(cd_shell_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac" $(plus_kit)
+	@$(mac_bash) tools/period/mac/build.sh $(state_option) $(sound_option) $(cd_shell_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac" $(plus_kit)
 else ifneq ($(filter mac10 mac12 mac13,$(TARGET)),)
-	@$(mac_bash) tools/period/disk/build.sh $(shell_option) $(version_option) $(system_option) $(startup_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)" $(plus_kit)
+	@$(mac_bash) tools/period/disk/build.sh $(state_option) $(shell_option) $(version_option) $(system_option) $(startup_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)" $(plus_kit)
 else
 	$(error No period build defined for TARGET=$(TARGET))
 endif

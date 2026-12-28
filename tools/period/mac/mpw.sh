@@ -5,6 +5,14 @@ case $(uname -s) in MINGW*|MSYS*) windows=1 ;; esac
 
 native=$(realpath -m "${MPW_NATIVE:-.}")
 
+# WSL runs the Apple tools as nobody. Windows runs them as the user.
+owner=(-o 65534 -g 65534)
+if (( windows )); then owner=(); fi
+
+# A settings file describes the Mac that saves the application. It selects
+# the Windows runners that follow those settings. See mac/native.
+state=
+
 # Convert Make's Windows paths once, on the way in.
 host() {
     if (( windows )); then cygpath -au "$1"; return; fi
@@ -12,6 +20,15 @@ host() {
         [A-Za-z]:*) wslpath -u "$1" ;;
         *) realpath -m "$1" ;;
     esac
+}
+
+use_state() {
+    if (( !windows )); then
+        echo 'The settings for a simulated Mac need the Windows runners in MPW_NATIVE' >&2
+        exit 2
+    fi
+    state=$(host "$1")
+    [[ -s $state ]] || { echo "Missing settings $state" >&2; exit 1; }
 }
 
 check() {
@@ -38,7 +55,7 @@ guest_owns() {
 install_runners() {
     local first=$1 runner
     if (( windows )); then
-        for runner in runner nearest link; do
+        for runner in runner nearest link ${state:+mac}; do
             if [[ -z ${MPW_NATIVE:-} || ! -f $native/mps-$runner.exe ]]; then
                 echo 'Set MPW_NATIVE to the folder with the Windows MPW runners' >&2
                 exit 1
@@ -71,11 +88,16 @@ check_runner() {
 
 # Verify the optional Resource Manager kit before starting MPW.
 install_plus() {
-    [[ -n $plus ]] || return 0
+    [[ -n $plus$state ]] || return 0
     local metadata="$assets/Finder.dat"
     if [[ ! -f $metadata || -L $metadata || ! $(stat -c %s "$metadata") =~ ^(16|32)$ ]]; then
         echo 'Run prepare again for the Macintosh Finder information' >&2
         exit 1
+    fi
+    if [[ -n $state ]]; then
+        tr -d '\r' <"$state" >settings
+        first_pass=(-a)
+        return
     fi
     check_runner mps-plus \
         452e9a3d914a2044ffd840384360097c8aac4625c2113a6707f0258b71517865 \
@@ -127,10 +149,13 @@ run_on_windows() {
     temporary=$(cygpath -aw "$guest/tmp")
     local volume=FS:${folder//:\\/:}
     volume=${volume//\\/:}
+    local settings=
+    if [[ -n $state && $runner == mac ]]; then settings=$folder\\settings; fi
     (
         cd work
         env -i SYSTEMROOT="$SYSTEMROOT" MPW="$folder\\MPW" HOME="$folder\\work" \
             TMP="$temporary" TEMP="$temporary" GOMAXPROCS=2 MPS_TIME="${mac_time:-}" MSYS2_ARG_CONV_EXCL='*' \
+            MAC_FILES="$folder" MAC_STATE="$settings" \
             "$guest/mps-$runner.exe" "$volume:MPW:$command" "${@//FS:MPW:/$volume:MPW:}" </dev/null
     )
 }

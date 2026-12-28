@@ -1,5 +1,7 @@
 # Build on a Macintosh SE
 
+**The CDs and diskette 1.0 no longer need any of this.** The [simulated Mac](../native/README.md) builds exact copies directly on Windows. These steps remain for diskette 1.2 and the demo, and for checking the simulation against a full emulator.
+
 For the **CD**, see [Build the CD in MPW Shell](#build-the-cd-in-mpw-shell). For **diskette 1.0**, the SE test measures what the original operating system writes when the rebuilt game saves its registration. For **diskette 1.2 and demo 1.3**, see the [System 7 instructions](#package-diskette-12-and-demo-13). The [guided build](../../README.md#guided-build) can also compile the game without an SE.
 
 The [Plus build](../../README.md#register-the-10-diskette-copy) or [MPW Shell on the SE](#build-the-color-file-and-register-diskette-10) produces the blank application. A headless SE then boots System 6, opens that application from a floppy in Finder and enters the name from your private copy. Input stays inside the emulator. The test uses your own disks and ROM. Keep these files, the prepared inputs and the results private.

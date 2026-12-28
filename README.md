@@ -2,7 +2,7 @@
 
 This project reconstructs the source code for several releases of *The Oregon Trail* and builds them again with the development tools of the time. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub, without installing anything.
 
-**The goal is to reproduce every byte of the original program files.** The Windows, DOS and Macintosh CD versions match in full. So does Macintosh diskette 1.0 with one extra step. Macintosh diskette 1.2 and the Mac demo have the right code and resources, but some saved memory addresses still differ.
+**The goal is to reproduce every byte of the original program files.** The Windows, DOS and Macintosh CD versions match in full. So does Macintosh diskette 1.0. Macintosh diskette 1.2 and the Mac demo have the right code and resources, but some saved memory addresses still differ.
 
 ## What it builds
 
@@ -13,10 +13,10 @@ This project reconstructs the source code for several releases of *The Oregon Tr
 | DOS Deluxe 3.0, three diskettes | [otdos](src/otdos/) | `dos30` | EXE matches |
 | DOS Deluxe 3.0.1, CD | [otdos](src/otdos/) | `dos301` | EXE matches |
 | DOS demo on the 1995 CD | [otdos](src/otdos/) | `dosdemo` | EXE matches |
-| Macintosh CD (1995, 1996, 1997 and 1999) | [otmac](src/otmac/) | `mac` | Application matches with the [full Mac setup](#macintosh) |
-| Macintosh diskette 1.0 | [otmac10](src/otmac10/) | `mac10` | Application matches with an [extra memory step](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10). Three bytes differ without it. |
-| Macintosh diskette 1.2, two disks | [otmac12](src/otmac12/) | `mac12` | 124 bytes differ |
-| Mac demo 1.3 on the 1995 CD | [otmac12](src/otmac12/) | `mac13` | 166 bytes differ |
+| Macintosh CD (1995, 1996, 1997 and 1999) | [otmac](src/otmac/) | `mac` | Application matches |
+| Macintosh diskette 1.0 | [otmac10](src/otmac10/) | `mac10` | Application matches |
+| Macintosh diskette 1.2, two disks | [otmac12](src/otmac12/) | `mac12` | 124 bytes differ at best |
+| Mac demo 1.3 on the 1995 CD | [otmac12](src/otmac12/) | `mac13` | 166 bytes differ at best |
 
 Version numbers on the disc and inside the game can disagree. For example, the full Mac game on CD 1.1 calls itself CD 1.2. [BUILD.CMD](BUILD.CMD) identifies your copy by its contents.
 
@@ -33,7 +33,7 @@ You need Windows, **your own copy of the game**, GNU Make for Windows (`mingw32-
 | Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime. [Setup](tools/period/README.md#windows) |
 | Windows 3.1 | `OREGON.EXE`, with `OREGONSP.DLL` beside it | Visual C++ 4.0, Borland C++ 3.1 and 5, DOSBox-X. [Setup](tools/period/README.md#windows) |
 | DOS, all three | The installed `OREGON.EXE` | Borland C++ 3.1 for DOS, Turbo Assembler 3.1, Microsoft Macro Assembler 6.11c, DOSBox-X and the [sound files](src/otdos/README.md#prepare-the-sound-interfaces). [Setup](src/otdos/README.md) |
-| Macintosh, all four | The application's [resource fork](tools/period/README.md#guided-build) | Apple's MPW tools, with [Git for Windows](tools/period/README.md#build-on-windows-without-wsl) or WSL. [Setup](tools/period/README.md#macintosh) |
+| Macintosh, all four | The application's [resource fork](tools/period/README.md#guided-build) | Apple's MPW tools, Git for Windows and a [small simulated Mac](tools/period/mac/native/README.md) you build once. [Setup](tools/period/README.md#macintosh) |
 
 For DOS, set the sound files up first. Without them the script compiles the game but cannot link an EXE. It builds the [graphics libraries](src/genus/) from source the first time.
 
@@ -41,12 +41,12 @@ You can also [build from the command line](tools/period/README.md#choose-a-game)
 
 ### Macintosh
 
-BUILD.CMD compiles any of the four Mac versions, but its result still differs from the original. A classic Mac application also records details of the computer that saved it, such as memory addresses. To reproduce those, the build has to run on emulated Macs with your own ROMs and system disks.
+A classic Mac application also records details of the computer that saved it, such as memory addresses. BUILD.CMD [simulates that Mac](tools/period/mac/native/README.md) for the CDs and diskette 1.0, directly on Windows. **No Macintosh ROM, system disk or emulated Mac is needed.** Diskette 1.0 also asks for its disk image and for the *Oregon Color* file from diskette 1.2 or the demo.
+
+Diskette 1.2 and the demo build on Windows too, with more of those details left different. The counts in the table come from emulated Macs with your own ROMs and system disks.
 
 | Version | Steps for the closest result |
 | --- | --- |
-| CD | [Build it on an emulated Mac SE](tools/period/mac/se/README.md#build-the-cd-in-mpw-shell), then [save it on a IIci](tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici) |
-| Diskette 1.0 | [Prepare a minimal SE disk](tools/period/mac/se/README.md#prepare-a-minimal-se-startup-disk), [build and register the game](tools/period/mac/se/README.md#build-the-color-file-and-register-diskette-10), then [prepare the memory](tools/period/mac/se/README.md#optional-prepare-the-memory-state-for-diskette-10) |
 | Diskette 1.2 | [Package it with MPW Shell](tools/period/mac/se/README.md#package-diskette-12-and-demo-13) |
 | Demo 1.3 | [Package it with MPW Shell](tools/period/mac/se/README.md#package-diskette-12-and-demo-13), then [finish on a Plus](tools/period/mac/se/README.md#finish-the-demo-registration-on-a-plus) |
 

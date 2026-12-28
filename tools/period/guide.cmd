@@ -139,7 +139,6 @@ call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executab
 goto build
 
 :mac
-echo The original file metadata still differs.
 if not defined MPW_NATIVE if exist "local\mpw-native\mps-runner.exe" set "MPW_NATIVE=local/mpw-native"
 if defined MPW_NATIVE goto macTools
 echo Building with MPW under WSL. Set MPW_NATIVE to build on Windows.
@@ -151,15 +150,17 @@ if errorlevel 1 (
 )
 :macTools
 set "MPW_SOUND=0"
+set "MPW_STATE="
 set "MPW_VERSION=0"
 set "MPW_SYSTEM="
 set "MPW_STARTUP="
 set "MPW_SE="
 set "MAC_ICONS=0"
+for %%E in (MAC MAC12 MAC13) do set "%%E_HFS="
 for %%E in (MAC MAC10 MAC12 MAC13) do (
-    set "%%E_HFS="
     if /i "%%E"=="!edition!" set "%%E_FORK=!OT_FILE:\=/!"
 )
+call :savedMac
 call :locate MPW_KIT "mpw-kit" "mps-nearest" "MPW C 3.2.4, Asm and Rez kit folder" || goto cancelled
 call :locate MPW_CONTROLS "mpw31-kit" "C.rsrc" "MPW C 3.1 kit folder" || goto cancelled
 call :locate MPW_LIBS "mpw-libs" "Runtime323.o" "MPW runtime and interface library folder" || goto cancelled
@@ -389,6 +390,47 @@ for %%F in (!required!) do (
         exit /b 1
     )
 )
+exit /b 0
+
+rem Reproduce the details that the original Mac saved in the application.
+rem Without the extra files the game still builds, but those details differ.
+:savedMac
+if not defined MPW_NATIVE goto ordinary
+if not exist "!MPW_NATIVE!\mps-mac.exe" goto ordinary
+if "!edition!"=="mac" goto savedCD
+if not "!edition!"=="mac10" goto ordinary
+echo An exact match also needs the diskette image and the Oregon Color file
+echo from diskette 1.2 or the demo. Press Enter to build without them.
+call :optional MAC10_HFS "Diskette 1.0 image" || goto ordinary
+call :optional MAC10_COLOR "Resource fork of Oregon Color" || goto ordinary
+goto exactMac
+:savedCD
+for %%F in ("!OT_FILE!") do set "disc=%%~dpF"
+if not exist "!disc!Oregon Data\Oregon Sound 5" (
+    echo Oregon Data\Oregon Sound 5 is not beside this file. An exact match
+    echo needs the resource forks of the other files on the CD.
+    goto ordinary
+)
+set "MPW_SOUND=1"
+set "MAC_ICONS=1"
+:exactMac
+for %%F in ("tools\period\mac\native\!edition!.txt") do set "MPW_STATE=tools/period/mac/native/%%~nxF"
+echo Simulating the Mac that saved this edition. The file should match exactly.
+exit /b 0
+:ordinary
+set "MAC10_HFS="
+set "MAC10_COLOR="
+echo Building without the saved Mac details. The file will differ from the original.
+exit /b 0
+
+:optional
+if defined %~1 if exist "!%~1!" exit /b 0
+call :read "%~2" || exit /b 1
+if not exist "!reply!" (
+    echo Not found: !reply!
+    goto optional
+)
+set "%~1=!reply:\=/!"
 exit /b 0
 
 :read

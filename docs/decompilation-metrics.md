@@ -1115,6 +1115,8 @@ The [Macintosh Plus build](#using-the-macintosh-plus-resource-manager) now repro
 
 ### Where do the Mac files still differ?
 
+The four CDs and diskette 1.0 match in full with the [simulated Mac on Windows](#simulating-the-mac-on-windows). This section covers the emulated Macs.
+
 The [read-only comparison](../tools/otmatch/verify_period.py) checks the original's digest and counts changes at the same byte positions. All seven builds below have the original length, an empty data fork and identical resource contents. The table counts **bytes**, including those left by the file system and the running application. A single differing byte fails verification.
 
 | Original and release step | File record | Other reserved bytes | Next map pointer | File reference | Saved handles | Total |
@@ -2175,6 +2177,18 @@ In the 1997 test we observed the File Manager reuse the buffer holding sector 34
 This is one way to reproduce the header. It does not establish MECC's build order or machine settings. Changing the tools or the files on the HFS disk can change which buffer gets reused. For example, with Link and Lib 3.2.3 the same assembler sector went to the artwork source instead.
 
 For each of the 1995, 1996, 1997 and 1999 CDs we prepared the icon position and sounds from that disc and ran a clean build. All 423 resources matched. The data fork was empty. The five consecutive differences start at offset `0x7801C` in the resource fork. Three bytes belong to the next map pointer (`$00D79150` on CD, `$00100210` after the sound edit) and two to the file reference (`$189C` and `$00BE`). The [booted editor tests](#opening-the-cd-draft-on-a-booted-mac) also left different values in those fields.
+
+#### Simulating the Mac on Windows
+
+The emulated Macs showed which facts about a machine end up in the file. A [small simulation](../tools/period/mac/native/README.md) now supplies those facts on Windows without a ROM or system disk. In December 2026 it reproduced the four CDs and diskette 1.0 exactly from source, each compared as a whole resource fork.
+
+**Resource order.** We first ran the Plus ROM’s own resource routines and matched the CDs with them. The replacement in [resources.go](../tools/period/mac/native/resources.go) then gave the same bytes. New and enlarged resources go at the end of the file. Saving closes the gaps in order of position.
+
+**Diskette 1.0.** Registration saves 54 memory addresses. We logged every slot the Mac allocated and released on an emulated SE. It always reuses the slot released last, so the order of allocations decides every address. System routines take six slots, the clipboard one and the resource map the next. The resources marked for loading follow in file order, then the code segments as the game calls them, then the windows and the registration dialog. The game releases one version resource twice. The Mac answers the second request with error −111, and so does the simulation. The file number is `$011C` because three files were already open: the disk’s two directories and System. One detail is fitted. A slot must stay occupied while the first two resources load.
+
+**The CDs.** The last change removed six sounds, so the file holds one address and one file number. System 7 places a program at the top of free memory, less its memory limit. The top was measured on an emulated IIci. The limit of 2,070,772 bytes is fitted, and one value serves all four discs.
+
+**Header bytes.** The File Manager leaves part of the header unwritten, and it keeps what the disk buffer last held. For the CDs that is a routine from Apple’s MPW library. The trace found it in the assembler from MPW for 68000. The same bytes are in the standard C compiler, assembler and Rez, so the build reads them from the standard assembler. For diskette 1.0 it is part of *Oregon Color*, which the build packages first.
 
 #### Opening the CD on a Macintosh IIci
 

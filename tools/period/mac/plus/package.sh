@@ -42,6 +42,11 @@ cd_package() {
     fi
 }
 
+# Diskette 1.0 can register itself when there is a Macintosh to start it on.
+registers() {
+    [[ $edition == mac10 && -n ${startup_disk:-}${se:-}$state ]]
+}
+
 # Restore the registration from the private inputs only after building a
 # first-use copy. Personalize expects a blank owner in a personalizable copy.
 disk_base() {
@@ -68,10 +73,18 @@ disk_base() {
 disk_package() {
     local edition=$1
     disk_base "$edition"
+    # The Mac had just packaged the color artwork when it started the 1.0
+    # application. The settings name the block of it left in the cache.
+    if [[ -n $state && $edition == mac10 ]]; then
+        [[ -s $assets/graphics.r ]] || { echo 'Run prepare again with MAC10_COLOR' >&2; exit 1; }
+        install -m 444 "$assets/graphics.r" work/
+        finder work/FINDER.DAT/graphics.r 'TEXTMPS !!!!!!!!'
+        rez_stage=Graphics rez_file Graphics 'rsrcMPS ' graphics.r
+    fi
     rez_pass Base base.r "${first_pass[@]}"
     case $edition in
         mac10)
-            if [[ -n ${startup_disk:-} || -n ${se:-} ]]; then
+            if registers; then
                 personalize
             else
                 sed -n "/^data 'MECC' (4)/,\$p" work/text.r >work/owner.r
@@ -116,6 +129,7 @@ demo_dialogs() {
 
 package_with_updates() {
     local edition finder_file seconds mac_time destination rez_runner=plus
+    if [[ -n $state ]]; then rez_runner=mac; fi
     edition=$(<"$assets/edition")
     case $edition in
         mac) application='Oregon Trail CD' ;;
@@ -140,12 +154,12 @@ package_with_updates() {
         echo 'Wrong application type or creator in Finder.dat' >&2
         exit 1
     fi
-    install -o 65534 -g 65534 -m 644 /dev/null "$product_dir/$application"
-    if [[ -n ${startup_disk:-} || -n ${se:-} ]]; then
+    install "${owner[@]}" -m 644 /dev/null "$product_dir/$application"
+    if registers; then
         source "$tools/plus/personalize.sh"
         first_use_info "$assets/Finder.dat" "$finder_file"
     else
-        install -p -o 65534 -g 65534 -m 644 "$assets/Finder.dat" "$finder_file"
+        install -p "${owner[@]}" -m 644 "$assets/Finder.dat" "$finder_file"
     fi
     seconds=$(stat -c %Y "$finder_file")
     mac_time=$((seconds + 2082844800)) # seconds from 1904 instead of 1970

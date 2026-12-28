@@ -12,15 +12,18 @@ check_bank() {
 }
 
 install_editor() {
-    check_runner mps-desktop \
-        3ad63d8317834654f0d0cf76a7f75771581ae26c2ba4c08de7254d3b83b2cb41 \
-        826c187d4dddff121752250990f39137b03de3e0708f2ed3088ab271f6661a56
-    check a5f5a42bca7f35fcf95442cf4191027078f67e90f6714705fc60ff11c12e002b "$plus/PSoundApp.rsrc"
     check_bank "$assets/Sound5.rsrc"
-    install -m 555 "$plus/mps-desktop" .
-    install -m 444 "$plus/PSoundApp.rsrc" MPW/RESOURCE.FRK/PSoundApp
-    install -m 444 /dev/null MPW/PSoundApp
-    finder MPW/FINDER.DAT/PSoundApp 'APPLSAPP!!!!!!!!'
+    # The simulated Mac removes the sounds without an editor.
+    if [[ -z $state ]]; then
+        check_runner mps-desktop \
+            3ad63d8317834654f0d0cf76a7f75771581ae26c2ba4c08de7254d3b83b2cb41 \
+            826c187d4dddff121752250990f39137b03de3e0708f2ed3088ab271f6661a56
+        check a5f5a42bca7f35fcf95442cf4191027078f67e90f6714705fc60ff11c12e002b "$plus/PSoundApp.rsrc"
+        install -m 555 "$plus/mps-desktop" .
+        install -m 444 "$plus/PSoundApp.rsrc" MPW/RESOURCE.FRK/PSoundApp
+        install -m 444 /dev/null MPW/PSoundApp
+        finder MPW/FINDER.DAT/PSoundApp 'APPLSAPP!!!!!!!!'
+    fi
     install -m 444 "$assets/Sound5.rsrc" work/RESOURCE.FRK/Sound5
     install -m 444 /dev/null work/Sound5
     finder work/FINDER.DAT/Sound5 'CDDFOTCD!!!!!!!!'
@@ -33,6 +36,10 @@ include_effects() {
 # PSoundApp selects the first sound on open and the next one after each
 # removal. Wait for a normal quit before publishing the application's forks.
 remove_effects() {
+    if [[ -n $state ]]; then
+        rez_stage=Trail.rsrc mpw mac RemoveResources "RESOURCE.FRK/$application" "$application" 'snd ' "${effects[@]}"
+        return
+    fi
     local id keys=()
     for id in "${effects[@]}"; do keys+=(Delete); done
     echo "PSoundApp $application ${keys[*]} Command-Q" >&2

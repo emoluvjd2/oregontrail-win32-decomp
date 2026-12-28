@@ -13,6 +13,8 @@ system_fork=
 startup_disk=
 se=
 shell_kit=
+state_file=
+if [[ ${1:-} == --state ]]; then state_file=${2:?Missing settings for the simulated Mac}; shift 2; fi
 if [[ ${1:-} == --shell ]]; then shell_kit=${2:?Missing SE and MPW Shell kit}; shift 2; fi
 if [[ ${1:-} == --se ]]; then se=${2:?Missing Macintosh SE kit}; shift 2; fi
 if [[ ${1:-} == --startup ]]; then startup_disk=${2:?Missing System Startup disk image}; shift 2; fi
@@ -31,6 +33,11 @@ assets=$(host "$5")
 output=$(host "$6")
 plus=
 if [[ $# == 8 ]]; then plus=$(host "$8"); fi
+if [[ -n $state_file ]]; then use_state "$state_file"; fi
+if [[ -n $state && $startup_disk$se$shell_kit$system_fork != '' ]]; then
+    echo 'MPW_STATE replaces the Macintosh system software. Omit its options.' >&2
+    exit 2
+fi
 if [[ -n $shell_kit ]]; then
     if [[ -n $startup_disk$system_fork || $update_version != 0 ]]; then
         echo 'MPW Shell uses its own System disk and version tools.' >&2
