@@ -1,6 +1,6 @@
 # Build with the original compilers and linkers
 
-Start here to see what the development tools of the period produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** DOSBox-X and the Macintosh emulator let the old tools run on a modern computer.
+Start here to see what the development tools of the period produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** DOSBox-X and a [simulated Mac](mac/native/README.md) let the old tools run on a modern computer.
 
 This is a reconstructed build procedure. The original MECC build scripts have not been recovered. Check the complete output against your original files [after building](#compare-the-results). Earlier reconstructions that used modern layout tools are excluded from the counts below.
 
@@ -31,7 +31,7 @@ Paste paths as they appear in Explorer, including spaces. Use paths without doll
 
 For the Macintosh versions the guide [simulates the Mac](mac/native/README.md) that saved them. Diskettes 1.0 and 1.2 and the demo each need something from another disk for a full match. The guide asks for it, and you can press Enter to build without it.
 
-The guide reads tool paths from `local/otwin.local.mk` if present, otherwise from `a/otwin.local.mk`. You can skip both files. Paths entered at prompts last only for that run. The script creates a fresh folder under `local/builds/` with the extracted inputs, compiler log and output. No previous output is reused. A successful compilation can still leave differences. The guide compares the entire file and reports any mismatch, including the known [Mac metadata differences](#macintosh-files).
+The guide reads tool paths from `local/otwin.local.mk` if present, otherwise from `a/otwin.local.mk`. You can skip both files. Paths entered at prompts last only for that run. The script creates a fresh folder under `local/builds/` with the extracted inputs, compiler log and output. No previous output is reused. A successful compilation can still leave differences. The guide compares the entire file and reports any mismatch.
 
 ## Choose a game
 
@@ -52,8 +52,6 @@ Use `TARGET=win16-dll` or `TARGET=win32-dll` for one DLL. Use `all` for the thre
 For [DOS Deluxe](../../src/otdos/README.md), the `objects` target compiles the recovered modules. The retail CD uses Turbo Assembler 3.1 for [two hunting routines](../../src/otdos/sprite.asm). Set `DOS_TASM` to its executable if it is outside the compiler or SDK folder. Use `DOS_C_COMPARE=1` to build the [C versions](../../src/otdos/README.md#compare-the-c-versions) of the sprites and Windows check. With [the optional SDK files](../../src/otdos/README.md#optional-file-library) it also assembles `DOSCALLS.OBJ` using Turbo Assembler 3.1. Use `compare-objects` with the same target to inspect them. With `DOSCALLS_KIT` set, the guide builds the [graphics libraries](../../src/genus/README.md) if they are missing, assembles the [sound interfaces](../../src/otdos/README.md#prepare-the-sound-interfaces), runs TLINK 5.1 and compares the result. With an incomplete set, use `link` to see which calls remain unresolved. The linker keeps partial files in the diagnostic folder.
 
 ### Where private files go
-
-The short folder name `a/` dates back to experiments that ran into VC4’s command-line length limit. The [current Win95 build](win32/build.cmd) lists the object files in a response file that LINK reads from its working directory. The compiler and linker do not require a folder called `a`.
 
 Git ignores both `a/` and `local/` at the repository root. To keep extracted inputs and build results under `local/` with the manual commands, put these two lines in your settings file. You can also pass the settings on the Make command line. Use the same `PERIOD_OUT` when verifying.
 
@@ -173,7 +171,7 @@ Use the copy of `Oregon Trail CD` at the top level of the disc. Keep the raw res
 
 ### Earlier routes
 
-Until December 2026 the closest results came from emulated Macs running in WSL. They needed Macintosh ROMs, system disks and an emulator built with Go. The simulated Mac now matches or beats every one of them, so those scripts are gone. The [last version that has them](https://github.com/emoluvjd2/oregontrail-win32-decomp/tree/27b76ddb2b011a6572d0499b6ddc8f7f42d27af7/tools/period/mac/se) is still in the history, and the [verification notes](../../docs/decompilation-metrics.md#macintosh) keep the measurements.
+Until December 2026 the closest results came from emulated Macs running in WSL. The simulated Mac now matches or beats every one of them, so those scripts are gone. The [last version that has them](https://github.com/emoluvjd2/oregontrail-win32-decomp/tree/27b76ddb2b011a6572d0499b6ddc8f7f42d27af7/tools/period/mac/se) is still in the history, and the [verification notes](../../docs/decompilation-metrics.md#macintosh) keep the measurements.
 
 ## Compare the results
 
@@ -210,23 +208,7 @@ python -B tools/otmatch/verify_cd_images.py --win95-exe a/period/win32/OREGON32.
 
 A control build with the ordinary Windows clock differed in 1,780 EXE bytes and 2,128 DLL bytes. Every difference was inside a timestamp field. The number of differing bytes can vary with the clock.
 
-For more detail about the Windows 3.1 EXE, run the following [Borland comparison](../otmatch/win16/check_bc31_link.py) after the link. Keep the staged sources beside the EXE. Supply `--original` with the path to the CD’s `OTWIN/OREGON.EXE` if you use a different media directory.
-
-```bat
-python -B tools/otmatch/win16/check_bc31_link.py a/period/win16/exe/OREGON.EXE --period
-```
-
-The command reports each category and exits with a failure while any byte differs. The type counts show both exact positions within a module and relative order after looking up method targets by name. The method count compares the stored indexes directly. See [how the declarations were recovered](../../docs/decompilation-metrics.md#windows-31).
-
-To locate extra or displaced declarations by module, use the [type comparison](../otmatch/win16/check_bc31_types.py) with the same EXE and original. Include `--period` to check every declaration. The older grouped build uses different rules for shared variables.
-
-```bat
-python -B tools/otmatch/win16/check_bc31_types.py a/period/win16/exe/OREGON.EXE --period
-```
-
-`SamePos` counts type signatures at their original positions. `LCS` counts the longest sequence still in the same relative order. The check also follows the [references to each declaration](../../docs/decompilation-metrics.md#which-declaration-does-the-debugger-use), including repeated copies of the same type. It fails if a declaration is missing, extra or out of place, or if the references differ.
-
-Add `--self-test` to check that the verifier catches renamed symbols and references swapped between identical types. These tests use copies of decoded records in memory. The command still reports the actual comparison and returns its exit status. Use the whole-file check above for a match claim.
+To look into a Windows 3.1 difference, use the [Borland comparisons](../otmatch/README.md#compare-the-windows-31-debug-records).
 
 ### Macintosh files
 
@@ -242,18 +224,8 @@ The table counts differing bytes in each complete resource fork. The last column
 | Diskette 1.2 | 798 | 0* | 124 |
 | Demo 1.3 | 874 | 0* | 166 |
 
-The [asset reader](mac/resources.awk) keeps the original groups of pictures, controls and text together. It skips the program resources. [Rez](mac/package.sh) combines these groups with the newly built code. All resource names and flags agree. The comparison also counts any differences in the resource map, reserved header bytes and file length.
-
-The standard CD build uses Link’s `-ra` and `-code0` options to restore segment IDs and preload and lock settings. With a settings file, Link begins with the diskette settings and Rez makes the segments resident. The [application data](../../src/otmac/application_data.c) is grouped by subsystem. Several modules include the [same tentative definitions](../../src/otmac/game_state.h). [Link’s `-f` option](../../docs/recovery/source-hygiene.md#mpw-c-for-macintosh) combines them into one copy of each variable. The [link order](mac/build.sh) places C and assembly routines together in `Main`, `Animator` and `Model`. The assembler includes six lookup tables from the [C definitions](../../src/otmac/pixel_tables.c) at their points of use. All 603 global offsets, the 3,360-byte `%A5Init` initializer, all 23 segment headers and all 428 jump-table entries match.
-
-In the standard build the CD’s map and Rez’s map agree on each resource’s location, name and flags. They list `PICT` in different positions and store the program names in different orders. The [remaining differences](../../docs/decompilation-metrics.md#macintosh) include a copy of the header in the standard map, file recovery information and saved system state. Diskette 1.0 uses `-rn` to omit resource names from linked segments and controls. The other two diskette targets retain the names.
-
-On diskette MPW C 3.1 emits zero-filled definitions for shared storage. The [link command](disk/build.sh) still uses Apple Link’s `-d` option, which chooses the first definition. The modules with the initial values come first. The [journal](../../src/otmac12/message.c) uses its substitution strings where it assembles messages. The early game has a separate [animation data file](../../src/otmac10/animation_data.c). Four C lookup tables accompany the routines that read them in the Main segment. The linker reproduces all 428 jump entries in 1.0 and all 423 entries in each later version.
-
-Use the [Mac comparator](../otmatch/check_mac_comparison.py) with a raw original resource fork and the corresponding output. Substitute the paths for your edition and run.
+For how the parts fit together, see [how the Mac files are assembled](../../docs/decompilation-metrics.md#how-the-mac-files-are-assembled). To look into a difference, use the [Mac comparator](../otmatch/check_mac_comparison.py) with a raw original resource fork and the corresponding output. Substitute the paths for your edition and run.
 
 ```bat
 python -B tools/otmatch/check_mac_comparison.py --fork a/input/application.rsrc --compare a/period/mac/mpw-EXAMPLE/Trail.rsrc
 ```
-
-The comparator counts every changed byte. It also pairs saved memory addresses (handles) by resource type and ID. When most handles move by the same amount, it shows the groups and names the exceptions. A positive number means the rebuilt address is higher. The [1.0 diskette results](../../docs/decompilation-metrics.md#the-full-se-installation) show how this helps distinguish a different starting address from a change in the order of allocations.

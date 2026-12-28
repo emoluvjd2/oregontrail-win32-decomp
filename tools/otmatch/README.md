@@ -15,7 +15,7 @@ The [source makefile](../../src/MAKEFILE) selects these drivers when you request
 
 The [period message reader](../period/messages.c) expands 74 original interface strings per Windows edition in temporary source copies. The older Win16 workflow uses [cd_messages.py](cd_messages.py).
 
-Several files called `check_*` supply code for the reconstruction itself. For example, the Mac drivers import the resource reader from [check_mac_comparison.py](check_mac_comparison.py). [prepare_mps.py](prepare_mps.py) is used once when preparing the Macintosh emulator.
+Several files called `check_*` supply code for the reconstruction itself. For example, the Mac drivers import the resource reader from [check_mac_comparison.py](check_mac_comparison.py). The Mac tools run on the [simulated Mac](../period/mac/native/README.md) from the period build.
 
 ## Independent checks and reports
 
@@ -33,3 +33,23 @@ See [file formats](../../docs/file-formats.md) to read the data and [source evid
 ## Reading the Win95 manifest
 
 `expected_status` is the target for each range. The [report](../../build/report.json) gives the measured result. Older notes describe tests that allowed operands such as addresses to change. The `historical_mask` column preserves those ranges for the audit. Neither the report nor the [second range checker](match-functions.ps1) skips these bytes when reading this manifest. The direct build uses each source file’s basename for its object. Both checkers resolve the older directory-qualified names to those objects.
+
+## Compare the Windows 3.1 debug records
+
+For more detail about the Windows 3.1 EXE, run the following [Borland comparison](win16/check_bc31_link.py) after the link. Keep the staged sources beside the EXE. Supply `--original` with the path to the CD’s `OTWIN/OREGON.EXE` if you use a different media directory.
+
+```bat
+python -B tools/otmatch/win16/check_bc31_link.py a/period/win16/exe/OREGON.EXE --period
+```
+
+The command reports each category and exits with a failure while any byte differs. The type counts show both exact positions within a module and relative order after looking up method targets by name. The method count compares the stored indexes directly. See [how the declarations were recovered](../../docs/decompilation-metrics.md#windows-31).
+
+To locate extra or displaced declarations by module, use the [type comparison](win16/check_bc31_types.py) with the same EXE and original. Include `--period` to check every declaration. The older grouped build uses different rules for shared variables.
+
+```bat
+python -B tools/otmatch/win16/check_bc31_types.py a/period/win16/exe/OREGON.EXE --period
+```
+
+`SamePos` counts type signatures at their original positions. `LCS` counts the longest sequence still in the same relative order. The check also follows the [references to each declaration](../../docs/decompilation-metrics.md#which-declaration-does-the-debugger-use), including repeated copies of the same type. It fails if a declaration is missing, extra or out of place, or if the references differ.
+
+Add `--self-test` to check that the verifier catches renamed symbols and references swapped between identical types. These tests use copies of decoded records in memory. The command still reports the actual comparison and returns its exit status. Use the whole-file check above for a match claim.
