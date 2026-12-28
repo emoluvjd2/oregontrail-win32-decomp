@@ -22,18 +22,30 @@ Version numbers on the disc and inside the game can disagree. For example, the f
 
 ## How to build
 
-You need Windows, **your own copy of the game**, GNU Make for Windows (`mingw32-make.exe`) and the original development tools listed below. The tools and game files are not included.
+### What you need
+
+| You need | What for |
+| --- | --- |
+| Windows 11, 64-bit | Older versions are untested. |
+| [Git for Windows](https://gitforwindows.org/) | Getting this repository. Its Bash and awk also run the Macintosh build and the one-time DOS sound setup. |
+| [MinGW-w64](https://www.mingw-w64.org/) | `mingw32-make` runs the build. `gcc`, from the same package, compiles its small helper programs. Every version except Windows 95 uses them. |
+| Your own copy of the game | Text, artwork and the final comparison |
+| The original development tools | They compile and link the game. The second table lists them for each version. |
+
+The game and the original tools are not included. **Nothing else is needed:** no Python, emulator or virtual machine.
+
+### Steps
 
 1. Run `BUILD.CMD --identify` from a command prompt and give it your game file. It names the edition and lists the tools, and builds nothing.
 2. Double-click [BUILD.CMD](BUILD.CMD), or drag the game file onto it. It asks for any tool it cannot find.
 3. Look in the new folder under `local/builds/`. The script compares the finished file with your original and tells you if every byte matches.
 
-| Version | File to choose | Tools |
+| Version | File to choose | Original tools |
 | --- | --- | --- |
-| Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime. [Setup](tools/period/README.md#windows) |
-| Windows 3.1 | `OREGON.EXE`, with `OREGONSP.DLL` beside it | Visual C++ 4.0, Borland C++ 3.1 and 5, and the `gcc` that comes with `mingw32-make`. [Setup](tools/period/README.md#windows) |
-| DOS, all three | The installed `OREGON.EXE` | Borland C++ 3.1 for DOS, Turbo Assembler 3.1, Microsoft Macro Assembler 6.11c, the `gcc` that comes with `mingw32-make` and the [sound files](src/otdos/README.md#prepare-the-sound-interfaces). [Setup](src/otdos/README.md) |
-| Macintosh, all four | The application's [resource fork](tools/period/README.md#guided-build) | Apple's MPW tools, Git for Windows and the `gcc` that comes with `mingw32-make`. [Setup](tools/period/README.md#macintosh) |
+| Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime library, `MSVCRT40.DLL`. [Setup](tools/period/README.md#windows) |
+| Windows 3.1 | `OREGON.EXE`, with `OREGONSP.DLL` beside it | Visual C++ 4.0, Borland C++ 3.1 and Borland C++ 5.0. [Setup](tools/period/README.md#windows) |
+| DOS, all three | The installed `OREGON.EXE` | Borland C++ 3.1 for DOS, Turbo Assembler 3.1, Microsoft Macro Assembler 6.11c and the [sound files](src/otdos/README.md#prepare-the-sound-interfaces). [Setup](src/otdos/README.md) |
+| Macintosh, all four | The application's [resource fork](tools/period/README.md#find-the-mac-application) | Apple's MPW 3.1 and 3.2.3 tools and the MacApp 3.0.1 library, from two Apple discs. [Setup](tools/period/README.md#macintosh) |
 
 For DOS, set the sound files up first. Without them the script compiles the game but cannot link an EXE. It builds the [graphics libraries](src/genus/) from source the first time.
 
