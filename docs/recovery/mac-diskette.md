@@ -25,7 +25,7 @@ For extra picture tests on the two later targets, set `MAC12_COLOR` or `MAC13_CO
 
 ## Check the files and build
 
-Use PowerShell 7 on Windows with GNU Make, Python 3.10 or newer, Capstone and Unicorn with M68K support. Install the two Python packages in the Python environment used for building. The compiler runs in WSL 2 with Linux Python 3, `mount` and `unshare`. The [WSL setup notes](mac-mpw-2026-12-14.md#rebuild) describe the required permissions. Keep your game files and kits in ignored folders.
+Use PowerShell 7 on Windows with GNU Make, Python 3.10 or newer, Capstone and Unicorn with M68K support. Install the two Python packages in the Python environment used for building. The first build compiles a small [simulated Mac](../../tools/period/mac/native/README.md) that runs Apple's tools on Windows. Keep your game files and kits in ignored folders.
 
 Set up the [compiler files](#diskette-compiler-inputs) once. From the repository root, check paths and file hashes before starting a build. Substitute `mac10` or `mac13` to check another edition.
 
@@ -34,7 +34,7 @@ mingw32-make -f MAKEFILE reconstruct TARGET=mac12 CHECK_INPUTS=1
 mingw32-make -f MAKEFILE reconstruct TARGET=mac12
 ```
 
-The first command checks the local files. The second runs the compilers and verifies every byte. An input error usually means a missing resource fork, a file from the wrong SDK, or a text editor that changed Mac line endings. The file check does not run WSL or test its permissions.
+The first command checks the local files. The second runs the compilers and verifies every byte. An input error usually means a missing resource fork, a file from the wrong SDK, or a text editor that changed Mac line endings.
 
 Find the new `mpw31-*` folder under `a/release/mac12/`, or the corresponding folder for your target. It contains `Oregon Trail.rsrc`, an empty `Oregon Trail.data` and `comparison.json`. The report lists each routine’s offset, size and hash. A successful build prints the number of bytes in the complete resource fork. Keep the output private with your copy of the game.
 
@@ -55,7 +55,7 @@ MPW_LIBS := a/mpw-libs
 ```
 
 1. **MPW_CONTROLS** holds the [MPW C 3.1 control kit](mac-build.md#the-three-control-manager-resources). Add the 3.1 CIncludes data forks for Dialogs, DiskInit, Errors, Events, Files, Fonts, Lists, Menus, OSEvents, Palettes, QDOffscreen, Retrace, Scrap, SegLoad, Sound, TextEdit, ToolUtils and Windows. Keep the `.h` extensions.
-2. In that same folder put these 3.2.3 CIncludes copies with `323` before the extension, as in `Files323.h`. Use Aliases, AppleEvents, AppleTalk, Desk, EPPC, Files, GestaltEqu, Lists, Memory, Notification, OSUtils, PPCToolBox, Processes, StandardFile, Traps and Types. Add the Pascal interfaces `Memory323.p` and `Retrace323.p`. **For mac12 and mac13**, also add `Power323.h`, `QDOffscreen323.h` and [mps-nearest](mac-mpw-2026-12-14.md#build-inputs). This runner reproduces the rounding of the rafting constants.
+2. In that same folder put these 3.2.3 CIncludes copies with `323` before the extension, as in `Files323.h`. Use Aliases, AppleEvents, AppleTalk, Desk, EPPC, Files, GestaltEqu, Lists, Memory, Notification, OSUtils, PPCToolBox, Processes, StandardFile, Traps and Types. Add the Pascal interfaces `Memory323.p` and `Retrace323.p`. **For mac12 and mac13**, also add `Power323.h` and `QDOffscreen323.h`.
 3. **MPW_KIT** supplies [MPW C 3.2.4 and its headers](mac-mpw-2026-12-14.md#build-inputs) for shared pixel tables, plus MPW Asm 3.2.2 for the assembly routines. Include `Asm.data` and `Asm.rsrc`. The diskette targets do not use Rez or Apple Link.
 4. **MPW_LIBS** holds the [five runtime and interface objects](mac-runtime.md) and [MacApp.lib](mac-build.md#building-the-list-definition). Add the MPW 3.1 data fork `Libraries/CLibraries/CRuntime.o` under the name `CRuntime310.o`. Use both `CRuntime310.o` and `Runtime310.o`. Unicorn runs the SDK routine that creates the six-byte list definition, even when the extra decoder tests are off.
 

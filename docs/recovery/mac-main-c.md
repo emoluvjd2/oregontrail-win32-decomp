@@ -203,7 +203,7 @@ A separate trial used Symantec C for MPW 6.0.1 from E.T.O. 13. The
 262 bytes respectively, compared with 30 and 142 on the disc. None used
 the disc's decrement-and-branch instruction or matched its procedure.
 These are compiler comparisons only. The separate THINK C 6.0.1 IDE
-translator requires THINK Project Manager. The supplied ToolServer guest
+translator requires THINK Project Manager. The simulated Mac
 has no documented way to host that application. The separate IDE controls
 for frame creation and optimization remain untested.
 

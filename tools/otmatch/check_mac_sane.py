@@ -52,7 +52,7 @@ def check_decimals(kit):
     src = source()
     require(sha256(src).hexdigest() == SOURCE, 'Changed decimal test source')
     with tempfile.TemporaryDirectory(prefix='mpw-decimals-') as path:
-        obj = compile_unit(Path(path), kit, 'decimals', src, SOURCE, 3906)
+        obj = compile_unit(kit, 'decimals', src, SOURCE, 3906)
     verify_decimals(obj)
     print(f'{len(CASES)} MPW extended constants match nearest-even rational rounding.')
 

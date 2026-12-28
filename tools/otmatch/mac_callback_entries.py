@@ -57,7 +57,7 @@ def build(root, kit):
     source = historical_template('callbacks.a')
     directory = root/'entries'
     directory.mkdir()
-    raw = compile_unit(directory, kit, 'callback_entries', source, SOURCE, 294)
+    raw = compile_unit(kit, 'callback_entries', source, SOURCE, 294)
     modules(raw)
     path = directory/'callbacks.o'
     path.write_bytes(raw)

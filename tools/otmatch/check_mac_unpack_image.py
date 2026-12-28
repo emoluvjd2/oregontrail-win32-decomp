@@ -392,7 +392,7 @@ def run():
     main.check_pin(code, main.SOURCE, 'source')
     if args.kit:
         args.output_dir.mkdir(parents=True)
-        models = main.compile_unit(args.output_dir, args.kit, main.UNIT, code, main.SOURCE, main.OBJECT_SIZE)
+        models = main.compile_unit(args.kit, main.UNIT, code, main.SOURCE, main.OBJECT_SIZE)
     else:
         models = args.main_object.read_bytes()
     check(args.object.read_bytes(), models, load(args.runtime_dir), main.mac_resources(fork),

@@ -28,7 +28,7 @@ from link_mac_code import relocate
 import mac10_layout
 import mac12_layout
 import mac12_fork
-from mac_mpw_guest import UNIT_KITS, compile_unit, kit_filename
+from mac_mpw_guest import UNIT_KITS, compile_unit
 from check_mac_runtime import CONTROL_OBJECTS, OBJECTS
 
 
@@ -112,7 +112,7 @@ def common_definitions(output, kit, libraries, fork):
     # The CD and floppy use the same three controls and list callback.
     # Compile their source once here, without needing access to the CD.
     source = controls.control_source(mac_resources(fork))
-    raw = compile_unit(output, kit, 'controls', source, controls.SOURCE, 4592)
+    raw = compile_unit(kit, 'controls', source, controls.SOURCE, 4592)
     require(sha256(raw).hexdigest() == controls.OBJECT, 'Unexpected controls object')
     (output/'controls.o').write_bytes(raw)
     modules = {m['name']: m for m in read_object(raw)}
@@ -196,12 +196,12 @@ def compile_sources(work, kit, edition, fork):
         size = earlier if edition is ORIGINAL else later
         print(f'Compiling {unit}.c', flush=True)
         source = disk_source.source(edition.source, unit, fork)
-        raw = compile_unit(work, kit, edition.profile+unit, source, sha256(source).hexdigest(), size)
+        raw = compile_unit(kit, edition.profile+unit, source, sha256(source).hexdigest(), size)
         (work/f'{unit}.o').write_bytes(raw)
         return unit, raw
 
     # Each tool invocation has a private working directory and a separate
-    # MPW guest. Link in source order regardless of compilation order.
+    # simulated Mac. Link in source order regardless of compilation order.
     with ThreadPoolExecutor(max_workers=3) as workers:
         return dict(workers.map(compile_one, [*UNITS.values(), ('sound', 'Main', 2312, 2312)]))
 
@@ -224,7 +224,7 @@ def media_inputs(args, edition):
 
 
 def check_inputs(args, edition):
-    """Check all the local files in one pass, before starting a guest."""
+    """Check all the local files in one pass, before starting a compiler."""
     errors = []
     checked = set()
 
@@ -249,7 +249,7 @@ def check_inputs(args, edition):
         else:
             continue
         for name, expected in manifest.items():
-            check(folder, kit_filename(manifest, name), expected)
+            check(folder, name, expected)
 
     libraries = {**CONTROL_OBJECTS, **runtime.LIBRARIES, 'Runtime323.o': OBJECTS['Runtime323.o']}
     if not (args.runtime_dir/'Runtime310.o').exists() and (args.runtime_dir/'Runtime320.o').exists():

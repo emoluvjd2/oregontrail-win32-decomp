@@ -4,7 +4,7 @@
 
 ## Reproduce the build
 
-Follow the [MPW C setup](mac-mpw-2026-12-14.md) for the isolated compiler kit and the game object. The [guest worker](../../tools/otmatch/mac_mpw_guest.py) lists the current inputs and hashes for each translation unit. Place the following Apple library **data forks** together outside source control. The loader checks each input's SHA-256 before parsing it. The first two files are required.
+Follow the [MPW C setup](mac-mpw-2026-12-14.md) for the compiler kit and the game object. The [compiler driver](../../tools/otmatch/mac_mpw_guest.py) lists the current inputs and hashes for each translation unit. Place the following Apple library **data forks** together outside source control. The loader checks each input's SHA-256 before parsing it. The first two files are required.
 
 | Local filename | Apple distribution | Path below the selected MPW folder |
 |---|---|---|

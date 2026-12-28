@@ -116,7 +116,7 @@ def build_controls(directory, media, libraries, kit, obj, tests):
     source = control_source(media)
     directory.mkdir()
     raw = (obj.read_bytes() if obj else
-           compile_unit(directory, kit, 'controls', source, SOURCE, 4592))
+           compile_unit(kit, 'controls', source, SOURCE, 4592))
     require(sha256(raw).hexdigest() == OBJECT, 'Wrong MPW 3.1 controls object')
     (directory/'controls.o').write_bytes(raw)
     objects = read_object(raw)

@@ -129,7 +129,7 @@ def check_rez(work, kit, program, linked):
     require(len(selected) == len(linked) > 0, 'No matching Rez inputs')
     source = ''.join(d.statement + '\n' for d in selected).encode('ascii')
     files = {d.filename: linked[d.key] for d in selected}
-    dump = compile_unit(work, kit, 'program', source, sha256(source).hexdigest(),
+    dump = compile_unit(kit, 'program', source, sha256(source).hexdigest(),
                         None, payloads=files)
     compare_dump(dump, selected, linked)
     print(f"Apple Rez verified {len(selected)} program resources, "

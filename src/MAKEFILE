@@ -69,9 +69,14 @@ $(error PRESERVE_SYMBOLS=1 applies only to TARGET=win16)
 endif
 endif
 
-.PHONY: build period prepare all resources reconstruct reconstruct-all help mac-animator-c mac-main-c
+.PHONY: build period prepare all resources reconstruct reconstruct-all help mac-animator-c mac-main-c simulated-mac
 build period prepare all resources:
 	+@$(MAKE) -C "$(repo)" -f MAKEFILE $@
+
+# The Mac comparisons run the Apple tools on the period build's simulated Mac.
+simulated-mac:
+	+@$(MAKE) --no-print-directory -C "$(repo)" -f tools/period/MAKEFILE TARGET=mac COMPILER= CHECK_INPUTS= \
+		MAC_REQUIRE_COMPLETE= MAC_CHECK_68K= PRESERVE_SYMBOLS= local/mps.exe
 
 # Keep the comparison pipeline separate from the vendor-only links.
 reconstruct-all:
@@ -83,6 +88,9 @@ recursive_make := $(MAKE)
 ifeq ($(TARGET),all)
 reconstruct: reconstruct-all
 else
+ifneq ($(filter mpwc mpwc31,$(COMPILER)),)
+reconstruct: simulated-mac
+endif
 reconstruct:
 ifeq ($(TARGET),win32-dll)
 	$(error Use make TARGET=win32-dll for a direct VC4 link)
@@ -100,10 +108,10 @@ endif
 endif
 
 # Behavioral comparison only. This target does not build an application.
-mac-animator-c:
+mac-animator-c: simulated-mac
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/check_mac_animator_c.py --kit "$(MPW_KIT)" --runtime-dir "$(if $(strip $(MPW_LIBS)),$(MPW_LIBS),a/mpw-libs)" $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") --output-dir "$(OUT)/mac-animator-c" --self-test
 
-mac-main-c:
+mac-main-c: simulated-mac
 	@cd "$(repo)" && "$(PYTHON)" -B tools/otmatch/check_mac_main_c.py --kit "$(MPW_KIT)" $(if $(strip $(MAC_FORK)),--fork "$(MAC_FORK)") --output-dir "$(OUT)/mac-main-c" --self-test
 
 help:

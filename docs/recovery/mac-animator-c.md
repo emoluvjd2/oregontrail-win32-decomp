@@ -21,7 +21,7 @@ mingw32-make -f src/MAKEFILE reconstruct TARGET=mac MPW_KIT=a/mpw-kit MPW_LIBS=a
 mingw32-make -f src/MAKEFILE mac-animator-c MPW_KIT=a/mpw-kit MPW_LIBS=a/mpw-libs
 ```
 
-Both use the game profile of MPW C 3.2.4. The isolated guest verifies
+Both use the game profile of MPW C 3.2.4. The compiler driver verifies
 the kit and source digest. The checker requires the expected object
 size and digest. Set `MAC_FORK` to override the resource fork location
 and `OUT` to change the parent output directory.

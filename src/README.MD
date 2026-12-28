@@ -8,7 +8,7 @@ For a [guided build](../tools/period/README.md#guided-build) select the original
 | --- | --- | --- |
 | [Windows 95](#windows-95) | Both files in `OTWIN32` listed below | Visual C++ 4.0 |
 | [Windows 3.1](#windows-31) | Both files in `OTWIN` plus `Oregon32.exe` for shared resource sizes | Borland C++ 3.1 with the DOS IDE, Borland C++ 5.0 and DOSBox-X SDL2 |
-| [Macintosh](#macintosh) | The Mac application's resource fork, or a supported disc image | WSL 2, two MPW compiler kits, MPW Asm, Apple libraries and two Python packages |
+| [Macintosh](#macintosh) | The Mac application's resource fork, or a supported disc image | MinGW-w64 with `gcc`, two MPW compiler kits, MPW Asm, Apple libraries and two Python packages |
 
 Run GNU Make (`mingw32-make` in these examples) from a Windows command prompt in the folder containing the top-level [MAKEFILE](../MAKEFILE). Only the earlier reconstructions and the separate checks need Python 3.10 or later.
 
@@ -133,7 +133,7 @@ and DOSBox-X. Neither command needs the IDE ZIP.
 ## Macintosh
 
 Follow the [Mac setup checklist](../docs/recovery/mac-build.md#prepare-the-tools)
-for WSL 2, Python packages, exact kit versions and folder contents.
+for Python packages, exact kit versions and folder contents.
 Set the three MPW paths in the local file as shown above.
 Then run the **complete** comparison.
 

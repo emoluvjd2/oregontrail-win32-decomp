@@ -1,17 +1,14 @@
 """Recompile the Mac helpers with MPW C, or compare an existing MPW object."""
 import argparse
 from hashlib import sha256
-import os
 from pathlib import Path
-import shutil
 import struct
-import subprocess
 import tempfile
 
 from check_mac_mpw import historical_template, read_object, unpack_globals
 from check_mac_scopes import (CD_SHA256, ROOT, check_evidence, inventory, jump_table,
                               mac_resources, require, word)
-from mac_mpw_guest import GAME_KIT, verify
+from mac_mpw_guest import SOURCE, compile_unit, verify
 from check_mac_sane import check_decimals
 
 
@@ -720,18 +717,9 @@ def build(kit, source, output):
     output.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix='mpw-', dir=output.resolve()))
     print(work, flush=True)
-    for name in GAME_KIT:
-        filename = 'mps-nearest' if name == 'mps-runner' else name
-        (work/name).write_bytes(verify((kit/filename).read_bytes(), name, GAME_KIT))
-    (work/'helpers.c').write_bytes(source)
-    shutil.copyfile(Path(__file__).with_name('mac_mpw_guest.py'), work/'guest.py')
-    command = ['/usr/bin/env', '-i', 'PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'LANG=C',
-               '/usr/bin/unshare', '--mount', '--propagation', 'private', '--net',
-               '--pid', '--fork', '/usr/bin/python3', '-I', '-B', 'guest.py']
-    if os.name == 'nt':
-        command = ['wsl.exe', '--exec', *command]
-    subprocess.run(command, cwd=work, check=True, timeout=120)
-    return (work/'helpers.o').read_bytes()
+    obj = compile_unit(kit, 'helpers', source, SOURCE, 249032)
+    (work/'helpers.o').write_bytes(obj)
+    return obj
 
 
 # Pin linked Interface323.o bytes separately, without adding them to
@@ -3496,7 +3484,7 @@ def helper_source(resources):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument('--kit', type=Path, help='Build in an offline, disposable WSL guest')
+    mode.add_argument('--kit', type=Path, help='Build with MPW C on the simulated Mac')
     mode.add_argument('--object', type=Path, help='Static comparison without running a compiler')
     parser.add_argument('--output-dir', type=Path, default=ROOT/'a/mpw')
     parser.add_argument('--fork', type=Path,

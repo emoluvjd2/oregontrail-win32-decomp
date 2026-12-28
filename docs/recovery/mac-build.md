@@ -26,15 +26,13 @@ copy and whether the extraction tool added an AppleDouble or MacBinary wrapper.
    that Make will use. The commands below use versions tested with this build.
    Unicorn is required for the [list definition](#building-the-list-definition)
    even when the optional behavior checks are off.
-2. Prepare a [WSL 2 Linux distribution](mac-mpw-2026-12-14.md#rebuild) with
-   `/usr/bin/python3`, `mount` and `unshare`. The guest needs permission to
-   create private mount, network and process namespaces, mount a temporary
-   filesystem and drop privileges. The build invokes the default WSL
-   distribution with `wsl.exe --exec` and runs the compiler offline.
+2. Install MinGW-w64, which supplies GNU Make and `gcc`. The first Mac build
+   compiles a small [simulated Mac](../../tools/period/mac/native/README.md) that runs
+   Apple's tools on Windows. It needs no Go, WSL or Macintosh ROM.
 3. Prepare the three folders below. The kit files go directly in their
    respective folders. Use a fork-aware extractor for the Apple tools.
    Preserve the original bytes of every header and library, including line
-   endings. The [guest](../../tools/otmatch/mac_mpw_guest.py) checks the
+   endings. The [compiler driver](../../tools/otmatch/mac_mpw_guest.py) checks the
    input hashes before compiling.
 
 ```powershell
@@ -43,13 +41,13 @@ python -m pip install capstone==5.0.7 unicorn==2.1.4
 
 | Make setting | Required for the complete reference fork |
 | --- | --- |
-| `MPW_KIT` | The [MPW 3.2.3 kit](mac-mpw-2026-12-14.md#build-inputs) including MPW C **3.2.4** as `C.rsrc`, its 36 headers, `ToolServer.rsrc`, `mps-runner` and `mps-nearest`. Include [both forks of Asm 3.2.2](mac-callbacks.md#building-the-entries) as `Asm.data` and `Asm.rsrc`. |
-| `MPW_CONTROLS` | A [separate MPW 3.1 kit](#the-three-control-manager-resources) with its own `C.rsrc`, its six control headers, and copies of `mps-runner` and `ToolServer.rsrc`. |
+| `MPW_KIT` | The [MPW 3.2.3 kit](mac-mpw-2026-12-14.md#build-inputs) including MPW C **3.2.4** as `C.rsrc`, its 36 headers, and `ToolServer.rsrc`. Include [both forks of Asm 3.2.2](mac-callbacks.md#building-the-entries) as `Asm.data` and `Asm.rsrc`. |
+| `MPW_CONTROLS` | A [separate MPW 3.1 kit](#the-three-control-manager-resources) with its own `C.rsrc`, its six control headers, and a copy of `ToolServer.rsrc`. |
 | `MPW_LIBS` | The [five library data forks](mac-runtime.md#reproduce-the-build) named `Runtime323.o`, `Interface323.o`, `CInterface310.o`, `Runtime310.o` and `Interface310.o`, plus [MacApp 3.0.1](#building-the-list-definition) as `MacApp.lib`. |
 
 The two compilers have the same local filename. Keep them in separate
-directories. The [runner instructions](mac-mpw-2026-12-14.md#build-inputs)
-explain how to build the two versions of the MPW emulator.
+directories. Older kits may also hold `mps-runner`, `mps-nearest` or `mps-link`.
+Nothing uses those files now.
 
 ## Build and verify
 
@@ -69,7 +67,7 @@ program resources. The project linker produces the application layout.
 Apple Link and Rez are optional cross-checks.
 
 For an inspection build, omit `MAC_REQUIRE_COMPLETE=1`. You still need
-the application input, WSL and the C portion of `MPW_KIT`. You may omit both
+the application input and the C portion of `MPW_KIT`. You may omit both
 Asm forks, leave `MPW_CONTROLS` empty or omit `MacApp.lib`. If you leave
 `MPW_LIBS` empty, leave `MPW_CONTROLS` and `MPW_LINK_KIT` empty as well.
 The build validates the supplied files in either mode. A partial result
@@ -159,11 +157,10 @@ To run the independent Apple compiler check, place the 94,132-byte
 resource fork of Rez 3.2.1 from the MPW 3.2.3 tools directory in
 `MPW_KIT` as `Rez.rsrc`. Its SHA-256 is
 `1763f2a2123af756bfe9f8418d688dad43632041680903b636f3908f21ea2ee5`.
-The same offline guest runs the unmodified mps runner and ToolServer.
-Only the statements and files for complete program resources enter the
-guest. With all kits present Rez accepts 28 resources and reproduces all
-191,944 bytes with the expected IDs, flags, names and order. The guest
-dump stays in a temporary directory. The verified application map and
+The simulated Mac runs it with only the statements and files for complete
+program resources. With all kits present Rez accepts 28 resources and
+reproduces all 191,944 bytes with the expected IDs, flags, names and order.
+Its output stays in a temporary folder. The verified application map and
 resource counts are the same without Rez.
 
 ## Data read from the supplied CD
@@ -260,7 +257,7 @@ separate intervals in the link map.
 
 ## Compiler evidence
 
-The [game](mac-mpw-2026-12-14.md) and [A5 declarations](mac-runtime.md) use MPW C 3.2.4 with `-mbg off`. The [control definitions](../../src/otmac/controls.c) use MPW C 3.1 with `-mbg on`. The two toolchains came from different SDK releases. Both use ToolServer. The game uses the [extended rounding change](../../tools/otmatch/prepare_mps.py) to the mps emulator. The palette conversion unit and control definitions retain the unmodified runner. Header versions matter. For example, the MPW 3.1 OSUtils.h version of SetCurrentA5 returns the saved A5 on the stack, matching the Index control.
+The [game](mac-mpw-2026-12-14.md) and [A5 declarations](mac-runtime.md) use MPW C 3.2.4 with `-mbg off`. The [control definitions](../../src/otmac/controls.c) use MPW C 3.1 with `-mbg on`. The two toolchains came from different SDK releases. Both use ToolServer. The game uses the [extended rounding change](https://github.com/emoluvjd2/oregontrail-win32-decomp/blob/215e7bcb0476781c56a45d0571ece1de9b7c4673/tools/otmatch/prepare_mps.py) to the mps emulator. The palette conversion unit and control definitions retain the unmodified runner. Header versions matter. For example, the MPW 3.1 OSUtils.h version of SetCurrentA5 returns the saved A5 on the stack, matching the Index control.
 
 ### Earlier compiler comparisons
 
@@ -352,51 +349,18 @@ us whether an optimizer or a programmer chose them.
 ## Checking the objects with Apple Link
 
 The [Apple Link comparison](../../tools/otmatch/check_mac_apple_link.py)
-runs Apple's MPW Link 3.2.3 in the isolated guest. It checks the actual
+runs Apple's MPW Link 3.2.3 on the simulated Mac. It checks the actual
 MPW objects, without any substitutes for missing functions. The default
 comparison cross-checks the full kit build against the verified link
 map. In a partial build it checks every unresolved caller and callee.
 The comparison contributes no game bytes.
 
-The stock mps runner stops on the Macintosh Memory Manager's MaxBlock
-trap. For the Link comparison, give MaxBlock the same allocator limit
-as CompactMem. Start with a separate clean copy of the
-[pinned mps source](mac-mpw-2026-12-14.md#build-inputs), before the
-decimal rounding change. With `GOROOT` pointing to the Go 1.19.13 kit,
-run these commands from the parent of the `mps` folder on Linux.
-The script duplicates the CompactMem handler entry and assigns the
-new entry to the MaxBlock trap. It checks both source hashes before
-writing the local change.
-
-```sh
-python3 - <<'PY'
-from hashlib import sha256
-from pathlib import Path
-
-path = Path('mps/main.go')
-source = path.read_bytes()
-if sha256(source).hexdigest() != '54de162e8b644d3827932dd15b19c8d0d0140c42f4958db68a5d084efa69ce4e':
-    raise SystemExit('Expected a clean copy of the pinned main.go')
-lines = source.splitlines(keepends=True)
-index, = (i for i, line in enumerate(lines) if b'tCompactMem' in line)
-entry = lines[index].replace(b'0x4c', b'0x61').replace(b'_CompactMem', b'_MaxBlock')
-lines.insert(index + 1, entry)
-updated = b''.join(lines)
-if sha256(updated).hexdigest() != 'f9d0ac2ee11e419c5b086fecd74c1a68243262a697057e0a0c13ffd2c134aa3f':
-    raise SystemExit('Unexpected MaxBlock change')
-path.write_bytes(updated)
-PY
-(cd mps && CGO_ENABLED=0 GOPROXY=off "$GOROOT/bin/go" build -trimpath -buildvcs=false -o ../mps-link .)
-sha256sum mps-link
-```
-
-Put these four files in the comparison kit. The two Link forks come
+Put these three files in the comparison kit. The two Link forks come
 from E.T.O. 13, MPW 3.2.3, MPW, Tools, Link. The compiler kit already
 contains the ToolServer resource fork.
 
 | File | SHA-256 |
 | --- | --- |
-| mps-link | `5a2ec42708880e85a8ed274e0ed2df705df92f3934acb0e8a9c9a0233aeca4b1` |
 | Link.data | `08b81a717610c1011d4f5206da366aadab4b84deaae411e2fb55d125022abb06` |
 | Link.rsrc | `8c727f5c7352c4a5f675e9385054f82ac69f8df3c8e55c37b3077cf52d610cb0` |
 | ToolServer.rsrc | `cead3a66ad0528c8770d7087a2b806556455102f08ff42194bf7d7ddbef5b16c` |
@@ -481,9 +445,9 @@ links add no bytes to the coverage figure.
 
 ## The three Control Manager resources
 
-Use the [Apple MPW 3.0 and 3.1 CD](https://archive.org/details/apple-mac-mpw-3.0-3.1). Set `MPW_CONTROLS` to a separate folder containing the files below, without subdirectories. The [guest](../../tools/otmatch/mac_mpw_guest.py) checks each SHA-256 before invoking the compiler.
+Use the [Apple MPW 3.0 and 3.1 CD](https://archive.org/details/apple-mac-mpw-3.0-3.1). Set `MPW_CONTROLS` to a separate folder containing the files below, without subdirectories. The [compiler driver](../../tools/otmatch/mac_mpw_guest.py) checks each SHA-256 before invoking the compiler.
 
-* Copy the same `mps-runner` and `ToolServer.rsrc` used for the main game.
+* Copy the same `ToolServer.rsrc` used for the main game.
 * Export the **resource fork** of `MPW 3.1:Tools:C` as `C.rsrc`. Its SHA-256 is `555cf3b2979a92829fa93e5d68f5ac856cb6af3c25f7f008935e2379d402f923`.
 * Export unmodified data forks of `Types.h`, `Quickdraw.h`, `Controls.h`, `Memory.h`, `OSUtils.h` and `Resources.h` from `MPW 3.1:Interfaces:CIncludes`. Preserve their Mac line endings.
 * In `MPW_LIBS` put the [five runtime library data forks](mac-runtime.md) from MPW 3.1 and 3.2.3. The compiler kit and library folder serve separate purposes.
@@ -510,7 +474,7 @@ modules and all relocations were unchanged.
 
 With `MPW_CONTROLS`, `MPW_LIBS` and `MPW_LINK_KIT` set, the optional
 check links the same compiler object twice using the 3.1 libraries.
-The following commands show the inputs as named in the isolated guest.
+The following commands show the inputs as named on the simulated Mac.
 
 ```text
 Link -rt CDEF=8 -m PAGECDEF -d -sg Page -map -o Page controls.o Runtime310.o Interface310.o
@@ -537,7 +501,7 @@ remove the two global data definitions. It verifies that the five
 procedures keep their complete content and relocations. Only dictionary
 indices change. The [project's bitmap object writer](../../tools/otmatch/check_mac_controls.py)
 takes the compiled C arrays and supplies the same bytes under the same
-names in the movable segment. It emits no instructions. The guest runs
+names in the movable segment. It emits no instructions. The comparison runs
 
 ```text
 Lib -dm buttonUp,buttonDown -o procedures.o controls.o

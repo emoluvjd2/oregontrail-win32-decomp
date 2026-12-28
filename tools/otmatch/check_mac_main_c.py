@@ -418,7 +418,7 @@ def main():
     run = Path(tempfile.mkdtemp(prefix='main-', dir=args.output_dir.resolve()))
     print(run, flush=True)
     if args.kit:
-        obj = compile_unit(run, args.kit, UNIT, source, SOURCE, OBJECT_SIZE)
+        obj = compile_unit(args.kit, UNIT, source, SOURCE, OBJECT_SIZE)
     else:
         obj = args.object.read_bytes()
     check_pin(obj, OBJECT, 'object')

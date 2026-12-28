@@ -387,7 +387,7 @@ def main():
         if args.model_kit:
             from mac_mpw_guest import compile_unit
             args.model_dir.mkdir(parents=True)
-            obj = compile_unit(args.model_dir, args.model_kit, 'callbacks', source, MODEL_SOURCE, 390)
+            obj = compile_unit(args.model_kit, 'callbacks', source, MODEL_SOURCE, 390)
         else:
             obj = args.model_object.read_bytes()
         compare_model(raw, resources, obj, library, args.self_test)

@@ -1,25 +1,21 @@
 """Check symbol resolution and linked Mac resources with Apple MPW Link.
 
-Runs the Apple tools in an isolated guest. Never supplies the disc image.
+Runs the Apple tools on the simulated Mac. Never supplies the disc image.
 """
 import argparse
 from collections import Counter
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import re
 import shutil
 import struct
-import subprocess
-import sys
 import tempfile
 
 
 LINK = {
     'Link.data': '08b81a717610c1011d4f5206da366aadab4b84deaae411e2fb55d125022abb06',
     'Link.rsrc': '8c727f5c7352c4a5f675e9385054f82ac69f8df3c8e55c37b3077cf52d610cb0',
-    'mps-link': '5a2ec42708880e85a8ed274e0ed2df705df92f3934acb0e8a9c9a0233aeca4b1',
 }
 LIB = {
     'Lib.data': 'deb7009c54157fd0d7a6470ccf97294e5f056133495e292e6cbb7646f2d8fec1',
@@ -45,36 +41,20 @@ def check(ok, message):
         raise ValueError(message)
 
 
-def guest(pins, routines):
-    """Use the same private filesystem, network namespace and limits as MPW C."""
-    import runpy
-
-    check(sys.platform == 'linux' and os.getpid() == 1 and os.getuid() == 0,
-          'Expected disposable MPW namespace')
-    check(not Path('/proc/net/route').read_text().splitlines()[1:], 'Unexpected network route')
-    isolate = runpy.run_path('mac_mpw_guest.py')['isolate']
-    files = {name: Path(name).read_bytes() for name in pins}
+def link(work, pins, routines):
+    """Link every comparison in a temporary folder and copy back its map and resources."""
+    files = {name: (work/name).read_bytes() for name in pins}
     check(all(sha256(data).hexdigest() == pins[name] for name, data in files.items()),
           'Changed Apple Link inputs')
-    root = Path('guest')
-    root.mkdir()
-    subprocess.run(['mount', '-t', 'tmpfs', '-o', 'mode=755,size=64m,nosuid,nodev',
-                    'tmpfs', 'guest'], check=True)
+    # The Apple tools need a short path. See compile_unit.
+    with tempfile.TemporaryDirectory(prefix='mpw-') as folder:
+        link_all(work, Path(folder), files, routines)
 
-    def put(name, data, mode=0o444):
-        path = root/name
-        path.parent.mkdir(exist_ok=True, parents=True)
-        path.write_bytes(data)
-        path.chmod(mode)
 
-    put('mps', files['mps-link'], 0o555)
-    programs = [('Link', b'MPSTMPS '), ('ToolServer', b'APPLMPSX')]
-    if 'Lib.rsrc' in files:
-        programs.append(('Lib', b'MPSTMPS '))
-    for name, info in programs:
-        put('MPW/'+name, files.get(name+'.data', b''))
-        put('MPW/RESOURCE.FRK/'+name, files[name+'.rsrc'])
-        put('MPW/FINDER.DAT/'+name, info+bytes(8))
+def link_all(work, root, files, routines):
+    from mac_mpw_guest import put, put_tools, run_mpw
+
+    put_tools(root, files, 'Link', 'ToolServer', *(['Lib'] if 'Lib.rsrc' in files else []))
     # The exact callbacks belong to both links. Only the experimental
     # fallback needs the C wrappers and their SDK helper in LAP.o.
     base = BASE + (('entries.o',) if 'entries.o' in files else ())
@@ -103,26 +83,18 @@ def guest(pins, routines):
                       if mode != 'Picture' or 'Lib.rsrc' in files})
     for name in files:
         if name.endswith('.o'):
-            put('work/'+name, files[name])
-            put('work/FINDER.DAT/'+name, b'OBJ MPS '+bytes(8))
-    for name in ('tmp', 'work', 'work/FINDER.DAT', 'work/RESOURCE.FRK'):
-        (root/name).mkdir(exist_ok=True)
-        os.chown(root/name, 65534, 65534)
-    env = dict(PATH='', HOME='/work', MPW='/MPW', TMPDIR='/tmp', GOMAXPROCS='2', LANG='C')
+            put(root, 'work/'+name, files[name], b'OBJ MPS ')
+
     def extract(source, symbols, target, size, digest):
         # Remove only data definitions. Apple Lib retains the compiled
         # procedures and all symbolic references to the named arrays.
-        result = subprocess.run(
-            ['/mps', 'FS:MPW:Lib', '-dm', symbols, '-o', target, source],
-            env=env, preexec_fn=isolate, stdin=subprocess.DEVNULL,
-            capture_output=True, check=True, timeout=30)
+        printed, errors = run_mpw(root, 'FS:MPW:Lib', '-dm', symbols, '-o', target, source, nearest=True)
         output = root/'work'/target
-        check(not result.stderr and not result.stdout and output.is_file()
-              and not output.is_symlink() and output.stat().st_size == size,
+        check(not errors and not printed and output.is_file() and output.stat().st_size == size,
               f'Unexpected Apple Lib extraction from {source}')
         body = output.read_bytes()
         check(sha256(body).hexdigest() == digest, f'Unexpected Apple Lib output {target}')
-        Path(target).write_bytes(body)
+        (work/target).write_bytes(body)
 
     if 'Picture' in modes:
         extract('controls.o', 'buttonUp,buttonDown', 'procedures.o', 3970,
@@ -144,13 +116,10 @@ def guest(pins, routines):
             flags = ['-t', 'APPL', '-c', 'Prbe', '-msg', 'multiple']
             if probe:
                 flags.append('-f')
-        result = subprocess.run(
-            ['/mps', 'FS:MPW:Link', *flags, '-map', '-o', mode, *objects],
-            env=env, preexec_fn=isolate, stdin=subprocess.DEVNULL,
-            capture_output=True, check=True, timeout=30)
+        printed, errors = run_mpw(root, 'FS:MPW:Link', *flags, '-map', '-o', mode, *objects, nearest=True)
         # mps can return zero even when Link reports errors. Check both
         # the processed file list and the complete diagnostic stream.
-        loaded = re.findall(rb'File:\s+\d+ "([^"]+)"', result.stdout)
+        loaded = re.findall(rb'File:\s+\d+ "([^"]+)"', printed)
         check(loaded == [s.encode('ascii') for s in objects], 'Incomplete Link input map')
         if probe or mode in CONTROL_LINKS or mode in DECODERS or mode in routines:
             # The diagnostic entry point is deliberately first. No game
@@ -159,23 +128,23 @@ def guest(pins, routines):
                 '### While reading file "game.o"',
                 '### FS:MPW:Link: Warning: Duplicate symbol definition, ignored. (Error 21) main',
                 '#   defined in file: "layout.o"']
-            check(result.stderr.decode('ascii').splitlines() == warnings,
+            check(errors.decode('ascii').splitlines() == warnings,
                   f'Unexpected Apple Link diagnostics for {mode}')
             dump = root/'work'/(mode+'.rdump')
-            check(dump.is_file() and not dump.is_symlink() and dump.stat().st_size < 100000,
+            check(dump.is_file() and dump.stat().st_size < 100000,
                   'Invalid Link output')
-            Path(mode+'.map').write_bytes(result.stdout)
-            Path(mode+'.rdump').write_bytes(dump.read_bytes())
+            (work/(mode+'.map')).write_bytes(printed)
+            (work/(mode+'.rdump')).write_bytes(dump.read_bytes())
         else:
-            Path(mode+'.log').write_bytes(result.stderr)
+            (work/(mode+'.log')).write_bytes(errors)
             # When all imports resolve, mps returns an APPL resource dump.
-            # Keep this diagnostic link in the temporary guest workspace.
+            # Keep this diagnostic link in the temporary folder.
             dump = root/'work'/(mode+'.rdump')
             if dump.is_file() and dump.stat().st_size:
-                check(not dump.is_symlink() and dump.stat().st_size < 2 << 20,
+                check(dump.stat().st_size < 2 << 20,
                       'Invalid application dump')
-                Path(mode+'.map').write_bytes(result.stdout)
-                Path(mode+'.rdump').write_bytes(dump.read_bytes())
+                (work/(mode+'.map')).write_bytes(printed)
+                (work/(mode+'.rdump')).write_bytes(dump.read_bytes())
 
 
 def diagnostics(text, lap=False, *, complete=False):
@@ -268,9 +237,10 @@ def layout_records(game, palette):
 
 
 def read_resource(dump, kind, number, name, attributes='purgeable'):
-    """Read only hex columns of the requested resource from an mps dump."""
+    """Read only hex columns of the requested resource from a listing in Rez format."""
     lines = dump.splitlines()
-    tag = f'data \'{kind}\' ({number}, "{name}", {attributes}) {{'
+    title = f'"{name}", ' if name else ''
+    tag = f"data '{kind}' ({number}, {title}{attributes}) {{"
     check(lines.count(tag) == 1, f'Expected one Apple Link {kind} {number}')
     data = bytearray()
     for line in lines[lines.index(tag)+1:]:
@@ -464,7 +434,7 @@ def run(build, kit, libraries, animator, layout_kit, callbacks=None, routines_di
     from check_mac_a5 import DATA_OBJECT
     from check_mac_mpw import OBJECTS, read_object, segment_constants
     from check_mac_mpw_game import OBJECT
-    from mac_mpw_guest import KIT, remove_work_directory
+    from mac_mpw_guest import KIT
     import mac_pixel_tables
 
     game, = build.glob('mpw-*/helpers.o')
@@ -543,19 +513,10 @@ def run(build, kit, libraries, animator, layout_kit, callbacks=None, routines_di
             records = layout_records((work/'game.o').read_bytes(), (work/'palette.o').read_bytes())
             source = layout_source(records)
             source_pin = '98b33e210d9d9add328306685f8e346b45fdf9fd904e49737f7b2c1c66d2b211'
-            layout = compile_unit(work, layout_kit, 'layout', source, source_pin, 25418)
+            layout = compile_unit(layout_kit, 'layout', source, source_pin, 25418)
             pins['layout.o'] = '8dc2d0bc084d9250b0d08db7067788d5a14458807500c78ff880269b17be4b27'
             (work/'layout.o').write_bytes(layout)
-        shutil.copyfile(Path(__file__).with_name('mac_mpw_guest.py'), work/'mac_mpw_guest.py')
-        shutil.copyfile(__file__, work/'link.py')
-        (work/'launch.py').write_text(
-            f"import runpy\nrunpy.run_path('link.py')['guest']({pins!r}, {routines!r})\n", encoding='ascii')
-        command = ['/usr/bin/env', '-i', 'PATH=/usr/bin:/bin:/usr/sbin:/sbin', 'LANG=C',
-                   '/usr/bin/unshare', '--mount', '--propagation', 'private', '--net',
-                   '--pid', '--fork', '/usr/bin/python3', '-I', '-B', 'launch.py']
-        if os.name == 'nt':
-            command = ['wsl.exe', '--exec', *command]
-        subprocess.run(command, cwd=work, check=True, timeout=180)
+        link(work, pins, routines)
         unresolved = {r['name']: r['references'] for r in ledger['missing_bodies']}
         check(len(unresolved) == len(ledger['missing_bodies']), 'Duplicate missing symbol')
         calls = Counter((symbol, m['name']) for m in read_object((work/'game.o').read_bytes())
@@ -611,7 +572,7 @@ def run(build, kit, libraries, animator, layout_kit, callbacks=None, routines_di
                 print(f'Apple Link verified {name} (CDEF {number}), {len(native):,} bytes.')
         print('Apple Link checks only. No application saved or match credit added.')
     finally:
-        remove_work_directory(work)
+        shutil.rmtree(work)
 
 
 if __name__ == '__main__':

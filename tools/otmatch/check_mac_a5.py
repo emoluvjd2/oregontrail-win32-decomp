@@ -61,7 +61,7 @@ def palette_source(world):
 def application_data(directory, kit, data_object, world):
     source = palette_source(world)
     raw = data_object.read_bytes() if data_object else compile_unit(
-        directory, kit, 'application_data', source, DATA_SOURCE, 500)
+        kit, 'application_data', source, DATA_SOURCE, 500)
     modules = palette_modules(raw)
     if directory:
         (directory/'application_data.o').write_bytes(raw)

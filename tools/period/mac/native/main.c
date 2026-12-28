@@ -229,6 +229,10 @@ int main(void) {
         return 0;
     }
     if (count < 2 && is_tool_server()) fail("usage: mps tool [argument ...]");
+    // MPW C writes wrong code without a message if the paths of its headers are
+    // too long. The first failure came with a folder of 119 characters.
+    const char *mpw = environment("MPW");
+    if (mpw && strlen(mpw) > 104) fail("%s is too long. Set TEMP to a folder with a shorter path", mpw);
 
     mem = VirtualAlloc(0, MEMORY_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);
     if (!mem) fail("not enough memory for the simulated Mac");

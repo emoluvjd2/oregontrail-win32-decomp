@@ -17,7 +17,7 @@ OBJECT = '46843056fe54c84b339245f6749b9e288fe599a00db32b8f7b03e8d22f4c3b64'
 
 def build(directory, kit):
     source = (ROOT/'src/otmac/pixel_tables.c').read_bytes().replace(b'\r\n', b'\n')
-    raw = compile_unit(directory, kit, 'pixel_tables', source, SOURCE, 2300)
+    raw = compile_unit(kit, 'pixel_tables', source, SOURCE, 2300)
     require(sha256(raw).hexdigest() == OBJECT, 'Unexpected compiled pixel tables')
     path = directory/'pixel_tables.o'
     path.write_bytes(raw)

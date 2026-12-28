@@ -70,7 +70,7 @@ def build(root, kit):
     objects = {}
     for name, (pin, size) in SOURCES.items():
         source = historical_template(f'{name}.a')
-        objects[name+'.o'] = compile_unit(directory, kit, name, source, pin, size)
+        objects[name+'.o'] = compile_unit(kit, name, source, pin, size)
     modules(objects)
     for filename, raw in objects.items():
         (directory/filename).write_bytes(raw)

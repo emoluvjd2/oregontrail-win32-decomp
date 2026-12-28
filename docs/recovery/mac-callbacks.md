@@ -51,8 +51,8 @@ segments and one through the loader slot for ProcessConfigRequest.
 The three bodies add 78 verified bytes and finish Model (CODE 17).
 
 Place both forks of Asm from the MPW 3.2.3 tools directory in
-`MPW_KIT`. The guest uses the unmodified mps runner and ToolServer
-already in the kit. Preserve each fork as raw binary data.
+`MPW_KIT`. The simulated Mac also uses the ToolServer already in
+the kit. Preserve each fork as raw binary data.
 
 | File | Bytes | SHA-256 |
 | --- | ---: | --- |

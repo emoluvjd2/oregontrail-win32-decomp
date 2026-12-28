@@ -74,7 +74,7 @@ def trial(directory, kit, profile, targets):
     for name, size in zip(UNITS, SIZES[profile], strict=True):
         source_pin, object_pin = UNITS[name]
         source = (ROOT/'src/otmac/experimental'/f'{name}.c').read_bytes().replace(b'\r\n', b'\n')
-        raw = compile_unit(directory, kit, name, source, source_pin, size, profile=profile)
+        raw = compile_unit(kit, name, source, source_pin, size, profile=profile)
         hashes[name] = sha256(raw).hexdigest()
         if profile in ('default', 'near'):
             require(hashes[name] == object_pin, f'Changed control object for {name}')

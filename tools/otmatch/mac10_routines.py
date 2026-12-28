@@ -48,7 +48,7 @@ def build(root, kit):
     objects = {}
     for unit, (pin, size, _) in SOURCES.items():
         source = historical_template(f'{unit}.a', 'otmac10')
-        raw = compile_unit(directory, kit, 'floppy_'+unit, source, pin, size)
+        raw = compile_unit(kit, 'floppy_'+unit, source, pin, size)
         (directory/f'{unit}.o').write_bytes(raw)
         objects[unit] = raw
     return objects, entries.read_bytes(), tables.read_bytes()

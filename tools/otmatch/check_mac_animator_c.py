@@ -25,7 +25,7 @@ from mac_mpw_guest import compile_unit
 from mac_pixel_flow import animator_jumps
 
 
-SOURCE = '59b357c266499ad8c048a3a297a2efbaf7d296cd439ebc41c650588e9241c3b7'
+SOURCE = 'dd5c64c5bb20c7ba0d6c587a3f9e6d09e484396dc5b319e21cfbfa256fab0f25'
 OBJECT = '0af6cd27c35bb0e92b0354a857ec14d4825dd15e36b9baee96d4d411130ffa55'
 OUTPUT = '2fee62a9749d18829c5ff03acd751476130620554e3961844ce444c4793052e1'
 ROW_SOURCE = '102c68587d34bf94695b2fba5f65d443fdfe492dfcfca108bd77d76f76389ddd'
@@ -642,7 +642,7 @@ def check_row_controls(code, obj):
 def row_comparison(code, run, kit, obj_path, self_test):
     source = (ROOT/'src/otmac/experimental/row_operations.c').read_bytes().replace(b'\r\n', b'\n')
     check_pin(source, ROW_SOURCE, 'row source')
-    obj = (compile_unit(run, kit, 'row_operations', source, ROW_SOURCE, 4758)
+    obj = (compile_unit(kit, 'row_operations', source, ROW_SOURCE, 4758)
            if kit else obj_path.read_bytes())
     check_pin(obj, ROW_OBJECT, 'row object')
     results = compare_pixel_rows(code, obj)
@@ -698,7 +698,7 @@ def main():
     run = Path(tempfile.mkdtemp(prefix='animator-', dir=args.output_dir.resolve()))
     print(run, flush=True)
     if args.kit:
-        obj = compile_unit(run, args.kit, UNIT, source, SOURCE, 2410)
+        obj = compile_unit(args.kit, UNIT, source, SOURCE, 2410)
     else:
         obj = args.object.read_bytes()
     check_pin(obj, OBJECT, 'object')
