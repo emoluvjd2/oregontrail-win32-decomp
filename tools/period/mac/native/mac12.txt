@@ -1,0 +1,28 @@
+# The Mac that saved diskette 1.2. It ran System 7.
+
+# Disk cache. The new application's first block reuses a buffer that last held
+# this block of Finder 7.0. The copy on the diskette 1.0 disk supplies it.
+reused file     = RESOURCE.FRK/Finder
+reused offset   = 0x2e000
+
+# System 7 leaves the end of the folder's number beside the file's name.
+# The game was at the top level of its disk, which is folder 2.
+folder number   = 2
+
+# The rest is not measured. An unidentified editor saved the finished game.
+# These two values are fitted to the original diskette. They give the files
+# already open and the place of the editor's own resource map.
+open files      = 42
+editor map      = 0xf89f04
+
+# The editor had let go of these before it saved the game.
+released types  = DLOG DITL ALRT WIND CODE
+
+# COPIED from the original diskette, because nothing else supplies them. The
+# free slots the editor had, next one first, counted from its resource map.
+# The game's saved addresses follow directly from this list. A question mark
+# is a slot that left no trace, because the editor released its resource.
+free slots      = -428 -427 -30 -384 -366 -367 -368 ? ? ?
+free slots      = -364 -373 -374 ? ? ? ? -379 -380 -381
+free slots      = -383 -382 -378 -15190 -365 -391 -390 -386 -392 -385
+free slots      = -28 -394 -396 -397 -398 -399 -400 -401 ?

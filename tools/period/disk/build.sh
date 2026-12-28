@@ -1,26 +1,12 @@
 #!/usr/bin/env bash
 # Build the 68K diskette game objects, CODE and CDEF resources with Apple tools.
-# Run at the repository root in WSL. The guest can see only its RAM disk.
+# Run at the repository root in Git Bash.
 set -euo pipefail
 export LC_ALL=C
 umask 077
-if [[ $(uname -s) == Linux && $$ != 1 ]]; then
-    exec env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/unshare \
-        --mount --propagation private --net --pid --fork /bin/bash "$0" "$@"
-fi
-update_version=0
-system_fork=
-startup_disk=
-se=
-shell_kit=
 state_file=
 if [[ ${1:-} == --state ]]; then state_file=${2:?Missing settings for the simulated Mac}; shift 2; fi
-if [[ ${1:-} == --shell ]]; then shell_kit=${2:?Missing SE and MPW Shell kit}; shift 2; fi
-if [[ ${1:-} == --se ]]; then se=${2:?Missing Macintosh SE kit}; shift 2; fi
-if [[ ${1:-} == --startup ]]; then startup_disk=${2:?Missing System Startup disk image}; shift 2; fi
-if [[ ${1:-} == --version ]]; then update_version=1; shift; fi
-if [[ ${1:-} == --system ]]; then system_fork=${2:?Missing System resource fork}; shift 2; fi
-if [[ $# -lt 7 || $# -gt 8 || -z $4 || -z $5 ]]; then
+if [[ $# != 7 || -z $4 || -z $5 ]]; then
     echo 'Expected MPW_KIT, MPW_LIBS, MPW_CONTROLS, MPW_LINK_KIT, prepared inputs, output directory and edition' >&2
     exit 2
 fi
@@ -31,66 +17,7 @@ controls=$(host "$3")
 link=$(host "$4")
 assets=$(host "$5")
 output=$(host "$6")
-plus=
-if [[ $# == 8 ]]; then plus=$(host "$8"); fi
 if [[ -n $state_file ]]; then use_state "$state_file"; fi
-if [[ -n $state && $startup_disk$se$shell_kit$system_fork != '' ]]; then
-    echo 'MPW_STATE replaces the Macintosh system software. Omit its options.' >&2
-    exit 2
-fi
-if [[ -n $shell_kit ]]; then
-    if [[ -n $startup_disk$system_fork || $update_version != 0 ]]; then
-        echo 'MPW Shell uses its own System disk and version tools.' >&2
-        exit 2
-    fi
-    if [[ $7 == mac10 && -z $se ]]; then
-        echo 'Set MPW_SE for registration after the first diskette build.' >&2
-        exit 2
-    fi
-    shell_kit=$(host "$shell_kit")
-    source tools/period/mac/se/shell.sh
-    check_shell_kit "$7"
-    # For the demo, a second Macintosh can install the final registration.
-    # The two diskettes finish on the SE.
-    if [[ $7 != mac13 ]]; then plus=; fi
-fi
-if (( update_version )) || [[ -n $system_fork ]]; then
-    if [[ $7 != mac12 || -z $plus ]]; then
-        echo 'The diskette version and System options require mac12 with MPW_PLUS' >&2
-        exit 2
-    fi
-    if [[ -n $system_fork ]]; then system_fork=$(host "$system_fork"); fi
-fi
-if [[ -n $se ]]; then
-    if [[ $7 != mac10 || -z $plus$shell_kit || -n $startup_disk ]]; then
-        echo 'The SE requires mac10 and MPW_PLUS or MPW_SHELL. Omit MPW_STARTUP.' >&2
-        exit 2
-    fi
-    se=$(host "$se")
-    # The registration Mac can differ from the one running MPW Shell.
-    if [[ -f $se/be06e171.rom ]]; then
-        registration_model=macsefd
-        check bb0cb4786e2e004b701dda9bec475598bc82a4f27eb7b11e6b78dfcee1434f71 "$se/be06e171.rom"
-    else
-        registration_model=macse
-        check 0dea05180e66fddb5f5577c89418de31b97e2d9dc6affe84871b031df8245487 "$se/macse.rom"
-    fi
-    if [[ ! -x $se/transfer || ! -x $se/emulator/mame || ! -s $se/emulator/plugins/boot.lua ||
-          ! -s $se/System.chd || ! -s $se/Floppy.img || $(stat -c %s "$assets/Finder.dat") != 32 ]]; then
-        echo 'Check the SE kit and prepare the complete Finder information with MAC10_HFS' >&2
-        exit 1
-    fi
-elif [[ -n $startup_disk ]]; then
-    if [[ $7 != mac10 || -z $plus ]]; then
-        echo 'The startup disk requires mac10 with MPW_PLUS' >&2
-        exit 2
-    fi
-    startup_disk=$(host "$startup_disk")
-    check 464ff9b8a55b0a8fe10d394b411f9c753fcd9d477c0d2f1118ce9927b19bee54 "$startup_disk"
-    check_runner mps-first \
-        64e421a8879d3e37745a027af2a3f5595766f38ceba4f98830e301e637691482 \
-        49bd4917188cd6cf6b62f824acea2e2072d3d2467d7c20440794aa8421cadb45
-fi
 tools=$PWD/tools/period/mac
 disk=$PWD/tools/period/disk
 cdsrc=$PWD/src/otmac
@@ -113,23 +40,7 @@ make_guest
 mkdir -p "$guest"/{MPW/{RESOURCE.FRK,FINDER.DAT,Headers/FINDER.DAT},work/{FINDER.DAT,RESOURCE.FRK},tmp}
 cd "$guest"
 chmod 755 . MPW MPW/{RESOURCE.FRK,FINDER.DAT,Headers,Headers/FINDER.DAT}
-guest_owns tmp work work/{FINDER.DAT,RESOURCE.FRK}
-install_plus
-if [[ -n $system_fork ]]; then
-    check eac4b098e279be523570013a84bef621d5e11e4a4386341d2a261a52470bb55e "$system_fork"
-    check_runner mps-system \
-        9331a9bb506f7a564525170b4c5f515db6bbc94b85370b825fe2885ae7ae0dfb \
-        7640d89e91f4dd5a08bff66312efe4853928918ee30e341f143e9a16a9ed9662
-    install -m 555 "$plus/mps-system" .
-    install -m 444 "$system_fork" System.rsrc
-fi
-if (( update_version )); then
-    check 11a068b842885def590ed1a8cb6e587c754a88c19ebd47426878e2db9e957eb6 "$plus/SetVersion.rsrc"
-    install -m 444 "$plus/SetVersion.rsrc" MPW/RESOURCE.FRK/SetVersion
-    install -m 444 /dev/null MPW/SetVersion
-    finder MPW/FINDER.DAT/SetVersion 'MPSTMPS !!!!!!!!'
-fi
-install_runners "$controls"
+install_simulator
 tool "$kit" ToolServer APPLMPSX
 tool "$kit" C 'MPSTMPS '
 tool "$kit" Asm 'MPSTMPS '
@@ -257,9 +168,4 @@ for header in "$kit"/*.h; do
     finder "MPW/Headers/FINDER.DAT/${header##*/}" 'TEXTMPS !!!!!!!!'
 done
 make_list
-if [[ -n $shell_kit ]]; then
-    source "$tools/plus/package.sh"
-    package_in_shell "$7"
-else
-    package ORGN
-fi
+package ORGN

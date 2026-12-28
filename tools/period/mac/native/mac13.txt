@@ -1,0 +1,24 @@
+# The Mac that saved the demo, version 1.3. It ran System 7.
+
+# Disk cache. The new application's first block reuses a buffer that last held
+# this block of Finder 7.0. The copy on the diskette 1.0 disk supplies it.
+reused file     = RESOURCE.FRK/Finder
+reused offset   = 0x2e000
+
+# The rest is not measured. An unidentified editor saved the finished game.
+# These two values are fitted to the original demo. They give the files
+# already open and the place of the editor's own resource map.
+open files      = 86
+editor map      = 0x118fd78
+
+# COPIED from the original demo, because nothing else supplies them. The
+# free slots the editor had, next one first, counted from its resource map.
+# The first 21 saved addresses follow directly from this list.
+free slots      = 2336 2338 2337 2238 2236 2246 2241 2247 2240 2274
+free slots      = 2243 2242 2332 2331 2335 2334 2244 2245 2276 2235
+free slots      = 2333
+
+# The other 19 come from the System 7 dialog that asked for the file. The order
+# in which its window released slots was measured on an emulated IIci. Only
+# the place of the window is fitted, counted the same way.
+dialog slots    = 2328

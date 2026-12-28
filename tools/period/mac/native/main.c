@@ -210,6 +210,8 @@ static void start(int count, char **arguments) {
         const char *command = strrchr(arguments[0], ':');
         if (count > 3 && command && !strcmp(command, ":RemoveResources"))
             remove_resources(arguments[1], arguments[2], count - 3, arguments + 3);
+        if (command && !strcmp(command, ":SaveAgain") && (count == 2 || count == 4))
+            save_again(arguments[1], count == 4 ? arguments[2] : 0, count == 4 ? arguments[3] : 0);
         start_script(count, arguments);
     }
     run(A5_WORLD + offset + 2);
@@ -222,6 +224,10 @@ int main(void) {
     for (int i = 0; i < count; i++) arguments[i] = utf8(wide[i]);
     _setmode(_fileno(stdout), _O_BINARY);
     _setmode(_fileno(stderr), _O_BINARY);
+    if (count == 5 && !strcmp(arguments[1], "--read-disk")) {
+        copy_resource_fork(arguments[2], arguments[3], arguments[4]);
+        return 0;
+    }
     if (count < 2 && is_tool_server()) fail("usage: mps tool [argument ...]");
 
     mem = VirtualAlloc(0, MEMORY_SIZE, MEM_RESERVE | MEM_COMMIT, PAGE_READWRITE);

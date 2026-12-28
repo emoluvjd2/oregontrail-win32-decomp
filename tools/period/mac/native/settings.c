@@ -1,6 +1,6 @@
 // Describe the Mac that saves the application. Each setting is a property
-// of a machine, its open files or its disk cache. A settings file never
-// lists addresses or bytes from a finished game.
+// of a machine, its open files or its disk cache. The one exception is the
+// list of free slots for diskette 1.2 and the demo, copied from the originals.
 #include "mac.h"
 
 #include <stdlib.h>
@@ -11,6 +11,7 @@ static const char *const names[] = {
     "system zone", "system heap", "startup handles", "startup packages",
     "hold from resource", "hold until resource", "reused file", "reused offset",
     "open files", "application end", "application memory",
+    "folder number", "editor map", "free slots", "released types", "dialog slots",
 };
 enum { COUNT = sizeof names / sizeof *names };
 static char *values[COUNT];
@@ -43,7 +44,9 @@ static void read_settings(const char *path) {
         if (value) *value++ = 0;
         int i = value ? name_index(trim(line)) : -1;
         if (i < 0 || !*trim(value)) fail("%s line %d: unknown setting", path, number);
-        values[i] = trim(value);
+        // A long list can continue on another line with the same name.
+        value = trim(value);
+        values[i] = values[i] ? text("%s %s", values[i], value) : value;
     }
 }
 

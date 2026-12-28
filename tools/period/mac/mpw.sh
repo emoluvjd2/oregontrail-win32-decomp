@@ -1,32 +1,16 @@
-# Common helpers for the Macintosh MPW tools. They run in WSL, or directly
-# on Windows with the Bash and GNU awk supplied by Git for Windows.
-windows=0
-case $(uname -s) in MINGW*|MSYS*) windows=1 ;; esac
+# Common helpers for the Macintosh MPW tools. They run on Windows with the
+# Bash and GNU awk supplied by Git for Windows.
 
-# The simulated Mac that runs the tools on Windows. See mac/native.
+# The simulated Mac that runs the tools. See mac/native.
 simulator=$(realpath -m "${MPS:-.}")
-
-# WSL runs the Apple tools as nobody. Windows runs them as the user.
-owner=(-o 65534 -g 65534)
-if (( windows )); then owner=(); fi
 
 # A settings file describes the Mac that saves the application.
 state=
 
 # Convert Make's Windows paths once, on the way in.
-host() {
-    if (( windows )); then cygpath -au "$1"; return; fi
-    case "$1" in
-        [A-Za-z]:*) wslpath -u "$1" ;;
-        *) realpath -m "$1" ;;
-    esac
-}
+host() { cygpath -au "$1"; }
 
 use_state() {
-    if (( !windows )); then
-        echo 'The settings for a simulated Mac work only on Windows, without MPW_WSL=1' >&2
-        exit 2
-    fi
     state=$(host "$1")
     [[ -s $state ]] || { echo "Missing settings $state" >&2; exit 1; }
 }
@@ -35,71 +19,23 @@ check() {
     echo "$1  $2" | sha256sum --check --status || { echo "Unexpected input $2" >&2; exit 1; }
 }
 
-# The Apple tools see one temporary folder. WSL keeps it in a private RAM
-# disk that disappears with the build. Windows removes it at exit.
+# The Apple tools use one temporary folder. The build removes it at exit.
 make_guest() {
-    if (( windows )); then
-        scratch=$(mktemp -d)
-        trap 'cd /; chmod -R u+w "$scratch"; rm -rf "$scratch"' EXIT
-    else
-        scratch=/tmp
-        mount -t tmpfs -o mode=755,size=64m,nosuid,nodev tmpfs "$scratch"
-    fi
+    scratch=$(mktemp -d)
+    trap 'cd /; chmod -R u+w "$scratch"; rm -rf "$scratch"' EXIT
     guest=$scratch/mac
 }
-guest_owns() {
-    if (( !windows )); then chown 65534:65534 "$@"; fi
-}
 
-# WSL uses three builds of mps. One program does their work on Windows.
-install_runners() {
-    local first=$1
-    if (( windows )); then
-        [[ -f $simulator ]] || { echo 'Set MPS to the simulated Mac' >&2; exit 1; }
-        install -m 555 "$simulator" mps.exe
-        return
-    fi
-    check 5cb624c8654079c633546d3916f1980fe6f590e412e0fc40effbb0d7ebdc8ee5 "$first/mps-runner"
-    check 9957c6787e19faf67a72614e3e69c0e12d5f395d79d38fc84117fd1ada7108d6 "$kit/mps-nearest"
-    check 5a2ec42708880e85a8ed274e0ed2df705df92f3934acb0e8a9c9a0233aeca4b1 "$link/mps-link"
-    install -m 555 "$first/mps-runner" "$kit/mps-nearest" "$link/mps-link" .
-}
-
-# The previous Plus kit handles CreateResFile in the host. Use Rez's
-# direct writer there. New kits run the ROM call on the first Rez pass.
-check_runner() {
-    local name=$1 current=$2 previous=$3 digest
-    digest=$(sha256sum < "$plus/$name")
-    digest=${digest%% *}
-    if [[ $digest != "$current" && $digest != "$previous" ]]; then
-        echo "Unexpected emulator $plus/$name" >&2
-        exit 1
-    fi
-    if [[ $name == mps-plus || $name == mps-system ]]; then
-        first_pass=()
-        if [[ $digest == "$current" ]]; then first_pass=(-a); fi
-    fi
-}
-
-# Verify the optional Resource Manager kit before starting MPW.
-install_plus() {
-    [[ -n $plus$state ]] || return 0
+install_simulator() {
+    [[ -f $simulator ]] || { echo 'Set MPS to the simulated Mac' >&2; exit 1; }
+    install -m 555 "$simulator" mps.exe
+    [[ -n $state ]] || return 0
     local metadata="$assets/Finder.dat"
     if [[ ! -f $metadata || -L $metadata || ! $(stat -c %s "$metadata") =~ ^(16|32)$ ]]; then
         echo 'Run prepare again for the Macintosh Finder information' >&2
         exit 1
     fi
-    if [[ -n $state ]]; then
-        tr -d '\r' <"$state" >settings
-        first_pass=(-a)
-        return
-    fi
-    check_runner mps-plus \
-        452e9a3d914a2044ffd840384360097c8aac4625c2113a6707f0258b71517865 \
-        32f50a2f88b0ad760b84da2f606960f9f010ed2aabe5285d20c0e6a386623b45
-    check dd908e2b65772a6b1f0c859c24e9a0d3dcde17b1c6a24f4abd8955846d7895e7 "$plus/rom.bin"
-    install -m 555 "$plus/mps-plus" .
-    install -m 444 "$plus/rom.bin" .
+    tr -d '\r' <"$state" >settings
 }
 
 # Keep the original media out of the guest. Copy only artwork and the
@@ -137,7 +73,7 @@ tool() {
 
 # A Mac path starts with the disk name, so spell out the drive and folder
 # that hold MPW. The tools need no other setting from the environment.
-run_on_windows() {
+run_simulator() {
     local runner=$1 command=$2 folder temporary
     shift 2
     folder=$(cygpath -aw "$guest")
@@ -168,15 +104,7 @@ mpw() {
     local output=$out/${rez_stage:-${rez_product:-$(basename "$product")}}
     shift 3
     echo "MPW $command $*" >&2
-    if (( windows )); then
-        run_on_windows "$runner" "$command" "$@"
-    else (
-        ulimit -c 0 -t 40 -f 4096
-        env -i HOME=/work MPW=/MPW TMPDIR=/tmp GOMAXPROCS=2 LANG=C MPS_TIME="${mac_time:-}" \
-            /usr/bin/setpriv --no-new-privs --clear-groups \
-            /usr/bin/unshare -R "$guest" -w /work -S 65534 -G 65534 \
-            "/mps-$runner" "FS:MPW:$command" "$@" </dev/null
-    ) fi 2>"$output.log" || { cat "$output.log" >&2; exit 1; }
+    run_simulator "$runner" "$command" "$@" 2>"$output.log" || { cat "$output.log" >&2; exit 1; }
     if [[ ! -s $file || -L $file ]] ||
        { [[ -s $output.log ]] && { [[ $command != C ]] || grep -q 'Error' "$output.log"; }; }; then
         cat "$output.log" >&2

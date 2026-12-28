@@ -6,6 +6,11 @@ export LC_ALL=C
 umask 077
 icons=0
 if [[ ${1:-} == --icons ]]; then icons=1; shift; fi
+finder=
+if [[ ${1:-} == --finder ]]; then
+    finder=${2:?Set MAC10_HFS to the disk image of diskette 1.0}
+    shift 2
+fi
 sound=0
 if [[ ${1:-} == --sound ]]; then sound=1; shift; fi
 color=
@@ -20,10 +25,26 @@ fi
 source tools/period/mac/mpw.sh
 media=$(host "$2")
 assets=$(host "$3")
+if [[ -n $finder ]]; then finder=$(host "$finder"); fi
 image=
 if [[ -n ${4:-} ]]; then image=$(host "$4"); fi
 tools=$PWD/tools/period/mac
 reader=$PWD/tools/period/disk/assets.awk
+# The File Manager saved the icon position twice for the 12-character name of
+# diskette 1.2 and the demo. On 1.2 both predate the final Disk 1 layout. Read
+# only the icon location for the Finder information, vertical first.
+saved_position() {
+    local v h old_v old_h
+    read -r v h < <(od -An --endian=big -td2 -j92 -N4 "$media")
+    read -r old_v old_h < <(od -An --endian=big -td2 -j76 -N4 "$media")
+    if [[ $v != "$old_v" || $h != "$old_h" ]]; then
+        echo 'The saved Finder icon positions disagree.' >&2
+        exit 1
+    fi
+    position="$v $h"
+    echo "Icon position (vertical, horizontal) $position"
+}
+
 later=1
 position=
 case "$1" in
@@ -43,7 +64,7 @@ case "$1" in
             echo "CD icon position (vertical, horizontal) $position"
         fi
         if (( sound )); then
-            source "$tools/plus/sound.sh"
+            source "$tools/stages/sound.sh"
             bank="$(dirname "$media")/Oregon Data/Oregon Sound 5"
             check_bank "$bank"
         fi
@@ -63,19 +84,13 @@ case "$1" in
     mac12)
         check 2a6d5d1091ba3f469b3d0cc7e3b5791de149340349059ced492a763705b1b216 "$media"
         if (( icons )); then
-            # The File Manager saved the icon position twice for this
-            # 12-character name. Both predate the final Disk 1 layout.
-            # Read only the icon location for MPW SetFile, in y,x order.
-            read -r v h < <(od -An --endian=big -td2 -j92 -N4 "$media")
-            read -r old_v old_h < <(od -An --endian=big -td2 -j76 -N4 "$media")
-            if [[ $v != "$old_v" || $h != "$old_h" ]]; then
-                echo 'The saved Finder icon positions disagree.' >&2
-                exit 1
-            fi
-            position="$v $h"
-            echo "Diskette icon position (vertical, horizontal) $position"
+            saved_position
         fi ;;
-    mac13) check 583a3c137cdfd183d7d3375a7a414ebb06d5ee883e0f7ad624ee34c7c98f3b41 "$media" ;;
+    mac13)
+        check 583a3c137cdfd183d7d3375a7a414ebb06d5ee883e0f7ad624ee34c7c98f3b41 "$media"
+        if (( icons )); then
+            saved_position
+        fi ;;
     *) echo "Unknown edition $1" >&2; exit 2 ;;
 esac
 mkdir -p "$assets"
@@ -83,6 +98,11 @@ cd "$assets"
 # Only mark this edition ready after all resource groups have been saved.
 : >edition
 if (( sound )); then cp "$bank" Sound5.rsrc; fi
+if [[ -n $finder ]]; then
+    # The later diskettes keep a trace of Finder 7.0. Diskette 1.0 has a copy.
+    "$simulator" --read-disk "$finder" 'System Folder:Finder' Finder.rsrc
+    check ff4326d8d03594b1ff90c1e1b8f1155764a6ad92a4279bb7a9a5eae257c7d6ba Finder.rsrc
+fi
 if [[ -n $color && $1 == mac10 ]]; then
     od -An -v -tu1 "$color" | gawk -f "$tools/resources.awk" -e 'END { resources(); artwork(62, 1) }'
 fi

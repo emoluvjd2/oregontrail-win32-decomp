@@ -152,16 +152,8 @@ if errorlevel 1 (
     echo This build also needs gcc from MinGW-w64. See tools\period\README.md.
     exit /b 1
 )
-set "MPW_WSL=0"
-set "MPW_SHELL="
-set "MPW_CD_SHELL="
-set "MPW_IICI="
 set "MPW_SOUND=0"
 set "MPW_STATE="
-set "MPW_VERSION=0"
-set "MPW_SYSTEM="
-set "MPW_STARTUP="
-set "MPW_SE="
 set "MAC_ICONS=0"
 for %%E in (MAC MAC12 MAC13) do set "%%E_HFS="
 for %%E in (MAC MAC10 MAC12 MAC13) do (
@@ -382,12 +374,22 @@ rem Reproduce the details that the original Mac saved in the application.
 rem Without the extra files the game still builds, but those details differ.
 :savedMac
 if "!edition!"=="mac" goto savedCD
-if not "!edition!"=="mac10" goto ordinary
+if not "!edition!"=="mac10" goto laterDiskette
 echo An exact match also needs the diskette image and the Oregon Color file
 echo from diskette 1.2 or the demo. Press Enter to build without them.
 call :optional MAC10_HFS "Diskette 1.0 image" || goto ordinary
 call :optional MAC10_COLOR "Resource fork of Oregon Color" || goto ordinary
 goto exactMac
+:laterDiskette
+echo A full match also needs the diskette 1.0 image, for its copy of
+echo Apple's Finder. Press Enter to build without it.
+call :optional MAC10_HFS "Diskette 1.0 image" || goto ordinary
+set "MAC_ICONS=1"
+set "MPW_STATE=tools/period/mac/native/!edition!.txt"
+echo Simulating the Mac that saved this edition. The file should match exactly.
+echo Some saved memory addresses are copied from the original. See
+echo tools\period\mac\native\README.md.
+exit /b 0
 :savedCD
 for %%F in ("!OT_FILE!") do set "disc=%%~dpF"
 if not exist "!disc!Oregon Data\Oregon Sound 5" (

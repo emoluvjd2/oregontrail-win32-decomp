@@ -1,6 +1,6 @@
 # Building the Macintosh resource fork
 
-For a direct build with Apple Link and Rez, start with the [period build guide](../../tools/period/README.md#macintosh). To reproduce every byte on all four CDs, [build on the SE and save on the IIci](../../tools/period/mac/se/README.md#save-the-cd-on-a-macintosh-iici). The [comparison table](../../tools/period/README.md#macintosh-files) shows what changes with simpler setups.
+For a direct build with Apple Link and Rez, start with the [period build guide](../../tools/period/README.md#macintosh). It reproduces every byte on all four CDs. The [comparison table](../../tools/period/README.md#macintosh-files) shows what changes with simpler setups.
 
 This page documents the **earlier reconstruction of the 1997 CD** (`reconstruct TARGET=mac`). It uses a custom Python linker and resource writer to reproduce the 499,083-byte reference file. That result is excluded from the period build totals. Both paths require your own game and Apple development tools.
 

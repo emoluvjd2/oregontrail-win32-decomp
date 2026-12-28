@@ -1,62 +1,27 @@
 #!/usr/bin/env bash
-# Run from the repository root in WSL. The Apple tools see only a private
-# RAM disk. They create the objects and links without a replacement linker.
+# Run from the repository root in Git Bash. The Apple tools create the
+# objects and links in a temporary folder, without a replacement linker.
 set -euo pipefail
 export LC_ALL=C
 umask 077
-if [[ $(uname -s) == Linux && $$ != 1 ]]; then
-    exec env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/unshare \
-        --mount --propagation private --net --pid --fork /bin/bash "$0" "$@"
-fi
 state_file=
 if [[ ${1:-} == --state ]]; then state_file=${2:?Missing settings for the simulated Mac}; shift 2; fi
 sound=0
 if [[ ${1:-} == --sound ]]; then sound=1; shift; fi
-shell_kit=
-if [[ ${1:-} == --shell ]]; then
-    if (( !sound )) || [[ -z ${2:-} ]]; then
-        echo 'Use --sound --shell with a CD Shell kit and Plus kit' >&2
-        exit 2
-    fi
-    shell_kit=$2
-    shift 2
-fi
-editor_kit=
-if [[ ${1:-} == --iici ]]; then
-    if [[ -z $shell_kit || -z ${2:-} ]]; then
-        echo 'The IIci editor requires the CD Shell kit and the editor kit.' >&2
-        exit 2
-    fi
-    editor_kit=$2
-    shift 2
-fi
-if [[ $# -lt 6 || $# -gt 7 || -z $4 || -z $5 ]]; then
+if [[ $# != 6 || -z $4 || -z $5 ]]; then
     echo 'Expected MPW_KIT, MPW_LIBS, MPW_CONTROLS, MPW_LINK_KIT, prepared inputs and output directory' >&2
     exit 2
 fi
-if (( sound )) && [[ -z ${7:-}$state_file ]]; then echo 'Missing Plus kit' >&2; exit 2; fi
+if (( sound )) && [[ -z $state_file ]]; then echo 'MPW_SOUND=1 requires MPW_STATE' >&2; exit 2; fi
 
 source tools/period/mac/mpw.sh
 source tools/period/mac/package.sh
-if [[ -n $shell_kit ]]; then
-    shell_kit=$(host "$shell_kit")
-    source tools/period/mac/se/shell.sh
-    source tools/period/mac/se/cd.sh
-    check_cd_kit
-    if [[ -n $editor_kit ]]; then
-        editor_kit=$(host "$editor_kit")
-        source tools/period/mac/se/editor.sh
-        check_editor_kit
-    fi
-fi
 kit=$(host "$1")
 libs=$(host "$2")
 controls=$(host "$3")
 link=$(host "$4")
 assets=$(host "$5")
 output=$(host "$6")
-plus=
-if [[ $# == 7 ]]; then plus=$(host "$7"); fi
 if [[ -n $state_file ]]; then use_state "$state_file"; fi
 src=$PWD/src/otmac
 tools=$PWD/tools/period/mac
@@ -68,13 +33,11 @@ make_guest
 mkdir -p "$guest"/{MPW/{RESOURCE.FRK,FINDER.DAT,Headers/FINDER.DAT},work/{FINDER.DAT,RESOURCE.FRK},tmp}
 cd "$guest"
 chmod 755 . MPW MPW/{RESOURCE.FRK,FINDER.DAT,Headers,Headers/FINDER.DAT}
-guest_owns tmp work work/{FINDER.DAT,RESOURCE.FRK}
-install_plus
+install_simulator
 if (( sound )); then
-    source "$tools/plus/sound.sh"
-    install_editor
+    source "$tools/stages/sound.sh"
+    install_sounds
 fi
-install_runners "$kit"
 
 tool "$kit" ToolServer APPLMPSX
 tool "$kit" C 'MPSTMPS '
@@ -102,10 +65,6 @@ done
 segments=(Main About Init Main2 Attract Animator Main3 Buy Config Display
           Ending Export Game Hunt Message Management Model Raft River
           Startup UnPack SANELIB %A5Init)
-if [[ -n $shell_kit ]]; then
-    build_cd_in_shell
-    exit 0
-fi
 for unit in strings rows transfer background unpack; do
     install -m 444 "$src/$unit.a" work/
     finder "work/FINDER.DAT/$unit.a" 'TEXTMPS !!!!!!!!'
@@ -128,7 +87,7 @@ build_controls
 # The step-by-step build starts with the diskette policy. Rez switches
 # the remaining segments to locked and preloaded when making the CD.
 policy=locked,preload
-if [[ -n $plus$state ]]; then policy=purgeable; fi
+if [[ -n $state ]]; then policy=purgeable; fi
 attributes=(-code0 "$policy")
 for segment in "${segments[@]}"; do
     if [[ $segment == Main ]]; then

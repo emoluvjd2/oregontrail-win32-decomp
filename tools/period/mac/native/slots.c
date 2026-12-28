@@ -27,6 +27,11 @@ typedef struct {
 } Zone;
 
 static Zone zone;
+
+// The editor that made the last change. It has used and released slots before
+// it opens the application, so new ones come from all over its zone.
+static uint32_t editor_map, editor_taken;
+static const char *editor_list;
 uint32_t scrap;
 
 static uint32_t place_fixed_block(Zone *z, uint32_t size) {
@@ -53,7 +58,10 @@ static uint32_t take(Zone *z) {
 }
 
 bool zone_exists(void) { return zone.first; }
-bool zone_owns(uint32_t handle) { return handle >= zone.first && handle < zone.last; }
+bool zone_owns(uint32_t handle) {
+    return (handle >= zone.first && handle < zone.last) ||
+           (editor_map && handle - (editor_map - 0x10000) < 0x20000);
+}
 void fixed_block(uint32_t size) { place_fixed_block(&zone, size); }
 void more_masters(void) { add_slots(&zone); }
 
@@ -65,8 +73,38 @@ static uint32_t map_slot;
 static void place_system7(void) {
     uint32_t start = number_setting("application end", 0) - number_setting("application memory", 0);
     map_slot = start + ZONE_HEADER + BLOCK_HEADER_32 + 4 * (SLOTS_PER_BLOCK - 2);
+    editor_map = number_setting("editor map", 0);
+    if (editor_map) map_slot = editor_map;
     if (map_slot < next_free_address() + 0x100000 || map_slot >= HEAP_LIMIT)
         fail("application memory outside the simulated memory");
+}
+
+// The slots an editor has free cannot be worked out without the editor, so the
+// settings list them. After the list come the slots of a color file dialog,
+// which closed before the application opened. Its window released them in an
+// order measured on an emulated IIci: the drawing settings, the pixel map, then
+// six for each of the three patterns.
+static uint32_t editor_slot(void) {
+    static const int8_t dialog_slots[] = {-19, 0, -2, -3, -4, -6, -5, -1, -8, -9, -10, -12, -11, -7,
+                                          -14, -15, -16, -18, -17, -13};
+    enum { DIALOG_SLOTS = sizeof dialog_slots, UNKNOWN = 0x2400 };
+    static uint32_t from_dialog;
+    int32_t slot;
+    editor_list += strspn(editor_list, " ");
+    if (*editor_list == '?') {
+        slot = UNKNOWN + (int32_t)editor_taken; // any slot will do
+        editor_list++;
+    } else if (*editor_list) {
+        char *end;
+        slot = strtol(editor_list, &end, 10);
+        if (end == editor_list || (*end && *end != ' ')) fail("free slots needs numbers, not %s", editor_list);
+        editor_list = end;
+    } else {
+        if (!setting("dialog slots") || from_dialog == DIALOG_SLOTS) fail("the editor has no free slots left");
+        slot = (int32_t)number_setting("dialog slots", 0) + dialog_slots[from_dialog++];
+    }
+    editor_taken++;
+    return editor_map + 4 * (uint32_t)slot;
 }
 
 bool take_slot(uint32_t *handle) {
@@ -74,10 +112,16 @@ bool take_slot(uint32_t *handle) {
         *handle = take(&zone);
         return true;
     }
+    if (editor_list) {
+        *handle = editor_slot();
+        return true;
+    }
     *handle = map_slot;
     map_slot = 0;
     return *handle;
 }
+
+void start_editor_slots(void) { editor_list = setting("free slots"); }
 
 void free_slot(uint32_t handle) {
     forget_slot(handle);
@@ -120,7 +164,7 @@ static void place_system6(void) {
 // The System 7 layout describes the last program to save the application. The
 // System 6 one describes the game, not the tools that packaged it.
 void place_application(void) {
-    if (setting("application end")) place_system7();
+    if (setting("application end") || setting("editor map")) place_system7();
     else if (setting("system zone") && !is_tool_server()) place_system6();
 }
 
@@ -154,7 +198,7 @@ static int by_offset(const void *a, const void *b) {
 // order of their data. A locked one stays at the bottom of the zone.
 void preload_resources(void) {
     static Preloads list;
-    if (!zone_exists()) return;
+    if (!zone_exists() && !editor_list) return;
     uint32_t map = read32(read32(LM_TOP_MAP)), held = 0;
     each_resource(map, collect, &list);
     qsort(list.items, list.count, sizeof *list.items, by_offset);
@@ -164,7 +208,7 @@ void preload_resources(void) {
         if (i == from) held = new_empty_handle();
         else if (i == until) dispose_handle(held);
         uint32_t handle = load_entry(map, item->type_entry, item->entry, true);
-        if (read8(item->entry + 4) & RES_LOCKED) fixed_block(block_size(read32(handle)));
+        if (zone_exists() && read8(item->entry + 4) & RES_LOCKED) fixed_block(block_size(read32(handle)));
     }
     if (from && until > list.count) fail("only %u resources load at startup", list.count);
 }

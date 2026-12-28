@@ -7,7 +7,7 @@ rez_pass() {
     [[ -s work/$source ]] || { echo "Missing Rez input $source" >&2; exit 1; }
     chmod 444 "work/$source"
     finder "work/FINDER.DAT/$source" 'TEXTMPS !!!!!!!!'
-    rez_stage=$stage rez_product=Trail mpw "$rez_runner" Rez "RESOURCE.FRK/$application" "$@" -o "$destination" "$source"
+    rez_stage=$stage rez_product=Trail mpw mac Rez "RESOURCE.FRK/$application" "$@" -o "$application" "$source"
 }
 
 # The diskette artwork had one monochrome About picture. Use the current
@@ -15,7 +15,7 @@ rez_pass() {
 # resources when installing the CD dialogs. No other edition is required.
 cd_package() {
     # The monochrome picture belongs before the first control color table.
-    gawk -f "$tools/plus/pictures.awk" work/text.r work/pictures.r
+    gawk -f "$tools/stages/pictures.awk" work/text.r work/pictures.r
     {
         application_start
         cat work/{scene,mono,colors}.r
@@ -26,14 +26,14 @@ cd_package() {
     cat work/newart.r work/Oregon.rdump work/extras.r >work/cd.r
     # In append mode the messages and artwork together exceed the
     # 24-bit guest's available memory. Keep the original data order.
-    rez_pass Artwork artwork.r "${first_pass[@]}"
+    rez_pass Artwork artwork.r -a
     rez_pass Messages messages.r -a
     rez_pass Application cd.r -a -ov
 
     # Main is already resident. Reissuing the other names as the flags
     # change appends them to the name list. Read the IDs and names from
     # Link's listing, starting with the last segment in the application.
-    gawk -f "$tools/plus/resident.awk" work/Oregon.rdump >work/resident.r
+    gawk -f "$tools/stages/resident.awk" work/Oregon.rdump >work/resident.r
     if (( sound )); then
         rez_pass Segments resident.r -a
         remove_effects
@@ -42,25 +42,16 @@ cd_package() {
     fi
 }
 
-# Diskette 1.0 can register itself when there is a Macintosh to start it on.
-registers() {
-    [[ $edition == mac10 && -n ${startup_disk:-}${se:-}$state ]]
-}
-
-# Restore the registration from the private inputs only after building a
-# first-use copy. Personalize expects a blank owner in a personalizable copy.
+# The application starts with a blank registration. Diskette 1.0 fills it in
+# on first use. The later two get it from the private inputs.
 disk_base() {
-    local edition=$1 pictures=work/pictures.r
-    if (( update_version )); then
-        pictures=work/draft.r
-        gawk -f "$tools/plus/version.awk" work/pictures.r >"$pictures"
-    fi
+    local edition=$1
     {
         application_start
-        sed "/^data 'ICON'/,\$d" "$pictures"
+        sed "/^data 'ICON'/,\$d" work/pictures.r
         if [[ $edition == mac10 ]]; then echo '#define EARLY 1'; fi
-        cat "$tools/plus/registration.r"
-        sed -n "/^data 'ICON'/,\$p" "$pictures"
+        cat "$tools/stages/registration.r"
+        sed -n "/^data 'ICON'/,\$p" work/pictures.r
         echo "read 'LDEF' (1) \"List\";"
         if [[ $edition == mac10 ]]; then
             sed "/^data 'MECC' (4)/,\$d" work/text.r
@@ -75,29 +66,23 @@ disk_package() {
     disk_base "$edition"
     # The Mac had just packaged the color artwork when it started the 1.0
     # application. The settings name the block of it left in the cache.
-    if [[ -n $state && $edition == mac10 ]]; then
+    if [[ $edition == mac10 ]]; then
         [[ -s $assets/graphics.r ]] || { echo 'Run prepare again with MAC10_COLOR' >&2; exit 1; }
         install -m 444 "$assets/graphics.r" work/
         finder work/FINDER.DAT/graphics.r 'TEXTMPS !!!!!!!!'
         rez_stage=Graphics rez_file Graphics 'rsrcMPS ' graphics.r
+    else
+        # A block of Finder was in the disk cache when Rez started these.
+        [[ -s $assets/Finder.rsrc ]] || { echo 'Run prepare again with MAC10_HFS' >&2; exit 1; }
+        install -m 444 "$assets/Finder.rsrc" work/RESOURCE.FRK/Finder
     fi
-    rez_pass Base base.r "${first_pass[@]}"
+    rez_pass Base base.r -a
     case $edition in
         mac10)
-            if registers; then
-                personalize
-            else
-                sed -n "/^data 'MECC' (4)/,\$p" work/text.r >work/owner.r
-                rez_pass '' owner.r -a -ov
-            fi ;;
+            personalize ;;
         mac12)
-            if (( update_version )); then
-                rez_pass Dialogs extras.r -a -ov
-                rez_stage=Trail.rsrc mpw "$rez_runner" SetVersion "RESOURCE.FRK/$application" \
-                    -t vers -i 1 -sr 2 "$destination"
-            else
-                rez_pass '' extras.r -a -ov
-            fi ;;
+            rez_pass Dialogs extras.r -a -ov
+            save_again ;;
         mac13)
             demo_dialogs ;;
     esac
@@ -110,7 +95,7 @@ demo_sources() {
         sed '/^#define versionText /s/1\.3"/1.2"/' work/captions.r
         sed '/^#include "captions.r"/d' work/about.r
     } >work/retail.r
-    gawk -f "$tools/plus/dialogs.awk" work/extras.r
+    gawk -f "$tools/stages/dialogs.awk" work/extras.r
     cat work/{common,startup,styles,others}.r >work/additions.r
 }
 
@@ -124,12 +109,18 @@ demo_dialogs() {
     # the templates (DLOG) and extensions (DLGX) alongside the new lists.
     # Leaving both in their retail positions displaces twelve resources.
     rez_pass Demo dialogs.r -a -ov
-    rez_pass '' owner.r -a -ov
+    rez_pass Owner owner.r -a -ov
+    save_again MECC 4
+}
+
+# An editor opened and saved the finished application, which stores where its
+# resources were in memory. Name any resource it read as well.
+save_again() {
+    rez_stage=Trail.rsrc mpw mac SaveAgain "RESOURCE.FRK/$application" "$application" "$@"
 }
 
 package_with_updates() {
-    local edition finder_file seconds mac_time destination rez_runner=plus
-    if [[ -n $state ]]; then rez_runner=mac; fi
+    local edition finder_file seconds mac_time
     edition=$(<"$assets/edition")
     case $edition in
         mac) application='Oregon Trail CD' ;;
@@ -140,26 +131,17 @@ package_with_updates() {
 
     # Rez preserves the Finder information of an existing application.
     # Give it an empty file and start the guest clock at its creation date.
-    destination=$application
-    if [[ -n ${system_fork:-} ]]; then
-        # Disk 1 has the application at the top level of the volume.
-        # Use its full Macintosh pathname for every pass in this guest.
-        product_dir=.
-        destination="FS:$application"
-        rez_runner=system
-        install -d -o 65534 -g 65534 -m 755 FINDER.DAT RESOURCE.FRK
-    fi
     finder_file=$product_dir/FINDER.DAT/$application
     if [[ $(head -c 8 "$assets/Finder.dat") != "APPL$1" ]]; then
         echo 'Wrong application type or creator in Finder.dat' >&2
         exit 1
     fi
-    install "${owner[@]}" -m 644 /dev/null "$product_dir/$application"
-    if registers; then
-        source "$tools/plus/personalize.sh"
+    install -m 644 /dev/null "$product_dir/$application"
+    if [[ $edition == mac10 ]]; then
+        source "$tools/stages/personalize.sh"
         first_use_info "$assets/Finder.dat" "$finder_file"
     else
-        install -p "${owner[@]}" -m 644 "$assets/Finder.dat" "$finder_file"
+        install -p -m 644 "$assets/Finder.dat" "$finder_file"
     fi
     seconds=$(stat -c %Y "$finder_file")
     mac_time=$((seconds + 2082844800)) # seconds from 1904 instead of 1970

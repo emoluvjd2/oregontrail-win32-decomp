@@ -12,7 +12,6 @@ make_list() {
 rez_file() {
     local name=$1 type=$2 source=$3
     finder "work/FINDER.DAT/$name" "${type}!!!!!!!!"
-    guest_owns "work/FINDER.DAT/$name"
     chmod 644 "work/FINDER.DAT/$name"
     mpw runner Rez "RESOURCE.FRK/$name" -o "$name" "$source"
 }
@@ -25,8 +24,8 @@ package() {
     if [[ -f work/about.r ]]; then
         rez_file AboutItems 'rsrcMPS ' about.r
     fi
-    if [[ -n $plus$state ]]; then
-        source "$tools/plus/package.sh"
+    if [[ -n $state ]]; then
+        source "$tools/stages/passes.sh"
         package_with_updates "$1"
     else
         package_once "$1"

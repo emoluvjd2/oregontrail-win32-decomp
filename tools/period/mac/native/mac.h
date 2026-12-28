@@ -179,6 +179,7 @@ bool zone_exists(void);
 bool take_slot(uint32_t *handle);
 void free_slot(uint32_t handle);
 void more_masters(void);
+void start_editor_slots(void);
 void fixed_block(uint32_t size);
 void open_other_files(void);
 void place_application(void);
@@ -228,6 +229,10 @@ bool delete_forks(const char *path, bool *refused);
 uint32_t file_time(const char *path);  // in Mac seconds
 uint32_t folder_time(const char *path);
 void set_file_time(const char *path, uint32_t seconds);
+
+// ----------------------------------------------------------- hfs.c
+
+void copy_resource_fork(const char *image, const char *path, const char *output);
 
 // ----------------------------------------------------------- files.c
 
@@ -279,6 +284,7 @@ void install_console_traps(void);      // toolserver.c
 void patch_console(uint8_t *code, uint32_t size);
 void start_script(int count, char **arguments);
 void start_application(uint32_t jump_table);  // register.c
-void remove_resources(const char *file, const char *type, int count, char **ids); // remove.c
+void remove_resources(const char *file, const char *type, int count, char **ids); // edit.c
+void save_again(const char *file, const char *type, const char *id);
 
 #endif

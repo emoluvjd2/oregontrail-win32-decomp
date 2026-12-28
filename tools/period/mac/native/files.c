@@ -232,7 +232,9 @@ static void save_file_record(MacFile *file, uint32_t entry) {
     int size = name.size + 1;
     start[0] = name.size;
     memcpy(start + 1, name.data, name.size);
-    if (size & 1) start[size++] = ' ';
+    // The spare byte keeps a character from an earlier search on System 6 and
+    // the end of the folder's number on System 7.
+    if (size & 1) start[size++] = (uint8_t)number_setting("folder number", ' ');
     start[size] = FILE_ENTRY;
     memcpy(start + size + 4, info, 16);
 
