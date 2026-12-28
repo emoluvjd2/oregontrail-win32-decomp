@@ -66,7 +66,7 @@ int main(int argc, char **argv)
     FILE *dates;
     size_t i;
     if (argc != 2 || _access("oregon.res", 0) ||
-        (_access("compile.bat", 0) && _access("oregon.prj", 0)))
+        (_access("about.cpp", 0) && _access("oregon.prj", 0)))
         fail("run dates source-dates.csv in the Win16 EXE build directory");
     dates = fopen(argv[1], "r");
     if (!dates || !fgets(line, sizeof(line), dates) || strcmp(line, "file,modified\n"))

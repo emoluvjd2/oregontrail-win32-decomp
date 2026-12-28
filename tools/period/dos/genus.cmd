@@ -3,7 +3,7 @@ setlocal EnableExtensions DisableDelayedExpansion
 rem Build the five Genus graphics libraries from src\genus. They hold the 80
 rem modules the DOS games use.
 rem Usage: tools\period\dos\genus.cmd OUTPUT_FOLDER, from the repository root.
-rem DOSBOX, DOS_KIT, DOS_TASM, DOS_TLIB and DOS_MASM name the tools.
+rem DOS_RUN runs DOS programs. DOS_TASM, DOS_TLIB and DOS_MASM name the tools.
 if "%~1"=="" (
     echo Give a new output folder. 1>&2
     exit /b 2
@@ -15,11 +15,10 @@ set "FINDSTR=%SystemRoot%\system32\findstr.exe"
 if not defined DOS_TASM set "DOS_TASM=%DOS_KIT%\BIN\TASM.EXE"
 if not defined DOS_TLIB set "DOS_TLIB=%DOS_KIT%\BIN\TLIB.EXE"
 for %%i in ("%~1") do set "OUT=%%~fi"
-for %%i in ("%DOSBOX%") do set "DOS=%%~fi"
+for %%i in ("%DOS_RUN%") do set "DOS_RUN=%%~fi"
 for %%i in ("%DOS_TASM%") do set "TASM=%%~fi"
 for %%i in ("%DOS_TLIB%") do set "TLIB=%%~fi"
 for %%i in ("%DOS_MASM%") do set "MASM=%%~fi"
-call :need DOSBOX "%DOS%" "the DOSBox-X SDL2 executable" || exit /b 1
 call :need DOS_TASM "%TASM%" "Turbo Assembler 3.1" || exit /b 1
 call :need DOS_TLIB "%TLIB%" "Borland's TLIB 3.02" || exit /b 1
 call :need DOS_MASM "%MASM%" "ML.EXE from Microsoft Macro Assembler 6.11c" || exit /b 1
@@ -54,14 +53,13 @@ for %%i in (%MODULES%) do (
     "%MASM%" /nologo /c /Fo%%i.OBJ %%i.asm >>masm.txt 2>&1 || goto fail
 )
 
-rem Turbo Assembler builds the rest. It and the librarian run in DOSBox-X.
->work.bat echo @echo off
-for %%i in (*.asm) do if not exist %%~ni.OBJ >>work.bat echo tasm /m3 %%i,%%~ni.obj ^>^>tasm.txt
-for %%i in (GX GR PCX FX TX) do >>work.bat echo tlib /p16 %%i_CL.LIB @%%i.rsp ^>^>tlib.txt
->>work.bat echo exit
-set "SDL_VIDEODRIVER=dummy"
-set "SDL_AUDIODRIVER=dummy"
-"%DOS%" -silent -fastlaunch -nomenu -nogui -noautoexec -noconsole -conf "%HERE%..\win16\dosbox.conf" -c "mount c ." -c "c:" -c "config -securemode" -c "work.bat" -c "exit" >dosbox.log 2>&1
+rem Turbo Assembler builds the rest.
+for %%i in (*.asm) do if not exist %%~ni.OBJ (
+    "%DOS_RUN%" TASM.EXE /m3 %%i,%%~ni.obj >>tasm.txt || goto fail
+)
+for %%i in (GX GR PCX FX TX) do (
+    "%DOS_RUN%" TLIB.EXE /p16 %%i_CL.LIB @%%i.rsp >>tlib.txt || goto fail
+)
 "%FINDSTR%" /c:"Turbo Assembler  Version 3.1 " tasm.txt >nul || (
     echo DOS_TASM did not run or is not version 3.1. 1>&2
     goto fail

@@ -9,11 +9,11 @@ BC31_INCLUDE ?= a/toolchains/bc31/INCLUDE
 BC31_LIB ?= a/toolchains/bc31/LIB
 BC5_BIN ?= a/toolchains/bc5/BIN
 BC5_INCLUDE ?= a/toolchains/bc5/INCLUDE
-DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
+DOS_RUN ?= local/dos.exe
 WIN16_MEDIA ?= Sample/Oregon Trail CD/OTWIN
 ASSET_DIR ?= a/inputs
 PERIOD_OUT ?= a/period
-export COMPILER BC31_IDE VC4 BC31_BIN BC31_INCLUDE BC31_LIB BC5_BIN BC5_INCLUDE DOSBOX WIN16_MEDIA PERIOD_OUT ASSET_DIR
+export COMPILER BC31_IDE VC4 BC31_BIN BC31_INCLUDE BC31_LIB BC5_BIN BC5_INCLUDE DOS_RUN WIN16_MEDIA PERIOD_OUT ASSET_DIR
 
 .PHONY: all dll exe
 all: dll exe

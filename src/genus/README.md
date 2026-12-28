@@ -21,7 +21,6 @@ The libraries Genus sold had more modules. The games do not contain the others, 
 [BUILD.CMD](../../BUILD.CMD) does this for you the first time you link a DOS game. To run the step alone, set the tools in `local/otwin.local.mk` and run Make from the project root.
 
 ```make
-DOSBOX := local/toolchains/dosbox-x/dosbox-x.exe
 DOS_MASM := local/toolchains/masm611/ML.EXE
 DOS_TASM := local/toolchains/bc31/BIN/TASM.EXE
 DOS_TLIB := local/toolchains/bc31/BIN/TLIB.EXE
@@ -33,7 +32,7 @@ mingw32-make -f MAKEFILE genus
 
 The five `.LIB` files go to `local/genus/`, where the DOS build looks for them. Add `GENUS_OUT=local/another-folder` to put them elsewhere. The [build script](../../tools/period/dos/genus.cmd) needs no game file.
 
-You need three period tools:
+You need `gcc` from MinGW-w64, for the [program that runs the DOS tools](../../tools/period/dos/native/README.md), and three period tools:
 
 * **Microsoft Macro Assembler 6.11c** for 25 modules. Other versions choose different instructions. The script checks the version.
 * **Borland Turbo Assembler 3.1** for the other 55.

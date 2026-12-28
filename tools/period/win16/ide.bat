@@ -1,11 +1,5 @@
 @echo off
-set PATH=C:\;%PATH%
-set TEMP=C:\
-bc /b OREGON.PRJ >link.txt
-if errorlevel 1 goto finish
-if not exist oregon.exe goto finish
-rlink -V3.0 oregon.res oregon.exe >bind.txt
-if errorlevel 1 goto finish
-echo ok>build.ok
-:finish
-exit
+rem DOS_RUN runs the original DOS tools. They see this folder as drive C.
+"%DOS_RUN%" BC.EXE /b OREGON.PRJ >link.txt || exit /b 1
+if not exist oregon.exe exit /b 1
+"%DOS_RUN%" RLINK.EXE -V3.0 oregon.res oregon.exe >bind.txt || exit /b 1

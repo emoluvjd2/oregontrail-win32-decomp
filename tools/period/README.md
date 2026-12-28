@@ -1,6 +1,6 @@
 # Build with the original compilers and linkers
 
-Start here to see what the development tools of the period produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** DOSBox-X and a [simulated Mac](mac/native/README.md) let the old tools run on a modern computer.
+Start here to see what the development tools of the period produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** A small [simulated PC](dos/native/README.md) and a [simulated Mac](mac/native/README.md) let the old tools run on a modern computer. The build compiles both from source with `gcc`.
 
 This is a reconstructed build procedure. The original MECC build scripts have not been recovered. Check the complete output against your original files [after building](#compare-the-results). Earlier reconstructions that used modern layout tools are excluded from the counts below.
 
@@ -18,12 +18,12 @@ The guide reads the file with Windows CertUtil and compares its SHA-256 with the
 | Choose this file | What happens next |
 | --- | --- |
 | Windows 95 `Oregon32.exe` | The guide checks `OREGON32.DLL`, finds Visual C++ 4.0 and the period runtime, then supplies the [original dates](#reproduce-the-win95-dates). |
-| Windows 3.1 `OREGON.EXE` | The guide checks `OREGONSP.DLL` and looks for the [Visual C++ and Borland kits](#windows), including the DOS IDE, and DOSBox-X. |
+| Windows 3.1 `OREGON.EXE` | The guide checks `OREGONSP.DLL` and looks for the [Visual C++ and Borland kits](#windows), including the DOS IDE. |
 | Either Windows game DLL | Only the selected DLL is built and compared. |
 | DOS Deluxe installed `OREGON.EXE` | The [DOS tools](../../src/otdos/README.md#identify-compile-and-compare) compile the diskette, retail CD or demo modules. For the retail CD the guide also locates Turbo Assembler 3.1. With the [sound kit](../../src/otdos/README.md#prepare-the-sound-interfaces) configured, the guide builds the [graphics libraries](../../src/genus/README.md), then links and compares the EXE. |
 | Mac application resource fork | Select the application file under `Macintosh/resource` in an extracted copy, or under the first disk’s `resource` folder. This fork contains the program. Its data fork is empty. All [four MPW kit folders](#macintosh) are needed. |
 
-Identification works with the standard Windows tools. To continue with a build, install GNU Make for Windows. If `mingw32-make.exe` is missing from PATH, the guide asks where you installed it. You can paste the path to the file or its folder.
+Identification works with the standard Windows tools. To continue with a build, install MinGW-w64, which supplies GNU Make and `gcc`. If `mingw32-make.exe` is missing from PATH, the guide asks where you installed it. You can paste the path to the file or its folder.
 
 The guide asks for any missing tools for your edition. It checks for required files in each kit and lets you correct an incomplete path. These checks cannot confirm the version of every tool.
 
@@ -72,7 +72,7 @@ mingw32-make -f MAKEFILE TARGET=win32 PREPARED=1
 The first command extracts the data into `a/inputs/win32`. The second reads those files and builds from the current source. It works with the disc removed. You can edit the source and repeat the second command without unpacking anything again. You still need the original files for the final comparison. A new `PERIOD_OUT` gives you a clean build without disturbing prepared inputs.
 
 - For Windows, [preparation](prepare.cmd) saves the game and library resources as `game.res` and `library.res`, and each interface string as a separate file in `text`. Some strings contain embedded zeros. The linker never sees the original EXE or DLL.
-- For DOS Deluxe, run `prepare TARGET=dos30` followed by `objects TARGET=dos30 PREPARED=1`, substituting the desired edition. A [Borland C utility](dos/text.c) reads the private messages, names, initial scores, route and rafting tables and the hunting cursor from the installed EXE. It saves the original link date separately as `linkdate.txt` for the optional DOSBox-X link. The game compiler sees only the prepared header, sources and SDK. Use a new `PERIOD_OUT` each time you repeat a stage.
+- For DOS Deluxe, run `prepare TARGET=dos30` followed by `objects TARGET=dos30 PREPARED=1`, substituting the desired edition. A [Borland C utility](dos/text.c) reads the private messages, names, initial scores, route and rafting tables and the hunting cursor from the installed EXE. It saves the original link date separately as `linkdate.txt` for the optional link. The game compiler sees only the prepared header, sources and SDK. Use a new `PERIOD_OUT` each time you repeat a stage.
 - For Macintosh, [preparation](mac/prepare.sh) saves artwork and dialogs as Rez source, along with the messages, palette and button graphics used by the C code. MPW compiles fresh code on every build. For `mac12` and `mac13`, run `prepare` again if the build asks you to refresh the About dialog inputs. Older copies of `extras.r` still contain color tables or dialog extensions that Rez now builds from source.
 - Each edition has its own directory. CD 1.1 uses `a/inputs/cd11/win16` and `a/inputs/cd11/mac`. To keep multiple pressings side by side, use the same `ASSET_DIR` on both commands, for example `ASSET_DIR=a/inputs/1996`. Keep all extracted data private. If you switch editions or preparation fails, run preparation again before reusing that directory.
 
@@ -94,7 +94,7 @@ VC4_CRT := a/toolchains/runtime/MSVCRT40.DLL
 
 With this setting, the command file places the linker, CVTRES, MSPDB40 and the supplied runtime together in the output folder’s `host` subdirectory. Your system DLLs and installed compiler stay untouched. The measured build used Microsoft version 4.10.6038, SHA-256 `ab55a2de2b6faf3daacd3e69473d385ceaead8033f7c79beb6bbf802f230f030`. See [how the build was verified](../../docs/decompilation-metrics.md#windows-95). Expect [three C4700 warnings](../../docs/recovery/source-hygiene.md#visual-c-40) in `log.cpp`, `title.cpp` and `init_hunt_dialog_callback.cpp`. The same reads occur in the CD executable.
 
-**Windows 3.1** uses [both Borland kits and DOSBox-X](../../src/README.MD#windows-31). The [command files](win16/build.cmd) compile the DLL with Borland 5 BCC and link it with TLINK 5.1 from Borland 3.1. Borland 5 RLINK binds the resources in both files. The DOS tools run without a window. The [compiler and debugger comparison](../../docs/decompilation-metrics.md#which-compiler-and-operating-system) explains what we know about the original build environment. The direct build needs only the two Win16 media files.
+**Windows 3.1** uses [both Borland kits](../../src/README.MD#windows-31). The [command files](win16/build.cmd) compile the DLL with Borland 5 BCC and link it with TLINK 5.1 from Borland 3.1. Borland 5 RLINK binds the resources in both files. The DOS tools run without a window. The [compiler and debugger comparison](../../docs/decompilation-metrics.md#which-compiler-and-operating-system) explains what we know about the original build environment. The direct build needs only the two Win16 media files.
 
 For the exact EXE, put the DOS version of Borland C++ 3.1 `BC.EXE` in `BC31_BIN` or set its path in your settings file.
 

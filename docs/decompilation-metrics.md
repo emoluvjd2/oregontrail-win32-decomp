@@ -895,7 +895,7 @@ We ran the installed and rebuilt EXEs separately with copies of the same game fi
 | CD 3.0.1, 256 colors | `OREGON.GXL` | 1 | 1,085 | 1,065 |
 | Demo, 16 colors | `DEMO.GXL` | 1 | 917 | 894 |
 
-To repeat the test, use separate installation copies for the two EXEs. Start DOSBox-X with [the project's DOSBox settings](../tools/period/win16/dosbox.conf) and the options `-time-limit 13 -log-fileio -set "log files=debug"`. Capture the console output for each run and compare the `FILES:` lines for the GXL archive. After mounting and selecting the game directory, pass each of these lines as a separate `-c` command at launch so the timer includes no typing delay. The last line forces 16 colors.
+To repeat the test, use separate installation copies for the two EXEs. Start DOSBox-X with 32 MB of memory, `cycles=max` and no sound, and the options `-time-limit 13 -log-fileio -set "log files=debug"`. Capture the console output for each run and compare the `FILES:` lines for the GXL archive. After mounting and selecting the game directory, pass each of these lines as a separate `-c` command at launch so the timer includes no typing delay. The last line forces 16 colors.
 
 ```bat
 config -set cpu cycles=32000
@@ -1107,7 +1107,7 @@ The FBOV header points to a table of eight-byte segment records in the resident 
 
 The short CD name leaves three letters after the terminating zeros. With the same objects and `ot.exe` as output, changing only the map name from `ot.map` to `trail.map` changed exactly those three bytes from `ot.` to `tra`. Letting TLINK choose the map name also produced `ot.`. This explains the bytes without establishing the spelling of the original command.
 
-The [preparation utility](../tools/period/dos/text.c) saves only the calendar date from this record. With that date on the DOSBox-X clock and the corresponding output name, TLINK 5.1 produced all 16 original bytes in all three complete links. The records still occupy different file offsets. The whole-file check counts every byte at its actual position.
+The [preparation utility](../tools/period/dos/text.c) saves only the calendar date from this record. With that date on the DOS clock and the corresponding output name, TLINK 5.1 produced all 16 original bytes in all three complete links. The records still occupy different file offsets. The whole-file check counts every byte at its actual position.
 
 ## Macintosh
 

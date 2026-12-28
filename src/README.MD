@@ -7,7 +7,7 @@ For a [guided build](../tools/period/README.md#guided-build) select the original
 | Build | Files from the reference CD | Tools to supply |
 | --- | --- | --- |
 | [Windows 95](#windows-95) | Both files in `OTWIN32` listed below | Visual C++ 4.0 |
-| [Windows 3.1](#windows-31) | Both files in `OTWIN` plus `Oregon32.exe` for shared resource sizes | Borland C++ 3.1 with the DOS IDE, Borland C++ 5.0 and DOSBox-X SDL2 |
+| [Windows 3.1](#windows-31) | Both files in `OTWIN` plus `Oregon32.exe` for shared resource sizes | Borland C++ 3.1 with the DOS IDE, Borland C++ 5.0 and `gcc` from MinGW-w64 |
 | [Macintosh](#macintosh) | The Mac application's resource fork, or a supported disc image | MinGW-w64 with `gcc`, two MPW compiler kits, MPW Asm, Apple libraries and two Python packages |
 
 Run GNU Make (`mingw32-make` in these examples) from a Windows command prompt in the folder containing the top-level [MAKEFILE](../MAKEFILE). Only the earlier reconstructions and the separate checks need Python 3.10 or later.
@@ -53,7 +53,6 @@ the defaults. For a direct Mac build, point all four MPW settings to your privat
 ```make
 VC4 := a/toolchains/vc4
 RESOURCES := a/resources
-DOSBOX := a/toolchains/dosbox-x/dosbox-x.exe
 BC31_BIN := a/toolchains/bc31/BIN
 BC31_INCLUDE := a/toolchains/bc31/INCLUDE
 BC31_LIB := a/toolchains/bc31/LIB
@@ -91,8 +90,9 @@ Keep the period `MSVCRT40.DLL` beside `LINK.EXE` in the private VC4 kit, or poin
 
 ## Windows 3.1
 
-The complete build uses both generations of Borland tools. DOSBox-X runs the
-DOS tools, including the original development environment (IDE).
+The complete build uses both generations of Borland tools. A small
+[simulated PC](../tools/period/dos/native/README.md) runs the DOS tools, including
+the original development environment (IDE).
 Keep the matching header and library directories from each installation.
 
 | Setting | Required files for the reference build |
@@ -104,7 +104,7 @@ Keep the matching header and library directories from each installation.
 | `BC31_IDE_KIT` | For the historical reconstruction only, the original ZIP containing `BIN/BC.EXE` and `BIN/TCHELP.TCH` |
 | `BC5_BIN` | Borland C++ 5.0 tools including `BCC.EXE`, `TLINK.EXE`, `RLINK.EXE`, `RTM.EXE`, `DPMI16BI.OVL` |
 | `BC5_INCLUDE` | Borland C++ 5.0 headers, including `DOS.H` |
-| `DOSBOX` | Path to the DOSBox-X SDL2 executable |
+| `DOSBOX` | For the historical comparison only, path to the DOSBox-X SDL2 executable |
 
 Use the [period build](../tools/period/README.md#windows) for both exact game files. It only needs `OREGON.EXE` and `OREGONSP.DLL` from the original disc.
 

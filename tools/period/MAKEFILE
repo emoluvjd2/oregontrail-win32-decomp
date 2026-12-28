@@ -53,10 +53,18 @@ endif
 sound_option := --sound
 endif
 endif
-# Windows runs the Mac builds with the shell from Git for Windows and a small
-# simulated Mac, which the C compiler beside GNU Make builds first.
-GIT_BASH ?= C:/Program Files/Git/bin/bash.exe
 HOST_CC ?= gcc
+# The original DOS tools run in a small simulated PC, which the C compiler
+# beside GNU Make builds first.
+DOS_RUN := local/dos.exe
+export DOS_RUN
+$(DOS_RUN): $(wildcard tools/period/dos/native/*.c tools/period/dos/native/*.h)
+	@echo Compiling the simulated PC
+	@if not exist local mkdir local
+	@"$(HOST_CC)" -std=gnu17 -O2 -Wall -Wno-format-truncation -o $@ $(filter %.c,$^)
+# Windows runs the Mac builds with the shell from Git for Windows and a small
+# simulated Mac.
+GIT_BASH ?= C:/Program Files/Git/bin/bash.exe
 MPS := local/mps.exe
 export MPS
 mac_bash := "$(GIT_BASH)"
@@ -87,11 +95,10 @@ original_dos301 = $(DOS301_EXE)
 original_dosdemo = $(DOSDEMO_EXE)
 DOS_ORIGINAL = $(original_$(TARGET))
 DOS_KIT ?= a/toolchains/bc31
-DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
 # Optional private TASM and audio SDK files for the resident file library.
 DOSCALLS_KIT ?=
 DOS_GX_KIT ?= $(if $(wildcard local/genus/GX_CL.LIB),local/genus)
-export DOS_KIT DOSBOX DOS_ORIGINAL DOSCALLS_KIT DOS_GX_KIT DOS_TASM DOS_C_COMPARE
+export DOS_KIT DOS_ORIGINAL DOSCALLS_KIT DOS_GX_KIT DOS_TASM DOS_C_COMPARE
 endif
 
 ifeq ($(strip $(ASSET_DIR)),)
@@ -118,11 +125,10 @@ endif
 # Assemble the graphics libraries shared by the DOS editions. This needs no
 # game file.
 DOS_KIT ?= a/toolchains/bc31
-DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
 GENUS_OUT ?= local/genus
 .PHONY: genus
+genus: $(DOS_RUN)
 genus: export DOS_KIT := $(DOS_KIT)
-genus: export DOSBOX := $(DOSBOX)
 genus: export DOS_TASM := $(DOS_TASM)
 genus: export DOS_TLIB := $(DOS_TLIB)
 genus: export DOS_MASM := $(DOS_MASM)
@@ -130,6 +136,9 @@ genus:
 	@tools\period\dos\genus.cmd "$(GENUS_OUT)"
 
 .PHONY: period extract
+ifneq ($(filter $(dos_targets) win16 win16-dll,$(TARGET)),)
+period extract: $(DOS_RUN)
+endif
 ifneq ($(and $(filter $(dos_targets),$(TARGET)),$(filter 0,$(PREPARE_ONLY))),)
 period: link
 else
@@ -170,6 +179,7 @@ else ifeq ($(filter resources all cd11,$(TARGET)),)
 endif
 
 .PHONY: objects link
+objects: $(DOS_RUN)
 objects: $(if $(and $(filter $(dos_targets),$(TARGET)),$(filter 0,$(PREPARED))),extract)
 ifeq ($(filter $(dos_targets),$(TARGET)),)
 	$(error Choose TARGET=dos30, dos301 or dosdemo)

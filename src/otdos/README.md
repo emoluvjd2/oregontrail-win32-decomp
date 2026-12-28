@@ -31,7 +31,7 @@ The date on a disc can be later than the program it contains. The retail 3.0.1 e
 
 ## Identify, compile and compare
 
-For a guided build, double-click [BUILD.CMD](../../BUILD.CMD) and select the installed `OREGON.EXE`. The guide identifies the edition and asks for the compiler, DOSBox-X and, for the retail CD, Turbo Assembler if needed. If the [sound kit](#prepare-the-sound-interfaces) is configured, it also builds the [graphics libraries](#build-the-genus-libraries), links the game and compares the EXE with your copy. Without the sound kit, it stops after compilation.
+For a guided build, double-click [BUILD.CMD](../../BUILD.CMD) and select the installed `OREGON.EXE`. The guide identifies the edition and asks for the compiler and, for the retail CD, Turbo Assembler if needed. If the [sound kit](#prepare-the-sound-interfaces) is configured, it also builds the [graphics libraries](#build-the-genus-libraries), links the game and compares the EXE with your copy. Without the sound kit, it stops after compilation.
 
 For the manual commands below, open a Windows command prompt in the repository root. Set your paths in `local/otwin.local.mk`. Make reads the older `a/otwin.local.mk` only if the first file is absent. These are the defaults. Leave spaces unquoted.
 
@@ -40,10 +40,9 @@ DOS30_EXE := a/media/dos30/OREGON.EXE
 DOS301_EXE := a/media/dos301/OREGON.EXE
 DOSDEMO_EXE = $(CD11)/DOSDEMO/OTDOSD/OREGON.EXE
 DOS_KIT := a/toolchains/bc31
-DOSBOX := a/toolchains/dosbox-x/dosbox-x.exe
 ```
 
-Use the SDL2 build of DOSBox-X and a DOS installation of [Borland C++ 3.1](../../docs/decompilation-metrics.md#which-borland-compiler-fits-dos-deluxe). The [command file](../../tools/period/dos/build.cmd) looks for these files under `DOS_KIT`.
+You need `gcc` from MinGW-w64, for the [program that runs the DOS tools](../../tools/period/dos/native/README.md), and a DOS installation of [Borland C++ 3.1](../../docs/decompilation-metrics.md#which-borland-compiler-fits-dos-deluxe). The [command file](../../tools/period/dos/build.cmd) looks for these files under `DOS_KIT`.
 
 | Folder | Required files |
 | --- | --- |
@@ -62,7 +61,7 @@ mingw32-make -f MAKEFILE compare-objects TARGET=dos30
 ```
 
 1. **Identify** checks the installed EXE against the [known SHA-256](../../tools/otmatch/dos/verify_dos.py). It reports the name and date recorded by the original linker. This optional check and the comparison use Python 3.10 or later.
-2. **Objects** prepares the private data and compiles the game modules in separate DOSBox-X sessions. A [small utility](../../tools/period/dos/text.c) built with Borland C and TLINK checks the edition by size and CRC-32. It writes private text, names, the ten starting scores, map coordinates, travel distances and the hunting cursor as C literals in `a/inputs/dos30/ottext.h`. The retail headers also include the rafting courses. These are game data. The compiler gets the header, SDK and sources. The installed game never runs. No Python or PowerShell is involved in building.
+2. **Objects** prepares the private data and compiles the game modules in separate folders. A [small utility](../../tools/period/dos/text.c) built with Borland C and TLINK checks the edition by size and CRC-32. It writes private text, names, the ten starting scores, map coordinates, travel distances and the hunting cursor as C literals in `a/inputs/dos30/ottext.h`. The retail headers also include the rafting courses. These are game data. The compiler gets the header, SDK and sources. The installed game never runs. No Python or PowerShell is involved in building.
 3. **Compare-objects** reads the unlinked code under `a/period/dos30/objects` and the original EXE. It leaves both unchanged.
 
 To prepare the data once and build later without the disc, use these two steps in place of the `objects` command above.
@@ -157,7 +156,7 @@ mingw32-make -f MAKEFILE verify TARGET=dos30 PERIOD_OUT=local/link-test
 
 A successful link writes `local/link-test/dos30/OREGON.EXE`. The comparison should report an exact match. A failed link leaves the missing names in `local/link-test/dos30/link/LINK.TXT`. That folder also holds the response file, map and any `PARTIAL.BIN` left by the linker.
 
-Preparation saves the date from the original's overlay directory in `linkdate.txt`. The [command file](../../tools/period/dos/build.cmd) sets the date inside DOSBox-X for the link only and checks the date that DOS reports. Your computer's clock stays unchanged. To use `PREPARED=1`, first repeat preparation if your private inputs lack the date file.
+Preparation saves the date from the original's overlay directory in `linkdate.txt`. The [command file](../../tools/period/dos/build.cmd) gives that date to the linker only. Your computer's clock stays unchanged. To use `PREPARED=1`, first repeat preparation if your private inputs lack the date file.
 
 To investigate a missing library, run `link` with just the files you have. The two settings control which files the linker can use.
 

@@ -14,7 +14,8 @@ for %%i in ("%BC31_LIB%") do set "SDKLIB=%%~fi"
 for %%i in ("%BC31_INCLUDE%") do set "SDKINC=%%~fi"
 for %%i in ("%BC5_BIN%") do set "BC5=%%~fi"
 for %%i in ("%BC5_INCLUDE%") do set "INC5=%%~fi"
-for %%i in ("%DOSBOX%") do set "DOS=%%~fi"
+rem DOS_RUN is the small program that runs Borland's DOS tools on Windows.
+for %%i in ("%DOS_RUN%") do set "DOS_RUN=%%~fi"
 for %%i in ("%ASSET_DIR%\win16") do set "ASSETS=%%~fi"
 if "%1"=="dll" if not exist "%ASSETS%\library.res" goto inputs
 if "%1"=="exe" (
@@ -27,8 +28,6 @@ pushd "%WORK%" || exit /b 1
 set "PATH=%VC%\BIN;%PATH%"
 set "INCLUDE="
 set "LIB="
-if exist build.ok del build.ok
-if exist build.ok goto fail
 copy /y "%SDKLIB%\CWL.LIB" . >nul || goto fail
 copy /y "%SDKLIB%\IMPORT.LIB" . >nul || goto fail
 copy /y "%BC5%\RLINK.EXE" . >nul || goto fail
@@ -75,21 +74,18 @@ if defined IDE (
 )
 set "INCLUDE="
 set "LIB="
-if exist compile.ok del compile.ok
-if exist compile.ok goto fail
+if exist oregon.exe del oregon.exe
+if exist oregon.exe goto fail
 copy /b /y "%ASSETS%\game.res" oregon.res >nul || goto fail
 messages win16 "%ASSETS%\text" "%SRC%" source || goto fail
 rem The DOS compiler expects CRLF, including in headers with inline methods.
 for %%s in (source\*.cpp source\*.h) do (
     "%SystemRoot%\system32\find.exe" /v "" <"%%s" >"%%~nxs" || goto fail
 )
-if not defined IDE (
-    "%SystemRoot%\system32\find.exe" /v "" <"%HERE%compile.bat" >compile.bat || goto fail
-)
 rem The browser lists both DOS spellings of this header.
 copy /y constant.h constants.h >nul || goto fail
-rem DOSBox mounts this private directory as C:. Use the Borland SDK's
-rem conventional guest directory for includes recorded by the browser.
+rem The tools see this private directory as C:. Use the Borland SDK's
+rem conventional directory for the includes recorded by the browser.
 if not exist borlandc\include mkdir borlandc\include
 copy /y "%SDKINC%\*.h" borlandc\include\ >nul || goto fail
 rem Restore the recorded modification dates on the private source copies.
@@ -103,20 +99,17 @@ if exist "%BC%\BCC.EXE" (
 )
 :definition
 "%SystemRoot%\system32\find.exe" /v "" <"%SRC%\oregon.def" >oregon.def || goto fail
-if defined IDE (
-    "%SystemRoot%\system32\find.exe" /v "" <"%HERE%ide.bat" >build.bat || goto fail
-    goto dos
-)
+set "SCRIPT=ide"
+if defined IDE goto dos
+copy /y "%HERE%modules.txt" . >nul || goto fail
 
 :link
 rem TLINK expects DOS line endings even when Git checks out LF text.
 "%SystemRoot%\system32\find.exe" /v "" <"%HERE%%1.rsp" >link.rsp || goto fail
-"%SystemRoot%\system32\find.exe" /v "" <"%HERE%%1.bat" >build.bat || goto fail
+set "SCRIPT=%1"
 :dos
-set "SDL_VIDEODRIVER=dummy"
-set "SDL_AUDIODRIVER=dummy"
-"%DOS%" -silent -fastlaunch -nomenu -nogui -noautoexec -noconsole -conf "%HERE%dosbox.conf" -c "mount c ." -c "c:" -c "config -securemode" -c "build.bat" -c "exit" >dosbox.log 2>&1
-if not exist build.ok goto fail
+if exist oregonsp.dll del oregonsp.dll
+call "%HERE%%SCRIPT%.bat" || goto fail
 if "%1"=="exe" if not exist oregon.exe goto fail
 if "%1"=="dll" if not exist oregonsp.dll goto fail
 type link.txt

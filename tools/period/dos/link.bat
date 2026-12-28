@@ -1,17 +1,12 @@
 @echo off
-set PATH=C:\;%PATH%
-set TEMP=C:\
-rem Report the guest date for the host to check before accepting a link.
-date /t >clock.txt
+rem DOS_RUN runs the original DOS tools. They see this folder as drive C.
 rem Assemble the private interfaces as supplied. The reconstructed
 rem MIDPAK source includes MIDSTART.INC for the driver and bank call.
 if not exist digplay.asm goto music
-tasm /ml /DLOADABLE_DRIVERS=1 digplay.asm >compile.txt
-if errorlevel 1 goto finish
+"%DOS_RUN%" TASM.EXE /ml /DLOADABLE_DRIVERS=1 digplay.asm >compile.txt || exit /b 1
 :music
 if not exist midpak.asm goto objects
-tasm /ml /DLOADABLE_DRIVERS=1 midpak.asm >>compile.txt
-if errorlevel 1 goto finish
+"%DOS_RUN%" TASM.EXE /ml /DLOADABLE_DRIVERS=1 midpak.asm >>compile.txt || exit /b 1
 
 :objects
 rem A missing library leaves unresolved symbols for TLINK to report.
@@ -48,14 +43,9 @@ if exist pcx_cl.lib echo pcx_cl+>>link.rsp
 if exist fx_cl.lib echo fx_cl+>>link.rsp
 if exist tx_cl.lib echo tx_cl+>>link.rsp
 echo overlay cl>>link.rsp
-tlink @link.rsp >link.txt
-if errorlevel 1 goto failed
-if not exist %game%.exe goto finish
+rem TLINK writes this date into the overlay directory. It can leave a partial
+rem file after an error, so only a successful link becomes linked.bin.
+set DOS_DATE=%2
+"%DOS_RUN%" TLINK.EXE @link.rsp >link.txt || exit /b 1
+if not exist %game%.exe exit /b 1
 ren %game%.exe linked.bin
-if not exist linked.bin goto finish
-echo ok>build.ok
-goto finish
-:failed
-if exist %game%.exe ren %game%.exe partial.bin
-:finish
-exit

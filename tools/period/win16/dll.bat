@@ -1,10 +1,4 @@
 @echo off
-set PATH=C:\;%PATH%
-set TEMP=C:\
-tlink @link.rsp >link.txt
-if errorlevel 1 goto finish
-rlink -V3.0 -fe oregonsp.dll oregon.res vendor.dll >bind.txt
-if errorlevel 1 goto finish
-echo ok>build.ok
-:finish
-exit
+rem DOS_RUN runs the original DOS tools. They see this folder as drive C.
+"%DOS_RUN%" TLINK.EXE @link.rsp >link.txt || exit /b 1
+"%DOS_RUN%" RLINK.EXE -V3.0 -fe oregonsp.dll oregon.res vendor.dll >bind.txt || exit /b 1

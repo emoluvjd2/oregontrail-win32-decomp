@@ -2,9 +2,9 @@
 setlocal EnableExtensions DisableDelayedExpansion
 if not "%1"=="dos30" if not "%1"=="dos301" if not "%1"=="dosdemo" exit /b 2
 if not "%2"=="prepare" if not "%2"=="objects" if not "%2"=="link" exit /b 2
+rem DOS_RUN is the small program that runs Borland's DOS tools on Windows.
 set "HERE=%~dp0"
 set "SRC=%CD%\src\otdos"
-set "CLOCK="
 set "LINKDATE="
 set "COMPARE="
 set "SPRITES="
@@ -13,7 +13,7 @@ if "%DOS_C_COMPARE%"=="1" set "COMPARE=compare"
 set "RETAIL=1"
 if "%1"=="dosdemo" set "RETAIL="
 for %%i in ("%DOS_KIT%") do set "KIT=%%~fi"
-for %%i in ("%DOSBOX%") do set "DOS=%%~fi"
+for %%i in ("%DOS_RUN%") do set "DOS_RUN=%%~fi"
 for %%i in ("%PERIOD_OUT%\%1\%2") do set "WORK=%%~fi"
 for %%i in ("%ASSET_DIR%\%1") do set "ASSETS=%%~fi"
 if "%2"=="prepare" for %%i in ("%DOS_ORIGINAL%") do set "ORIGINAL=%%~fi"
@@ -48,7 +48,7 @@ if exist "%WORK%\" (
 )
 mkdir "%WORK%" || exit /b 1
 pushd "%WORK%" || exit /b 1
-rem Each stage sees only its own folder in DOSBox-X.
+rem Each stage sees only its own folder.
 for %%i in (DPMI16BI.OVL DPMILOAD.EXE DPMIMEM.DLL) do (
     copy /y "%KIT%\bin\%%i" . >nul || goto fail
 )
@@ -95,7 +95,7 @@ set "SCRIPT=compile"
 goto run
 
 :link
-rem Only pass a numeric date into DOSBox. Never execute a prepared file.
+rem Only pass a numeric date to the linker. Never execute a prepared file.
 if not exist "%ASSETS%\linkdate.txt" (
     echo Run prepare for %1 again to extract the original link date. 1>&2
     goto fail
@@ -103,9 +103,6 @@ if not exist "%ASSETS%\linkdate.txt" (
 "%SystemRoot%\system32\findstr.exe" /r /x "[0-9][0-9]/[0-9][0-9]/[0-9][0-9][0-9][0-9]" "%ASSETS%\linkdate.txt" >linkdate.txt || goto fail
 set /p "LINKDATE="<linkdate.txt
 if not defined LINKDATE goto fail
-rem Set the date inside DOSBox-X only. TLINK writes it into the overlay directory.
-set CLOCK=-c "date %LINKDATE%"
-if not exist ..\objects\build.ok goto fail
 copy /b ..\objects\*.obj .\ >nul || goto fail
 copy /b "%KIT%\bin\TLINK.EXE" . >nul || goto fail
 for %%i in (C0L.OBJ OVERLAY.LIB CL.LIB) do copy /b "%KIT%\lib\%%i" . >nul || goto fail
@@ -135,22 +132,13 @@ if defined DOS_GX_KIT (
 set "SCRIPT=link"
 
 :run
-"%SystemRoot%\system32\find.exe" /v "" <"%HERE%%SCRIPT%.bat" >%SCRIPT%.bat || goto fail
-set "SDL_VIDEODRIVER=dummy"
-set "SDL_AUDIODRIVER=dummy"
-"%DOS%" -silent -fastlaunch -nomenu -nogui -noautoexec -noconsole -conf "%HERE%..\win16\dosbox.conf" -c "mount c ." -c "c:" -c "config -securemode" %CLOCK% -c "%SCRIPT%.bat %1 %COMPARE%" -c "exit" >dosbox.log 2>&1
+set "FAILED="
+if "%2"=="link" set "COMPARE=%LINKDATE%"
+call "%HERE%%SCRIPT%.bat" %1 %COMPARE% || set "FAILED=1"
 if exist compile.txt type compile.txt
 if exist link.txt type link.txt
+if defined FAILED goto fail
 if "%2"=="link" (
-    "%SystemRoot%\system32\fc.exe" /b linkdate.txt clock.txt >nul || (
-        echo DOSBox-X did not report the requested link date. 1>&2
-        goto fail
-    )
-)
-if not exist build.ok goto fail
-if "%2"=="link" (
-    rem TLINK can leave a partial file even on error. Only a successful
-    rem link in this fresh directory can supply the file for verification.
     if not exist linked.bin goto fail
     copy /b linked.bin ..\OREGON.EXE >nul || goto fail
     echo Linked %1. Use the separate verify target to check the whole file.

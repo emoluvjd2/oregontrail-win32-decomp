@@ -16,8 +16,8 @@ set "OT_EDITION=!found!"
 echo Found !description!  [!OT_EDITION!]
 echo All builds require GNU Make for Windows ^(mingw32-make.exe^).
 if "!OT_EDITION:~0,5!"=="win32" echo Tools: Visual C++ 4.0 and its original runtime.
-if "!OT_EDITION:~0,5!"=="win16" echo Tools: Visual C++ 4.0, Borland C++ 3.1 and 5, and DOSBox-X.
-if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and DOSBox-X. Linking also needs the audio kit, Turbo Assembler 3.1 and Microsoft Macro Assembler 6.11c.
+if "!OT_EDITION:~0,5!"=="win16" echo Tools: Visual C++ 4.0, Borland C++ 3.1 and 5, and gcc from MinGW-w64.
+if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and gcc from MinGW-w64. Linking also needs the audio kit, Turbo Assembler 3.1 and Microsoft Macro Assembler 6.11c.
 if "!OT_EDITION!"=="dos301" if not "!DOS_C_COMPARE!"=="1" echo The retail DOS CD also needs Turbo Assembler 3.1 for the hunting sprites.
 if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link and Lib. Git for Windows runs the scripts, and gcc from MinGW-w64 compiles the simulated Mac.
 if defined OT_INSPECT exit /b 0
@@ -46,8 +46,16 @@ set "LINK="
 set "_LINK_="
 set "goal=period"
 set "platform=!edition:-dll=!"
-if "!platform!"=="win16" goto windows
 if "!platform!"=="win32" goto windows
+rem The other builds compile a small helper program. gcc comes with GNU Make in the MinGW package.
+if not defined HOST_CC set "HOST_CC=gcc"
+for %%F in ("!OT_MAKE!") do set "PATH=!PATH!;%%~dpF"
+"!HOST_CC!" --version >nul 2>nul
+if errorlevel 1 (
+    echo This build also needs gcc from MinGW-w64. See tools\period\README.md.
+    exit /b 1
+)
+if "!platform!"=="win16" goto windows
 if "!edition:~0,3!"=="dos" goto dos
 goto mac
 
@@ -96,7 +104,7 @@ call :locate BC31_LIB "toolchains\bc31\LIB" "CWL.LIB" "Borland 3.1 LIB folder" |
 call :locate BC5_BIN "toolchains\bc5\BIN" "BCC.EXE" "Borland C++ 5 BIN folder" || goto cancelled
 if not defined BC5_INCLUDE set "BC5_INCLUDE=!BC5_BIN!\..\INCLUDE"
 call :locate BC5_INCLUDE "toolchains\bc5\INCLUDE" "DOS.H" "Borland 5 INCLUDE folder" || goto cancelled
-goto dosbox
+goto build
 
 :dos
 set "goal=objects"
@@ -122,8 +130,7 @@ if not defined DOS_GX_KIT (
     if not defined DOS_TLIB if exist "!DOS_KIT!\BIN\TLIB.EXE" set "DOS_TLIB=!DOS_KIT!\BIN\TLIB.EXE"
     call :locate DOS_MASM "toolchains\masm611\ML.EXE" - "Microsoft Macro Assembler 6.11c (ML.EXE)" || goto cancelled
     call :locate DOS_TLIB "toolchains\bc31\BIN\TLIB.EXE" - "Borland librarian 3.02 (TLIB.EXE)" || goto cancelled
-    call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executable" || goto cancelled
-    call tools\period\dos\genus.cmd local\genus || exit /b 1
+    "!OT_MAKE!" --no-print-directory -f tools/period/MAKEFILE genus TARGET=!edition! GENUS_OUT=local/genus || exit /b 1
     set "DOS_GX_KIT=local/genus"
 )
 for %%F in (GX_CL GR_CL PCX_CL FX_CL TX_CL) do (
@@ -131,25 +138,15 @@ for %%F in (GX_CL GR_CL PCX_CL FX_CL TX_CL) do (
 )
 set "goal=link"
 echo Found the sound and graphics kits. The EXE will be compared with the original.
-goto dosbox
+goto build
 :modules
 echo Compiling modules only. To link, set DOSCALLS_KIT as described in src\otdos\README.md.
-:dosbox
-call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executable" || goto cancelled
 goto build
 
 :mac
 if not defined GIT_BASH set "GIT_BASH=%ProgramFiles%\Git\bin\bash.exe"
 if not exist "!GIT_BASH!" (
     echo This build also needs Git for Windows. Set GIT_BASH if it is elsewhere.
-    exit /b 1
-)
-rem The C compiler comes with GNU Make in the MinGW package.
-if not defined HOST_CC set "HOST_CC=gcc"
-for %%F in ("!OT_MAKE!") do set "PATH=!PATH!;%%~dpF"
-"!HOST_CC!" --version >nul 2>nul
-if errorlevel 1 (
-    echo This build also needs gcc from MinGW-w64. See tools\period\README.md.
     exit /b 1
 )
 set "MPW_SOUND=0"

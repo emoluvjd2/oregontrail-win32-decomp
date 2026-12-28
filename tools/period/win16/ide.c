@@ -91,7 +91,7 @@ static int settings(void)
     option(DebugInfo, 1, On);
     option(Optimize, 1, Off);
     option(Prolog, 4, WindowsProlog);
-    /* C: is the build folder mounted in the DOS emulator. */
+    /* The DOS tools see the build folder as C:. */
     directory(Includes, "C:\\BORLANDC\\INCLUDE");
     directory(Libraries, "C:\\");
     option(End, 0, 0);

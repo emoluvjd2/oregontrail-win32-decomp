@@ -1,12 +1,10 @@
 @echo off
-set PATH=C:\;%PATH%
-set TEMP=C:\
-call compile.bat
-if not exist compile.ok goto finish
-tlink @link.rsp >link.txt
-if errorlevel 1 goto finish
-rlink -V3.0 oregon.res oregon.exe >bind.txt
-if errorlevel 1 goto finish
-echo ok>build.ok
-:finish
-exit
+rem DOS_RUN runs the original DOS tools. They see this folder as drive C.
+rem A separate segment keeps each module's code and public names together.
+rem All modules use the same 386 processor setting as the IDE project.
+set OPT=-c -a- -ml -v -R -IC:\BORLANDC\INCLUDE -W -3 -O-
+for /f %%m in (modules.txt) do (
+    "%DOS_RUN%" BCC.EXE %OPT% -zC%%m_TEXT %%m.CPP >%%m.txt || exit /b 1
+)
+"%DOS_RUN%" TLINK.EXE @link.rsp >link.txt || exit /b 1
+"%DOS_RUN%" RLINK.EXE -V3.0 oregon.res oregon.exe >bind.txt || exit /b 1
