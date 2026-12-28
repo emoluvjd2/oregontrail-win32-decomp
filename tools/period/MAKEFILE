@@ -93,12 +93,25 @@ endif
 cd_shell_option += --iici "$(MPW_IICI)"
 endif
 endif
+# Windows runs the ordinary Mac builds with the shell from Git for Windows.
+# The Macintosh system software and full emulators still need WSL.
+MPW_NATIVE ?=
+GIT_BASH ?= C:/Program Files/Git/bin/bash.exe
+mac_bash := wsl.exe --exec bash
+ifneq ($(strip $(MPW_NATIVE)),)
+ifneq ($(strip $(MPW_SHELL)$(MPW_CD_SHELL)$(MPW_SE)$(MPW_STARTUP)$(MPW_SYSTEM)$(filter 1,$(MPW_SOUND) $(MPW_VERSION))),)
+$(error Leave MPW_NATIVE empty for builds that use Macintosh system software)
+endif
+export MPW_NATIVE
+mac_bash := "$(GIT_BASH)"
+plus_kit :=
+endif
 MPW_KIT ?= a/mpw-kit
 MPW_LIBS ?= a/mpw-libs
 MPW_CONTROLS ?= a/mpw31-kit
 MPW_LINK_KIT ?= a/link-kit
 MAC_FORK ?=
-export VC4 VC4_CRT VC4_CLOCK WIN32_MEDIA WIN16_MEDIA PERIOD_OUT RESOURCES ASSET_DIR
+export VC4 VC4_CRT WIN32_MEDIA WIN16_MEDIA PERIOD_OUT RESOURCES ASSET_DIR
 disk := $(subst mac,MAC,$(TARGET))
 platform := $(patsubst %-dll,%,$(TARGET))
 part := $(if $(filter %-dll,$(TARGET)),dll,exe)
@@ -176,9 +189,9 @@ else ifneq ($(filter win32 win32-dll,$(TARGET)),)
 else ifneq ($(filter win16 win16-dll,$(TARGET)),)
 	+@$(MAKE) -f tools/period/win16/MAKEFILE $(if $(filter dll,$(part)),dll,all)
 else ifeq ($(TARGET),mac)
-	@wsl.exe --exec bash tools/period/mac/build.sh $(sound_option) $(cd_shell_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac" $(plus_kit)
+	@$(mac_bash) tools/period/mac/build.sh $(sound_option) $(cd_shell_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac" $(plus_kit)
 else ifneq ($(filter mac10 mac12 mac13,$(TARGET)),)
-	@wsl.exe --exec bash tools/period/disk/build.sh $(shell_option) $(version_option) $(system_option) $(startup_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)" $(plus_kit)
+	@$(mac_bash) tools/period/disk/build.sh $(shell_option) $(version_option) $(system_option) $(startup_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)" $(plus_kit)
 else
 	$(error No period build defined for TARGET=$(TARGET))
 endif
@@ -190,7 +203,7 @@ ifneq ($(filter $(dos_targets),$(TARGET)),)
 else ifneq ($(filter win32 win32-dll win16 win16-dll,$(TARGET)),)
 	@tools\period\prepare.cmd $(platform) $(part)
 else ifneq ($(filter mac mac10 mac12 mac13,$(TARGET)),)
-	@wsl.exe --exec bash tools/period/mac/prepare.sh $(icon_option) $(sound_option) $(color_option) "$(TARGET)" "$($(disk)_FORK)" "$(ASSET_DIR)/$(TARGET)" "$($(disk)_HFS)"
+	@$(mac_bash) tools/period/mac/prepare.sh $(icon_option) $(sound_option) $(color_option) "$(TARGET)" "$($(disk)_FORK)" "$(ASSET_DIR)/$(TARGET)" "$($(disk)_HFS)"
 else ifeq ($(filter resources all cd11,$(TARGET)),)
 	$(error No input preparation defined for TARGET=$(TARGET))
 endif

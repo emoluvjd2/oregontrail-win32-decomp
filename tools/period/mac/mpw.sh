@@ -1,6 +1,13 @@
-# Common WSL helpers for the Macintosh MPW tools.
-# Convert Make's Windows paths only at the WSL boundary.
+# Common helpers for the Macintosh MPW tools. They run in WSL, or directly
+# on Windows with the Bash and GNU awk supplied by Git for Windows.
+windows=0
+case $(uname -s) in MINGW*|MSYS*) windows=1 ;; esac
+
+native=$(realpath -m "${MPW_NATIVE:-.}")
+
+# Convert Make's Windows paths once, on the way in.
 host() {
+    if (( windows )); then cygpath -au "$1"; return; fi
     case "$1" in
         [A-Za-z]:*) wslpath -u "$1" ;;
         *) realpath -m "$1" ;;
@@ -9,6 +16,41 @@ host() {
 
 check() {
     echo "$1  $2" | sha256sum --check --status || { echo "Unexpected input $2" >&2; exit 1; }
+}
+
+# The Apple tools see one temporary folder. WSL keeps it in a private RAM
+# disk that disappears with the build. Windows removes it at exit.
+make_guest() {
+    if (( windows )); then
+        scratch=$(mktemp -d)
+        trap 'cd /; chmod -R u+w "$scratch"; rm -rf "$scratch"' EXIT
+    else
+        scratch=/tmp
+        mount -t tmpfs -o mode=755,size=64m,nosuid,nodev tmpfs "$scratch"
+    fi
+    guest=$scratch/mac
+}
+guest_owns() {
+    if (( !windows )); then chown 65534:65534 "$@"; fi
+}
+
+# The same mps source builds both sets of runners.
+install_runners() {
+    local first=$1 runner
+    if (( windows )); then
+        for runner in runner nearest link; do
+            if [[ -z ${MPW_NATIVE:-} || ! -f $native/mps-$runner.exe ]]; then
+                echo 'Set MPW_NATIVE to the folder with the Windows MPW runners' >&2
+                exit 1
+            fi
+            install -m 555 "$native/mps-$runner.exe" .
+        done
+        return
+    fi
+    check 5cb624c8654079c633546d3916f1980fe6f590e412e0fc40effbb0d7ebdc8ee5 "$first/mps-runner"
+    check 9957c6787e19faf67a72614e3e69c0e12d5f395d79d38fc84117fd1ada7108d6 "$kit/mps-nearest"
+    check 5a2ec42708880e85a8ed274e0ed2df705df92f3934acb0e8a9c9a0233aeca4b1 "$link/mps-link"
+    install -m 555 "$first/mps-runner" "$kit/mps-nearest" "$link/mps-link" .
 }
 
 # The previous Plus kit handles CreateResFile in the host. Use Rez's
@@ -62,6 +104,7 @@ load_assets() {
 
 # MPW tools and headers use the File Exchange representation of HFS forks.
 finder() {
+    rm -f "$1" # An earlier record may be read-only.
     printf '%.8s\0\0\0\0\0\0\0\0' "$2" > "$1"
     chmod 444 "$1"
 }
@@ -75,6 +118,23 @@ tool() {
     finder "MPW/FINDER.DAT/$2" "$3!!!!!!!!"
 }
 
+# A Mac path starts with the disk name, so spell out the drive and folder
+# that hold MPW. The tools need no other setting from the environment.
+run_on_windows() {
+    local runner=$1 command=$2 folder temporary
+    shift 2
+    folder=$(cygpath -aw "$guest")
+    temporary=$(cygpath -aw "$guest/tmp")
+    local volume=FS:${folder//:\\/:}
+    volume=${volume//\\/:}
+    (
+        cd work
+        env -i SYSTEMROOT="$SYSTEMROOT" MPW="$folder\\MPW" HOME="$folder\\work" \
+            TMP="$temporary" TEMP="$temporary" GOMAXPROCS=2 MPS_TIME="${mac_time:-}" MSYS2_ARG_CONV_EXCL='*' \
+            "$guest/mps-$runner.exe" "$volume:MPW:$command" "${@//FS:MPW:/$volume:MPW:}" </dev/null
+    )
+}
+
 # The emulator sometimes returns success after an MPW error. Permit the
 # C compiler's unused-parameter warnings but reject linker diagnostics.
 mpw() {
@@ -83,13 +143,15 @@ mpw() {
     local output=$out/${rez_stage:-${rez_product:-$(basename "$product")}}
     shift 3
     echo "MPW $command $*" >&2
-    (
+    if (( windows )); then
+        run_on_windows "$runner" "$command" "$@"
+    else (
         ulimit -c 0 -t 40 -f 4096
         env -i HOME=/work MPW=/MPW TMPDIR=/tmp GOMAXPROCS=2 LANG=C MPS_TIME="${mac_time:-}" \
             /usr/bin/setpriv --no-new-privs --clear-groups \
             /usr/bin/unshare -R "$guest" -w /work -S 65534 -G 65534 \
             "/mps-$runner" "FS:MPW:$command" "$@" </dev/null
-    ) 2>"$output.log" || { cat "$output.log" >&2; exit 1; }
+    ) fi 2>"$output.log" || { cat "$output.log" >&2; exit 1; }
     if [[ ! -s $file || -L $file ]] ||
        { [[ -s $output.log ]] && { [[ $command != C ]] || grep -q 'Error' "$output.log"; }; }; then
         cat "$output.log" >&2

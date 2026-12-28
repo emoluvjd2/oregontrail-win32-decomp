@@ -6,7 +6,7 @@ A complete match means every byte agrees with [your copy of the game](../src/REA
 
 The [report generator](../tools/otmatch/gen_decomp_dev_report.py) checks each CD file’s hash, reads the VC4 output and uses the linker map to confirm ownership. Each tracked range must match byte for byte at its original address. Addresses inside instructions and jump tables count. The old manifest’s masks have no effect. The `images` section of [the report](../build/report.json) covers the entire files, including areas outside those ranges.
 
-| Clean VC4 output with the [Wine clock](../tools/period/README.md#reproduce-the-win95-dates) | Exact ranges | Whole-file differences |
+| Clean VC4 output with the [original dates](../tools/period/README.md#reproduce-the-win95-dates) | Exact ranges | Whole-file differences |
 | --- | ---: | --- |
 | EXE | 788 / 788 | None, all 3,994,624 bytes match |
 | DLL | 69 / 69 | None, all 23,601,152 bytes match |
@@ -60,11 +60,11 @@ The DLL’s 531 resource directories date to 03:08:29 UTC on March 10, 1996. Its
 
 REA and the kit’s disassembler show two choices in VC4 LINK 3.00.5270. At `0042AA69` LINK reads its clock or writes all ones if `/Brepro` is set. The librarian makes the same choice at `0041323B` for the export object. CVTRES chooses at `028F14DE` for the resource directories. The kit rejected `/timestamp:0` and `/Brepro:0`. Changing the file dates from 1993 to 2033 left CVTRES and LIB output unchanged within a second. Repeating the test five seconds later advanced the embedded dates by five seconds.
 
-[Preparation](../tools/period/win32/resources.c) records five times as private inputs. The [Wine clock](../tools/period/win32/wine-clock.c) supplies the resource copy’s time to CVTRES, the PE header time to LINK and the export directory time to the child librarian. Using LINK’s own `/DEF` step matters. Passing an already built export object on the command line put the game description before the runtime’s day and month names, moving other data and the instructions that reference it.
+[Preparation](../tools/period/win32/resources.c) records five times as private inputs. The [clock launcher](../tools/period/win32/clock.c) supplies the resource copy’s time to CVTRES, the PE header time to LINK and the export directory time to the child librarian. Using LINK’s own `/DEF` step matters. Passing an already built export object on the command line put the game description before the runtime’s day and month names, moving other data and the instructions that reference it.
 
 Two clean builds, including a fresh copy of the staged source, used only prepared inputs with the disc path disabled. Both produced the CD hashes. All 977 timestamps agree. Advancing only the temporary DLL resource file’s date by one second changed one byte in each of its 531 resource directory timestamps and nothing else. Using the ordinary Windows clock instead changed 1,780 EXE bytes and 2,128 DLL bytes, all inside timestamp fields. Those counts can vary with the clock. The [report](../build/report.json) checks the dates at their original offsets and includes them in the full-file comparison.
 
-A slow copy of the DLL exposed a problem with the test environment. Wine could shut down between links and restart under the fixed clock. Both images matched, but the Wine startup program reported division by zero. A 12-second pause reproduced the restart. Keeping a private Wine server alive for the build avoided the restart and the errors with the same pause. The server ends with the isolated session.
+Those tests supplied the dates through Wine on Linux. The [clock launcher](../tools/period/win32/clock.c) has since replaced it. The build then runs entirely on Windows 11 and still produces both CD hashes. CVTRES imports its clock from Windows’ own `CRTDLL.DLL`, which calls `KERNELBASE.DLL` directly, while LINK goes through `KERNEL32.DLL`. The launcher redirects the date functions in both.
 
 To check which tool supplied each date, we advanced the five clock readings by different amounts in a private copy of the inputs and rebuilt from source. The only differences were one byte in each of the 977 date fields. The files from this test fail the whole-file comparison, as expected.
 

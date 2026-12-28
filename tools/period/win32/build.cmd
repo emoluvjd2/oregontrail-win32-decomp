@@ -5,7 +5,6 @@ set "HERE=%~dp0"
 set "ROOT=%CD%"
 for %%i in ("%VC4%") do set "VC=%%~fi"
 if defined VC4_CRT for %%i in ("%VC4_CRT%") do set "CRT=%%~fi"
-if defined VC4_CLOCK for %%i in ("%VC4_CLOCK%") do set "CLOCK=%%~fi"
 for %%i in ("%WIN32_MEDIA%") do set "DISC=%%~fi"
 for %%i in ("%ASSET_DIR%\win32") do set "ASSETS=%%~fi"
 for %%i in ("%RESOURCES%") do set "RES=%%~fi"
@@ -14,8 +13,10 @@ if not exist "%VC%\BIN\CL.EXE" goto missing
 if not exist "%VC%\BIN\LINK.EXE" goto missing
 if /i not "%1"=="resources" (
     if not exist "%ASSETS%\library.res" goto inputs
+    if not exist "%ASSETS%\library.utc" goto inputs
     if /i "%1"=="exe" (
         if not exist "%ASSETS%\game.res" goto inputs
+        if not exist "%ASSETS%\game.utc" goto inputs
         if not exist "%ASSETS%\text\" goto inputs
     )
 )
@@ -46,13 +47,17 @@ if defined VC4_CRT (
     echo Warning: set VC4_CRT to the period MSVCRT40.DLL for reproducible import order. 1>&2
 )
 copy /b /y "%ASSETS%\library.res" library.res >nul || goto fail
-if defined VC4_CLOCK goto compile
-"%LD%" library.res @"%HERE%dll.rsp" || goto fail
+
+rem Each step gets the date recorded in the original file. The launcher
+rem supplies it to that tool alone. The computer's clock stays unchanged.
+cl /nologo /W3 /O2 "%HERE%clock.c" || goto fail
+set "RESFLAGS=/nologo /readonly /machine:IX86"
+for /f "usebackq tokens=1,2" %%i in ("%ASSETS%\library.utc") do set "LINKTIME=%%i"
+"%WORK%\clock.exe" "@library.res" - "%HOSTBIN%\CVTRES.EXE" %RESFLAGS% /out:library.obj library.res || goto fail
+"%WORK%\clock.exe" %LINKTIME% - "%LD%" library.obj @"%HERE%dll.rsp" || goto fail
 if /i "%1"=="dll" goto done
-:compile
-if /i "%1"=="dll" goto dated
 cl /nologo /W3 /O2 "%HERE%..\messages.c" || goto fail
-messages.exe win32 "%ASSETS%\text" "%ROOT%\src\otwin32" src || goto fail
+"%WORK%\messages.exe" win32 "%ASSETS%\text" "%ROOT%\src\otwin32" src || goto fail
 copy /b /y "%ASSETS%\game.res" game.res >nul || goto fail
 
 rem Group sources by compiler switches. Only their order at link time matters.
@@ -69,17 +74,15 @@ cl %FLAGS% /GX /Ob2 @inline.rsp || goto fail
 rem CL names the C runtime and OLDNAMES.LIB in its objects. Let LINK find
 rem WinMainCRTStartup and resolve the Windows imports before the CRT.
 copy /y "%ROOT%\tools\otmatch\oregon.def" . >nul || goto fail
-if defined VC4_CLOCK goto dated
-"%LD%" /nologo @"%HERE%exe.rsp" @game.rsp game.res kernel32.lib user32.lib gdi32.lib comdlg32.lib winmm.lib || goto fail
+rem LINK starts the librarian itself, a second before writing the program.
+for /f "usebackq tokens=1,2" %%i in ("%ASSETS%\game.utc") do (
+    set "LINKTIME=%%i"
+    set "EXPORTTIME=%%j"
+)
+"%WORK%\clock.exe" "@game.res" - "%HOSTBIN%\CVTRES.EXE" %RESFLAGS% /out:game.res.obj game.res || goto fail
+"%WORK%\clock.exe" %LINKTIME% %EXPORTTIME% "%LD%" /nologo @"%HERE%exe.rsp" @game.rsp game.res.obj kernel32.lib user32.lib gdi32.lib comdlg32.lib winmm.lib || goto fail
 copy /b /y OREGON.EXE OREGON32.EXE >nul || goto fail
 goto done
-:dated
-rem Run the vendor tools with a clock private to their Wine processes.
-popd
-wsl.exe --exec bash tools/period/win32/wine.sh "%1" "%CLOCK%" "%HOSTBIN%" "%VC%\LIB" "%WORK%" "%ASSETS%"
-if errorlevel 1 exit /b 1
-echo VC4 link complete in "%WORK%".
-exit /b 0
 :extract
 rem The comparison workflow expects the same resources in a separate folder.
 cl /nologo /W3 /O2 "%HERE%resources.c" || goto fail

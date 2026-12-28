@@ -17,19 +17,17 @@ The guide reads the file with Windows CertUtil and compares its SHA-256 with the
 
 | Choose this file | What happens next |
 | --- | --- |
-| Windows 95 `Oregon32.exe` | The guide checks `OREGON32.DLL`, finds Visual C++ 4.0 and the period runtime, then uses the [Wine clock](#reproduce-the-win95-dates). |
+| Windows 95 `Oregon32.exe` | The guide checks `OREGON32.DLL`, finds Visual C++ 4.0 and the period runtime, then supplies the [original dates](#reproduce-the-win95-dates). |
 | Windows 3.1 `OREGON.EXE` | The guide checks `OREGONSP.DLL` and looks for the [Visual C++ and Borland kits](#windows), including the DOS IDE, and DOSBox-X. |
 | Either Windows game DLL | Only the selected DLL is built and compared. |
 | DOS Deluxe installed `OREGON.EXE` | The [DOS tools](../../src/otdos/README.md#identify-compile-and-compare) compile the diskette, retail CD or demo modules. For the retail CD the guide also locates Turbo Assembler 3.1. With the [sound kit](../../src/otdos/README.md#prepare-the-sound-interfaces) configured, the guide builds the [graphics libraries](../../src/genus/README.md), then links and compares the EXE. |
-| Mac application resource fork | Select the application file under `Macintosh/resource` in an extracted copy, or under the first disk’s `resource` folder. This fork contains the program. Its data fork is empty. All [four MPW kit folders](#macintosh) and WSL are needed. |
+| Mac application resource fork | Select the application file under `Macintosh/resource` in an extracted copy, or under the first disk’s `resource` folder. This fork contains the program. Its data fork is empty. All [four MPW kit folders](#macintosh) are needed, with the [Windows runners](#build-on-windows-without-wsl) or WSL. |
 
 Identification works with the standard Windows tools. To continue with a build, install GNU Make for Windows. If `mingw32-make.exe` is missing from PATH, the guide asks where you installed it. You can paste the path to the file or its folder.
 
-The guide asks for any missing tools for your edition. It checks for required files in each kit and lets you correct an incomplete path. On Win95 and Mac it checks that WSL can create the isolated environment. It also checks for 32-bit Wine on Win95 and GNU awk on Mac. These checks cannot confirm the version of every tool.
+The guide asks for any missing tools for your edition. It checks for required files in each kit and lets you correct an incomplete path. For a Mac build in WSL it also checks for GNU awk and permission to create the isolated environment. These checks cannot confirm the version of every tool.
 
 Paste paths as they appear in Explorer, including spaces. Use paths without dollar signs. Press Enter at a required prompt to cancel. If a Windows DLL is in a different folder, the guide asks for its location. Use the matching DLL from the same edition.
-
-On Windows 95 builds the guide can prepare the clock extension once. At the clock prompt, supply an existing module or press Enter to compile it in WSL with 32-bit GCC. This setup step builds only the Wine extension. The game itself is built by VC4.
 
 For Macintosh the guide uses the standard kit, or the Plus kit if configured. For diskette 1.2 it also looks for [Apple’s version tool](#update-the-diskette-12-version) (`SetVersion.rsrc`) in the Plus kit. With that tool, the version changes in place after the dialogs are installed. Without it, Rez writes the final version directly. The demo has its own update sequence. The optional catalog, registration and sound editor steps use the manual commands below.
 
@@ -82,7 +80,7 @@ The first command extracts the data into `a/inputs/win32`. The second reads thos
 
 Preparation sets each Win95 resource copy’s modification time to the time recorded in the original resource directory. It also saves the link and export dates as seconds since 1970 in `library.utc` and `game.utc`. The DLL has no exports, so its second value is zero. Keep these files together and preserve modification times when copying them. If you prepared the inputs before the date files were added, run preparation once more.
 
-VC4 always reads its clock. The [optional Wine setting](#reproduce-the-win95-dates) supplies a separate clock for each step. The Win16 compiler reads file dates directly. Before compiling, [dates.c](win16/dates.c) restores the recorded times on staged source and header copies. Neither workflow changes repository sources, original media, installed tools or the system clock.
+VC4 always reads its clock. The [clock launcher](#reproduce-the-win95-dates) supplies a separate time for each step. The Win16 compiler reads file dates directly. Before compiling, [dates.c](win16/dates.c) restores the recorded times on staged source and header copies. Neither workflow changes repository sources, original media, installed tools or the system clock.
 
 ## Windows
 
@@ -114,28 +112,27 @@ Use `TARGET=win16 COMPILER=bc31ide` to require the IDE. Without the IDE the defa
 
 ### Reproduce the Win95 dates
 
-VC4 uses the current time even if you change the dates of its input files. The optional [Wine driver](win32/wine.sh) reads each prepared `.res` copy’s modification time and uses it as the clock for CVTRES. It reads the other two clock settings from the matching `.utc` file. LINK starts the librarian itself. The [clock module](win32/wine-clock.c) supplies separate times to those processes. Only the tools launched in this environment see the supplied wall clock. Your computer’s clock stays unchanged. VC4 CL, CVTRES, LIB and LINK write all game objects, exports and final images.
+VC4 uses the current time even if you change the dates of its input files. The build therefore starts CVTRES and LINK through a small [clock launcher](win32/clock.c), which VC4 compiles first. CVTRES gets the modification time of each prepared `.res` copy. LINK and the librarian it starts get the two times in the matching `.utc` file. Only those processes see the supplied date. Your computer's clock and the tools on disk stay unchanged. VC4 CL, CVTRES, LIB and LINK write all game objects, exports and final images.
 
-The tested setup uses WSL 2, Ubuntu 24.04 on x86-64, 32-bit Wine 9.0, GNU binutils, coreutils, Bash and util-linux. The driver starts a private Wine server before setting any dates and keeps it running until the build ends. The WSL account needs permission to create private mount, process and network namespaces. Use trusted tools. Wine has a temporary prefix and no network in this setup. It can still see mounted drives.
+No setting is needed. The launcher runs on 64-bit Windows 11 and was tested on build 26300. Security software may question it because it starts each tool as a debugger does.
 
-Build the emulator extension once from a Windows command prompt at the repository root. This setup step needs GCC with 32-bit development libraries and glibc’s 64-bit time interface. The game build does not run GCC.
-
-```bat
-if not exist a mkdir a
-wsl.exe --exec gcc -m32 -fPIC -shared -O2 tools/period/win32/wine-clock.c -o a/wine-clock.so -ldl
-```
-
-Add this line to your settings file alongside the settings for the VC4 kit and period runtime.
-
-```make
-VC4_CLOCK := a/wine-clock.so
-```
-
-Run the [two preparation and build commands](#prepare-private-inputs-once). To try a different conversion time, change only the temporary resource copy’s date between commands. Repeating preparation restores the recorded dates. Run `mingw32-make -f MAKEFILE report` afterward with the originals available. Check the link, export and resource dates individually. A successful link alone cannot establish that the installed Wine version used the clock.
+Run the [two preparation and build commands](#prepare-private-inputs-once). To try a different conversion time, change only the prepared `.res` file's date between commands. Repeating preparation restores the recorded dates. Run `mingw32-make -f MAKEFILE report` afterward with the originals available. Check the link, export and resource dates individually. A successful link alone cannot establish that the dates were applied.
 
 ## Macintosh
 
 Use the [CD kit list](../../docs/recovery/mac-build.md#prepare-the-tools) and the additional [diskette headers](../../docs/recovery/mac-diskette.md#diskette-compiler-inputs) for the floppy versions. Set `MPW_KIT`, `MPW_LIBS`, `MPW_CONTROLS` and `MPW_LINK_KIT`. Supply [Apple Link 3.2.3 and Lib 3.2.2](../../docs/recovery/mac-build.md#checking-the-objects-with-apple-link) in the last folder. Include Rez in the tool kit. All four builds need `Runtime323.o`, `Interface323.o` and `MacApp.lib` in the runtime folder for the two tools.
+
+### Build on Windows without WSL
+
+The ordinary build of all four Mac versions also runs directly on Windows. It needs [Git for Windows](https://gitforwindows.org/), which includes Bash and GNU awk, and Windows copies of the three `mps` runners. Build those from the [same sources](../../docs/recovery/mac-mpw-2026-12-14.md#build-inputs) with `GOOS=windows GOARCH=amd64` set, and name them `mps-runner.exe`, `mps-nearest.exe` and `mps-link.exe`. Put them in `local/mpw-native`, where the guide finds them, or set the folder yourself. Set `GIT_BASH` if Git is installed elsewhere.
+
+```make
+MPW_NATIVE := local/mpw-native
+```
+
+For the CD, diskettes 1.0 and 1.2 and the demo, the resource forks were identical to those built in WSL with the same inputs. They still differ from the originals in [saved file information](#macintosh-files). The steps that reproduce it use Macintosh system software and still need WSL. Leave `MPW_NATIVE` empty for those.
+
+### Build in WSL
 
 The [CD](mac/build.sh) and [diskette](disk/build.sh) drivers use WSL 2 with Bash, GNU awk, coreutils, mount, setpriv and unshare. The WSL user must be able to create a private mount namespace. Each MPW tool runs unprivileged in a temporary filesystem. Use the prepared `mps-runner`, `mps-nearest` and `mps-link` emulator binaries. Python packages listed for the separate reconstruction are unnecessary here.
 
@@ -287,7 +284,7 @@ python -B tools/otmatch/verify_cd_images.py --win95-exe a/period/win32/OREGON32.
 | --- | --- |
 | Windows 3.1 DLL | All 23,676,416 bytes match. |
 | Windows 3.1 EXE | [All 4,624,766 bytes match](../../docs/decompilation-metrics.md#windows-31) with the DOS IDE, including 545 functions, 420 resources and 505,214 bytes of debug information. |
-| Windows 95 DLL | All 23,601,152 bytes match with the [Wine clock](#reproduce-the-win95-dates), including all 532 timestamps. |
+| Windows 95 DLL | All 23,601,152 bytes match with the [original dates](#reproduce-the-win95-dates), including all 532 timestamps. |
 | Windows 95 EXE | All 3,994,624 bytes match with the same setting, including all 445 timestamps, 788 function ranges and 198 imports. |
 | DOS Deluxe | [All three EXEs](../../src/otdos/README.md#what-matches-so-far) match with the [rebuilt graphics libraries](../../src/genus/README.md). |
 | Mac CD | The [SE and IIci build](mac/se/README.md#save-the-cd-on-a-macintosh-iici) matches all 499,083 bytes on each of the four CDs. The data fork is empty. |

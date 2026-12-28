@@ -30,10 +30,10 @@ You need Windows, **your own copy of the game**, GNU Make for Windows (`mingw32-
 
 | Version | File to choose | Tools |
 | --- | --- | --- |
-| Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime, 32-bit Wine in WSL. [Setup](tools/period/README.md#windows) |
+| Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime. [Setup](tools/period/README.md#windows) |
 | Windows 3.1 | `OREGON.EXE`, with `OREGONSP.DLL` beside it | Visual C++ 4.0, Borland C++ 3.1 and 5, DOSBox-X. [Setup](tools/period/README.md#windows) |
 | DOS, all three | The installed `OREGON.EXE` | Borland C++ 3.1 for DOS, Turbo Assembler 3.1, Microsoft Macro Assembler 6.11c, DOSBox-X and the [sound files](src/otdos/README.md#prepare-the-sound-interfaces). [Setup](src/otdos/README.md) |
-| Macintosh, all four | The application's [resource fork](tools/period/README.md#guided-build) | Apple's MPW tools and GNU awk in WSL. [Setup](tools/period/README.md#macintosh) |
+| Macintosh, all four | The application's [resource fork](tools/period/README.md#guided-build) | Apple's MPW tools, with [Git for Windows](tools/period/README.md#build-on-windows-without-wsl) or WSL. [Setup](tools/period/README.md#macintosh) |
 
 For DOS, set the sound files up first. Without them the script compiles the game but cannot link an EXE. It builds the [graphics libraries](src/genus/) from source the first time.
 

@@ -4,7 +4,7 @@
 set -euo pipefail
 export LC_ALL=C
 umask 077
-if [[ $$ != 1 ]]; then
+if [[ $(uname -s) == Linux && $$ != 1 ]]; then
     exec env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/unshare \
         --mount --propagation private --net --pid --fork /bin/bash "$0" "$@"
 fi
@@ -99,18 +99,14 @@ case "$7" in
     mac12|mac13) ;;
     *) echo "Unknown edition $7" >&2; exit 2 ;;
 esac
-check 5cb624c8654079c633546d3916f1980fe6f590e412e0fc40effbb0d7ebdc8ee5 "$controls/mps-runner"
-check 9957c6787e19faf67a72614e3e69c0e12d5f395d79d38fc84117fd1ada7108d6 "$kit/mps-nearest"
-check 5a2ec42708880e85a8ed274e0ed2df705df92f3934acb0e8a9c9a0233aeca4b1 "$link/mps-link"
 mkdir -p "$output"
 out=$(mktemp -d "$output/mpw-XXXXXXXX")
 echo "Building $7 in $out"
-mount -t tmpfs -o mode=755,size=64m,nosuid,nodev tmpfs /tmp
-guest=/tmp/mac
+make_guest
 mkdir -p "$guest"/{MPW/{RESOURCE.FRK,FINDER.DAT,Headers/FINDER.DAT},work/{FINDER.DAT,RESOURCE.FRK},tmp}
 cd "$guest"
 chmod 755 . MPW MPW/{RESOURCE.FRK,FINDER.DAT,Headers,Headers/FINDER.DAT}
-chown 65534:65534 tmp work work/{FINDER.DAT,RESOURCE.FRK}
+guest_owns tmp work work/{FINDER.DAT,RESOURCE.FRK}
 install_plus
 if [[ -n $system_fork ]]; then
     check eac4b098e279be523570013a84bef621d5e11e4a4386341d2a261a52470bb55e "$system_fork"
@@ -126,7 +122,7 @@ if (( update_version )); then
     install -m 444 /dev/null MPW/SetVersion
     finder MPW/FINDER.DAT/SetVersion 'MPSTMPS !!!!!!!!'
 fi
-install -m 555 "$controls/mps-runner" "$kit/mps-nearest" "$link/mps-link" .
+install_runners "$controls"
 tool "$kit" ToolServer APPLMPSX
 tool "$kit" C 'MPSTMPS '
 tool "$kit" Asm 'MPSTMPS '
@@ -181,13 +177,16 @@ build_controls
 
 # Each group uses the matching Apple CIncludes. System 7 calls use the
 # later declarations with the parameter syntax supported by MPW C 3.1.
-mkdir /tmp/includes
-cp "$controls"/*.h "$controls"/*.p /tmp/includes/
+includes=$scratch/includes
+mkdir "$includes"
+cp "$controls"/*.h "$controls"/*.p "$includes/"
 compile() {
     local profile=$1 unit runner header
     shift
-    gawk -v profile="$profile" -v kit=/tmp/includes -v later="$later" \
-         -v dest=MPW/Headers -f "$disk/headers.awk" /tmp/includes/*.h
+    # Each group replaces the previous read-only headers.
+    chmod u+w MPW/Headers/*.h
+    gawk -v profile="$profile" -v kit="$includes" -v later="$later" \
+         -v dest=MPW/Headers -f "$disk/headers.awk" "$includes"/*.h
     for header in MPW/Headers/*.h; do
         if [[ ! -f MPW/Headers/FINDER.DAT/${header##*/} ]]; then
             finder "MPW/Headers/FINDER.DAT/${header##*/}" 'TEXTMPS !!!!!!!!'

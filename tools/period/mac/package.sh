@@ -12,7 +12,7 @@ make_list() {
 rez_file() {
     local name=$1 type=$2 source=$3
     finder "work/FINDER.DAT/$name" "${type}!!!!!!!!"
-    chown 65534:65534 "work/FINDER.DAT/$name"
+    guest_owns "work/FINDER.DAT/$name"
     chmod 644 "work/FINDER.DAT/$name"
     mpw runner Rez "RESOURCE.FRK/$name" -o "$name" "$source"
 }

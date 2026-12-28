@@ -15,11 +15,11 @@ call :identify || exit /b 2
 set "OT_EDITION=!found!"
 echo Found !description!  [!OT_EDITION!]
 echo All builds require GNU Make for Windows ^(mingw32-make.exe^).
-if "!OT_EDITION:~0,5!"=="win32" echo Tools: Visual C++ 4.0, its original runtime and 32-bit Wine in WSL.
+if "!OT_EDITION:~0,5!"=="win32" echo Tools: Visual C++ 4.0 and its original runtime.
 if "!OT_EDITION:~0,5!"=="win16" echo Tools: Visual C++ 4.0, Borland C++ 3.1 and 5, and DOSBox-X.
 if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and DOSBox-X. Linking also needs the audio kit, Turbo Assembler 3.1 and Microsoft Macro Assembler 6.11c.
 if "!OT_EDITION!"=="dos301" if not "!DOS_C_COMPARE!"=="1" echo The retail DOS CD also needs Turbo Assembler 3.1 for the hunting sprites.
-if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link, Lib, the MPW runners and GNU awk in WSL.
+if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link, Lib, and the MPW runners. Git for Windows runs the scripts, or WSL with GNU awk.
 if defined OT_INSPECT exit /b 0
 
 rem Identify the file even on a new machine with no developer tools.
@@ -78,36 +78,8 @@ if "!edition!"=="!platform!" (
 if "!platform!"=="win16" echo Visual C++ 4.0 builds the resource utilities. Borland builds the game.
 call :locate VC4 "toolchains\vc4" "BIN\CL.EXE" "Microsoft Visual C++ 4.0 folder" || goto cancelled
 if "!platform!"=="win16" goto win16
-call :wsl || exit /b 1
-wsl.exe --exec test -x /usr/lib/wine/wine <nul
-if errorlevel 1 (
-    echo Missing 32-bit Wine in WSL. See Reproduce the Win95 dates in tools\period\README.md.
-    exit /b 1
-)
 if not defined VC4_CRT if exist "!VC4!\BIN\MSVCRT40.DLL" set "VC4_CRT=!VC4!\BIN\MSVCRT40.DLL"
 call :locate VC4_CRT "toolchains\runtime\MSVCRT40.DLL" - "Period MSVCRT40.DLL file" || goto cancelled
-if not defined VC4_CLOCK if exist "local\wine-clock.so" set "VC4_CLOCK=local\wine-clock.so"
-if not defined VC4_CLOCK if exist "a\wine-clock.so" set "VC4_CLOCK=a\wine-clock.so"
-if not defined VC4_CLOCK (
-    echo Matching the CD dates requires 32-bit Wine in WSL and the Wine clock module.
-    echo Enter its path, or press Enter to build the module with WSL and 32-bit GCC.
-    set "reply="
-    set /p "reply=Wine clock module [set up automatically]: "
-    if defined reply (
-        call :clean || goto cancelled
-        set "VC4_CLOCK=!reply!"
-    ) else (
-        echo Preparing the Wine clock before compilation...
-        if not exist local\ mkdir local || exit /b 1
-        wsl.exe --exec gcc -m32 -fPIC -shared -O2 tools/period/win32/wine-clock.c -o local/wine-clock.so -ldl <nul
-        if errorlevel 1 (
-            echo Setup failed. See Reproduce the Win95 dates in tools\period\README.md.
-            exit /b 1
-        )
-        set "VC4_CLOCK=local\wine-clock.so"
-    )
-)
-call :locate VC4_CLOCK "wine-clock.so" - "Wine clock module" || goto cancelled
 goto build
 
 :win16
@@ -167,13 +139,17 @@ call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X SDL2 executab
 goto build
 
 :mac
-echo The game builds with MPW under WSL. The original file metadata still differs.
+echo The original file metadata still differs.
+if not defined MPW_NATIVE if exist "local\mpw-native\mps-runner.exe" set "MPW_NATIVE=local/mpw-native"
+if defined MPW_NATIVE goto macTools
+echo Building with MPW under WSL. Set MPW_NATIVE to build on Windows.
 call :wsl || exit /b 1
 wsl.exe --exec gawk --version <nul >nul
 if errorlevel 1 (
     echo Install GNU awk in WSL. See Macintosh in tools\period\README.md.
     exit /b 1
 )
+:macTools
 set "MPW_SOUND=0"
 set "MPW_VERSION=0"
 set "MPW_SYSTEM="
@@ -192,7 +168,7 @@ if not defined MPW_PLUS if exist "local\plus\mps-plus" set "MPW_PLUS=local/plus"
 if not defined MPW_PLUS if exist "a\plus\mps-plus" set "MPW_PLUS=a/plus"
 rem The diskette update changed the version in place. The demo moved it.
 rem The disk build verifies the tool before running it in the guest.
-if "!edition!"=="mac12" if not defined MPW_SHELL if defined MPW_PLUS if exist "!MPW_PLUS!\SetVersion.rsrc" (
+if "!edition!"=="mac12" if not defined MPW_NATIVE if not defined MPW_SHELL if defined MPW_PLUS if exist "!MPW_PLUS!\SetVersion.rsrc" (
     echo Using Apple SetVersion for the diskette 1.2 update.
     set "MPW_VERSION=1"
 )
@@ -315,7 +291,7 @@ echo Cannot create a private directory under !prefix!.
 exit /b 1
 
 :wsl
-rem Check the isolation used by both Wine and MPW before compiling anything.
+rem Check the isolation used by MPW before compiling anything.
 wsl.exe --exec /usr/bin/unshare --mount --propagation private --net --pid --fork /usr/bin/true <nul
 if not errorlevel 1 exit /b 0
 echo This build needs WSL 2 with permission to create private namespaces.

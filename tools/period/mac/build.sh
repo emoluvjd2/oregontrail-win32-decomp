@@ -4,7 +4,7 @@
 set -euo pipefail
 export LC_ALL=C
 umask 077
-if [[ $$ != 1 ]]; then
+if [[ $(uname -s) == Linux && $$ != 1 ]]; then
     exec env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin /usr/bin/unshare \
         --mount --propagation private --net --pid --fork /bin/bash "$0" "$@"
 fi
@@ -61,22 +61,17 @@ mkdir -p "$output"
 out=$(mktemp -d "$output/mpw-XXXXXXXX")
 echo "Building the Macintosh CD application in $out"
 
-# Unmounting the private /tmp at exit discards the guest and all its inputs.
-mount -t tmpfs -o mode=755,size=64m,nosuid,nodev tmpfs /tmp
-guest=/tmp/mac
+make_guest
 mkdir -p "$guest"/{MPW/{RESOURCE.FRK,FINDER.DAT,Headers/FINDER.DAT},work/{FINDER.DAT,RESOURCE.FRK},tmp}
 cd "$guest"
 chmod 755 . MPW MPW/{RESOURCE.FRK,FINDER.DAT,Headers,Headers/FINDER.DAT}
-chown 65534:65534 tmp work work/{FINDER.DAT,RESOURCE.FRK}
+guest_owns tmp work work/{FINDER.DAT,RESOURCE.FRK}
 install_plus
 if (( sound )); then
     source "$tools/plus/sound.sh"
     install_editor
 fi
-check 5cb624c8654079c633546d3916f1980fe6f590e412e0fc40effbb0d7ebdc8ee5 "$kit/mps-runner"
-check 9957c6787e19faf67a72614e3e69c0e12d5f395d79d38fc84117fd1ada7108d6 "$kit/mps-nearest"
-check 5a2ec42708880e85a8ed274e0ed2df705df92f3934acb0e8a9c9a0233aeca4b1 "$link/mps-link"
-install -m 555 "$kit"/mps-{runner,nearest} "$link/mps-link" .
+install_runners "$kit"
 
 tool "$kit" ToolServer APPLMPSX
 tool "$kit" C 'MPSTMPS '
