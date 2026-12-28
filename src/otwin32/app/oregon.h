@@ -1,8 +1,8 @@
 #ifndef OTWIN_OREGON_H
 #define OTWIN_OREGON_H
 
-// Names from the CD's OREGON.RC. Values are verified against the compiled
-// resources by tools/otmatch/recover_rc.py. Included headers are unavailable.
+// Names from the OREGON.RC embedded in the CD program. The values agree with
+// its compiled resources. The headers that it includes are unavailable.
 
 #define IDM_NEWGAME              100
 #define IDM_LOADGAME             101

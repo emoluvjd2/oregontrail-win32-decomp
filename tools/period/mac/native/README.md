@@ -71,5 +71,3 @@ The simulator is one C program with no libraries beyond Windows. It is based on 
 | [settings.c](settings.c) | Read the description of the Mac |
 
 It covers what these builds call and stops with a message at anything else, so it does not replace mps for other work.
-
-The [verification notes](../../../../docs/decompilation-metrics.md#simulating-the-mac-on-windows) explain how each part was checked.

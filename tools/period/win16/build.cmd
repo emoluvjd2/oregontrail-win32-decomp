@@ -89,7 +89,7 @@ rem conventional directory for the includes recorded by the browser.
 if not exist borlandc\include mkdir borlandc\include
 copy /y "%SDKINC%\*.h" borlandc\include\ >nul || goto fail
 rem Restore the recorded modification dates on the private source copies.
-dates.exe "%HERE%..\..\otmatch\win16\bc31-source-dates.csv" || goto fail
+dates.exe "%HERE%source-dates.csv" || goto fail
 copy /y "%SDKLIB%\C0WL.OBJ" . >nul || goto fail
 if defined IDE goto definition
 if exist "%BC%\BCC.EXE" (

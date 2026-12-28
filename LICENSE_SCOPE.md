@@ -8,9 +8,8 @@ A license applies only to a file that carries an explicit SPDX license
 identifier or is listed in a file-specific license manifest. No file is
 licensed merely because it appears in this repository.
 
-Eligible project-authored material may include independently written build and
-matching automation, analysis utilities and tests, repository maintenance
-tools, and original documentation. Any license grant applies only to material
+Eligible project-authored material may include independently written build
+tools and original documentation. Any license grant applies only to material
 owned by the named author or contributor. Third-party dependencies remain under
 their respective licenses.
 
@@ -26,9 +25,8 @@ project for the following material.
 - material carrying a separate third-party notice.
 
 This includes the recovered sources under `src/otwin32/`, `src/otwin16/`,
-`src/otmac/`, `src/otmac10/`, `src/otmac12/` and `src/otdos/`, the function manifest under
-`tools/otmatch/`, and the addresses and sizes reported in `build/report.json`,
-all of which are derived from the shipped binaries.
+`src/otmac/`, `src/otmac10/`, `src/otmac12/` and `src/otdos/`, which are
+derived from the shipped binaries.
 
 It also includes `src/genus/`. Those files were reconstructed from compiled
 code in the DOS games and in an older release of the GX and PCX libraries by

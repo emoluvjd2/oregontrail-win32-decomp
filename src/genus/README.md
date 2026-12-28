@@ -47,4 +47,4 @@ Turbo Assembler stores the time of each source file in its output, so two builds
 * **Some bugs are deliberate.** The games contain them, so we kept them. For example, [pcxSetBufferPalette](PCXDP.asm) writes a 256-color palette over the picture's header. The comments describe each one we noticed. Most were found by reading the code, not by running it.
 * [genusasm.inc](genusasm.inc) makes Microsoft's assembler choose the same form of an instruction as the original when there are two.
 
-The [verification notes](../../docs/decompilation-metrics.md#could-we-reconstruct-the-missing-genus-revisions) explain how we checked the result.
+The [decompilation guide](../../docs/decompilation.md#dos) explains where the code came from.

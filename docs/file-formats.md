@@ -8,13 +8,13 @@ A resource is a named or numbered piece of data inside a program. A picture, a d
 
 | Game | Where to look | How to read it |
 | --- | --- | --- |
-| DOS Deluxe | Installed `OREGON.EXE`, `OREGON.GXL` or `DEMO.GXL` | The [DOS header](../tools/otmatch/dos/verify_dos.py) gives the end of the resident program. The [Borland overlay directory](../tools/otmatch/dos/compare_objects.py) locates the remaining code. The GXL holds named files. |
+| DOS Deluxe | Installed `OREGON.EXE`, `OREGON.GXL` or `DEMO.GXL` | The DOS header gives the end of the resident program. A Borland overlay directory (`FBOV`) after it locates the remaining code. The GXL holds named files. |
 | Windows 3.1 | `OTWIN/OREGON.EXE` and `OREGONSP.DLL` | [16-bit NE resource table](../tools/period/win16/res16.c). The directory stores offsets and allocated lengths in alignment units. |
 | Windows 95 | `OTWIN32/OREGON32.EXE` and `OREGON32.DLL` | [32-bit PE resource tree](../tools/period/win32/resources.c). Follow type, name and language to the resource data. |
 | Macintosh diskette and demo | `Oregon Trail` and optionally `Oregon Color` | The application has Finder type `APPL` and creator `ORGN`. The color file has type `ORDF`. Its version 1.1 describes the graphics. |
-| Macintosh CD | `Oregon Trail CD` plus its data files | The application has type `APPL` and creator `OTCD`. Read the [resource fork](recovery/mac-build.md#choose-one-copy-of-the-application) even when the ordinary file appears empty. |
+| Macintosh CD | `Oregon Trail CD` plus its data files | The application has type `APPL` and creator `OTCD`. Read the [resource fork](../tools/period/README.md#find-the-mac-application) even when the ordinary file appears empty. |
 
-On the Mac, check the short version string in `vers` resource 1. Resource types occupy four bytes, including spaces. For example, the sound type ends with a space. Resource IDs can be negative. The [Mac resource reader](../tools/otmatch/check_mac_comparison.py) shows the big-endian map layout and 24-bit offsets. The [diskette guide](recovery/mac-diskette.md#why-the-demo-and-diskette-share-source) lists the six resources that distinguish the 1.3 demo from diskette 1.2.
+On the Mac, check the short version string in `vers` resource 1. Resource types occupy four bytes, including spaces. For example, the sound type ends with a space. Resource IDs can be negative. The [resource reader](../tools/period/mac/native/resources.c) shows the big-endian map layout and 24-bit offsets. Six resources distinguish the 1.3 demo from diskette 1.2: `vers` 1, `ORGN` 0, `MECC` 4 and `DITL` 2001, 2006 and 2101.
 
 ### Where does the Mac installer look for Oregon Data?
 
@@ -47,7 +47,7 @@ On diskette 1.2 and in demo 1.3, start with dialog 2001 (About), 2006 (personali
 | `ictb` | One pair of 16-bit values per item. Zero flags and a zero offset leave the standard appearance in place. |
 | `DLGX` | A Resorcerer dialog extension. The type is uppercase. Its item categories follow the order in `DITL`. |
 
-The [Resorcerer editor](decompilation-metrics.md#which-editor-understands-the-dialog-extensions) uses a 4 × 4 pixel grid when positioning controls. The game reads the finished rectangles from `DITL`. Here is how to read the corresponding `DLGX` in the diskette and demo.
+The Resorcerer editor uses a 4 × 4 pixel grid when positioning controls. The game reads the finished rectangles from `DITL`. Here is how to read the corresponding `DLGX` in the diskette and demo.
 
 | Byte offset | Length | Meaning |
 | ---: | ---: | --- |
@@ -76,7 +76,7 @@ Windows writes a record of the current game followed by the journal. The byte wh
 | [Mac diskette 1.2](../src/otmac12/files.c) | Version 2, 14,440 bytes total | State at 4,166 and messages at 4,200 |
 | [Mac CD](../src/otmac/helpers.c) | Version 2, 14,632 bytes total | State at 4,358 and messages at 4,392 |
 
-A Mac journey starts with the four letters `MECC`, a two-byte version, a 32-byte name field and the previous landmark. The model starts at byte 40. Use the Finder type and total size as well as the version to distinguish the two later formats. See the [saved journey notes](recovery/mac-mpw-2026-12-14.md#saved-journeys-menus-and-apple-events).
+A Mac journey starts with the four letters `MECC`, a two-byte version, a 32-byte name field and the previous landmark. The model starts at byte 40. Use the Finder type and total size as well as the version to distinguish the two later formats.
 
 ### DOS Deluxe distances and rivers
 
@@ -104,4 +104,4 @@ The [high score file](../src/otdos/legends.c), `LEGENDS.LST`, changed between re
 - The Windows map uses bitmap 15200 and route resources 4003–4006. A 300 × 200 indexed bitmap uses 60,000 pixels. The NE table reserves 60,416 bytes for this resource. Treating that extra space as pixels changes the image. See the [map reader](../src/otwin16/trvbox.cpp).
 - The [Mac image and palette notes](recovery/mac-mpw-2026-12-14.md#image-records-and-palette-conversion) explain how the game chooses and unpacks pictures. The [image declarations](../src/otmac12/images.h) describe the diskette records.
 
-For the steps that turn compiled code and resources back into an application, see [how the reconstruction is measured](decompilation-metrics.md) and [the Mac CODE layout](recovery/mac-code-link.md).
+For the steps that turn compiled code and resources back into an application, see [how the source was recovered](decompilation.md).

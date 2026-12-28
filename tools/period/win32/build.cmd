@@ -73,7 +73,7 @@ cl %FLAGS% /GX /Ob2 @inline.rsp || goto fail
 
 rem CL names the C runtime and OLDNAMES.LIB in its objects. Let LINK find
 rem WinMainCRTStartup and resolve the Windows imports before the CRT.
-copy /y "%ROOT%\tools\otmatch\oregon.def" . >nul || goto fail
+copy /y "%ROOT%\tools\period\win32\oregon.def" . >nul || goto fail
 rem LINK starts the librarian itself, a second before writing the program.
 for /f "usebackq tokens=1,2" %%i in ("%ASSETS%\game.utc") do (
     set "LINKTIME=%%i"

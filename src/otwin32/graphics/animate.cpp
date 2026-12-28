@@ -231,7 +231,7 @@ static inline unsigned int SpriteRowStride(unsigned int width)
 // The CD saves ESI and EDI again around the three pixel loops. The C++
 // versions tested with VC4 copied the pixels but omitted those extra saves
 // and restores. Win16 line records also separate the pixel instructions.
-// See docs/recovery/win95-sprite-loops-2026-12-14.md for the comparison.
+// See docs/decompilation.md for the comparison.
 
 // Restore the background under both the old and the new frame.
 void AnimationObject::ClearOffscreen(

@@ -1,23 +1,19 @@
-# Recovery evidence is SHA-256-bound to exact text bytes. Keep the recovery
-# notes, OTWIN C/C++ source corpus, and otmatch metadata stable across checkouts,
-# including Windows clones with core.autocrlf enabled.
+# The compilers read these files as they are, so keep their line endings fixed
+# in every checkout.
 /.gitattributes text eol=lf
 /BUILD.CMD text eol=crlf
-/build/report.json text eol=lf
-/docs/recovery/** text eol=lf
 /src/otwin32/** text eol=lf
 /src/otdos/** text eol=lf
 /src/genus/** text eol=lf
 /src/otmac/** text eol=lf
 /src/otmac10/** text eol=lf
 /src/otmac12/** text eol=lf
-/src/MAKEFILE text eol=lf
 /src/README.MD text eol=lf
 /src/otwin16/** text eol=lf
-/tools/otmatch/** text eol=lf
 /tools/period/** text eol=lf
 /tools/period/**/*.cmd text eol=crlf
 /tools/period/**/*.bat text eol=crlf
 /tools/period/**/*.rsp text eol=crlf
 /tools/period/**/*.ord text eol=crlf
 /tools/period/**/*.def text eol=crlf
+/tools/period/win32/oregon.def text eol=lf

@@ -111,11 +111,6 @@ ifeq ($(PREPARE_ONLY)$(PREPARED),11)
 $(error Omit PREPARED=1 when preparing new inputs)
 endif
 
-# A request for an input-only check or strict comparison must never run
-# an ordinary, unchecked build in its place.
-ifneq ($(filter 1,$(CHECK_INPUTS) $(MAC_REQUIRE_COMPLETE) $(MAC_CHECK_68K) $(PRESERVE_SYMBOLS)),)
-$(error These comparison options require the explicit reconstruct or reconstruct-all goal)
-endif
 ifeq ($(COMPILER),bc31ide)
 ifneq ($(TARGET),win16)
 $(error Use COMPILER=bc31ide with TARGET=win16)

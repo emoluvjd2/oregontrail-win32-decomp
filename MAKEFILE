@@ -1,15 +1,7 @@
 # GNU Make entry point. The default build leaves the vendor linker's output intact.
 .DEFAULT_GOAL := build
-.PHONY: build period prepare all resources reconstruct reconstruct-all help mac-main-c mac-animator-c report
+.PHONY: build period prepare all resources
 include tools/period/settings.mk
-PYTHON ?= python
-PERIOD_OUT ?= a/period
-WIN32_MEDIA ?= Sample/Oregon Trail CD/OTWIN32
-WIN16_MEDIA ?= Sample/Oregon Trail CD/OTWIN
-CD11 ?= a/media/cd11
-DOS30_EXE ?= a/media/dos30/OREGON.EXE
-DOS301_EXE ?= a/media/dos301/OREGON.EXE
-DOSDEMO_EXE ?= $(CD11)/DOSDEMO/OTDOSD/OREGON.EXE
 
 # The guide reuses configured tools. The file selected at the prompt
 # determines the original and the target, even in a configured checkout.
@@ -35,29 +27,3 @@ prepare:
 
 resources all:
 	+@$(MAKE) -f tools/period/MAKEFILE TARGET=$@
-
-# Historical byte comparisons require separate reconstruction and checking tools.
-reconstruct reconstruct-all help mac-main-c mac-animator-c:
-	+@$(MAKE) -f src/MAKEFILE $@
-
-report:
-	@"$(PYTHON)" -B tools/otmatch/gen_decomp_dev_report.py --win32 "$(PERIOD_OUT)/win32" --media "$(WIN32_MEDIA)"
-
-# Read existing files only. No build target depends on this check.
-.PHONY: verify identify compare-objects
-original_dos30 = $(DOS30_EXE)
-original_dos301 = $(DOS301_EXE)
-original_dosdemo = $(DOSDEMO_EXE)
-identify compare-objects:
-ifeq ($(filter dos30 dos301 dosdemo,$(TARGET)),)
-	$(error Choose TARGET=dos30, dos301 or dosdemo)
-else
-	@"$(PYTHON)" -B tools/otmatch/dos/$(if $(filter identify,$@),verify_dos,compare_objects).py $(TARGET) \
-	    --original "$(original_$(TARGET))" $(if $(filter identify,$@),--identify,--out "$(PERIOD_OUT)")
-endif
-
-verify:
-	@"$(PYTHON)" -B tools/otmatch/verify_period.py "$(if $(TARGET),$(TARGET),win32)" --out "$(PERIOD_OUT)" \
-	    --dos30 "$(DOS30_EXE)" --dos301 "$(DOS301_EXE)" --dosdemo "$(DOSDEMO_EXE)" \
-	    --win32 "$(WIN32_MEDIA)" --win16 "$(WIN16_MEDIA)" --cd11 "$(CD11)" \
-	    --mac "$(MAC_FORK)" --mac10 "$(MAC10_FORK)" --mac12 "$(MAC12_FORK)" --mac13 "$(MAC13_FORK)"

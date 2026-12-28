@@ -54,7 +54,6 @@ For a CD, choose `Oregon Trail CD` at the top level of the disc. The copy in `Ma
 
 - **Read the DOS game** by [following a journey](src/otdos/play.c), [going hunting](src/otdos/hunt.c) or [crossing a river](src/otdos/cross.c).
 - **Open the game's files** with the [file formats guide](docs/file-formats.md). It covers saved journeys, text, maps and pictures.
-- **See how the source was recovered** in the [source guide](docs/recovery/source-hygiene.md) and [verification notes](docs/decompilation-metrics.md). The [Windows 95 report](build/report.json) lists individual functions.
-- **Check a build yourself** with the [file comparison guide](tools/period/README.md#compare-the-results) and the [tool guide](tools/otmatch/README.md).
+- **See how the source was recovered**, which names are original and why some code looks odd in the [decompilation guide](docs/decompilation.md).
 
 This is an unofficial preservation project. Original game media, extracted artwork, SDKs and build products stay local. The reconstruction includes game-derived identifiers, constants, short labels and tables. The DOS game also needs [graphics libraries](src/genus/) by another company. We reconstructed those from compiled code, without a license. See [license scope and third-party notices](LICENSE_SCOPE.md).

@@ -2,7 +2,7 @@
 
 Start here to see what the development tools of the period produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** A small [simulated PC](dos/native/README.md) and a [simulated Mac](mac/native/README.md) let the old tools run on a modern computer. The build compiles both from source with `gcc`.
 
-This is a reconstructed build procedure. The original MECC build scripts have not been recovered. Check the complete output against your original files [after building](#compare-the-results). Earlier reconstructions that used modern layout tools are excluded from the counts below.
+This is a reconstructed build procedure. The original MECC build scripts have not been recovered. Check the complete output against your original files [after building](#compare-the-results).
 
 ## Guided build
 
@@ -20,7 +20,7 @@ The guide reads the file with Windows CertUtil and compares its SHA-256 with the
 | Windows 95 `Oregon32.exe` | The guide checks `OREGON32.DLL`, finds Visual C++ 4.0 and the period runtime, then supplies the [original dates](#reproduce-the-win95-dates). |
 | Windows 3.1 `OREGON.EXE` | The guide checks `OREGONSP.DLL` and looks for the [Visual C++ and Borland kits](#windows), including the DOS IDE. |
 | Either Windows game DLL | Only the selected DLL is built and compared. |
-| DOS Deluxe installed `OREGON.EXE` | The [DOS tools](../../src/otdos/README.md#identify-compile-and-compare) compile the diskette, retail CD or demo modules. For the retail CD the guide also locates Turbo Assembler 3.1. With the [sound kit](../../src/otdos/README.md#prepare-the-sound-interfaces) configured, the guide builds the [graphics libraries](../../src/genus/README.md), then links and compares the EXE. |
+| DOS Deluxe installed `OREGON.EXE` | The [DOS tools](../../src/otdos/README.md#compile-and-link) compile the diskette, retail CD or demo modules. For the retail CD the guide also locates Turbo Assembler 3.1. With the [sound kit](../../src/otdos/README.md#prepare-the-sound-interfaces) configured, the guide builds the [graphics libraries](../../src/genus/README.md), then links and compares the EXE. |
 | Mac application resource fork | Select the application file under `Macintosh/resource` in an extracted copy, or under the first disk’s `resource` folder. This fork contains the program. Its data fork is empty. All [four MPW kit folders](#macintosh) are needed. |
 
 Identification works with the standard Windows tools. To continue with a build, install MinGW-w64, which supplies GNU Make and `gcc`. If `mingw32-make.exe` is missing from PATH, the guide asks where you installed it. You can paste the path to the file or its folder.
@@ -43,17 +43,17 @@ For unattended builds, run GNU Make from the repository root and [set your paths
 | `TARGET=win16` | Both files from `OTWIN` | `win16/exe/OREGON.EXE` and `win16/dll/OREGONSP.DLL` |
 | `TARGET=mac` | Raw CD application resource fork in `MAC_FORK` | `mac/mpw-*/` |
 | `TARGET=mac10`, `mac12` or `mac13` | Set the corresponding `MAC10_FORK`, `MAC12_FORK` or `MAC13_FORK` | `mac10/mpw-*/`, `mac12/mpw-*/` or `mac13/mpw-*/` |
-| `TARGET=cd11` | [1995 disc layout](../../docs/recovery/mac-diskette.md#cd-11) under `CD11` | `cd11/win16/` and `cd11/mac/` |
+| `TARGET=cd11` | [1995 disc layout](#the-1995-cd) under `CD11` | `cd11/win16/` and `cd11/mac/` |
 | `objects TARGET=dos30`, `dos301` or `dosdemo` | Installed DOS `OREGON.EXE` for the [selected edition](../../src/otdos/README.md#choose-the-original) | The edition’s `objects/` folder |
-| `link TARGET=dos30`, `dos301` or `dosdemo` | Same installed EXE, the sound kit and the [graphics libraries](../../src/otdos/README.md#try-the-dos-linker) | Fresh objects, a `link/` folder with the linker report and, if all calls resolve, `OREGON.EXE`. The default DOS target also runs this link. |
+| `link TARGET=dos30`, `dos301` or `dosdemo` | Same installed EXE, the sound kit and the [graphics libraries](../../src/otdos/README.md#link-the-game) | Fresh objects, a `link/` folder with the linker report and, if all calls resolve, `OREGON.EXE`. The default DOS target also runs this link. |
 
 Use `TARGET=win16-dll` or `TARGET=win32-dll` for one DLL. Use `all` for the three reference CD platforms. Set `PERIOD_OUT` to change the output folder. The Windows builds reuse their output folders, so choose a new folder for a clean comparison. A successful link does not certify a byte match or a gameplay test.
 
-For [DOS Deluxe](../../src/otdos/README.md), the `objects` target compiles the recovered modules. The retail CD uses Turbo Assembler 3.1 for [two hunting routines](../../src/otdos/sprite.asm). Set `DOS_TASM` to its executable if it is outside the compiler or SDK folder. Use `DOS_C_COMPARE=1` to build the [C versions](../../src/otdos/README.md#compare-the-c-versions) of the sprites and Windows check. With [the optional SDK files](../../src/otdos/README.md#optional-file-library) it also assembles `DOSCALLS.OBJ` using Turbo Assembler 3.1. Use `compare-objects` with the same target to inspect them. With `DOSCALLS_KIT` set, the guide builds the [graphics libraries](../../src/genus/README.md) if they are missing, assembles the [sound interfaces](../../src/otdos/README.md#prepare-the-sound-interfaces), runs TLINK 5.1 and compares the result. With an incomplete set, use `link` to see which calls remain unresolved. The linker keeps partial files in the diagnostic folder.
+For [DOS Deluxe](../../src/otdos/README.md), the `objects` target compiles the recovered modules. The retail CD uses Turbo Assembler 3.1 for [two hunting routines](../../src/otdos/sprite.asm). Set `DOS_TASM` to its executable if it is outside the compiler or SDK folder. Use `DOS_C_COMPARE=1` to build the [C versions](../../src/otdos/README.md#compare-the-c-versions) of the sprites and Windows check. With [the optional SDK files](../../src/otdos/README.md#optional-file-library) it also assembles `DOSCALLS.OBJ` using Turbo Assembler 3.1. With `DOSCALLS_KIT` set, the guide builds the [graphics libraries](../../src/genus/README.md) if they are missing, assembles the [sound interfaces](../../src/otdos/README.md#prepare-the-sound-interfaces), runs TLINK 5.1 and compares the result. With an incomplete set, use `link` to see which calls remain unresolved. The linker keeps partial files in the diagnostic folder.
 
 ### Where private files go
 
-Git ignores both `a/` and `local/` at the repository root. To keep extracted inputs and build results under `local/` with the manual commands, put these two lines in your settings file. You can also pass the settings on the Make command line. Use the same `PERIOD_OUT` when verifying.
+Git ignores both `a/` and `local/` at the repository root. To keep extracted inputs and build results under `local/` with the manual commands, put these two lines in your settings file. You can also pass the settings on the Make command line.
 
 ```make
 ASSET_DIR := local/inputs
@@ -92,9 +92,9 @@ VC4 LINK 3.00.5270 uses the sorting function in its own `MSVCRT40.DLL`. The mode
 VC4_CRT := a/toolchains/runtime/MSVCRT40.DLL
 ```
 
-With this setting, the command file places the linker, CVTRES, MSPDB40 and the supplied runtime together in the output folder’s `host` subdirectory. Your system DLLs and installed compiler stay untouched. The measured build used Microsoft version 4.10.6038, SHA-256 `ab55a2de2b6faf3daacd3e69473d385ceaead8033f7c79beb6bbf802f230f030`. See [how the build was verified](../../docs/decompilation-metrics.md#windows-95). Expect [three C4700 warnings](../../docs/recovery/source-hygiene.md#visual-c-40) in `log.cpp`, `title.cpp` and `init_hunt_dialog_callback.cpp`. The same reads occur in the CD executable.
+With this setting, the command file places the linker, CVTRES, MSPDB40 and the supplied runtime together in the output folder’s `host` subdirectory. Your system DLLs and installed compiler stay untouched. The measured build used Microsoft version 4.10.6038, SHA-256 `ab55a2de2b6faf3daacd3e69473d385ceaead8033f7c79beb6bbf802f230f030`. Expect three C4700 warnings in `log.cpp`, `title.cpp` and `init_hunt_dialog_callback.cpp`. The same reads occur in the CD executable.
 
-**Windows 3.1** uses [both Borland kits](../../src/README.MD#windows-31). The [command files](win16/build.cmd) compile the DLL with Borland 5 BCC and link it with TLINK 5.1 from Borland 3.1. Borland 5 RLINK binds the resources in both files. The DOS tools run without a window. The [compiler and debugger comparison](../../docs/decompilation-metrics.md#which-compiler-and-operating-system) explains what we know about the original build environment. The direct build needs only the two Win16 media files.
+**Windows 3.1** uses [both Borland kits](../../src/README.MD#windows-31). The [command files](win16/build.cmd) compile the DLL with Borland 5 BCC and link it with TLINK 5.1 from Borland 3.1. Borland 5 RLINK binds the resources in both files. The DOS tools run without a window. The [decompilation guide](../../docs/decompilation.md#windows-31) explains why both are needed. The direct build needs only the two Win16 media files.
 
 For the exact EXE, put the DOS version of Borland C++ 3.1 `BC.EXE` in `BC31_BIN` or set its path in your settings file.
 
@@ -102,7 +102,7 @@ For the exact EXE, put the DOS version of Borland C++ 3.1 `BC.EXE` in `BC31_BIN`
 BC31_IDE := a/toolchains/bc31/BIN/BC.EXE
 ```
 
-Borland’s stock `IMPORT.LIB` resolves both [selector imports](../../docs/decompilation-metrics.md#how-the-graphics-code-crosses-a-segment-boundary). No separate import library needs to be generated.
+Borland’s stock `IMPORT.LIB` resolves both selector imports. No separate import library needs to be generated.
 
 The [project writer](win16/ide.c) prepares `OREGON.PRJ` with the names and order of the [33 source files](win16/modules.txt) and the compiler settings. `BC /b` compiles and links them. The build expands private messages, converts source copies to DOS line endings and stages `constant.h` under both spellings recorded by Borland. The source files already have their final layout. The build does not combine fragments or edit compiler output.
 
@@ -114,11 +114,38 @@ VC4 uses the current time even if you change the dates of its input files. The b
 
 No setting is needed. The launcher runs on 64-bit Windows 11 and was tested on build 26300. Security software may question it because it starts each tool as a debugger does.
 
-Run the [two preparation and build commands](#prepare-private-inputs-once). To try a different conversion time, change only the prepared `.res` file's date between commands. Repeating preparation restores the recorded dates. Run `mingw32-make -f MAKEFILE report` afterward with the originals available. Check the link, export and resource dates individually. A successful link alone cannot establish that the dates were applied.
+Run the [two preparation and build commands](#prepare-private-inputs-once). To try a different conversion time, change only the prepared `.res` file's date between commands. Repeating preparation restores the recorded dates.
 
 ## Macintosh
 
-Use the [CD kit list](../../docs/recovery/mac-build.md#prepare-the-tools) and the additional [diskette headers](../../docs/recovery/mac-diskette.md#diskette-compiler-inputs) for the floppy versions. Set `MPW_KIT`, `MPW_LIBS`, `MPW_CONTROLS` and `MPW_LINK_KIT`. Supply [Apple Link 3.2.3 and Lib 3.2.2](../../docs/recovery/mac-build.md#checking-the-objects-with-apple-link) in the last folder. Include Rez in the tool kit. All four builds need `Runtime323.o`, `Interface323.o` and `MacApp.lib` in the runtime folder for the two tools.
+### Find the Mac application
+
+Classic Mac files have two parts, called forks. In these games the **resource fork** contains the whole application, and the ordinary data fork is empty. If you copied a file to Windows and got zero bytes, go back to the Mac disk and export its resource fork with a tool that understands HFS. Keep the raw fork, without a MacBinary or AppleDouble wrapper.
+
+| Setting | File on your media |
+| --- | --- |
+| `MAC_FORK` | `Oregon Trail CD`, at the top level of the disc |
+| `MAC10_FORK` | `OREGON TRAIL/OREGON TRAIL` on diskette 1.0 |
+| `MAC12_FORK` | `Oregon Trail` on disk 1 of the 1.2 set |
+| `MAC13_FORK` | `MECC Demos/MECC Products/Trails/Oregon Trail` on the 1995 CD |
+
+### Apple's tools
+
+Apple's tools come from two discs: [E.T.O. 13](https://archive.org/details/compiler-e.t.o.-mpw-tools-bundle-1993-mac-68k) from December 1993, which has MPW 3.2.3, and the [MPW 3.0 and 3.1 CD](https://archive.org/details/apple-mac-mpw-3.0-3.1). On the second one, use the `MPW 3.1` folder. Extract the files with a tool that keeps resource forks. Save a resource fork as `.rsrc` and a data fork as `.data`, both without a wrapper. Headers and libraries are data forks under their own names. Keep their Mac line endings.
+
+| Folder | Contents |
+| --- | --- |
+| `MPW_KIT` | From E.T.O. 13: `C.rsrc` (this is MPW C 3.2.4), `Asm.rsrc`, `Asm.data` and `Rez.rsrc` from the MPW 3.2.3 `Tools` folder, and `ToolServer.rsrc` from ToolServer 1.1.1. From `Interfaces/CIncludes`, the headers in the first list below. |
+| `MPW_LINK_KIT` | From the same `Tools` folder, both forks of Link 3.2.3 and Lib 3.2.2: `Link.rsrc`, `Link.data`, `Lib.rsrc` and `Lib.data` |
+| `MPW_CONTROLS` | From MPW 3.1: `C.rsrc` and the headers `Types.h`, `Quickdraw.h`, `Controls.h`, `Memory.h`, `OSUtils.h` and `Resources.h`. Add a copy of the same `ToolServer.rsrc`. The diskettes and demo also need the second list below. |
+| `MPW_LIBS` | From MPW 3.2.3 `Libraries`: `Runtime.o` and `Interface.o`, renamed `Runtime323.o` and `Interface323.o`. From MPW 3.1: `Runtime.o`, `Interface.o` and `CInterface.o`, renamed `Runtime310.o`, `Interface310.o` and `CInterface310.o`. From MacApp 3.0.1 on E.T.O. 13: `MacApp.lib` in `Libraries/.NoDebug Files`. The diskettes and demo also need MPW 3.1's `CRuntime.o` as `CRuntime310.o`. |
+
+The two compilers are both called `C`, so keep the folders apart.
+
+1. **Headers for `MPW_KIT`:** Aliases, AppleEvents, AppleTalk, Controls, Desk, Dialogs, DiskInit, EPPC, Errors, Events, Files, Fonts, GestaltEqu, Lists, Memory, Menus, Notification, OSEvents, OSUtils, Palettes, Power, PPCToolBox, Processes, QDOffscreen, Quickdraw, Resources, Retrace, Scrap, SegLoad, Sound, StandardFile, TextEdit, ToolUtils, Traps, Types and Windows.
+2. **Extra headers in `MPW_CONTROLS` for the diskettes and demo:**
+   - From MPW 3.1: AppleTalk, Dialogs, DiskInit, Errors, Events, Files, Fonts, Lists, Menus, OSEvents, Palettes, QDOffscreen, Retrace, Scrap, SegLoad, Sound, TextEdit, ToolUtils and Windows.
+   - From MPW 3.2.3, with `323` before the extension as in `Files323.h`: Aliases, AppleEvents, AppleTalk, Desk, EPPC, Files, GestaltEqu, Lists, Memory, Notification, OSUtils, PPCToolBox, Power, Processes, QDOffscreen, StandardFile, Traps and Types. Add the Pascal interfaces `Memory323.p` and `Retrace323.p`.
 
 ### How the Mac build runs
 
@@ -132,7 +159,7 @@ The first build compiles a [small simulated Mac](mac/native/README.md) with the 
 | `mac10` | `MAC10_HFS`, the diskette 1.0 image, and `MAC10_COLOR`, the resource fork of *Oregon Color* from diskette 1.2 or the demo |
 | `mac12` and `mac13` | `MAC10_HFS`, the diskette 1.0 image. The build takes a trace of Apple's Finder from it. |
 
-Set `MPW_STATE=` to nothing for the ordinary build, which leaves [saved file information](#macintosh-files) different.
+Set `MPW_STATE=` to nothing for the ordinary build. The game is the same, but some details that the Mac saved in the file differ.
 
 MPW C compiles the game, MPW Asm assembles the documented routines, and Apple Link resolves the program and controls. The build also compiles two small MPW tools. [Tables](mac/tables.c) reads the C lookup tables and button artwork and writes the data declarations for the assembler. [MakeList](mac/make_list.c) calls MacApp to build the empty list callback. Rez packages the resources. Keep the resulting resource fork when copying to a classic Mac.
 
@@ -161,7 +188,7 @@ If you have the original disk image as well as the raw fork, you can also recove
 | `mac12` | `MAC12_HFS` | Disk 1 of the 1.2 set |
 | `mac13` | `MAC13_HFS` | CD containing the demo |
 
-The Mac saved a copy of the file's properties when it last updated the resources. The icon moved later on the CDs and on diskette 1.2, so a build with a settings file also uses `MAC_ICONS=1`. For 1.2 and the demo this reads the position from the application, where it was saved twice. For the CDs the [layout calculation](mac/icons.sh) works it out from the saved positions of other icons on the same disc. It reproduces the saved position on all four CDs. The [measurements](../../docs/decompilation-metrics.md#where-was-the-cd-icon-before-distribution) explain how we checked each layout.
+The Mac saved a copy of the file's properties when it last updated the resources. The icon moved later on the CDs and on diskette 1.2, so a build with a settings file also uses `MAC_ICONS=1`. For 1.2 and the demo this reads the position from the application, where it was saved twice. For the CDs the [layout calculation](mac/icons.sh) works it out from the saved positions of other icons on the same disc.
 
 Use the copy of `Oregon Trail CD` at the top level of the disc. Keep the raw resource forks of `On-line User’s Guide`, `License Information` and `MECC Reader Help` beside it, and `Oregon Sound 5` in the `Oregon Data` folder.
 
@@ -169,63 +196,29 @@ Use the copy of `Oregon Trail CD` at the top level of the disc. Keep the raw res
 - **1996 and 1997** also use `Oregon Trail II`, `Africa Trail`, `MathMunchers DELUXE` and `MayaQuest` in `MECC Demos`.
 - **1999** also uses `Installer` beside the game and five files in `Ereg/Mac`. Keep `Cyber Patrol - FREE Trial!`, `Install AOL`, `Install AOL - FREE Trial!`, `Install Cyber Patrol` and `Register Startup`. You do not need to run them.
 
-### Earlier routes
+### The 1995 CD
 
-Until December 2026 the closest results came from emulated Macs running in WSL. The simulated Mac now matches or beats every one of them, so those scripts are gone. The [last version that has them](https://github.com/emoluvjd2/oregontrail-win32-decomp/tree/27b76ddb2b011a6572d0499b6ddc8f7f42d27af7/tools/period/mac/se) is still in the history, and the [verification notes](../../docs/decompilation-metrics.md#macintosh) keep the measurements.
+This disc holds the Windows 3.1 game, the full Mac game and the Mac demo. `TARGET=cd11` builds the first two. Build the demo with `mac13`. Put these files under the folder in `CD11`. The empty data file is intentional.
+
+```text
+OTWIN/OREGON.EXE
+OTWIN/OREGONSP.DLL
+Macintosh/data/Oregon Trail CD
+Macintosh/resource/Oregon Trail CD
+```
 
 ## Compare the results
 
-After a clean build, reconnect the original media and use the same target and `PERIOD_OUT` setting with `verify`. For example, to check both Windows 95 files, run
+[BUILD.CMD](../../BUILD.CMD) compares every file for you. After a command-line build, compare the output with your original yourself. Windows reports each byte that differs:
 
 ```bat
-mingw32-make -f MAKEFILE verify TARGET=win32
+fc /b "Sample\Oregon Trail CD\OTWIN32\Oregon32.exe" a\period\win32\OREGON32.EXE
 ```
 
-The [read-only checker](../otmatch/verify_period.py) uses Python 3 with the standard library. It never starts a build. It checks the original file hashes and compares every byte of the outputs, including dates, debug records and resource maps. A missing file, unrecognized original or difference fails the check. It reports the first differing offset and includes any extra or missing bytes in the total.
-
-Use `TARGET=all` for the three platforms on the reference CD. Check the earlier CD with `TARGET=cd11` and the diskettes and demo with `TARGET=mac10`, `mac12` and `mac13` separately. For each Mac application the checker requires the resource fork and a zero-length data fork from the same run. Use a fresh `PERIOD_OUT` for each build. If a target has several `mpw-*` folders, the checker cannot tell which run you intend to measure.
-
-When a Mac resource fork differs, the checker [groups changes by their positions in the recognized original](../../docs/decompilation-metrics.md#where-do-the-mac-files-still-differ). For example, a change in a saved memory handle counts separately from a change in the resource data. Every differing byte still fails the comparison. The breakdown covers offsets present in both files. The length change accounts for any missing or extra tail.
-
-Run comparisons **after** building. For Win95 alone, run `mingw32-make -f MAKEFILE report` with the same `PERIOD_OUT` and `WIN32_MEDIA` settings. It reads both images and their linker maps, then writes [the report](../../build/report.json). A successful report means the comparisons ran. Each file has its own `exact` field.
-
-For both Windows versions together, use the [independent Windows checker](../otmatch/verify_cd_images.py). It returns a nonzero exit code if any file differs. For the default folders, run this as one command.
+You can also check the SHA-256 against the [known editions](editions.txt):
 
 ```bat
-python -B tools/otmatch/verify_cd_images.py --win95-exe a/period/win32/OREGON32.EXE --win95-dll a/period/win32/OREGON32.DLL --win31-exe a/period/win16/exe/OREGON.EXE --win31-dll a/period/win16/dll/OREGONSP.DLL
+certutil -hashfile a\period\win32\OREGON32.EXE SHA256
 ```
 
-| File | Observed result with the period tools |
-| --- | --- |
-| Windows 3.1 DLL | All 23,676,416 bytes match. |
-| Windows 3.1 EXE | [All 4,624,766 bytes match](../../docs/decompilation-metrics.md#windows-31) with the DOS IDE, including 545 functions, 420 resources and 505,214 bytes of debug information. |
-| Windows 95 DLL | All 23,601,152 bytes match with the [original dates](#reproduce-the-win95-dates), including all 532 timestamps. |
-| Windows 95 EXE | All 3,994,624 bytes match with the same setting, including all 445 timestamps, 788 function ranges and 198 imports. |
-| DOS Deluxe | [All three EXEs](../../src/otdos/README.md#what-matches-so-far) match with the [rebuilt graphics libraries](../../src/genus/README.md). |
-| Mac CD | All 499,083 bytes match on each of the four CDs. The data fork is empty. |
-| Mac diskette 1.0 | All 475,442 bytes match. |
-| Mac diskette 1.2 and demo 1.3 | All 482,262 bytes match in each fork. [31 addresses in 1.2 and 21 in the demo](mac/native/README.md#the-copied-addresses) are copied from the originals. |
-
-A control build with the ordinary Windows clock differed in 1,780 EXE bytes and 2,128 DLL bytes. Every difference was inside a timestamp field. The number of differing bytes can vary with the clock.
-
-To look into a Windows 3.1 difference, use the [Borland comparisons](../otmatch/README.md#compare-the-windows-31-debug-records).
-
-### Macintosh files
-
-Keep both `Trail.rsrc` and the empty `Trail.data`. Every edition matches its original program and data resources. The totals include artwork and other data, so a resource count alone cannot tell us how many functions match.
-
-The table counts differing bytes in each complete resource fork. The last column has the best result from emulated Macs, before the simulated one replaced them. The counts marked with an asterisk rely on [addresses copied from the original](mac/native/README.md#the-copied-addresses). Without them 30 and 28 bytes differ.
-
-| Original | Ordinary build | Simulated Mac | Emulated Macs |
-| --- | ---: | ---: | ---: |
-| CD 1.1 (1995) | 919 | **0** | 0 |
-| CD 1.2 (1996, 1997 and 1999, each) | 916 | **0** | 0 |
-| Diskette 1.0 | 787 | **0** | 3 |
-| Diskette 1.2 | 798 | 0* | 124 |
-| Demo 1.3 | 874 | 0* | 166 |
-
-For how the parts fit together, see [how the Mac files are assembled](../../docs/decompilation-metrics.md#how-the-mac-files-are-assembled). To look into a difference, use the [Mac comparator](../otmatch/check_mac_comparison.py) with a raw original resource fork and the corresponding output. Substitute the paths for your edition and run.
-
-```bat
-python -B tools/otmatch/check_mac_comparison.py --fork a/input/application.rsrc --compare a/period/mac/mpw-EXAMPLE/Trail.rsrc
-```
+For a Mac game, compare `Trail.rsrc` with the original resource fork. `Trail.data` should be empty. A successful build does not mean that the file matches, so always compare the whole file.
