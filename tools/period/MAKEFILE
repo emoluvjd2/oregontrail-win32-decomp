@@ -1,6 +1,7 @@
 # Use the repository root as the working directory.
 SHELL := cmd.exe
 .SHELLFLAGS := /d /s /c
+.DEFAULT_GOAL := period
 include tools/period/settings.mk
 TARGET ?= win32
 PERIOD_OUT ?= a/period
