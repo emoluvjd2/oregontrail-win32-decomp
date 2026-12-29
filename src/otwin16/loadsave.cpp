@@ -192,7 +192,7 @@ int SaveGame(HWND hwnd)
 
     char szFilter[] = OT_TEXT_SAVE_FILTER;
     HFILE hf;
-    char *ext;  // The CD locates the extension but never reads it.
+    char *ext;  // Set but never read on the CD. Those lines are a best guess.
     char near *logtext;
     int retval = 0;
     int textlen = 0;
@@ -297,7 +297,7 @@ int ExportLog(HWND hwnd)
 
     char szFilter[] = OT_TEXT_TEXT_FILTER;
     HFILE hf;
-    char *ext;  // The CD locates the extension but never reads it.
+    char *ext;  // Set but never read on the CD. Those lines are a best guess.
     char near *logtext;
     int retval = 0;
     int textlen = 0;

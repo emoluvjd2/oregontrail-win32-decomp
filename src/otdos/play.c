@@ -341,7 +341,7 @@ int PlayGame(struct Game *game)
                 landmarkX -= LandmarkMileage(game->route, game->landmark) - game->distance;
             }
             logged = AT_LANDMARK;
-            /* The game saves this value but never reads it again. */
+            /* Saved but never read again. This line is a best guess. */
             lastStop = game->landmark;
             firstDay = 0;
             loaded = 0;

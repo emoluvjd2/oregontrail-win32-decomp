@@ -1441,7 +1441,7 @@ void AboutDialog(short modifiers)
         do {
             ModalDialog(FilterAboutDialog, &item);
             GetDItem(dialog, item, &kind, &handle, &bounds);
-            /* The CD saves the item handle here and never reads this copy. */
+            /* The CD never reads this copy. This line is a best guess. */
             control = (ControlHandle)handle;
             switch (item) {
             case 1:
@@ -2976,7 +2976,7 @@ void SaveGameColors(void)
     short i, index;
     GDHandle saved;
 
-    /* Initialized but never read. The original clears all six bytes. */
+    /* Never read, so a best guess. The original clears all six bytes. */
     RGBColor black = { 0, 0, 0 };
 
     colorSlots.count = -1;
@@ -13007,7 +13007,7 @@ void ResetHunt(void)
 {
     short delay;
 
-    /* The release still sets a delay here but never reads it. */
+    /* The release never reads this delay. These lines are a best guess. */
     if (colorDisplay)
         delay = 2;
     else
@@ -17070,8 +17070,8 @@ void SetRiverDimensions(void)
     game->widthTensOfFeet = (width + game->totalRain * 3 / 20) / 10;
 }
 
-/* The clock read survives even though its result is unused.
-   Send the model header and the first party record. */
+/* Send the model header and the first party record. The release
+   reads the clock and ignores it, so that line is a best guess. */
 void SendModel(void)
 {
     short size;

@@ -2078,7 +2078,7 @@ int far pascal TravelDlgProc(HWND hDlg, unsigned short iMsg, unsigned short wPar
         return 1;
     case WM_DRAWITEM:
 
-        // The CD also saves dis after drawing and never reads it again.
+        // The CD never reads dis, so the line that saves it is a best guess.
         DrawBtn(hDlg, (LPDRAWITEMSTRUCT)lParam, wParam);
         LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
         return 1;

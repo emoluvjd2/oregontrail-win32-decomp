@@ -308,9 +308,9 @@ int TrackThumb(struct Control *list, struct GXImage **images)
     struct Input input;
 
     done = 0;
-    /* Never used. TrackArrow starts the same way but needs the count.
-       Borland drops the division yet still clears DX for it, as the
-       original game does. */
+    /* Never used, so this line is a best guess. TrackArrow starts the
+       same way but needs the count. Borland drops the division yet
+       still clears DX for it, as the original game does. */
     rows = VISIBLE_ROWS(list);
     grDisplayMouse(grHIDE);
     do {

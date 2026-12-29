@@ -1187,7 +1187,7 @@ int Hunt::HuntMessageLoop(HWND hNonModalDlg)
     //   animate is cleared by pause messages and set again on resume.
     //   start_animation waits for PaintHuntDlg to draw the first view.
 
-    // cycle_tic is reset even though the CD loop never reads it.
+    // The CD loop never reads cycle_tic. This reset is a best guess.
 
     cycle_tic = 0;
 
