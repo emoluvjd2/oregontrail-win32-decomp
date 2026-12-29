@@ -32,7 +32,7 @@ Version numbers on the disc and inside the game can disagree. For example, the f
 | Your own copy of the game | Text, artwork and the final comparison |
 | The original development tools | They compile and link the game. The second table lists them for each version. |
 
-The game and the original tools are not included. **Nothing else is needed:** no Python, emulator or virtual machine.
+The game and the original tools are not included. **Nothing else is needed:** no Python, emulator or virtual machine. The old tools run in two small simulators that the build compiles for itself. As a proof of concept, they can also run in [DOSBox-X and on an emulated Macintosh](tools/period/README.md#build-with-period-emulators).
 
 ### Steps
 

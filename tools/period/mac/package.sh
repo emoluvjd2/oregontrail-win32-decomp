@@ -13,6 +13,7 @@ rez_file() {
     local name=$1 type=$2 source=$3
     finder "work/FINDER.DAT/$name" "${type}!!!!!!!!"
     chmod 644 "work/FINDER.DAT/$name"
+    record_type "$type"
     mpw runner Rez "RESOURCE.FRK/$name" -o "$name" "$source"
 }
 
@@ -34,11 +35,22 @@ package() {
     echo "Packaged $out/Trail.rsrc and $out/Trail.data"
 }
 
+# The resources of a file that Link wrote. Windows keeps them as Rez text.
+# A Mac keeps them in the file, so a recorded build includes the file.
+linked() {
+    local name
+    for name in "$@"; do
+        if [[ -n $recording ]]; then echo "include \"$name\";"; else cat "work/$name.rdump"; fi
+    done
+}
+
 # Page and Index belong with the controls, Picture with the button artwork.
 application_start() {
-    if [[ ! -f work/extras.r ]]; then cat work/Oregon.rdump; fi
-    cat work/controls.r work/{Page,Index}.rdump
-    cat work/icons.r work/Picture.rdump
+    if [[ ! -f work/extras.r ]]; then linked Oregon; fi
+    cat work/controls.r
+    linked Page Index
+    cat work/icons.r
+    linked Picture
 }
 
 package_once() {
@@ -49,7 +61,10 @@ package_once() {
         cat work/pictures.r
         echo "read 'LDEF' (1) \"List\";"
         cat work/text.r
-        if [[ -f work/extras.r ]]; then cat work/Oregon.rdump work/extras.r; fi
+        if [[ -f work/extras.r ]]; then
+            linked Oregon
+            cat work/extras.r
+        fi
     } >work/application.r
     chmod 444 work/application.r
     finder work/FINDER.DAT/application.r 'TEXTMPS !!!!!!!!'

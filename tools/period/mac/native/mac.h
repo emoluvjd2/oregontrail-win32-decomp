@@ -233,6 +233,15 @@ void set_file_time(const char *path, uint32_t seconds);
 // ----------------------------------------------------------- hfs.c
 
 void copy_resource_fork(const char *image, const char *path, const char *output);
+void copy_folder(const char *image, const char *path, const char *output);
+
+// ----------------------------------------------------------- volume.c
+
+void write_volume(const char *folder, const char *output, const char *name, uint32_t sectors);
+
+// ----------------------------------------------------------- compare.c
+
+int compare_resource_forks(const char *original, const char *rebuilt);
 
 // ----------------------------------------------------------- files.c
 

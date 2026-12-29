@@ -4,6 +4,8 @@
 set -euo pipefail
 export LC_ALL=C
 umask 077
+emulated=0
+if [[ ${1:-} == --emulated ]]; then emulated=1; shift; fi
 state_file=
 if [[ ${1:-} == --state ]]; then state_file=${2:?Missing settings for the simulated Mac}; shift 2; fi
 if [[ $# != 7 || -z $4 || -z $5 ]]; then
@@ -11,6 +13,7 @@ if [[ $# != 7 || -z $4 || -z $5 ]]; then
     exit 2
 fi
 source tools/period/mac/mpw.sh
+if (( emulated )); then source tools/period/mac/emulated.sh; fi
 kit=$(host "$1")
 libs=$(host "$2")
 controls=$(host "$3")
@@ -41,6 +44,7 @@ mkdir -p "$guest"/{MPW/{RESOURCE.FRK,FINDER.DAT,Headers/FINDER.DAT},work/{FINDER
 cd "$guest"
 chmod 755 . MPW MPW/{RESOURCE.FRK,FINDER.DAT,Headers,Headers/FINDER.DAT}
 install_simulator
+if (( emulated )); then start_recording; fi
 tool "$kit" ToolServer APPLMPSX
 tool "$kit" C 'MPSTMPS '
 tool "$kit" Asm 'MPSTMPS '
@@ -169,3 +173,4 @@ for header in "$kit"/*.h; do
 done
 make_list
 package ORGN
+if (( emulated )); then finish_recording; fi

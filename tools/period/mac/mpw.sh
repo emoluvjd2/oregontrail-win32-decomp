@@ -7,6 +7,13 @@ simulator=$(realpath -m "${MPS:-.}")
 # A settings file describes the Mac that saves the application.
 state=
 
+# A build for a Macintosh emulator also records each step. See emulated.sh.
+recording=
+record_step() { :; }
+record_products() { :; }
+record_tool() { :; }
+record_type() { :; }
+
 # Convert Make's Windows paths once, on the way in.
 host() { cygpath -au "$1"; }
 
@@ -104,7 +111,9 @@ mpw() {
     local output=$out/${rez_stage:-${rez_product:-$(basename "$product")}}
     shift 3
     echo "MPW $command $*" >&2
+    record_step "$command" "$@"
     run_simulator "$runner" "$command" "$@" 2>"$output.log" || { cat "$output.log" >&2; exit 1; }
+    record_products
     if [[ ! -s $file || -L $file ]] ||
        { [[ -s $output.log ]] && { [[ $command != C ]] || grep -q 'Error' "$output.log"; }; }; then
         cat "$output.log" >&2
@@ -127,6 +136,7 @@ run_tool() {
     install -m 444 /dev/null "MPW/$name"
     printf 'MPSTMPS ' > "MPW/$name.idump"
     chmod 444 "MPW/$name.idump"
+    record_tool "$name"
     mpw runner "$name" "$product"
 }
 

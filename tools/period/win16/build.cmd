@@ -16,6 +16,8 @@ for %%i in ("%BC5_BIN%") do set "BC5=%%~fi"
 for %%i in ("%BC5_INCLUDE%") do set "INC5=%%~fi"
 rem DOS_RUN is the small program that runs Borland's DOS tools on Windows.
 for %%i in ("%DOS_RUN%") do set "DOS_RUN=%%~fi"
+rem With EMULATED=1 that program starts DOSBox-X, which DOSBOX names.
+if defined DOSBOX for %%i in ("%DOSBOX%") do set "DOSBOX=%%~fi"
 for %%i in ("%ASSET_DIR%\win16") do set "ASSETS=%%~fi"
 if "%1"=="dll" if not exist "%ASSETS%\library.res" goto inputs
 if "%1"=="exe" (

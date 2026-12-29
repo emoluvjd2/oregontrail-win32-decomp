@@ -104,6 +104,7 @@ call :locate BC31_LIB "toolchains\bc31\LIB" "CWL.LIB" "Borland 3.1 LIB folder" |
 call :locate BC5_BIN "toolchains\bc5\BIN" "BCC.EXE" "Borland C++ 5 BIN folder" || goto cancelled
 if not defined BC5_INCLUDE set "BC5_INCLUDE=!BC5_BIN!\..\INCLUDE"
 call :locate BC5_INCLUDE "toolchains\bc5\INCLUDE" "DOS.H" "Borland 5 INCLUDE folder" || goto cancelled
+call :emulator || goto cancelled
 goto build
 
 :dos
@@ -112,6 +113,7 @@ if "!edition!"=="dos30" set "DOS30_EXE=!OT_FILE!"
 if "!edition!"=="dos301" set "DOS301_EXE=!OT_FILE!"
 if "!edition!"=="dosdemo" set "DOSDEMO_EXE=!OT_FILE!"
 call :locate DOS_KIT "toolchains\bc31" "BIN\BCC.EXE" "Borland C++ 3.1 for DOS folder" || goto cancelled
+call :emulator || goto cancelled
 if "!edition!"=="dos301" if not "!DOS_C_COMPARE!"=="1" (
     if not defined DOS_TASM if defined DOSCALLS_KIT if exist "!DOSCALLS_KIT!\TASM.EXE" set "DOS_TASM=!DOSCALLS_KIT!\TASM.EXE"
     if not defined DOS_TASM if exist "!DOS_KIT!\BIN\TASM.EXE" set "DOS_TASM=!DOS_KIT!\BIN\TASM.EXE"
@@ -156,7 +158,9 @@ for %%E in (MAC MAC12 MAC13) do set "%%E_HFS="
 for %%E in (MAC MAC10 MAC12 MAC13) do (
     if /i "%%E"=="!edition!" set "%%E_FORK=!OT_FILE:\=/!"
 )
-call :savedMac
+if "!EMULATED!"=="1" (
+    echo The build also writes a disk for a Macintosh emulator.
+) else call :savedMac
 call :locate MPW_KIT "mpw-kit" "ToolServer.rsrc" "MPW C 3.2.4, Asm and Rez kit folder" || goto cancelled
 call :locate MPW_CONTROLS "mpw31-kit" "C.rsrc" "MPW C 3.1 kit folder" || goto cancelled
 call :locate MPW_LIBS "mpw-libs" "Runtime323.o" "MPW runtime and interface library folder" || goto cancelled
@@ -203,6 +207,7 @@ call :compare || set "different=1"
 exit /b !different!
 
 :compareMac
+if "!EMULATED!"=="1" goto emulatedMac
 set "forks="
 for /d %%D in ("!out!\mpw-*") do (
     if defined forks goto missingFork
@@ -217,6 +222,16 @@ set "candidate=!forks!\Trail.rsrc"
 set "original=!OT_FILE!"
 call :compare
 exit /b !errorlevel!
+
+:emulatedMac
+if not exist "!out!\Trail.dsk" (
+    echo The build did not write !out!\Trail.dsk.
+    exit /b 1
+)
+echo Disk for a Macintosh emulator: !out!\Trail.dsk
+echo Open ToolServer on that disk on a Mac, then compare the result.
+echo The steps are in tools\period\README.md.
+exit /b 0
 
 :missingFork
 echo Expected one MPW output folder containing Trail.rsrc and an empty Trail.data.
@@ -278,6 +293,13 @@ for /l %%N in (1,1,10) do (
 )
 echo Cannot create a private directory under !prefix!.
 exit /b 1
+
+:emulator
+rem EMULATED=1 runs Borland's DOS tools in DOSBox-X instead of the simulated PC.
+if not "!EMULATED!"=="1" exit /b 0
+call :locate DOSBOX "toolchains\dosbox-x\dosbox-x.exe" - "DOSBox-X program (dosbox-x.exe)" || exit /b 1
+echo Borland's DOS tools will run in DOSBox-X. This is slower.
+exit /b 0
 
 :locate
 rem Arguments are the setting, default below local/, required file and prompt.

@@ -4,6 +4,8 @@
 set -euo pipefail
 export LC_ALL=C
 umask 077
+emulated=0
+if [[ ${1:-} == --emulated ]]; then emulated=1; shift; fi
 state_file=
 if [[ ${1:-} == --state ]]; then state_file=${2:?Missing settings for the simulated Mac}; shift 2; fi
 sound=0
@@ -15,6 +17,7 @@ fi
 if (( sound )) && [[ -z $state_file ]]; then echo 'MPW_SOUND=1 requires MPW_STATE' >&2; exit 2; fi
 
 source tools/period/mac/mpw.sh
+if (( emulated )); then source tools/period/mac/emulated.sh; fi
 source tools/period/mac/package.sh
 kit=$(host "$1")
 libs=$(host "$2")
@@ -34,6 +37,7 @@ mkdir -p "$guest"/{MPW/{RESOURCE.FRK,FINDER.DAT,Headers/FINDER.DAT},work/{FINDER
 cd "$guest"
 chmod 755 . MPW MPW/{RESOURCE.FRK,FINDER.DAT,Headers,Headers/FINDER.DAT}
 install_simulator
+if (( emulated )); then start_recording; fi
 if (( sound )); then
     source "$tools/stages/sound.sh"
     install_sounds
@@ -106,3 +110,4 @@ mpw link Link Oregon.rdump -t APPL -c OTCD "${attributes[@]}" -f -map -o Oregon 
     animator.o rows.o transfer.o background.o helpers.o Runtime323.o Interface323.o > "$out/Oregon.map"
 echo "Apple Link produced $(grep -c "^data 'CODE'" "$out/Oregon.rdump") CODE resources and three controls in $out"
 package OTCD
+if (( emulated )); then finish_recording; fi

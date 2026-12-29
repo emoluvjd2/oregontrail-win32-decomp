@@ -6,6 +6,8 @@ It simulates just enough of a PC of the time: a 386 processor, the DOS file and 
 
 There is nothing to set up. The first build that needs it compiles the C files in this folder into `local/dos.exe` with the `gcc` from MinGW-w64. Set `HOST_CC` if `gcc` is not on your path.
 
+To check a result without this program, the same tools can run in [DOSBox-X](../../README.md#build-with-period-emulators).
+
 ## Run a tool
 
 Start it in the folder that holds the tool and its files.

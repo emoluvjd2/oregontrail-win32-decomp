@@ -207,6 +207,67 @@ Macintosh/data/Oregon Trail CD
 Macintosh/resource/Oregon Trail CD
 ```
 
+## Build with period emulators
+
+The builds above run the original tools in two small simulators that this repository compiles for itself. As a proof of concept, the same tools can also run in established emulators of the period's computers. This route is slower and needs more setup. Use it to confirm the results independently of our simulators.
+
+Set `EMULATED=1` before a guided build, or add it to a Make command.
+
+```bat
+set EMULATED=1
+BUILD.CMD
+```
+
+```bat
+mingw32-make -f MAKEFILE TARGET=win16 COMPILER=bc31ide EMULATED=1
+```
+
+Windows 95 has no such route, because Visual C++ 4.0 already runs directly on Windows 11.
+
+### DOS and Windows 3.1 in DOSBox-X
+
+[DOSBox-X](https://dosbox-x.com/) runs Borland's DOS tools in place of the simulated PC. Set `DOSBOX` to its program, or let the guide ask for it.
+
+```make
+DOSBOX := a/toolchains/dosbox-x/dosbox-x.exe
+```
+
+A [short C program](dos/dosbox.c) starts DOSBox-X once for each tool, without a window. It gives the emulator the working folder as drive C and a settings file of its own. Where the link date matters, it sets the date inside the emulator with the DOS `date` command and checks that DOS accepted it. The command files, response files and tools are the same ones as in the ordinary build.
+
+**Every game file matches the original byte for byte:** the three DOS games and both Windows 3.1 files, including the EXE that Borland's editor builds. The graphics libraries build this way too, and DOS 3.0 linked against them still matches. These results are from DOSBox-X 2026.10.01, the 64-bit SDL2 build. Each game takes a few minutes.
+
+### Macintosh on an emulated Mac
+
+With `EMULATED=1` a Macintosh build also writes `Trail.dsk` in its output folder. It is a 20 MB Macintosh disk holding Apple's tools from your kits, the prepared sources and [a script](mac/emulated.sh) of the commands that the build gave those tools. On a Mac, Apple's ToolServer runs the script, so the same compilers, assembler, linker and Rez build the game again on Apple's own system software.
+
+1. Add `Trail.dsk` to an emulated Macintosh as a second hard disk. The Mac needs System 7 and 16 MB of memory. The image is one Macintosh volume without a partition map. An emulator of the disk hardware itself, such as MAME, needs a partitioned disk with a driver in front of the volume.
+2. Start the Mac. Select ToolServer on the Trail disk, choose Get Info from the File menu and set its preferred memory size to 8,192 K. With the 1,536 K it comes with, Apple's C runs out of memory on the largest source file.
+3. Open ToolServer. It runs the [StartupTS](mac/StartupTS) script beside it, which runs `Build`, and quits when the build ends. Nothing has to be typed. A Macintosh IIci takes about six minutes.
+4. Shut the Mac down, so that it finishes writing the disk.
+5. On Windows, copy the result from the disk and compare it with your original.
+
+```bat
+local\mps.exe --read-folder local\period\mac\Trail.dsk Results local\period\mac\emulated
+local\mps.exe --compare "D:\Macintosh\resource\Oregon Trail CD" local\period\mac\emulated\Trail.rsrc
+```
+
+The first command also copies `Build.log`, with everything the tools printed. It ends with `Build status 0` after a complete build. The second compares the two files [one resource at a time](mac/native/compare.c), then counts the bytes that differ in the rest of the file.
+
+**This route does not give a byte-identical file.** The Macintosh setup that saved each original has not been worked out in emulation. What the emulated Mac builds is the same game except for four bytes of code. All four builds below ran to the end on MAME 0.242's Macintosh IIci with System 7.1 and 16 MB of memory. There ToolServer started in place of Finder with its memory already set, so steps 2 and 3 were not done by hand.
+
+| Edition | Resources | Identical to the original | Bytes that differ in the whole file |
+| --- | --- | --- | --- |
+| CD (1997) | 423 | 422 | 917 |
+| Diskette 1.0 | 395 | 394 | 788 |
+| Diskette 1.2 | 415 | 414 | 799 |
+| Demo 1.3 | 415 | 414 | 876 |
+
+- **Four bytes of code.** In each edition one resource differs: the `Raft` code segment, in the last digit of four decimal constants that position things on the rafting screen. Apple's C leaves the conversion of such constants to the Mac's own arithmetic, and this Mac rounded them one step lower, a change of about one part in 10<sup>19</sup>. We have not found out why. This Mac has a floating-point chip, and one without it may round as the originals do. That is untested.
+- **Everything else in every resource matches:** the other code, the artwork, sounds, text and dialogs, with their types, numbers, names and attributes.
+- **The other bytes are bookkeeping.** They lie in the file's header and resource map: the order in which the resources are listed, and details that the saving Mac left in the file. The game loads the same resources either way. The [ordinary build](#how-the-mac-build-runs) with `MPW_STATE=` differs from the originals in the same places.
+
+The emulated Mac and the simulated Mac agree closely. Apart from the four constants, the two files differ only in 13 or 14 bytes of the header, and their resource maps are identical. None of these builds has been play-tested.
+
 ## Compare the results
 
 [BUILD.CMD](../../BUILD.CMD) compares every file for you. After a command-line build, compare the output with your original yourself. Windows reports each byte that differs:

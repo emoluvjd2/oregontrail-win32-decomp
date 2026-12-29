@@ -62,7 +62,8 @@ The simulator is one C program with no libraries beyond Windows. It is based on 
 | [cpu.c](cpu.c), [traps.c](traps.c) | The 68020 processor and the system calls it makes |
 | [memory.c](memory.c), [slots.c](slots.c) | Memory blocks and their slots. A Mac reuses the slot freed last, so the same steps give the same addresses |
 | [disk.c](disk.c), [files.c](files.c) | Mac files on a Windows disk |
-| [hfs.c](hfs.c) | Copy a file from a diskette image |
+| [hfs.c](hfs.c) | Copy files from a Macintosh disk image |
+| [volume.c](volume.c), [compare.c](compare.c) | For a [build on a Macintosh emulator](../../README.md#macintosh-on-an-emulated-mac): write the tools and sources as a Mac disk image, and compare the result one resource at a time |
 | [resources.c](resources.c), [rez.c](rez.c) | Add, change, remove and save resources in the order a Mac would. Read and write them as Rez text |
 | [text.c](text.c), [sane.c](sane.c) | Macintosh characters and Apple's floating point arithmetic |
 | [toolserver.c](toolserver.c) | Give Apple's ToolServer one command and pass on what it prints |

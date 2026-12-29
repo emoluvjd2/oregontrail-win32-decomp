@@ -228,6 +228,16 @@ int main(void) {
         copy_resource_fork(arguments[2], arguments[3], arguments[4]);
         return 0;
     }
+    // The next three serve a build on a Macintosh emulator.
+    if (count == 6 && !strcmp(arguments[1], "--write-disk")) {
+        write_volume(arguments[2], arguments[3], arguments[4], strtoul(arguments[5], 0, 10) * 2048);
+        return 0;
+    }
+    if (count == 5 && !strcmp(arguments[1], "--read-folder")) {
+        copy_folder(arguments[2], arguments[3], arguments[4]);
+        return 0;
+    }
+    if (count == 4 && !strcmp(arguments[1], "--compare")) return compare_resource_forks(arguments[2], arguments[3]);
     if (count < 2 && is_tool_server()) fail("usage: mps tool [argument ...]");
     // MPW C writes wrong code without a message if the paths of its headers are
     // too long. The first failure came with a folder of 119 characters.

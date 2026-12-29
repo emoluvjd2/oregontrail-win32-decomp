@@ -1,0 +1,8 @@
+# ToolServer runs this script when it starts. It builds the game with the
+# commands in Build, keeps what the tools print in Results:Build.log and quits.
+Set Exit 0
+Set Trail "{ShellDirectory}"
+Export Trail
+"{Trail}Build" ∑ "{Trail}Results:Build.log"
+Echo "Build status {Status}" >> "{Trail}Results:Build.log"
+Quit

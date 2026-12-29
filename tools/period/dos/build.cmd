@@ -14,6 +14,8 @@ set "RETAIL=1"
 if "%1"=="dosdemo" set "RETAIL="
 for %%i in ("%DOS_KIT%") do set "KIT=%%~fi"
 for %%i in ("%DOS_RUN%") do set "DOS_RUN=%%~fi"
+rem With EMULATED=1 that program starts DOSBox-X, which DOSBOX names.
+if defined DOSBOX for %%i in ("%DOSBOX%") do set "DOSBOX=%%~fi"
 for %%i in ("%PERIOD_OUT%\%1\%2") do set "WORK=%%~fi"
 for %%i in ("%ASSET_DIR%\%1") do set "ASSETS=%%~fi"
 if "%2"=="prepare" for %%i in ("%DOS_ORIGINAL%") do set "ORIGINAL=%%~fi"

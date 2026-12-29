@@ -13,6 +13,14 @@ PREPARED ?= 0
 PREPARE_ONLY ?= 0
 RESOURCES ?= a/resources
 CD11 ?= a/media/cd11
+# EMULATED=1 builds with period emulators: DOSBox-X runs the DOS tools, and
+# a Macintosh build also writes a disk image for a Mac emulator. That disk
+# holds one plain pass of the build, with no settings for the Mac.
+EMULATED ?= 0
+ifeq ($(EMULATED),1)
+override MPW_STATE :=
+emulated_option := --emulated
+endif
 # A settings file describes the Mac that saved this edition. Set
 # MPW_STATE to another file, or to nothing for the ordinary build. Diskette
 # 1.0 also needs the color artwork. The later two need the 1.0 disk image.
@@ -55,11 +63,21 @@ endif
 endif
 HOST_CC ?= gcc
 # The original DOS tools run in a small simulated PC, which the C compiler
-# beside GNU Make builds first.
+# beside GNU Make builds first. EMULATED=1 runs them in DOSBox-X instead.
+ifeq ($(EMULATED),1)
+DOSBOX ?= a/toolchains/dosbox-x/dosbox-x.exe
+export DOSBOX
+DOS_RUN := local/dosbox.exe
+dos_run_source := tools/period/dos/dosbox.c
+else ifeq ($(EMULATED),0)
 DOS_RUN := local/dos.exe
+dos_run_source := $(wildcard tools/period/dos/native/*.c tools/period/dos/native/*.h)
+else
+$(error EMULATED must be 0 or 1)
+endif
 export DOS_RUN
-$(DOS_RUN): $(wildcard tools/period/dos/native/*.c tools/period/dos/native/*.h)
-	@echo Compiling the simulated PC
+$(DOS_RUN): $(dos_run_source)
+	@echo Compiling the program that runs the DOS tools
 	@if not exist local mkdir local
 	@"$(HOST_CC)" -std=gnu17 -O2 -Wall -Wno-format-truncation -o $@ $(filter %.c,$^)
 # Windows runs the Mac builds with the shell from Git for Windows and a small
@@ -154,9 +172,9 @@ else ifneq ($(filter win32 win32-dll,$(TARGET)),)
 else ifneq ($(filter win16 win16-dll,$(TARGET)),)
 	+@$(MAKE) -f tools/period/win16/MAKEFILE $(if $(filter dll,$(part)),dll,all)
 else ifeq ($(TARGET),mac)
-	@$(mac_bash) tools/period/mac/build.sh $(state_option) $(sound_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac"
+	@$(mac_bash) tools/period/mac/build.sh $(emulated_option) $(state_option) $(sound_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/mac" "$(PERIOD_OUT)/mac"
 else ifneq ($(filter mac10 mac12 mac13,$(TARGET)),)
-	@$(mac_bash) tools/period/disk/build.sh $(state_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)"
+	@$(mac_bash) tools/period/disk/build.sh $(emulated_option) $(state_option) "$(MPW_KIT)" "$(MPW_LIBS)" "$(MPW_CONTROLS)" "$(MPW_LINK_KIT)" "$(ASSET_DIR)/$(TARGET)" "$(PERIOD_OUT)/$(TARGET)" "$(TARGET)"
 else
 	$(error No period build defined for TARGET=$(TARGET))
 endif
