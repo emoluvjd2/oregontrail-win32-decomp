@@ -9,7 +9,7 @@ function bitmap(name, offset,    p, i, value) {
         p = data["CDEF",10] + offset + i*6
         value = value (i?"\n":"") sprintf("    {0x%04x, 0x%04x, 0x%04x},",word(p),word(p+2),word(p+4))
     }
-    replace["    CD_BITMAP(" name ")"] = value
+    replace["CD_BITMAP(" name ")"] = value
 }
 END {
     resources()
@@ -33,7 +33,7 @@ END {
         if (i) palette = palette (i%16 ? ", " : ",\n")
         palette = palette (i%16 ? "" : "    ") sprintf("%2d",a5[i-0x2312])
     }
-    replace["    CD_PALETTE(paletteToNibble)"] = palette
+    replace["CD_PALETTE(paletteToNibble)"] = palette
     bitmap("buttonUp",1256)
     bitmap("buttonDown",1532)
     save_fields()

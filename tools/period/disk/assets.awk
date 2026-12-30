@@ -43,7 +43,7 @@ function button(name, offset,    p, i, value) {
         p = data["CDEF",10] + offset + i*6
         value = value (i?"\n":"") sprintf("    {0x%04x, 0x%04x, 0x%04x},",word(p),word(p+2),word(p+4))
     }
-    replace["    CD_BITMAP(" name ")"] = value
+    replace["CD_BITMAP(" name ")"] = value
 }
 
 # Read just the displayed strings. The item types, positions and picture
@@ -121,7 +121,7 @@ END {
         if (pixel > 15) fail("Invalid four-bit palette")
         palette = palette (i%16 ? "" : "    ") sprintf("%2d",pixel)
     }
-    replace["    DISK_PALETTE(paletteToNibble)"] = palette
+    replace["DISK_PALETTE(paletteToNibble)"] = palette
     button("buttonUp",1256)
     button("buttonDown",1532)
     save_fields()
