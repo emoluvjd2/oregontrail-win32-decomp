@@ -1,6 +1,6 @@
 # Build with the original compilers and linkers
 
-Start here to see what the development tools of the period produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** A small [simulated PC](dos/native/README.md) and a [simulated Mac](mac/native/README.md) let the old tools run on a modern computer. The build compiles both from source with `gcc`.
+Start here to see what Visual C++ 4.0, Borland C++ and Apple's MPW produce from the recovered source. GNU Make selects a platform. Windows command files or Git Bash prepare the inputs and start the original tools. **No Python or PowerShell runs in these builds.** A small [simulated PC](dos/native/README.md) and a [simulated Mac](mac/native/README.md) let the old tools run on a modern computer. The build compiles both from source with `gcc`.
 
 This is a reconstructed build procedure. The original MECC build scripts have not been recovered. Check the complete output against your original files [after building](#compare-the-results).
 
@@ -209,7 +209,7 @@ Macintosh/resource/Oregon Trail CD
 
 ## Build with period emulators
 
-The builds above run the original tools in two small simulators that this repository compiles for itself. As a proof of concept, the same tools can also run in established emulators of the period's computers. This route is slower and needs more setup. Use it to confirm the results independently of our simulators.
+The builds above run the Borland and Apple tools in two small simulators that this repository compiles for itself. As a proof of concept, the same tools can also run in established emulators of the period's computers. This route is slower and needs more setup. Use it to confirm the results independently of our simulators.
 
 Set `EMULATED=1` before a guided build, or add it to a Make command.
 

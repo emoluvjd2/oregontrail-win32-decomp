@@ -1,6 +1,6 @@
 # The Oregon Trail for Windows, Macintosh and DOS
 
-This project reconstructs the source code for several releases of *The Oregon Trail* and builds them again with the development tools of the time. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub, without installing anything.
+This project reconstructs the source code for several releases of *The Oregon Trail* and builds them again with the compilers of the time: Microsoft Visual C++ 4.0, Borland C++ and Apple's MPW. You can [read how a river crossing works](src/otmac12/river.c), [follow a day on the trail](src/otmac12/model.c) or [explore the Windows hunting game](src/otwin32/hunt/) right here on GitHub, without installing anything.
 
 **The goal is to reproduce every byte of the original program files.** The Windows, DOS and Macintosh CD versions match in full. So does Macintosh diskette 1.0. Macintosh diskette 1.2 and the Mac demo match only with [help from the originals](tools/period/mac/native/README.md#the-copied-addresses): everything is rebuilt except some saved memory addresses, which are copied.
 
@@ -30,9 +30,9 @@ Version numbers on the disc and inside the game can disagree. For example, the f
 | [Git for Windows](https://gitforwindows.org/) | Getting this repository. Its Bash and awk also run the Macintosh build and the one-time DOS sound setup. |
 | [MinGW-w64](https://www.mingw-w64.org/) | `mingw32-make` runs the build. `gcc`, from the same package, compiles its small helper programs. Every version except Windows 95 uses them. |
 | Your own copy of the game | Text, artwork and the final comparison |
-| The original development tools | They compile and link the game. The second table lists them for each version. |
+| The compilers that built the game | Microsoft Visual C++ 4.0 for Windows 95. Borland C++ 3.1 for DOS. Both of those and Borland C++ 5.0 for Windows 3.1. Apple MPW 3.1 and 3.2.3 for Macintosh. You need only the ones for your version. The table under [Steps](#steps) has the full list. |
 
-The game and the original tools are not included. **Nothing else is needed:** no Python, emulator or virtual machine. The old tools run in two small simulators that the build compiles for itself. As a proof of concept, they can also run in [DOSBox-X and on an emulated Macintosh](tools/period/README.md#build-with-period-emulators).
+The game and the compilers are not included. **Nothing else is needed:** no Python, emulator or virtual machine. Visual C++ 4.0 still runs on Windows 11. The Borland and Apple tools run in two small simulators that the build compiles for itself. As a proof of concept, they can also run in [DOSBox-X and on an emulated Macintosh](tools/period/README.md#build-with-period-emulators).
 
 ### Steps
 
@@ -40,7 +40,7 @@ The game and the original tools are not included. **Nothing else is needed:** no
 2. Double-click [BUILD.CMD](BUILD.CMD), or drag the game file onto it. It asks for any tool it cannot find.
 3. Look in the new folder under `local/builds/`. The script compares the finished file with your original and tells you if every byte matches.
 
-| Version | File to choose | Original tools |
+| Version | File to choose | Compilers and libraries |
 | --- | --- | --- |
 | Windows 95 | `Oregon32.exe`, with `OREGON32.DLL` beside it | Visual C++ 4.0 and its original runtime library, `MSVCRT40.DLL`. [Setup](tools/period/README.md#windows) |
 | Windows 3.1 | `OREGON.EXE`, with `OREGONSP.DLL` beside it | Visual C++ 4.0, Borland C++ 3.1 and Borland C++ 5.0. [Setup](tools/period/README.md#windows) |
