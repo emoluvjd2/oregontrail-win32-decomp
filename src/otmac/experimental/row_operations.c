@@ -9,11 +9,9 @@
    temporary registers. This setting is specific to the comparison. */
 #pragma opt full
 
-#define TEN(op) op op op op op op op op op op
+#define TEN(op)   op op op op op op op op op op
 #define FIFTY(op) TEN(op) TEN(op) TEN(op) TEN(op) TEN(op)
-#define ROW(op) \
-    FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) \
-    FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) TEN(op)
+#define ROW(op)   FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) FIFTY(op) TEN(op)
 
 /* Each row leaves the cursor one pixel beyond the last output.
    Returning it keeps that final advance observable to the compiler. */

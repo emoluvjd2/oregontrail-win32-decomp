@@ -42,20 +42,12 @@ enum {
 };
 
 // Localized resource strings.
-enum {
-    kPoundsSuffix = 955,
-    kOxenLabel = 500,
-    kClothingLabel = 501,
-    kWheelLabel = 503,
-    kAxleLabel = 504,
-    kTongueLabel = 505
-};
+enum { kPoundsSuffix = 955, kOxenLabel = 500, kClothingLabel = 501, kWheelLabel = 503, kAxleLabel = 504, kTongueLabel = 505 };
 
 struct PartyStatusDlgInfo {
     DIBObj okUp;
     DIBObj okDown;
 };
-
 
 static char kStatusPlacement[] = "Status Dialog";
 
@@ -158,8 +150,7 @@ BOOL CALLBACK PartyStatusDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
         int id = GetWindowLongA((HWND)lParam, GWL_ID);
         // Reserve the larger font for the three opening fields and the
         // wagon weight. Inventory and party rows share the smaller font.
-        if (id == kStatusOccupation || id == kStatusSuppliesHeading ||
-            id == kStatusHealthHeading || id == kStatusWagonWeight)
+        if (id == kStatusOccupation || id == kStatusSuppliesHeading || id == kStatusHealthHeading || id == kStatusWagonWeight)
             SelectObject(hDC, Main::hFont);
         else
             SelectObject(hDC, Main::hSmallFont);
@@ -190,12 +181,10 @@ void InitPartyStatusDlg(HWND hDlg)
         centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
         centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                     centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                     dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+        SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     } else {
-        SetWindowPos(hDlg, NULL, newRect.left, newRect.top,
-                     dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+        SetWindowPos(hDlg, NULL, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     }
 
     for (int i = kStatusOccupation; i <= kStatusWagonWeight; ++i)
@@ -205,10 +194,7 @@ void InitPartyStatusDlg(HWND hDlg)
     PartyStatusDlgInfo* dlgInfo = new PartyStatusDlgInfo;
     if (!dlgInfo) {
         // The original reuses the Who Am I error caption here.
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_DIALOG_ALLOC,
-            "WhoAmIDlgProc", MB_OK);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WhoAmIDlgProc", MB_OK);
         PostQuitMessage(0);
         return;
     }
@@ -232,8 +218,7 @@ void UpdatePartyStatusDlg(HWND hDlg)
     int i;
 
     strcpy(text, "Occupation: ");
-    LoadStringA(Main::hInstance, CUserGame::usergame->Occupation + 160,
-                text + strlen(text), sizeof(text) - strlen(text));
+    LoadStringA(Main::hInstance, CUserGame::usergame->Occupation + 160, text + strlen(text), sizeof(text) - strlen(text));
     SetWindowTextA(GetDlgItem(hDlg, kStatusOccupation), text);
 
     memset(text, 0, sizeof(text));
@@ -337,14 +322,12 @@ void UpdatePartyStatusDlg(HWND hDlg)
             SetWindowTextA(GetDlgItem(hDlg, i + kStatusFirstName), text);
             memset(text, 0, sizeof(text));
             short condition = CUserGame::usergame->healthcondition[index];
-            unsigned int status_id = condition ? condition + 192 :
-                static_cast<short>(CUserGame::usergame->GetGroupHealth() / 35) + 176;
+            unsigned int status_id = condition ? condition + 192 : static_cast<short>(CUserGame::usergame->GetGroupHealth() / 35) + 176;
             LoadStringA(Main::hInstance, status_id, text, sizeof(text));
             SetWindowTextA(GetDlgItem(hDlg, i + kStatusFirstCondition), text);
         } else {
             SetWindowTextA(GetDlgItem(hDlg, i + kStatusFirstName), "");
-            SetWindowTextA(GetDlgItem(hDlg, i + kStatusFirstCondition),
-                "");
+            SetWindowTextA(GetDlgItem(hDlg, i + kStatusFirstCondition), "");
         }
     }
     memset(text, 0, sizeof(text));

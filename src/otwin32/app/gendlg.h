@@ -11,8 +11,7 @@ void MapDlgControl(void* hParent, int childID, int dlgXUnit, int dlgYUnit);
 void MapDlg(void* hParent, void* hDlg, int dlgXUnit, int dlgYUnit);
 void SaveLastDlgLoc(const char* dlgName, const tagRECT* rect);
 void SetDlgControl(void* hParent, int childID, int xcoord, int ycoord);
-int ShowModalDialog(void* hInstance, void* hDlg, void* dlgProc,
-                    const char* dlgTemplate, long lParam);
+int ShowModalDialog(void* hInstance, void* hDlg, void* dlgProc, const char* dlgTemplate, long lParam);
 int OTMessageBox(void* theWindow, const char* lpszText, const char* lpszTitle, int fuStyle);
 
 // Win95 helpers. These two names describe their use in the dialog procedures.

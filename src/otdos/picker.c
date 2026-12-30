@@ -41,68 +41,72 @@ struct FileSelection {
 /* The two file dialogs use the same actions. A directory entry has
    a leading space and angle brackets. A file has two leading spaces. */
 #define IS_FILE(index) (files[index][1] == ' ')
-#define ENTER_DIRECTORY() do { \
-    files[file.row][strlen(files[file.row] + 1)] = 0; \
-    chdir(files[file.row] + 2); \
-    ReadDirectory(extension); \
-} while (0)
+#define ENTER_DIRECTORY() \
+    do { \
+        files[file.row][strlen(files[file.row] + 1)] = 0; \
+        chdir(files[file.row] + 2); \
+        ReadDirectory(extension); \
+    } while (0)
 
 /* Cycle through drives without putting up the DOS disk error dialog.
    With one floppy drive, ask DOS whether it is acting as A or B. */
-#define NEXT_DRIVE() do { \
-    showDiskErrors = 0; \
-    chdir(file.saved); \
-    FreeMemory(file.saved); \
-    drive = getdisk(); \
-    found = 0; \
+#define NEXT_DRIVE() \
     do { \
+        showDiskErrors = 0; \
+        chdir(file.saved); \
+        FreeMemory(file.saved); \
+        drive = getdisk(); \
+        found = 0; \
         do { \
-            if (++drive == 26) \
-                drive = 0; \
-            if (drive == 1 && !(biosequip() & BIOS_FLOPPY_COUNT)) \
-                drive++; \
-            if (!drive && !(biosequip() & BIOS_FLOPPY_COUNT)) { \
-                _AX = GET_LOGICAL_DRIVE; \
-                _BL = 1; \
-                geninterrupt(DOS_CALL); \
-                if (!(_FLAGS & 1) && _AL > 1) \
-                    drive = 1; \
+            do { \
+                if (++drive == 26) \
+                    drive = 0; \
+                if (drive == 1 && !(biosequip() & BIOS_FLOPPY_COUNT)) \
+                    drive++; \
+                if (!drive && !(biosequip() & BIOS_FLOPPY_COUNT)) { \
+                    _AX = GET_LOGICAL_DRIVE; \
+                    _BL = 1; \
+                    geninterrupt(DOS_CALL); \
+                    if (!(_FLAGS & 1) && _AL > 1) \
+                        drive = 1; \
+                } \
+                setdisk(drive); \
+                if (getdisk() == drive) \
+                    found = 1; \
+            } while (!found); \
+            driveNotReady = 0; \
+            file.saved = getcwd(NULL, MAXPATH); \
+        } while (driveNotReady); \
+        ReadDirectory(extension); \
+    } while (0)
+
+#define OPEN_BUTTONS() \
+    do { \
+        file.row = GetList(FILES, panel); \
+        if (IS_FILE(file.row)) { \
+            if (buttonState != FILE_SELECTED) { \
+                SetButton(OPEN_DIR, 4, panel); \
+                SetButton(ACCEPT_FILE, 2, panel); \
+                buttonState = FILE_SELECTED; \
             } \
-            setdisk(drive); \
-            if (getdisk() == drive) \
-                found = 1; \
-        } while (!found); \
-        driveNotReady = 0; \
-        file.saved = getcwd(NULL, MAXPATH); \
-    } while (driveNotReady); \
-    ReadDirectory(extension); \
-} while (0)
-
-#define OPEN_BUTTONS() do { \
-    file.row = GetList(FILES, panel); \
-    if (IS_FILE(file.row)) { \
-        if (buttonState != FILE_SELECTED) { \
-            SetButton(OPEN_DIR, 4, panel); \
-            SetButton(ACCEPT_FILE, 2, panel); \
-            buttonState = FILE_SELECTED; \
+        } else if (buttonState != FOLDER) { \
+            SetButton(OPEN_DIR, 0, panel); \
+            SetButton(ACCEPT_FILE, 5, panel); \
+            buttonState = FOLDER; \
         } \
-    } else if (buttonState != FOLDER) { \
-        SetButton(OPEN_DIR, 0, panel); \
-        SetButton(ACCEPT_FILE, 5, panel); \
-        buttonState = FOLDER; \
-    } \
-} while (0)
+    } while (0)
 
-#define SELECT_FILE() do { \
-    file.directory = getcwd(NULL, MAXPATH); \
-    file.path = AllocateMemory(strlen(file.directory) + strlen(files[file.row] + 2) + 5); \
-    strcpy(file.path, file.directory); \
-    if (file.path[strlen(file.path) - 1] != '\\') \
-        strcat(file.path, "\\"); \
-    strcat(file.path, files[file.row] + 2); \
-    FreeMemory(file.directory); \
-    file.done = 1; \
-} while (0)
+#define SELECT_FILE() \
+    do { \
+        file.directory = getcwd(NULL, MAXPATH); \
+        file.path = AllocateMemory(strlen(file.directory) + strlen(files[file.row] + 2) + 5); \
+        strcpy(file.path, file.directory); \
+        if (file.path[strlen(file.path) - 1] != '\\') \
+            strcat(file.path, "\\"); \
+        strcat(file.path, files[file.row] + 2); \
+        FreeMemory(file.directory); \
+        file.done = 1; \
+    } while (0)
 
 char *ChooseOpenPath(char *extension)
 {
@@ -188,22 +192,23 @@ char *ChooseOpenPath(char *extension)
 }
 
 /* Saving requires text in the filename field, even with a row selected. */
-#define SAVE_BUTTONS() do { \
-    file.row = GetList(FILES, panel); \
-    if (IS_FILE(file.row)) { \
-        if (buttonState != FILE_SELECTED) { \
-            SetButton(OPEN_DIR, 4, panel); \
-            buttonState = FILE_SELECTED; \
+#define SAVE_BUTTONS() \
+    do { \
+        file.row = GetList(FILES, panel); \
+        if (IS_FILE(file.row)) { \
+            if (buttonState != FILE_SELECTED) { \
+                SetButton(OPEN_DIR, 4, panel); \
+                buttonState = FILE_SELECTED; \
+            } \
+        } else if (buttonState != FOLDER) { \
+            SetButton(OPEN_DIR, 0, panel); \
+            buttonState = FOLDER; \
         } \
-    } else if (buttonState != FOLDER) { \
-        SetButton(OPEN_DIR, 0, panel); \
-        buttonState = FOLDER; \
-    } \
-    if (strlen(FieldText(FILE_NAME, panel))) \
-        SetButton(ACCEPT_FILE, 6, panel); \
-    else \
-        SetButton(ACCEPT_FILE, 7, panel); \
-} while (0)
+        if (strlen(FieldText(FILE_NAME, panel))) \
+            SetButton(ACCEPT_FILE, 6, panel); \
+        else \
+            SetButton(ACCEPT_FILE, 7, panel); \
+    } while (0)
 
 char *ChooseSavePath(char *extension)
 {
@@ -273,8 +278,7 @@ char *ChooseSavePath(char *extension)
                 if (strlen(FieldText(FILE_NAME, panel))) {
                     if (strlen(extension) || ValidName(FieldText(FILE_NAME, panel))) {
                         file.directory = getcwd(NULL, MAXPATH);
-                        file.path = AllocateMemory(strlen(file.directory) +
-                                strlen(FieldText(FILE_NAME, panel)) + strlen(extension) + 5);
+                        file.path = AllocateMemory(strlen(file.directory) + strlen(FieldText(FILE_NAME, panel)) + strlen(extension) + 5);
                         strcpy(file.path, file.directory);
                         if (file.path[strlen(file.path) - 1] != '\\')
                             strcat(file.path, "\\");
@@ -467,8 +471,7 @@ int ValidName(char *name)
         base = strchr(name, '.') - name;
         if (strchr(strchr(name, '.') + 1, '.'))
             return 0;
-        if (!base || base + 1 == strlen(name) ||
-            base > 8 || strlen(name) - base > 4)
+        if (!base || base + 1 == strlen(name) || base > 8 || strlen(name) - base > 4)
             return 0;
     } else if (strlen(name) > 8)
         return 0;

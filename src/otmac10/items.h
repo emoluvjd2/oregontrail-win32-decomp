@@ -3,10 +3,7 @@
 
 /* The window translates Macintosh events to these item messages.
    The open and close messages also manage each item's storage. */
-enum {
-    openItem = 1, clickItem, keyItem, drawItem, closeItem, tickItem,
-    activateItem, deactivateItem, suspendEvent, resumeEvent
-};
+enum { openItem = 1, clickItem, keyItem, drawItem, closeItem, tickItem, activateItem, deactivateItem, suspendEvent, resumeEvent };
 
 /* A panel returns its style in the high word and dialog ID in the low
    word. The low byte of the style indexes displayPanels. The high byte
@@ -16,13 +13,23 @@ enum {
 
 enum {
     journalStyle = 0x0006,
-    rationsStyle = 0x0101, trailStyle = 0x0102, mapStyle = 0x0103,
-    sceneStyle = 0x0104, captionStyle = 0x0105, statusStyle = 0x0107,
-    continueStyle = 0x0108, paceStyle = 0x0109, centerStyle = 0x010a,
-    riverSingle = 0x010c, fullWindowStyle = 0x010d,
+    rationsStyle = 0x0101,
+    trailStyle = 0x0102,
+    mapStyle = 0x0103,
+    sceneStyle = 0x0104,
+    captionStyle = 0x0105,
+    statusStyle = 0x0107,
+    continueStyle = 0x0108,
+    paceStyle = 0x0109,
+    centerStyle = 0x010a,
+    riverSingle = 0x010c,
+    fullWindowStyle = 0x010d,
     overlayStyle = 0x020d,
-    crossingSceneStyle = 0x0304, crossingCaptionStyle = 0x0305,
-    crossingWaitStyle = 0x030a, riverTrain = 0x030c, foregroundStyle = 0x030d
+    crossingSceneStyle = 0x0304,
+    crossingCaptionStyle = 0x0305,
+    crossingWaitStyle = 0x030a,
+    riverTrain = 0x030c,
+    foregroundStyle = 0x030d
 };
 
 /* Display sends the same event to a dialog and its children. Each

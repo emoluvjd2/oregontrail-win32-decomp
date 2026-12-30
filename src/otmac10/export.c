@@ -27,8 +27,7 @@ short GameRandom(short limit);
 pascal void AppendString(const unsigned char *suffix, StringPtr text);
 Boolean SkipMessage(char *entry);
 char *NextMsg(char *entry);
-void FormatMessage(ItemHandle item, char *entry, short index,
-                   short *line, Message *message);
+void FormatMessage(ItemHandle item, char *entry, short index, short *line, Message *message);
 void AppendJournal(TEHandle edit, StringPtr text, Boolean newLine);
 void ExportError(short error);
 

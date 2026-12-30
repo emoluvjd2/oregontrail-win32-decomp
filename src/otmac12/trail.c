@@ -74,14 +74,12 @@ void ResumeTravel(long action, long detail)
     case 2:
         BroadcastTrailAction(2, 0);
         if (displayGame->milesLeft == 0) {
-            if (displayGame->landmark == 6 || displayGame->landmark == 13
-                || displayGame->landmark == 15) {
+            if (displayGame->landmark == 6 || displayGame->landmark == 13 || displayGame->landmark == 15) {
                 QueueAction(ChooseRoute);
                 break;
             }
-            if (displayGame->milesLeft == 0 && (displayGame->landmark == kansasRiver
-                || displayGame->landmark == bigBlueRiver || displayGame->landmark == greenRiver
-                || displayGame->landmark == snakeRiver)) {
+            if (displayGame->milesLeft == 0
+                && (displayGame->landmark == kansasRiver || displayGame->landmark == bigBlueRiver || displayGame->landmark == greenRiver || displayGame->landmark == snakeRiver)) {
                 QueueAction(RiverDialog);
                 break;
             }
@@ -175,8 +173,7 @@ unsigned long TravelBlocked(ItemHandle item, ItemEvent *event)
                             message = 7;
                         GetIndString(lower, 1500, 2);
                         CopyString(lower, subject);
-                        lower[1] = lower[1] >= 'A' && lower[1] <= 'Z'
-                            ? lower[1] + ('a' - 'A') : lower[1];
+                        lower[1] = lower[1] >= 'A' && lower[1] <= 'Z' ? lower[1] + ('a' - 'A') : lower[1];
                         GetIndString(reason, 3020, message);
                         ParamText(subject, lower, reason, 0);
                         break;
@@ -287,8 +284,7 @@ unsigned long TrailAnimation(ItemHandle item, ItemEvent *event)
             sprite->moveDelay = 1;
             if (savedGame->landmark < 0 || paused || flagged)
                 x = 1000;
-            ShiftSprite(sprite, 0, 254 - x - sprite->current.position.h,
-                        y + 46 - sprite->current.position.v);
+            ShiftSprite(sprite, 0, 254 - x - sprite->current.position.h, y + 46 - sprite->current.position.v);
             ShowSprite(sprite);
 
             /* Pace changes how far the ground moves per step and how often
@@ -447,8 +443,7 @@ Boolean UpdateTrailColors(void)
 void ScrollTrailGround(SpriteState *sprite)
 {
     if (sprite->current.position.h >= 64)
-        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h,
-                    81 - sprite->current.position.v);
+        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h, 81 - sprite->current.position.v);
     if (AT_LANDMARK)
         sprite->moveDelay = 0;
     else {
@@ -462,8 +457,7 @@ void ScrollTrailGround(SpriteState *sprite)
 void ScrollTrailSky(SpriteState *sprite)
 {
     if (sprite->current.position.h >= 64)
-        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h,
-                    32 - sprite->current.position.v);
+        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h, 32 - sprite->current.position.v);
     if (AT_LANDMARK)
         sprite->moveDelay = 0;
     else
@@ -504,8 +498,7 @@ void AdvanceLandmark(SpriteState *sprite)
         SetSpriteFrame(sprite, trailSceneFrames[savedGame->landmark + 1] + 7);
         x = 254 - (savedGame->milesLeft * 3 + TRAIL_WIDTH(sprite));
         y = (35 - TRAIL_HEIGHT(sprite)) / 2;
-        ShiftSprite(sprite, 0, x - sprite->current.position.h,
-                    y + 46 - sprite->current.position.v);
+        ShiftSprite(sprite, 0, x - sprite->current.position.h, y + 46 - sprite->current.position.v);
         lastLandmarkX = -999;
     }
     if (savedGame->milesLeft != trailMiles) {

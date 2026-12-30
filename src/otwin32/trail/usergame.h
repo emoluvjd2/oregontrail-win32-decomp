@@ -120,15 +120,9 @@ public:
         Oxen = oxen;
     }
     short GetClothing() const { return Clothing; }
-    void SetClothing(short clothing)
-    {
-        Clothing = clothing;
-    }
+    void SetClothing(short clothing) { Clothing = clothing; }
     short GetBullets() const { return Bullets; }
-    void SetBullets(short bullets)
-    {
-        Bullets = bullets;
-    }
+    void SetBullets(short bullets) { Bullets = bullets; }
     short GetWheels() const { return Wheels; }
     void SetWheels(short wheels)
     {
@@ -157,15 +151,9 @@ public:
         Tongues = tongues;
     }
     short GetFood() const { return Food; }
-    void SetFood(short food)
-    {
-        Food = food;
-    }
+    void SetFood(short food) { Food = food; }
     long GetMoney() const { return Money; }
-    void SetMoney(long cents)
-    {
-        Money = cents;
-    }
+    void SetMoney(long cents) { Money = cents; }
     short GetTotalFood() const { return Food + PerishableFood; }
     short GetPerishableFood() const { return PerishableFood; }
     void SetPerishableFood(short pounds)

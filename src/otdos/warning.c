@@ -22,8 +22,7 @@ int CheckWarning(struct Input *input, struct Dialog *panel)
 
 /* Separate the amount shot from the amount brought back. A full wagon
    and the hunter's carrying limit give different explanations. */
-int HuntingOutcome(struct Dialog **panel, int bullets, int shot,
-                   int carried, int result)
+int HuntingOutcome(struct Dialog **panel, int bullets, int shot, int carried, int result)
 {
     int x, y, left, top, right, bottom;
     char number[10], text[128];
@@ -143,14 +142,12 @@ int ShowWarning(struct Dialog **panel, int kind, struct Game *game, char *town)
     return 0;
 }
 
-int ShowLosses(struct Dialog **panel, int sank, struct Game *game,
-               struct Game *lost);
+int ShowLosses(struct Dialog **panel, int sank, struct Game *game, struct Game *lost);
 int LossLine(char *text, int y);
 
 /* The loss record uses the same fields as the game. It holds the
    missing quantities and marks the travelers who drowned. */
-int ShowLosses(struct Dialog **panel, int sank, struct Game *game,
-               struct Game *lost)
+int ShowLosses(struct Dialog **panel, int sank, struct Game *game, struct Game *lost)
 {
     int i, y, length, shift;
     char text[128];

@@ -8,19 +8,14 @@
 enum { UP_TILE, UP_PRESSED_TILE, DOWN_TILE, DOWN_PRESSED_TILE, THUMB_TILE };
 #define TILE_X(tile) ((tile) * BAR_WIDTH)
 
-enum {
-    UP_ARROW, DOWN_ARROW,
-    ARROW_HEIGHT = 14, BAR_WIDTH = 15, THUMB_HEIGHT = 15,
-    FIXED_BAR_HEIGHT = 2 * ARROW_HEIGHT + THUMB_HEIGHT,
-    TRACK_COLOR = 14, MARGIN = 2
-};
+enum { UP_ARROW, DOWN_ARROW, ARROW_HEIGHT = 14, BAR_WIDTH = 15, THUMB_HEIGHT = 15, FIXED_BAR_HEIGHT = 2 * ARROW_HEIGHT + THUMB_HEIGHT, TRACK_COLOR = 14, MARGIN = 2 };
 enum { SELECTABLE = 1, ROW_COLORS = 2 };
 
-#define LINE_HEIGHT(list) (fonts[(list)->font]->height)
+#define LINE_HEIGHT(list)  (fonts[(list)->font]->height)
 #define VISIBLE_ROWS(list) ((list)->height / LINE_HEIGHT(list))
-#define BAR_LEFT(list) ((list)->x + (list)->width)
-#define BAR_BOTTOM(list) ((list)->y + (list)->height)
-#define TRACK_TOP(list) ((list)->y + ARROW_HEIGHT)
+#define BAR_LEFT(list)     ((list)->x + (list)->width)
+#define BAR_BOTTOM(list)   ((list)->y + (list)->height)
+#define TRACK_TOP(list)    ((list)->y + ARROW_HEIGHT)
 #define TRACK_BOTTOM(list) (BAR_BOTTOM(list) - ARROW_HEIGHT)
 #define THUMB_TRAVEL(list) ((list)->height - FIXED_BAR_HEIGHT)
 
@@ -28,12 +23,8 @@ enum { SELECTABLE = 1, ROW_COLORS = 2 };
    it when its lower edge reaches the down arrow. */
 #define LAST_DRAG_Y(list) (TRACK_BOTTOM(list) - THUMB_HEIGHT + 1)
 
-#define ON_UP_ARROW(list, xPos, yPos) \
-    (BAR_LEFT(list) < (xPos) && BAR_LEFT(list) + BAR_WIDTH > (xPos) && \
-     (list)->y < (yPos) && TRACK_TOP(list) > (yPos))
-#define ON_DOWN_ARROW(list, xPos, yPos) \
-    (BAR_LEFT(list) < (xPos) && BAR_LEFT(list) + BAR_WIDTH > (xPos) && \
-     TRACK_BOTTOM(list) < (yPos) && BAR_BOTTOM(list) > (yPos))
+#define ON_UP_ARROW(list, xPos, yPos)   (BAR_LEFT(list) < (xPos) && BAR_LEFT(list) + BAR_WIDTH > (xPos) && (list)->y < (yPos) && TRACK_TOP(list) > (yPos))
+#define ON_DOWN_ARROW(list, xPos, yPos) (BAR_LEFT(list) < (xPos) && BAR_LEFT(list) + BAR_WIDTH > (xPos) && TRACK_BOTTOM(list) < (yPos) && BAR_BOTTOM(list) > (yPos))
 
 static int clearTrack;
 
@@ -43,16 +34,12 @@ int DrawList(struct Control *list, struct GXImage **images)
     grDisplayMouse(grHIDE);
     grSetFillStyle(grFSOLID, colors[list->paper], grOPAQUE);
     grSetColor(colors[list->ink]);
-    grDrawRect(list->x - 1, list->y - 1, BAR_LEFT(list) + BAR_WIDTH,
-          BAR_BOTTOM(list), grFILL | grOUTLINE);
-    grDrawRect(list->x - 1, list->y - 1, BAR_LEFT(list), BAR_BOTTOM(list),
-          grFILL | grOUTLINE);
+    grDrawRect(list->x - 1, list->y - 1, BAR_LEFT(list) + BAR_WIDTH, BAR_BOTTOM(list), grFILL | grOUTLINE);
+    grDrawRect(list->x - 1, list->y - 1, BAR_LEFT(list), BAR_BOTTOM(list), grFILL | grOUTLINE);
 
     if (list->limit <= VISIBLE_ROWS(list)) {
         grSetFillStyle(grFSOLID, colors[list->paper], grOPAQUE);
-        grDrawRect(BAR_LEFT(list), TRACK_TOP(list),
-              BAR_LEFT(list) + BAR_WIDTH, TRACK_BOTTOM(list),
-              grFILL | grOUTLINE);
+        grDrawRect(BAR_LEFT(list), TRACK_TOP(list), BAR_LEFT(list) + BAR_WIDTH, TRACK_BOTTOM(list), grFILL | grOUTLINE);
     } else
         PositionThumb(list, images);
     ReleaseArrow(list, images, DOWN_ARROW);
@@ -77,12 +64,10 @@ int InsideList(struct Control *list)
 
     grGetMousePos(&x, &y);
     if (list->limit <= VISIBLE_ROWS(list)) {
-        if (list->x > x || BAR_LEFT(list) < x ||
-            list->y > y || BAR_BOTTOM(list) < y)
+        if (list->x > x || BAR_LEFT(list) < x || list->y > y || BAR_BOTTOM(list) < y)
             return 0;
     } else {
-        if (list->x > x || BAR_LEFT(list) + BAR_WIDTH < x ||
-            list->y > y || BAR_BOTTOM(list) < y)
+        if (list->x > x || BAR_LEFT(list) + BAR_WIDTH < x || list->y > y || BAR_BOTTOM(list) < y)
             return 0;
     }
     return 1;
@@ -105,16 +90,14 @@ int TrackList(struct Control *list, struct GXImage **images)
         rows = list->limit;
         lastVisibleRow = rows - 1;
         grGetMousePos(&x, &y);
-        if ((y - list->y) / LINE_HEIGHT(list) < rows &&
-            (list->active & SELECTABLE)) {
+        if ((y - list->y) / LINE_HEIGHT(list) < rows && (list->active & SELECTABLE)) {
             list->cursor = (y - list->y) / LINE_HEIGHT(list) + list->firstRow;
             DrawRows(list);
             choice = list->number;
         }
         while (!done && (list->active & SELECTABLE)) {
             grWaitEvent(&input);
-            if ((input.mask & (grELRELEASE | grERRELEASE)) &&
-                !(input.state & MOUSE_BUTTONS))
+            if ((input.mask & (grELRELEASE | grERRELEASE)) && !(input.state & MOUSE_BUTTONS))
                 done = 1;
             if (!(input.state & MOUSE_BUTTONS))
                 done = 1;
@@ -162,8 +145,7 @@ int TrackList(struct Control *list, struct GXImage **images)
                     } else if (list->cursor - list->firstRow < rows - 1) {
                         list->cursor++;
                         DrawRows(list);
-                    } else if (list->cursor - list->firstRow >= rows - 1 &&
-                               list->limit - 1 > lastVisibleRow) {
+                    } else if (list->cursor - list->firstRow >= rows - 1 && list->limit - 1 > lastVisibleRow) {
                         list->firstRow++;
                         list->cursor++;
                         lastVisibleRow++;
@@ -181,8 +163,7 @@ int TrackList(struct Control *list, struct GXImage **images)
                     DrawRows(list);
                 }
             }
-            if ((input.mask & (grELRELEASE | grERRELEASE)) &&
-                !(input.state & MOUSE_BUTTONS))
+            if ((input.mask & (grELRELEASE | grERRELEASE)) && !(input.state & MOUSE_BUTTONS))
                 done = 1;
             if (!(input.state & MOUSE_BUTTONS))
                 done = 1;
@@ -208,8 +189,7 @@ int ListArrow(struct Control *list)
 
 /* While the pointer stays over the pressed arrow, repeat the scroll.
    Moving off the arrow restores its normal image without ending the drag. */
-int TrackArrow(struct Control *list, struct GXImage **images,
-               int *lastVisibleRow, int arrow)
+int TrackArrow(struct Control *list, struct GXImage **images, int *lastVisibleRow, int arrow)
 {
     int done;
     long status;
@@ -275,8 +255,7 @@ int TrackArrow(struct Control *list, struct GXImage **images,
                 }
             }
         }
-        if ((input.mask & (grELRELEASE | grERRELEASE)) &&
-            !(input.state & MOUSE_BUTTONS))
+        if ((input.mask & (grELRELEASE | grERRELEASE)) && !(input.state & MOUSE_BUTTONS))
             done = 1;
         if (!(input.state & MOUSE_BUTTONS))
             done = 1;
@@ -293,8 +272,7 @@ int InsideTrack(struct Control *list)
     int mouseX, mouseY;
 
     grGetMousePos(&mouseX, &mouseY);
-    if (BAR_LEFT(list) > mouseX || BAR_LEFT(list) + BAR_WIDTH < mouseX ||
-        TRACK_TOP(list) > mouseY || TRACK_BOTTOM(list) < mouseY)
+    if (BAR_LEFT(list) > mouseX || BAR_LEFT(list) + BAR_WIDTH < mouseX || TRACK_TOP(list) > mouseY || TRACK_BOTTOM(list) < mouseY)
         return 0;
     return 1;
 }
@@ -324,8 +302,7 @@ int TrackThumb(struct Control *list, struct GXImage **images)
                 DrawThumb(list, images);
             }
         } else {
-            if (LAST_DRAG_Y(list) <= mouseY &&
-                list->scrollPosition != THUMB_TRAVEL(list)) {
+            if (LAST_DRAG_Y(list) <= mouseY && list->scrollPosition != THUMB_TRAVEL(list)) {
                 list->scrollPosition = THUMB_TRAVEL(list);
                 DrawThumb(list, images);
             }
@@ -340,8 +317,7 @@ int TrackThumb(struct Control *list, struct GXImage **images)
         status = grGetEvent(&input);
         if (status)
             continue;
-        if ((input.mask & (grELRELEASE | grERRELEASE)) &&
-            !(input.state & MOUSE_BUTTONS))
+        if ((input.mask & (grELRELEASE | grERRELEASE)) && !(input.state & MOUSE_BUTTONS))
             done = 1;
         if (!(input.state & MOUSE_BUTTONS))
             done = 1;
@@ -382,17 +358,11 @@ int PressArrow(struct Control *list, struct GXImage **images, int arrow)
 {
     if (arrow == DOWN_ARROW) {
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(images[list->image], TILE_X(DOWN_PRESSED_TILE), 0,
-                       BAR_LEFT(list) + 1, TRACK_BOTTOM(list) + 1,
-                       BAR_LEFT(list) + BAR_WIDTH - 1, BAR_BOTTOM(list) - 1,
-                       0);
+        gxVirtualDisplay(images[list->image], TILE_X(DOWN_PRESSED_TILE), 0, BAR_LEFT(list) + 1, TRACK_BOTTOM(list) + 1, BAR_LEFT(list) + BAR_WIDTH - 1, BAR_BOTTOM(list) - 1, 0);
         grDisplayMouse(grSHOW);
     } else {
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(images[list->image], TILE_X(UP_PRESSED_TILE), 0,
-                       BAR_LEFT(list) + 1, list->y,
-                       BAR_LEFT(list) + BAR_WIDTH - 1, TRACK_TOP(list) - 1,
-                       0);
+        gxVirtualDisplay(images[list->image], TILE_X(UP_PRESSED_TILE), 0, BAR_LEFT(list) + 1, list->y, BAR_LEFT(list) + BAR_WIDTH - 1, TRACK_TOP(list) - 1, 0);
         grDisplayMouse(grSHOW);
     }
     return 0;
@@ -403,17 +373,11 @@ int ReleaseArrow(struct Control *list, struct GXImage **images, int arrow)
 {
     if (arrow == DOWN_ARROW) {
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(images[list->image], TILE_X(DOWN_TILE), 0,
-                       BAR_LEFT(list) + 1, TRACK_BOTTOM(list) + 1,
-                       BAR_LEFT(list) + BAR_WIDTH - 1, BAR_BOTTOM(list) - 1,
-                       0);
+        gxVirtualDisplay(images[list->image], TILE_X(DOWN_TILE), 0, BAR_LEFT(list) + 1, TRACK_BOTTOM(list) + 1, BAR_LEFT(list) + BAR_WIDTH - 1, BAR_BOTTOM(list) - 1, 0);
         grDisplayMouse(grSHOW);
     } else {
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(images[list->image], TILE_X(UP_TILE), 0,
-                       BAR_LEFT(list) + 1, list->y,
-                       BAR_LEFT(list) + BAR_WIDTH - 1, TRACK_TOP(list) - 1,
-                       0);
+        gxVirtualDisplay(images[list->image], TILE_X(UP_TILE), 0, BAR_LEFT(list) + 1, list->y, BAR_LEFT(list) + BAR_WIDTH - 1, TRACK_TOP(list) - 1, 0);
         grDisplayMouse(grSHOW);
     }
     return 0;
@@ -444,8 +408,7 @@ int DrawRows(struct Control *list)
         if (i + list->firstRow == list->cursor && (list->active & SELECTABLE)) {
             txSetColor(colors[list->paper], colors[list->ink]);
             grSetFillStyle(grFSOLID, colors[list->ink], grOPAQUE);
-            grDrawRect(list->x, y, BAR_LEFT(list) - 1, y + LINE_HEIGHT(list) - 1,
-                  grFILL);
+            grDrawRect(list->x, y, BAR_LEFT(list) - 1, y + LINE_HEIGHT(list) - 1, grFILL);
         } else {
             if (list->active & ROW_COLORS) {
                 txSetColor(colors[*text], colors[list->paper]);
@@ -453,8 +416,7 @@ int DrawRows(struct Control *list)
             } else
                 txSetColor(colors[list->ink], colors[list->paper]);
             grSetFillStyle(grFSOLID, colors[list->paper], grOPAQUE);
-            grDrawRect(list->x, y, BAR_LEFT(list) - 1, y + LINE_HEIGHT(list) - 1,
-                  grFILL);
+            grDrawRect(list->x, y, BAR_LEFT(list) - 1, y + LINE_HEIGHT(list) - 1, grFILL);
         }
 
         /* Shorten a copy until the ellipsis fits in the current font. */
@@ -474,8 +436,7 @@ int DrawRows(struct Control *list)
     }
     if (blank) {
         grSetFillStyle(grFSOLID, colors[list->paper], grOPAQUE);
-        grDrawRect(list->x, y, BAR_LEFT(list) - 1, y + LINE_HEIGHT(list) * blank - 1,
-              grFILL);
+        grDrawRect(list->x, y, BAR_LEFT(list) - 1, y + LINE_HEIGHT(list) * blank - 1, grFILL);
     }
     txSetViewPort(left, top, right, bottom);
     grDisplayMouse(grSHOW);
@@ -491,15 +452,10 @@ int DrawThumb(struct Control *list, struct GXImage **images)
     grSetFillStyle(grFSOLID, colors[TRACK_COLOR], grOPAQUE);
     grSetColor(black);
     if (list->scrollPosition)
-        grDrawRect(BAR_LEFT(list), TRACK_TOP(list),
-              BAR_LEFT(list) + BAR_WIDTH, y, grFILL | grOUTLINE);
+        grDrawRect(BAR_LEFT(list), TRACK_TOP(list), BAR_LEFT(list) + BAR_WIDTH, y, grFILL | grOUTLINE);
     if (list->scrollPosition + THUMB_HEIGHT + 1 < list->height - ARROW_HEIGHT)
-        grDrawRect(BAR_LEFT(list), y + THUMB_HEIGHT,
-              BAR_LEFT(list) + BAR_WIDTH, TRACK_BOTTOM(list),
-              grFILL | grOUTLINE);
-    gxVirtualDisplay(images[list->image], TILE_X(THUMB_TILE), 0,
-                   BAR_LEFT(list) + 1, y, BAR_LEFT(list) + BAR_WIDTH - 1,
-                   y + THUMB_HEIGHT, 0);
+        grDrawRect(BAR_LEFT(list), y + THUMB_HEIGHT, BAR_LEFT(list) + BAR_WIDTH, TRACK_BOTTOM(list), grFILL | grOUTLINE);
+    gxVirtualDisplay(images[list->image], TILE_X(THUMB_TILE), 0, BAR_LEFT(list) + 1, y, BAR_LEFT(list) + BAR_WIDTH - 1, y + THUMB_HEIGHT, 0);
     grDisplayMouse(grSHOW);
     return 0;
 }
@@ -512,8 +468,7 @@ void SetList(int number, struct Dialog *panel, int count, char **items, int row)
     struct Control *list;
 
     for (i = 0; i < panel->controlCount; i++) {
-        if (panel->controls[i]->kind == LIST_BOX &&
-            panel->controls[i]->number == number) {
+        if (panel->controls[i]->kind == LIST_BOX && panel->controls[i]->number == number) {
             list = panel->controls[i];
             if (list->limit > VISIBLE_ROWS(list)) {
                 if (VISIBLE_ROWS(list) >= count)
@@ -541,8 +496,7 @@ int GetList(int number, struct Dialog *panel)
     int i;
 
     for (i = 0; i < panel->controlCount; i++)
-        if (panel->controls[i]->kind == LIST_BOX &&
-            panel->controls[i]->number == number)
+        if (panel->controls[i]->kind == LIST_BOX && panel->controls[i]->number == number)
             return panel->controls[i]->cursor;
     return -1;
 }
@@ -553,8 +507,7 @@ int RefreshList(int number, struct Dialog *panel)
     int i;
 
     for (i = 0; i < panel->controlCount; i++) {
-        if (panel->controls[i]->kind == LIST_BOX &&
-            panel->controls[i]->number == number) {
+        if (panel->controls[i]->kind == LIST_BOX && panel->controls[i]->number == number) {
             if (clearTrack)
                 return DrawList(panel->controls[i], panel->images);
             else
@@ -570,8 +523,7 @@ int ListRows(int number, struct Dialog *panel, int *first, int *rows)
     int i;
 
     for (i = 0; i < panel->controlCount; i++) {
-        if (panel->controls[i]->kind == LIST_BOX &&
-            panel->controls[i]->number == number) {
+        if (panel->controls[i]->kind == LIST_BOX && panel->controls[i]->number == number) {
             *first = panel->controls[i]->firstRow;
             *rows = VISIBLE_ROWS(panel->controls[i]);
             return panel->controls[i]->firstRow;

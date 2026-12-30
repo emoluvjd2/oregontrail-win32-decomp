@@ -99,8 +99,7 @@ BOOL CALLBACK WillVallDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         return 1;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working, (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_DRAWITEM: {
         DRAWITEMSTRUCT* draw = (LPDRAWITEMSTRUCT)lParam;
@@ -154,9 +153,7 @@ BOOL CALLBACK WillVallDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         const int dialogInset = 10;
         pt.x = parentRect.left + dialogInset;
         pt.y = parentRect.top + dialogInset;
-        SetWindowPos(hDlg, 0, pt.x, pt.y,
-                     Width(parentRect) - 2 * dialogInset,
-                     Height(parentRect) - 2 * dialogInset, SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, pt.x, pt.y, Width(parentRect) - 2 * dialogInset, Height(parentRect) - 2 * dialogInset, SWP_NOZORDER);
         GetClientRect(hDlg, &parentRect);
         MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
 
@@ -164,10 +161,7 @@ BOOL CALLBACK WillVallDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
 
         dlgInfo = new WillVallDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_DIALOG_ALLOC,
-                "WillVallDlgProc", MB_OK);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WillVallDlgProc", MB_OK);
             PostQuitMessage(0);
             return 0;
         }
@@ -175,8 +169,7 @@ BOOL CALLBACK WillVallDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         dlgInfo->okUp.LoadRes(Main::hInstance, kOKUp);
         dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
         dlgInfo->backDIB.LoadRes(Main::hInstance, kValleyBackground);
-        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width,
-                      dlgInfo->okUp.height);
+        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
         SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
         SetFocus(GetDlgItem(hDlg, BTN_OK));
         SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);

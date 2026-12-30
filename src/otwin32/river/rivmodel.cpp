@@ -123,7 +123,7 @@ short __stdcall SetupRiverCrossing(HWND hWnd, short method)
 int LoseSupplies(short probability, CSupplyList* slist)
 {
     int i;
-    char d[10];  // Text following each name in the list of drownings.
+    char d[10]; // Text following each name in the list of drownings.
 
     LoadStringA(Main::hInstance, 943, d, sizeof d);
     if (random(100) < probability)
@@ -173,8 +173,7 @@ void LosePeople(short probability, CSupplyList* slist)
     }
 
     for (i = people + 1; i < people + peoplemax; ++i) {
-        if (CUserGame::usergame->GetHealthCondition(i - people) != CUserGame::kDead &&
-            slist->sl[i] != 1)
+        if (CUserGame::usergame->GetHealthCondition(i - people) != CUserGame::kDead && slist->sl[i] != 1)
             killTheLeader = 0;
     }
 
@@ -276,8 +275,7 @@ short DoCaulk()
     chanceoftrouble = CLandmark::landmark->GetRiverDepth();
     if (chanceoftrouble >= 25 && random(100) < chance) {
         chanceoftrouble = CLandmark::landmark->GetRiverDepth();
-        probability = ((chanceoftrouble * 2) - 60) /
-            (safetyfactor * 3);
+        probability = ((chanceoftrouble * 2) - 60) / (safetyfactor * 3);
         LosePeople(static_cast<short>(probability), slist);
 
         dif = CLandmark::landmark->GetRiverDifficulty();

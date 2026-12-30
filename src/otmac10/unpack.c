@@ -7,8 +7,7 @@
 Handle imageBuffer, secondBuffer;
 
 enum { signedDeltas, chainedIndices, packedIndices, rowCommand };
-enum { literalRow, solidRow, copyByteRow, copyWordRow, repeatRow,
-       compressedRow, changePalette };
+enum { literalRow, solidRow, copyByteRow, copyWordRow, repeatRow, compressedRow, changePalette };
 enum { newPalette, reusePalette, shortenPalette };
 enum { blockEncoding = 7 };
 
@@ -26,25 +25,17 @@ unsigned char paletteIndex[256];
 
 /* The Main segment supplies the unsigned bit extractor, fixed-
    width run decoder and palette decoder used by the other modes. */
-pascal void UnpackFields(const unsigned char *input, unsigned char *output,
-                         unsigned short lastIndex, unsigned short bits);
-pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *output,
-                                 unsigned short count, unsigned short run,
-                                 unsigned short previous);
-pascal unsigned short ExpandPaletteIndices(const unsigned char *input,
-                                          unsigned char *output, unsigned short count,
-                                          unsigned short bits, const unsigned char *palette);
+pascal void UnpackFields(const unsigned char *input, unsigned char *output, unsigned short lastIndex, unsigned short bits);
+pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *output, unsigned short count, unsigned short run, unsigned short previous);
+pascal unsigned short ExpandPaletteIndices(const unsigned char *input, unsigned char *output, unsigned short count, unsigned short bits, const unsigned char *palette);
 
 unsigned char *paletteRows[350];
 Boolean swapColors;
 unsigned char replaceOne, replaceTwo;
 
-void ExpandSigned(const unsigned char *input, unsigned char *output,
-                  unsigned short limit, unsigned short bits);
-unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output,
-                           unsigned short width, unsigned short bits);
-unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output,
-                            unsigned short length);
+void ExpandSigned(const unsigned char *input, unsigned char *output, unsigned short limit, unsigned short bits);
+unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output, unsigned short width, unsigned short bits);
+unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output, unsigned short length);
 
 /* The Segment Loader brings this code into memory at startup. */
 void LoadUnPackSegment(void)
@@ -101,7 +92,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
         ++input;
         format = (header >> 6) & 3;
         switch (format) {
-        case signedDeltas:     /* signed palette deltas */
+        case signedDeltas: /* signed palette deltas */
             bits = (header >> 3) & 7;
             run = header & 7;
             samples = (unsigned short)(input[1] * 256) + input[0];
@@ -124,7 +115,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
             consumed = ApplyDeltas(values, dest, width, bits);
             ++row;
             break;
-        case chainedIndices:     /* each palette index starts at zero and may span several fields */
+        case chainedIndices: /* each palette index starts at zero and may span several fields */
             bits = (header >> 3) & 7;
             run = header & 7;
             samples = input[1] * 256 + input[0];
@@ -147,7 +138,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
             consumed = ExpandPaletteIndices(values, dest, width, bits, paletteIndex);
             ++row;
             break;
-        case packedIndices:     /* packed palette indices */
+        case packedIndices: /* packed palette indices */
             bits = (header >> 3) & 7;
             run = header & 7;
             data = input;
@@ -170,7 +161,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
                 dest[i] = paletteIndex[values[i]];
             ++row;
             break;
-        case rowCommand:     /* whole rows and palette changes */
+        case rowCommand: /* whole rows and palette changes */
             operation = (header >> 3) & 7;
             switch (operation) {
             case literalRow:
@@ -271,8 +262,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
 
 /* Read a little-endian word even when the field fits one byte.
    The loop includes the sample at the supplied limit. */
-void ExpandSigned(const unsigned char *input, unsigned char *output,
-                  unsigned short limit, unsigned short bits)
+void ExpandSigned(const unsigned char *input, unsigned char *output, unsigned short limit, unsigned short bits)
 {
     unsigned long base, written, offset, mask, count, stride;
     unsigned long position[8], shift[8];
@@ -310,8 +300,7 @@ void ExpandSigned(const unsigned char *input, unsigned char *output,
 
 /* Both limits extend a signed delta into the next sample. Wrap
    the resulting index within this row's palette, then emit a pixel. */
-unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output,
-                           unsigned short width, unsigned short bits)
+unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output, unsigned short width, unsigned short bits)
 {
     signed char minimum;
     signed char maximum;
@@ -350,8 +339,7 @@ unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output,
    Headers above 127 introduce literal bytes. Lower headers give the
    repeat count minus one, followed by a block width and its bytes.
    Input must expand to whole blocks. Return the source bytes consumed. */
-unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output,
-                            unsigned short length)
+unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output, unsigned short length)
 {
     unsigned short written = 0;
     unsigned short consumed = 0;

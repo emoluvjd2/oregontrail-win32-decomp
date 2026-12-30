@@ -29,10 +29,7 @@ int MainWindow::InitPalette()
     HGLOBAL hLogPal;
     LOGPALETTE* logPal;
 
-    hResource = FindResourceA(
-        Main::hInstance,
-        MAKEINTRESOURCE(kGamePalette),
-        MAKEINTRESOURCE(kPaletteResourceType));
+    hResource = FindResourceA(Main::hInstance, MAKEINTRESOURCE(kGamePalette), MAKEINTRESOURCE(kPaletteResourceType));
     if (hResource == 0) {
         return 0;
     }
@@ -43,8 +40,7 @@ int MainWindow::InitPalette()
     }
 
     palRes = (PalRes*)LockResource(hGlobal);
-    hLogPal = GlobalAlloc(
-        GMEM_MOVEABLE, sizeof(LOGPALETTE) + ScreenMode::kColorCount * sizeof(PALETTEENTRY));
+    hLogPal = GlobalAlloc(GMEM_MOVEABLE, sizeof(LOGPALETTE) + ScreenMode::kColorCount * sizeof(PALETTEENTRY));
     if (hLogPal == 0) {
         FreeResource(hGlobal);
         return 0;
@@ -69,12 +65,10 @@ int MainWindow::InitPalette()
         // Palette cycling needs a distinct hardware entry for each step,
         // even when two of the initial colors happen to be identical.
         for (i = 0; i < ScreenMode::kWaterColorCount; ++i)
-            logPal->palPalEntry[ScreenMode::kWaterCycleStart + i].peFlags =
-                PC_RESERVED | PC_NOCOLLAPSE;
+            logPal->palPalEntry[ScreenMode::kWaterCycleStart + i].peFlags = PC_RESERVED | PC_NOCOLLAPSE;
 
         for (i = 0; i < ScreenMode::kSecondColorCount; ++i)
-            logPal->palPalEntry[ScreenMode::kSecondCycleStart + i].peFlags =
-                PC_RESERVED | PC_NOCOLLAPSE;
+            logPal->palPalEntry[ScreenMode::kSecondCycleStart + i].peFlags = PC_RESERVED | PC_NOCOLLAPSE;
 
         logPal->palPalEntry[ScreenMode::kSkyPaletteIndex].peFlags = PC_RESERVED | PC_NOCOLLAPSE;
         logPal->palPalEntry[ScreenMode::kGroundPaletteIndex].peFlags = PC_RESERVED | PC_NOCOLLAPSE;
@@ -127,16 +121,13 @@ void MainWindow::LoadSplash()
 
     // The opening image sits inside the four ten-pixel borders.
     if (client_bottom - client_rect.top - 20 < bitmap->height) {
-        bitmap->height =
-            (short)client_rect.bottom - (short)client_rect.top - 20;
+        bitmap->height = (short)client_rect.bottom - (short)client_rect.top - 20;
         bitmap = splash;
         bitmap->rect.bottom = bitmap->height + bitmap->rect.top;
     }
 
     if (client_rect.right - client_rect.left - 20 < splash->width) {
-        splash->width =
-            (short)client_rect.right - (short)client_rect.left - 20;
-        splash->rect.right =
-            splash->width + splash->rect.left;
+        splash->width = (short)client_rect.right - (short)client_rect.left - 20;
+        splash->rect.right = splash->width + splash->rect.left;
     }
 }

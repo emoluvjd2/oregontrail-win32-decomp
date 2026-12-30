@@ -9,20 +9,17 @@
 #include "../app/gendlg.h"
 #include "../app/window_rect.h"
 
-#define kRestOk 300
+#define kRestOk     300
 #define kRestCancel 301
 #define kRestPrompt 4500
-#define kRestDays 4501
-#define kRestUnit 4502
+#define kRestDays   4501
+#define kRestUnit   4502
 
 struct RestDlgInfo {
     DIBObj okUp, okDown, cancelUp, cancelDown;
     int* daysToRest;
 
-    static RestDlgInfo* FromWindow(HWND hDlg)
-    {
-        return (RestDlgInfo*)GetWindowLong(hDlg, DWL_USER);
-    }
+    static RestDlgInfo* FromWindow(HWND hDlg) { return (RestDlgInfo*)GetWindowLong(hDlg, DWL_USER); }
 };
 
 #include "rest_dialog.h"
@@ -73,8 +70,7 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working, (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_DRAWITEM: {
         dis = (LPDRAWITEMSTRUCT)lParam;
@@ -118,12 +114,10 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             centerPt.x = parentRect.left + Width(parentRect) / 2;
             centerPt.y = parentRect.top + Height(parentRect) / 2;
             ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                         centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                         Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
+            SetWindowPos(
+                hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         } else {
-            SetWindowPos(hDlg, NULL, newRect.left, newRect.top,
-                         Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
+            SetWindowPos(hDlg, NULL, newRect.left, newRect.top, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         }
 
         for (int i = kRestPrompt; i <= kRestUnit; ++i)
@@ -134,10 +128,7 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         RestDlgInfo* dlgInfo = new RestDlgInfo;
         if (!dlgInfo) {
             // The original reuses this caption from Who Am I.
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_DIALOG_ALLOC,
-                "WhoAmIDlgProc", MB_OK);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WhoAmIDlgProc", MB_OK);
             PostQuitMessage(0);
             return FALSE;
         }
@@ -154,8 +145,7 @@ BOOL CALLBACK RestDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_COMMAND: {
-        RestDlgInfo* dlgInfo =
-            RestDlgInfo::FromWindow(hDlg);
+        RestDlgInfo* dlgInfo = RestDlgInfo::FromWindow(hDlg);
         switch (LOWORD(wParam)) {
         case kRestOk: {
             memset(text, 0, sizeof(text));

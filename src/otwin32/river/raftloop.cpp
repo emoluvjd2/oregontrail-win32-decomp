@@ -12,7 +12,7 @@
 #include "../trail/usergame.h"
 #include "../app/gendlg.h"
 
-char *raftaccident();
+char* raftaccident();
 
 static char rockCaption[] = OT_TEXT_ROCK_HIT;
 static char waterRush[] = "wtrrush.wav";
@@ -25,10 +25,12 @@ void Rafting::MoveRocks(HDC raftDC)
     int slot;
     unsigned long now = timeGetTime();
     // Top and bottom x coordinates for the twelve obstacle paths.
+    // clang-format off
     int course_x[2 * RAFT_ROCK_LANES] = {
         175, 200, 225, 240, 250, 255, 265, 270, 280, 290, 310, 340,
          55,  85, 115, 145, 175, 240, 280, 295, 325, 355, 385, 415
     };
+    // clang-format on
     slot = rock1;
     sprite_slot = &object[rock1];
     do {
@@ -72,43 +74,29 @@ void Rafting::MoveRocks(HDC raftDC)
                 course = (*sprite_slot)->endy;
                 int delta_x = course_x[course + RAFT_ROCK_LANES] - course_x[course];
                 scale = -(RAFT_ROCK_END_Y * 100) / delta_x;
-                (*sprite_slot)->x =
-                    static_cast<short>(
-                        (((RAFT_ROCK_START_Y - (*sprite_slot)->y) * 100) +
-                         ((course_x[course] - 55) * scale)) /
-                        scale);
+                (*sprite_slot)->x = static_cast<short>((((RAFT_ROCK_START_Y - (*sprite_slot)->y) * 100) + ((course_x[course] - 55) * scale)) / scale);
 
                 AnimationObject* obstacle = *sprite_slot;
                 if (obstacle->x + obstacle->width > RAFT_ROCK_RIGHT) {
-                    obstacle->x =
-                        static_cast<short>(RAFT_ROCK_RIGHT - obstacle->width);
+                    obstacle->x = static_cast<short>(RAFT_ROCK_RIGHT - obstacle->width);
                 }
 
                 if ((*sprite_slot)->y > RAFT_ROCK_END_Y) {
                     (*sprite_slot)->SetStatus(0);
                     rock_time = timeGetTime();
-                    (*sprite_slot)->ClearOffscreen(
-                        background,
-                        offscreen);
+                    (*sprite_slot)->ClearOffscreen(background, offscreen);
                     unsigned int scan_slot = 0;
                     for (;;) {
                         if (scan_slot >= raft_num_objects) {
                             break;
                         }
-                        AnimationObject* scan_sprite =
-                            object[scan_slot];
+                        AnimationObject* scan_sprite = object[scan_slot];
                         if (scan_sprite->GetStatus() && slot != scan_slot) {
-                            scan_sprite->CopyObject(
-                                *sprite_slot,
-                                offscreen,
-                                background);
+                            scan_sprite->CopyObject(*sprite_slot, offscreen, background);
                         }
                         ++scan_slot;
                     }
-                    (*sprite_slot)->DrawAnimationObject(
-                        raftDC,
-                        background,
-                        offscreen);
+                    (*sprite_slot)->DrawAnimationObject(raftDC, background, offscreen);
                 } else {
                     collision = CheckHit(raftDC);
                     RefreshObjects(raftDC, slot);
@@ -153,31 +141,26 @@ int Rafting::CheckHit(HDC raftDC)
         by = object[i]->y;
         bw = object[i]->width;
         bh = object[i]->height;
-        if (ry + rh - 1 < by + 10 ||
-            by + bh - 10 < ry) {
+        if (ry + rh - 1 < by + 10 || by + bh - 10 < ry) {
             continue;
         }
         if (ry + rh - 1 < by + 20) {
-            if (rx + rw - 1 < bx + 30 ||
-                bx + bw - 31 < rx) {
+            if (rx + rw - 1 < bx + 30 || bx + bw - 31 < rx) {
                 continue;
             }
         }
         if (ry + rh - 1 < by + 30) {
-            if (rx + rw - 1 < bx + 20 ||
-                bx + bw - 21 < rx) {
+            if (rx + rw - 1 < bx + 20 || bx + bw - 21 < rx) {
                 continue;
             }
         }
         if (ry + rh - 1 < by + 35) {
-            if (rx + rw - 1 < bx + 15 ||
-                bx + bw - 16 < rx) {
+            if (rx + rw - 1 < bx + 15 || bx + bw - 16 < rx) {
                 continue;
             }
         }
         if (by + bh - 21 > ry) {
-            if (rx + rw - 1 < bx + 10 ||
-                bx + bw - 11 < rx) {
+            if (rx + rw - 1 < bx + 10 || bx + bw - 11 < rx) {
                 continue;
             }
         }
@@ -208,13 +191,10 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
     MSG msg;
     PALETTEENTRY cycle[ScreenMode::kWaterColorCount];
 
-    GetPaletteEntries(Main::hPal, ScreenMode::kWaterCycleStart,
-                      ScreenMode::kWaterColorCount, cycle);
+    GetPaletteEntries(Main::hPal, ScreenMode::kWaterCycleStart, ScreenMode::kWaterColorCount, cycle);
     cycle_tic = 0;
     if (Main::cdROMversion != 0 && Main::soundOn != 0) {
-        OpenMCI(
-            hNonModalDlg,
-            waterRush);
+        OpenMCI(hNonModalDlg, waterRush);
         PlayMCI();
     }
 
@@ -226,11 +206,7 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
                 result = 0;
             } else {
                 PeekMessageA(&msg, 0, 0, 0, PM_REMOVE);
-                if (TranslateAcceleratorA(
-                        msg.hwnd,
-                        Main::hAccelerators,
-                        &msg) == 0 &&
-                    IsDialogMessageA(hNonModalDlg, &msg) == 0) {
+                if (TranslateAcceleratorA(msg.hwnd, Main::hAccelerators, &msg) == 0 && IsDialogMessageA(hNonModalDlg, &msg) == 0) {
                     TranslateMessage(&msg);
                     DispatchMessageA(&msg);
                 }
@@ -247,8 +223,7 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
                     cycle[index] = cycle[index + 1];
                 }
                 cycle[ScreenMode::kWaterColorCount - 1] = temp;
-                AnimatePalette(Main::hPal, ScreenMode::kWaterCycleStart,
-                               ScreenMode::kWaterColorCount, cycle);
+                AnimatePalette(Main::hPal, ScreenMode::kWaterCycleStart, ScreenMode::kWaterColorCount, cycle);
             }
             if (collision == 0) {
                 MoveRaft(raftDC, raft_x - raft_back_x);
@@ -259,28 +234,19 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
                 just_crashed = 0;
             } else if (!just_crashed) {
                 just_crashed = 1;
-                char *stuff = raftaccident();
-                OTMessageBox(
-                    hNonModalDlg,
-                    stuff,
-                    rockCaption,
-                    0);
+                char* stuff = raftaccident();
+                OTMessageBox(hNonModalDlg, stuff, rockCaption, 0);
                 sndPlaySoundA(0, 0);
                 if (CUserGame::usergame->healthcondition[0] != CUserGame::kDead) {
-                    if (Main::cdROMversion != 0 &&
-                        Main::soundOn != 0) {
-                        OpenMCI(
-                            hNonModalDlg,
-                            waterRush);
+                    if (Main::cdROMversion != 0 && Main::soundOn != 0) {
+                        OpenMCI(hNonModalDlg, waterRush);
                         PlayMCI();
                     }
                     object[raft]->current_frame = 1;
                     object[collision]->SetStatus(0);
                     object[collision]->ClearOffscreen(background, offscreen);
-                    object[raft]->CopyObject(
-                        object[collision], offscreen, background);
-                    object[collision]->DrawAnimationObject(
-                        raftDC, background, offscreen);
+                    object[raft]->CopyObject(object[collision], offscreen, background);
+                    object[collision]->DrawAnimationObject(raftDC, background, offscreen);
                     rock_time = timeGetTime();
                 } else {
                     raft_done = 1;
@@ -299,11 +265,7 @@ int Rafting::RaftMessageLoop(HWND hNonModalDlg)
 
 // Mouse movement sets a target for the rafting loop. Repainting restores
 // the river first, then the moving sprites and the progress marker.
-int __stdcall RaftDlgProc(
-    HWND hDlg,
-    unsigned int iMsg,
-    unsigned int wParam,
-    long lParam)
+int __stdcall RaftDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam)
 {
     Rafting* rafting;
 
@@ -332,42 +294,26 @@ int __stdcall RaftDlgProc(
 
         // The small progress marker is separate from the raft and three
         // rocks. Copy it over a clean patch of the background.
-        rafting->little_raft->ClearOffscreen(
-            rafting->background,
-            rafting->offscreen);
-        rafting->little_raft->CopyObject(
-            rafting->little_raft,
-            rafting->offscreen,
-            rafting->background);
-        rafting->little_raft->DrawAnimationObject(
-            rafting->raftDC,
-            rafting->background,
-            rafting->offscreen);
+        rafting->little_raft->ClearOffscreen(rafting->background, rafting->offscreen);
+        rafting->little_raft->CopyObject(rafting->little_raft, rafting->offscreen, rafting->background);
+        rafting->little_raft->DrawAnimationObject(rafting->raftDC, rafting->background, rafting->offscreen);
         Main::working = 0;
         SetCursor(LoadCursorA(0, IDC_ARROW));
         return 1;
     }
 
     case WM_ERASEBKGND:
-        SelectPalette(
-            (HDC)wParam,
-            Main::hPal,
-            0);
+        SelectPalette((HDC)wParam, Main::hPal, 0);
         RealizePalette((HDC)wParam);
         {
             RECT rect;
             GetClientRect(hDlg, &rect);
-            FillRect(
-                (HDC)wParam,
-                &rect,
-                Main::hBackBrush);
+            FillRect((HDC)wParam, &rect, Main::hBackBrush);
         }
         return 1;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working,
-            (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_INITDIALOG:
         Main::working = 1;
@@ -408,14 +354,8 @@ int __stdcall RaftDlgProc(
         rafting->animate = 1;
         // Resume the water sound only once, and only while the river is
         // visible. A minimized parent can leave its child marked visible.
-        if (IsWindowVisible(hDlg) != 0 &&
-            IsIconic(GetParent(hDlg)) == 0 &&
-            Main::cdROMversion != 0 &&
-            Main::soundOn != 0 &&
-            SoundState::mci_playing == 0) {
-            OpenMCI(
-                hDlg,
-                waterRush);
+        if (IsWindowVisible(hDlg) != 0 && IsIconic(GetParent(hDlg)) == 0 && Main::cdROMversion != 0 && Main::soundOn != 0 && SoundState::mci_playing == 0) {
+            OpenMCI(hDlg, waterRush);
             PlayMCI();
         }
         return 1;
@@ -426,11 +366,7 @@ int __stdcall RaftDlgProc(
         // the parent even if nobody survived to see the arrival message.
         if (rafting->RaftMessageLoop(hDlg) != 0) {
             if (CUserGame::usergame->PeopleCount() > 0) {
-                OTMessageBox(
-                    hDlg,
-                    OT_TEXT_RAFT_SUCCESS,
-                    "Rafting End",
-                    0);
+                OTMessageBox(hDlg, OT_TEXT_RAFT_SUCCESS, "Rafting End", 0);
             }
             PostMessageA(GetParent(hDlg), OTM_RAFTING_FINISHED, 0, 0);
         }

@@ -108,22 +108,20 @@ void UpdateStoreTotals(HWND hDlg)
     total = 0;
     for (i = 0; i < numsupplies; ++i) {
         if (i == bullet)
-            subTotals[i] =
-                CLandmark::landmark->GetCost(i, GetDlgItemInt(hDlg, quantity + i, &trans, FALSE) * 20);
+            subTotals[i] = CLandmark::landmark->GetCost(i, GetDlgItemInt(hDlg, quantity + i, &trans, FALSE) * 20);
         else
-            subTotals[i] =
-                CLandmark::landmark->GetCost(i, GetDlgItemInt(hDlg, quantity + i, &trans, FALSE));
+            subTotals[i] = CLandmark::landmark->GetCost(i, GetDlgItemInt(hDlg, quantity + i, &trans, FALSE));
 
         memset(text, 0, sizeof text);
         argList[0] = subTotals[i] / 100;
         argList[1] = subTotals[i] % 100;
-        wvsprintf(text, "%4d.%02d", (char *)argList);
+        wvsprintf(text, "%4d.%02d", (char*)argList);
         SetWindowText(GetDlgItem(hDlg, itemTotal + i), text);
         total += subTotals[i];
     }
 
     argList[0] = total / 100;
     argList[1] = total % 100;
-    wvsprintf(text, "%4d.%02d", (char *)argList);
+    wvsprintf(text, "%4d.%02d", (char*)argList);
     SetWindowText(GetDlgItem(hDlg, storeTotal), text);
 }

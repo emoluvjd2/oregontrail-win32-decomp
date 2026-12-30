@@ -9,11 +9,7 @@
 #include "store.h"
 #include "store_explain.h"
 
-enum StoreExplainResource {
-    kOK = 300,
-    kPlay = 306,
-    kStop = 307
-};
+enum StoreExplainResource { kOK = 300, kPlay = 306, kStop = 307 };
 
 // Show Matt's store instructions in a modeless window. The Play and
 // Stop buttons control the recorded explanation while the text stays up.
@@ -113,14 +109,8 @@ BOOL CALLBACK StoreExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
         centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
         centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         MapDlgControl(hDlg, kStoreText1, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, kStoreText2, dlgXUnit, dlgYUnit);
@@ -132,10 +122,7 @@ BOOL CALLBACK StoreExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
 
         dlgInfo = new StoreExDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_DIALOG_ALLOC,
-                "StoreExDlgProc", MB_OK);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "StoreExDlgProc", MB_OK);
             PostQuitMessage(0);
             return FALSE;
         }

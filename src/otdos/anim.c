@@ -65,8 +65,7 @@ int DrawFrame(struct Animation *item)
     } else
         frame = item->frame;
     grDisplayMouse(grHIDE);
-    gxVirtualDisplay(item->image, frame * width, item->sourceY,
-                   left, top, right, bottom, 0);
+    gxVirtualDisplay(item->image, frame * width, item->sourceY, left, top, right, bottom, 0);
     grDisplayMouse(grSHOW);
     item->frame++;
     return 0;
@@ -92,9 +91,7 @@ int DrawSprites(struct Sprite **items, int number, int count)
         items[number]->frame = 0;
 
     for (i = 0; i < count; i++) {
-        if (items[i]->active == 1 &&
-            items[i]->x + items[i]->width - 1 >= left && items[i]->x <= right &&
-            items[i]->y + items[i]->height - 1 >= top && items[i]->y <= bottom)
+        if (items[i]->active == 1 && items[i]->x + items[i]->width - 1 >= left && items[i]->x <= right && items[i]->y + items[i]->height - 1 >= top && items[i]->y <= bottom)
             order[i] = items[i]->number;
     }
     grDisplayMouse(grHIDE);
@@ -112,8 +109,7 @@ int DrawSprites(struct Sprite **items, int number, int count)
             if (order[i] == -1) {
                 order[i] = order[i + j];
                 order[i + j] = saved;
-            } else if (order[i + j] > -1 &&
-                       items[order[i]]->layer > items[order[i + j]]->layer) {
+            } else if (order[i + j] > -1 && items[order[i]]->layer > items[order[i + j]]->layer) {
                 order[i] = order[i + j];
                 order[i + j] = saved;
             }
@@ -121,8 +117,7 @@ int DrawSprites(struct Sprite **items, int number, int count)
     }
     for (i = 0; i < count; i++) {
         if (order[i] > -1)
-            fxPutImage(items[order[i]]->sprites[items[order[i]]->frame],
-                        items[order[i]]->x, items[order[i]]->y, 0);
+            fxPutImage(items[order[i]]->sprites[items[order[i]]->frame], items[order[i]]->x, items[order[i]]->y, 0);
     }
     grDisplayMouse(grSHOW);
     items[number]->oldX = left;
@@ -174,23 +169,17 @@ int LoadSprites(char *name, struct Sprite **items)
         for (j = 0; j <= items[i]->lastFrame; j++) {
             items[i]->images[j] = AllocateMemory(sizeof(struct GXImage));
             items[i]->sprites[j] = AllocateMemory(sizeof(struct FXImage));
-            gxCreateVirtual(gxCMM, items[i]->images[j], gxGetDisplay(),
-                          items[i]->width, items[i]->height);
-            gxVirtualVirtual(sheet, items[i]->width * j, items[i]->sourceY,
-                        items[i]->width * j + items[i]->width - 1,
-                        items[i]->sourceY + items[i]->height - 1,
-                        items[i]->images[j], 0, 0, gxSET);
+            gxCreateVirtual(gxCMM, items[i]->images[j], gxGetDisplay(), items[i]->width, items[i]->height);
+            gxVirtualVirtual(sheet, items[i]->width * j, items[i]->sourceY, items[i]->width * j + items[i]->width - 1, items[i]->sourceY + items[i]->height - 1,
+                items[i]->images[j], 0, 0, gxSET);
             fxCreateImage(items[i]->sprites[j], items[i]->images[j], gxCMM);
         }
 
         /* Save the initial background before the first frame appears. */
         grDisplayMouse(grHIDE);
         items[i]->background = AllocateMemory(sizeof(struct GXImage));
-        gxCreateVirtual(gxCMM, items[i]->background, gxGetDisplay(),
-                      items[i]->width, items[i]->height);
-        gxGetImage(items[i]->background, items[i]->x, items[i]->y,
-                   items[i]->x + items[i]->width - 1,
-                   items[i]->y + items[i]->height - 1, 0);
+        gxCreateVirtual(gxCMM, items[i]->background, gxGetDisplay(), items[i]->width, items[i]->height);
+        gxGetImage(items[i]->background, items[i]->x, items[i]->y, items[i]->x + items[i]->width - 1, items[i]->y + items[i]->height - 1, 0);
         grDisplayMouse(grSHOW);
     }
     gxDestroyVirtual(sheet);

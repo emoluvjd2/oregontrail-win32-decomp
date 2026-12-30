@@ -7,29 +7,29 @@ enum { MAP_LEFT = 116, MAP_TOP = 114 };
 
 /* Each point is a two-pixel vertical stroke. The rows of the map data
    give three successive heights. Level stretches can reuse a row. */
-#define POINT(row) \
-    grDrawLine(x + MAP_LEFT, (row)[i] + (MAP_TOP - 1), \
-           x + MAP_LEFT, (row)[i] + MAP_TOP)
+#define POINT(row) grDrawLine(x + MAP_LEFT, (row)[i] + (MAP_TOP - 1), x + MAP_LEFT, (row)[i] + MAP_TOP)
 
-#define WEST(miles, start, end, row) do { \
-    i = 0; \
-    if (distance > (miles)) { \
-        for (x = (start); x >= (end); x--) { \
-            POINT(row); \
-            i++; \
+#define WEST(miles, start, end, row) \
+    do { \
+        i = 0; \
+        if (distance > (miles)) { \
+            for (x = (start); x >= (end); x--) { \
+                POINT(row); \
+                i++; \
+            } \
         } \
-    } \
-} while (0)
+    } while (0)
 
 /* Where the route bends north or south, the three points share an x. */
-#define BEND(miles, column, row) do { \
-    i = 0; \
-    if (distance > (miles)) { \
-        x = (column); \
-        for (i = 0; i < 3; i++) \
-            POINT(row); \
-    } \
-} while (0)
+#define BEND(miles, column, row) \
+    do { \
+        i = 0; \
+        if (distance > (miles)) { \
+            x = (column); \
+            for (i = 0; i < 3; i++) \
+                POINT(row); \
+        } \
+    } while (0)
 
 int DrawRoute(long distance, int route)
 {
@@ -43,9 +43,9 @@ int DrawRoute(long distance, int route)
     grDisplayMouse(grHIDE);
 
     /* Independence to South Pass. The map advances in discrete steps. */
-    WEST( 33, 231, 229, trail[0]);
-    WEST( 66, 228, 226, trail[1]);
-    WEST( 99, 225, 223, trail[2]);
+    WEST(33, 231, 229, trail[0]);
+    WEST(66, 228, 226, trail[1]);
+    WEST(99, 225, 223, trail[2]);
     WEST(120, 222, 220, trail[3]);
     WEST(140, 219, 217, trail[4]);
     WEST(160, 216, 214, trail[5]);
@@ -92,7 +92,7 @@ int DrawRoute(long distance, int route)
         BEND(1150, 110, bridger[5]);
         extra = 94;
     } else {
-        WEST( 960, 118, 116, trail[27]);
+        WEST(960, 118, 116, trail[27]);
         WEST(1005, 115, 113, trail[27]);
         WEST(1050, 112, 110, trail[27]);
     }

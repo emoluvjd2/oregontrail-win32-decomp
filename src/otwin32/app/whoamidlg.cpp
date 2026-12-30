@@ -8,8 +8,7 @@
 
 #include "../trail/usergame.h"
 
-static char kLeaderNameRequired[] =
-    OT_TEXT_LEADER_NAME;
+static char kLeaderNameRequired[] = OT_TEXT_LEADER_NAME;
 static char kLeaderNameCaption[] = "Wagon Leader Name";
 
 // WHOAMI.CPP (Win16 14:0000).
@@ -108,8 +107,7 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             // needs a name to proceed to the departure date.
             GetWhoAmIInfo(hDlg);
             if (strlen(CUserGame::usergame->name[0]) == 0) {
-                OTMessageBox(
-                    hDlg, kLeaderNameRequired, kLeaderNameCaption, 0);
+                OTMessageBox(hDlg, kLeaderNameRequired, kLeaderNameCaption, 0);
                 SetFocus(GetDlgItem(hDlg, kLeaderName));
             } else {
                 PostMessageA(GetParent(hDlg), OTM_CHOOSE_START_DATE, 0, 0);
@@ -129,10 +127,8 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             // in any of those fields without moving the insertion point.
             if (LOWORD(wParam) < kLeaderName || LOWORD(wParam) > kPartyName5) {
                 hFocus = GetFocus();
-                if (hFocus != GetDlgItem(hDlg, kPartyName2) &&
-                    hFocus != GetDlgItem(hDlg, kPartyName3) &&
-                    hFocus != GetDlgItem(hDlg, kPartyName4) &&
-                    hFocus != GetDlgItem(hDlg, kPartyName5)) {
+                if (hFocus != GetDlgItem(hDlg, kPartyName2) && hFocus != GetDlgItem(hDlg, kPartyName3) && hFocus != GetDlgItem(hDlg, kPartyName4)
+                    && hFocus != GetDlgItem(hDlg, kPartyName5)) {
                     SetFocus(GetDlgItem(hDlg, kLeaderName));
                 }
             }
@@ -155,10 +151,8 @@ BOOL CALLBACK WhoAmIDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         // When the menu closes or the game regains focus, keep the active
         // companion field. Use the leader field as the default.
         hFocus = GetFocus();
-        if (hFocus != GetDlgItem(hDlg, kPartyName2) &&
-            hFocus != GetDlgItem(hDlg, kPartyName3) &&
-            hFocus != GetDlgItem(hDlg, kPartyName4) &&
-            hFocus != GetDlgItem(hDlg, kPartyName5)) {
+        if (hFocus != GetDlgItem(hDlg, kPartyName2) && hFocus != GetDlgItem(hDlg, kPartyName3) && hFocus != GetDlgItem(hDlg, kPartyName4)
+            && hFocus != GetDlgItem(hDlg, kPartyName5)) {
             SetFocus(GetDlgItem(hDlg, kLeaderName));
         }
         return 1;

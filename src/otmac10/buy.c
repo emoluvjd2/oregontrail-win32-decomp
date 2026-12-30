@@ -10,8 +10,7 @@
 
 #pragma segment Buy
 
-enum { storePicture = 1, orderPanel = 13, buyButton = 15, helpButton,
-       firstQuantity, priceColumn = 24, cancelButton, stockColumn = 27 };
+enum { storePicture = 1, orderPanel = 13, buyButton = 15, helpButton, firstQuantity, priceColumn = 24, cancelButton, stockColumn = 27 };
 enum { broadcast = 255 };
 enum { oxenPerYoke = 2, roundsPerBox = 20 };
 enum { enterStore = 7, leaveStore = 8, buyGoods = 20, purchaseNotice = 67 };
@@ -76,8 +75,7 @@ void FormatMoney(long cents, Str255 text);
 void FormatAmount(long value, Str255 text);
 void OpenTrail(void);
 void StartLocalJourney(void);
-long SendMessage(unsigned char kind, unsigned char recipient, void *data,
-                 short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, void *data, short length, Boolean flag);
 void SendModelCommand(unsigned char command, unsigned char detail, long value);
 void SetDialogKeys(ItemHandle, short, short, short, short, short, short, short);
 void RestoreDialogKeys(void);
@@ -278,8 +276,7 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
                         purchase.cents = balance - party->cents;
                         purchase.slot = localSlot;
                         purchase.command = buyGoods;
-                        SendMessage(2, displayGame->host,
-                                    &purchase, sizeof(purchase), true);
+                        SendMessage(2, displayGame->host, &purchase, sizeof(purchase), true);
                     }
                     OpenTrail();
                 }

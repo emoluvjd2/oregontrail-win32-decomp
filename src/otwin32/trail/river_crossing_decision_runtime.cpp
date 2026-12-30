@@ -15,29 +15,27 @@
 #error "This product source must be compiled with 32-bit MSVC."
 #endif
 
-int __stdcall RiverMethodDlgProc(
-    HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
+int __stdcall RiverMethodDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 
-static __inline void ShowWaitCursor() {
+static __inline void ShowWaitCursor()
+{
     Main::working = 1;
     SetCursor(LoadCursorA(0, IDC_WAIT));
 }
 
-static __inline void ShowArrowCursor() {
+static __inline void ShowArrowCursor()
+{
     Main::working = 0;
     SetCursor(LoadCursorA(0, IDC_ARROW));
 }
 
-inline void TravelClass::UpdateStopDisplay(
-    int keep_label)
+inline void TravelClass::UpdateStopDisplay(int keep_label)
 {
-    landmarkDisplay->Set(
-        CLandmark::landmark->GetSceneID(),
-        CLandmark::landmark->GetName(),
-        keep_label);
+    landmarkDisplay->Set(CLandmark::landmark->GetSceneID(), CLandmark::landmark->GetName(), keep_label);
 }
 
-static __inline int CurrentCrossingMode() {
+static __inline int CurrentCrossingMode()
+{
     int mode = RiverModel::crossinganimation;
     return mode;
 }
@@ -47,8 +45,7 @@ enum RiverMethodDialog { kFerryOrGuide = 234, kFerryOnly, kGuideOnly, kNoAssista
 // Suspend overland travel while the player chooses a crossing. Cancel
 // restores the menus here. A crossing keeps them disabled until
 // HandleRiverCrossingResults displays the outcome.
-int TravelClass::InitRiverCrossing(
-        HWND hDlg)
+int TravelClass::InitRiverCrossing(HWND hDlg)
 {
     short method = 0;
     int days;
@@ -66,8 +63,7 @@ int TravelClass::InitRiverCrossing(
         UpdateConditions(hDlg);
 
         LPCSTR dlgTemplate;
-        if (CLandmark::landmark->FerryAvail() != 0 &&
-            CLandmark::landmark->GuideAvail() != 0) {
+        if (CLandmark::landmark->FerryAvail() != 0 && CLandmark::landmark->GuideAvail() != 0) {
             dlgTemplate = MAKEINTRESOURCE(kFerryOrGuide);
         } else if (CLandmark::landmark->FerryAvail() != 0) {
             dlgTemplate = MAKEINTRESOURCE(kFerryOnly);
@@ -78,16 +74,10 @@ int TravelClass::InitRiverCrossing(
         }
         // The dialog writes the selected method through its last argument.
         // Its return value tells us whether the player canceled.
-        if (ShowModalDialog(
-                Main::hInstance,
-                hDlg,
-                (void*)RiverMethodDlgProc,
-                dlgTemplate,
-                (LPARAM)&method) == 0) {
+        if (ShowModalDialog(Main::hInstance, hDlg, (void*)RiverMethodDlgProc, dlgTemplate, (LPARAM)&method) == 0) {
             wagonState = wagonmoving;
             Stop(hDlg);
-            UpdateConditions(
-                    hDlg);
+            UpdateConditions(hDlg);
             EnableMenuItem(GetMenu(GetParent(hDlg)), 0, MF_BYPOSITION | MF_ENABLED);
             EnableMenuItem(GetMenu(GetParent(hDlg)), 1, MF_BYPOSITION | MF_ENABLED);
             EnableMenuItem(GetMenu(GetParent(hDlg)), 2, MF_BYPOSITION | MF_ENABLED);
@@ -96,19 +86,14 @@ int TravelClass::InitRiverCrossing(
             return 0;
         }
 
-        days =
-            SetupRiverCrossing(
-                hDlg,
-                method);
+        days = SetupRiverCrossing(hDlg, method);
         // Spend preparation days at the river. Each day updates weather, food
         // and health while the waiting flag keeps the wagon in place.
         while (days > 0) {
             CUserGame::usergame->DowngradeWagonCondition(waiting, 1);
 
-            UpdateConditions(
-                    hDlg);
-            WaitAtRiver(
-                    hDlg);
+            UpdateConditions(hDlg);
+            WaitAtRiver(hDlg);
             CUserGame::usergame->ANewDay(0);
             --days;
 
@@ -128,11 +113,7 @@ int TravelClass::InitRiverCrossing(
         CUserGame::usergame->DowngradeWagonCondition(delayed, days);
     }
 
-    riverCrossing =
-        new RiverCrossClass(
-            hDlg,
-            method,
-            CurrentCrossingMode());
+    riverCrossing = new RiverCrossClass(hDlg, method, CurrentCrossingMode());
 
     ShowArrowCursor();
 
@@ -152,9 +133,7 @@ int TravelClass::InitRiverCrossing(
     HDC hDC = GetDC(hDlg);
     SelectPalette(hDC, (HPALETTE)Main::hPal, 0);
     RealizePalette(hDC);
-    riverCrossing->Display(
-            hDC,
-            trailTics);
+    riverCrossing->Display(hDC, trailTics);
     ReleaseDC(hDlg, hDC);
     return 1;
 }

@@ -45,8 +45,7 @@ void GetWhoAmIInfo(HWND hDlg)
             ++namePtr;
         }
         if (strlen(namePtr)) {
-            strncpy(CUserGame::usergame->name[(short)j],
-                    namePtr, sizeof(name));
+            strncpy(CUserGame::usergame->name[(short)j], namePtr, sizeof(name));
             ++j;
         }
         ++i;
@@ -54,8 +53,7 @@ void GetWhoAmIInfo(HWND hDlg)
 
     // Erase any companions left over from the previous party.
     while (j < kPartySlots) {
-        strncpy(CUserGame::usergame->name[(short)j],
-                "", sizeof(name));
+        strncpy(CUserGame::usergame->name[(short)j], "", sizeof(name));
         CUserGame::usergame->SetHealthCondition(j, CUserGame::kDead);
         ++j;
     }
@@ -85,14 +83,7 @@ void InitWhoAmIDlg(HWND hDlg)
     const int margin = 10;
     pt.x = parentRect.left + margin;
     pt.y = parentRect.top + margin;
-    SetWindowPos(
-        hDlg,
-        0,
-        pt.x,
-        pt.y,
-        Width(parentRect) - 2 * margin,
-        Height(parentRect) - 2 * margin,
-        SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, pt.x, pt.y, Width(parentRect) - 2 * margin, Height(parentRect) - 2 * margin, SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
     for (i = kFirstLabel; i <= kLastLabel; ++i) {
@@ -124,16 +115,12 @@ void InitWhoAmIDlg(HWND hDlg)
         SetWindowTextA(GetDlgItem(hDlg, i + kLeaderName), CUserGame::usergame->GetName(i));
     }
     for (i = 0; i < kPartySlots; ++i) {
-        PostMessageA(GetDlgItem(hDlg, i + kLeaderName), EM_LIMITTEXT,
-                     sizeof(CUserGame::usergame->name[0]) - 1, 0);
+        PostMessageA(GetDlgItem(hDlg, i + kLeaderName), EM_LIMITTEXT, sizeof(CUserGame::usergame->name[0]) - 1, 0);
     }
 
     WhoAmIDlgInfo* dlgInfo = new WhoAmIDlgInfo;
     if (dlgInfo == 0) {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_DIALOG_ALLOC,
-            "WhoAmIDlgProc", MB_OK);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WhoAmIDlgProc", MB_OK);
         PostQuitMessage(0);
         return;
     }
@@ -169,8 +156,7 @@ void PaintWhoAmIDlg(HWND hDlg)
     SelectPalette(hDC, Main::hPal, 0);
     UnrealizeObject(Main::hPal);
     RealizePalette(hDC);
-    WhoAmIDlgInfo* dlgInfo =
-        (WhoAmIDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+    WhoAmIDlgInfo* dlgInfo = (WhoAmIDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
     dlgInfo->backDIB.Display(hDC);
 
     GetClientRect(hDlg, &rect);
@@ -274,8 +260,7 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
 
     case WM_DRAWITEM: {
         DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
-        WhoAmIExDlgInfo* dlgInfo =
-            (WhoAmIExDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        WhoAmIExDlgInfo* dlgInfo = (WhoAmIExDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
         switch (dis->itemAction) {
@@ -313,10 +298,7 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         centerPt.x = CenterX(parentRect);
         centerPt.y = CenterY(parentRect);
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(hDlg, 0,
-            centerPt.x - Width(dlgRect) / 2,
-            centerPt.y - Height(dlgRect) / 2,
-            Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x - Width(dlgRect) / 2, centerPt.y - Height(dlgRect) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
 
         // The dialog resource groups controls by column.
         for (i = kIntro; i <= kBonusHeading; ++i) {
@@ -365,10 +347,7 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
 
         dlgInfo = new WhoAmIExDlgInfo;
         if (!dlgInfo) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_DIALOG_ALLOC,
-                "WhoAmIDlgProc", MB_OK);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WhoAmIDlgProc", MB_OK);
             PostQuitMessage(0);
             return 0;
         }
@@ -396,9 +375,7 @@ BOOL CALLBACK WhoAmIExplainDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         RealizePalette(hDC);
         id = GetWindowLongA((HWND)lParam, GWL_ID);
         // Leave the introductory text in the smaller face.
-        SelectObject(hDC, (id == kJobHeading || id == kCashHeading ||
-                           id == kAdvantageHeading || id == kBonusHeading)
-            ? Main::hFont : Main::hSmallFont);
+        SelectObject(hDC, (id == kJobHeading || id == kCashHeading || id == kAdvantageHeading || id == kBonusHeading) ? Main::hFont : Main::hSmallFont);
         SetBkMode(hDC, TRANSPARENT);
         SetTextColor(hDC, 0);
         return (LONG)Main::hBackBrush;

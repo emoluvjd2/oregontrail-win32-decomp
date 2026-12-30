@@ -11,8 +11,7 @@
 pascal void GetIndString(Str255 text, short list, short index);
 pascal void CopyString(const unsigned char *source, unsigned char *destination);
 pascal void NumToString(long number, Str255 text);
-pascal void EditString(Str255 text, unsigned char start, unsigned char length,
-                       ConstStr255Param replacement);
+pascal void EditString(Str255 text, unsigned char start, unsigned char length, ConstStr255Param replacement);
 pascal void StringToNum(ConstStr255Param text, long *number);
 pascal void ClearBackground(Rect *clip);
 pascal void TransferBits(BitMap *, BitMap *, Rect *, Rect *, short, RgnHandle);
@@ -20,14 +19,9 @@ pascal void MaskRows(Ptr, Ptr, short, short, short, short);
 pascal void CopyRows(Ptr, Ptr, short, short, short, short);
 /* The Main segment supplies the unsigned bit extractor, fixed-
    width run decoder and palette decoder used by the other modes. */
-pascal void UnpackFields(const unsigned char *input, unsigned char *output,
-                         unsigned short lastIndex, unsigned short bits);
-pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *output,
-                                 unsigned short count, unsigned short run,
-                                 unsigned short previous);
-pascal unsigned short ExpandPaletteIndices(const unsigned char *input,
-                                          unsigned char *output, unsigned short count,
-                                          unsigned short bits, const unsigned char *palette);
+pascal void UnpackFields(const unsigned char *input, unsigned char *output, unsigned short lastIndex, unsigned short bits);
+pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *output, unsigned short count, unsigned short run, unsigned short previous);
+pascal unsigned short ExpandPaletteIndices(const unsigned char *input, unsigned char *output, unsigned short count, unsigned short bits, const unsigned char *palette);
 pascal OSErr FindFolder(short volume, OSType type, Boolean create, short *foundVolume, long *directory);
 void ConfigCompletion(void);
 pascal void ModelRetrace(void);
@@ -59,8 +53,7 @@ void FormatAmount(long value, Str255 text);
 void FormatMoney(long cents, Str255 text);
 void LeaderName(Str255 text, unsigned char slot);
 DialogPtr OpenDialog(short number);
-short CountFlags(const Model *model, short slot,
-                 unsigned char mask, unsigned char extraMask);
+short CountFlags(const Model *model, short slot, unsigned char mask, unsigned char extraMask);
 pascal void AppendString(ConstStr255Param suffix, Str255 text);
 pascal Boolean SameString(ConstStr255Param first, ConstStr255Param second);
 pascal short FindString(ConstStr255Param pattern, ConstStr255Param text);
@@ -102,13 +95,11 @@ void ResetHandlers(void);
 void SetSessionValue(long value);
 short CountAvailablePackets(void);
 void RemoveHandler(unsigned char kind);
-long SendMessage(unsigned char kind, unsigned char recipient, short route,
-                 void *data, short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 void StopPackets(void);
 Packet *ReservePacket(void);
 void DispatchMessages(VBLTask *task);
-long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data,
-                  short length, unsigned char flags, short route);
+long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data, short length, unsigned char flags, short route);
 void DrainMessages(void);
 void LoadControlImages(void);
 void ReleaseControlImages(void);
@@ -300,8 +291,7 @@ unsigned long TitleDialog(ItemHandle item, ItemEvent *event);
 unsigned long TitlePicture(ItemHandle item, ItemEvent *event);
 
 /* Animator */
-void InitAnimator(Animator *animator, const Rect *bounds, short purgeable,
-                  short depth, GDHandle device);
+void InitAnimator(Animator *animator, const Rect *bounds, short purgeable, short depth, GDHandle device);
 void ResetSurface(Animator *animator, short depth, GDHandle device);
 void StepAnimator(Animator *animator, const Rect *area, Boolean advance, Boolean paint);
 void CloseAnimator(Animator *animator);
@@ -314,11 +304,8 @@ SpriteState *AppendSprite(Animator *animator, SpriteState *sprite);
 SpriteState *InsertSprite(Animator *animator, SpriteState *sprite, short index);
 void UnlinkSprite(Animator *animator, SpriteState *sprite);
 void DisposeSprite(Animator *animator, SpriteState *sprite);
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode);
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *));
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode);
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *));
 void SetSpriteBounds(SpriteState *sprite);
 void ReleaseFrames(SpriteFrame *frames, short count);
 pascal Boolean MonochromeIndex(RGBColor *color, long *index);
@@ -330,14 +317,11 @@ void ShowSprite(SpriteState *sprite);
 void HideSprite(SpriteState *sprite);
 void Scriptor(Animator *animator, SpriteState *sprite);
 PixMapHandle SurfaceMap(GWorldPtr world);
-void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
-                 Boolean drawCurrent);
+void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area, Boolean drawCurrent);
 void EncloseRects(const Rect *a, const Rect *b, Rect *result);
 Boolean RectsTouch(const Rect *a, const Rect *b);
-void MaskPixels(PixMapPtr source, BitMap *mask, PixMapPtr target, Rect *from,
-                Rect *maskRect, Rect *to, Rect *clip);
-void CopyPixels(PixMapPtr source, PixMapPtr target, Rect *from, Rect *to,
-                short mode, RgnHandle mask, Rect *clip);
+void MaskPixels(PixMapPtr source, BitMap *mask, PixMapPtr target, Rect *from, Rect *maskRect, Rect *to, Rect *clip);
+void CopyPixels(PixMapPtr source, PixMapPtr target, Rect *from, Rect *to, short mode, RgnHandle mask, Rect *clip);
 void LoadAnimatorSegment(void);
 
 /* Main3 */
@@ -482,8 +466,7 @@ void BroadcastToChildren(ItemHandle item, ItemEvent *event);
 unsigned long DispatchToChildren(ItemHandle item, ItemEvent *event);
 unsigned long DispatchAtPoint(ItemHandle item, ItemEvent *event);
 Rect GetItemBounds(ItemHandle item, unsigned short index);
-void SetDialogKeys(ItemHandle item, short button, short accept, short cancel,
-                   short restrictEntry, short digits, short fields, short mode);
+void SetDialogKeys(ItemHandle item, short button, short accept, short cancel, short restrictEntry, short digits, short fields, short mode);
 void ClearDialogKeys(void);
 void SaveDialogKeys(void);
 void RestoreDialogKeys(void);
@@ -516,8 +499,7 @@ void SuspendIndexedItem(ItemHandle item, short index);
 void ResumeIndexedItem(ItemHandle item, short index);
 Boolean PictureClick(ItemHandle item, short index);
 void SetItemAction(ItemHandle item, short index, ItemAction action);
-void SetItemPicture(ItemHandle item, short index, short monoID, short colorID,
-                    short frame, short depth, Boolean now);
+void SetItemPicture(ItemHandle item, short index, short monoID, short colorID, short frame, short depth, Boolean now);
 void ItemText(ItemHandle item, short index, Str255 text);
 void SetItemText(ItemHandle item, short index, Str255 text);
 void SelectItemText(ItemHandle item, short index, short start, short end);
@@ -612,15 +594,13 @@ void AddHeading(long date);
 void RebuildJournal(void);
 void InitJournalPanel(ItemHandle item);
 void DrawJournal(ItemHandle item, short start, short stop);
-Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry,
-                  short *index, short *line, Message *message);
+Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry, short *index, short *line, Message *message);
 void ReadRange(ItemHandle item, short first, short stop, Message *destination, short *count);
 void ReadFollowing(ItemHandle item, short stop, Message *last, Message *destination, short *count);
 void AppendEntries(ItemHandle item, short added, unsigned char *entry);
 void ScrollJournal(ItemHandle item, short old, short next);
 void FollowJournal(ItemHandle item);
-void FormatMessage(ItemHandle item, unsigned char *entry, short index,
-                   short *line, Message *message);
+void FormatMessage(ItemHandle item, unsigned char *entry, short index, short *line, Message *message);
 Boolean SkipMessage(unsigned char *entry);
 unsigned char *NextMsg(unsigned char *message);
 void AppendChar(Str255 text, unsigned char c);
@@ -647,12 +627,10 @@ void DisableManagement(void);
 void EnableManagement(void);
 void ManageLegends(void);
 void FillLegendsList(ListHandle list);
-pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell,
-                       short offset, short length, ListHandle list);
+pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell, short offset, short length, ListHandle list);
 pascal void DrawList(DialogPtr dialog, short item);
 pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *item);
-ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll,
-                             char flags, long draw);
+ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll, char flags, long draw);
 void RemoveLegendList(DialogPtr dialog);
 void ManagementMenu(short item);
 void NetworkOptions(void);
@@ -675,8 +653,7 @@ void InitTravel(void);
 void CloseModel(void);
 Boolean CheckPartySupplies(void);
 void ReceiveEvent(Ptr bytes);
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second);
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind, unsigned char detail, short first, short second);
 void ReceiveModel(Ptr bytes);
 void SendModelCommand(unsigned char command, unsigned char detail, long value, short extra);
 void ReceiveCommand(Ptr bytes);
@@ -699,8 +676,7 @@ void SendModel(void);
 void BroadcastSupplies(unsigned char event, unsigned char slot, short *items, long cents);
 short RollTemperature(void);
 void BroadcastTrailEvent(unsigned char event);
-void BroadcastPartyEvent(unsigned char event, unsigned char slot,
-                         unsigned char member, Boolean flag);
+void BroadcastPartyEvent(unsigned char event, unsigned char slot, unsigned char member, Boolean flag);
 void AbandonedWagon(void);
 void BrokenLimb(void);
 void CheckWagonLoad(void);
@@ -786,11 +762,8 @@ unsigned long ChooseDeparture(ItemHandle item, ItemEvent *event);
 /* UnPack */
 void LoadUnPackSegment(void);
 Ptr UnpackImage(Ptr source, Ptr pixels);
-void ExpandSigned(const unsigned char *input, unsigned char *output,
-                  unsigned short limit, unsigned short bits);
-unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output,
-                           unsigned short width, unsigned short bits);
-unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output,
-                            unsigned short length);
+void ExpandSigned(const unsigned char *input, unsigned char *output, unsigned short limit, unsigned short bits);
+unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output, unsigned short width, unsigned short bits);
+unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output, unsigned short length);
 
 #endif

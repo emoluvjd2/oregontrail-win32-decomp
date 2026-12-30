@@ -28,8 +28,7 @@ void InitHuntDlg(HWND hDlg)
     dialog_x = parentRect.left + 10;
     dialog_y = parentRect.top + 10;
 
-    SetWindowPos(hDlg, 0, dialog_x, dialog_y, parentRect.right - parentRect.left - 20,
-                 parentRect.bottom - parentRect.top - 20, SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, dialog_x, dialog_y, parentRect.right - parentRect.left - 20, parentRect.bottom - parentRect.top - 20, SWP_NOZORDER);
 
     GetClientRect(hDlg, &parentRect);
 
@@ -37,10 +36,8 @@ void InitHuntDlg(HWND hDlg)
     MapDlgControl(hDlg, HUNT_STOP_ID, dlgXUnit, dlgYUnit);
     hunting = new Hunt;
 
-    if (hunting == 0)
-    {
-        MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC,
-                    "InitHuntDlg", 0);
+    if (hunting == 0) {
+        MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "InitHuntDlg", 0);
         PostQuitMessage(0);
         return;
     }
@@ -63,10 +60,8 @@ void InitHuntDlg(HWND hDlg)
     hunting->hunt_done = 0;
     SetWindowLongA(hDlg, DWL_USER, (LONG)hunting);
 
-    ResizeControl(hDlg, HUNT_MOVE_ID,
-                  hunting->moveBtnUp.width, hunting->moveBtnUp.height);
-    ResizeControl(hDlg, HUNT_STOP_ID,
-                  hunting->stopBtnUp.width, hunting->stopBtnUp.height);
+    ResizeControl(hDlg, HUNT_MOVE_ID, hunting->moveBtnUp.width, hunting->moveBtnUp.height);
+    ResizeControl(hDlg, HUNT_STOP_ID, hunting->stopBtnUp.width, hunting->stopBtnUp.height);
 
     SetCursor(hCurCursor);
 }
@@ -86,11 +81,7 @@ void PaintHuntDlg(HWND hDlg)
         delete hunting->background;
     }
 
-    background = new Image(
-        Main::hSuppInst,
-        HUNT_BACK_WIDTH,
-        HUNT_BACK_HEIGHT,
-        (LPCSTR)(hunting->background_frame + hunting->hunt_background));
+    background = new Image(Main::hSuppInst, HUNT_BACK_WIDTH, HUNT_BACK_HEIGHT, (LPCSTR)(hunting->background_frame + hunting->hunt_background));
     hunting->background = background;
     background->DrawImage(hDC, HUNT_BACK_X, HUNT_BACK_Y);
     hunting->start_animation = 1;

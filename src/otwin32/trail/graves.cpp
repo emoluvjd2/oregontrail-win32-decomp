@@ -17,8 +17,7 @@ static inline short GetLastLandmark(const CUserGame& game)
     return last;
 }
 
-CGrave::CGrave()
-    : zone(-1)
+CGrave::CGrave() : zone(-1)
 {
 }
 
@@ -30,8 +29,7 @@ int CGrave::GraveSetting()
     char section[] = "Game Configuration";
     char var[] = "GraveSites";
 
-    settingexists = GetPrivateProfileStringA(section, var, "", grsetting,
-                                             sizeof grsetting, Main::iniFileName);
+    settingexists = GetPrivateProfileStringA(section, var, "", grsetting, sizeof grsetting, Main::iniFileName);
     if (!settingexists) {
         strcpy(grsetting, "on");
         WritePrivateProfileStringA(section, var, grsetting, Main::iniFileName);
@@ -86,10 +84,8 @@ int CGrave::GraveToday()
     if (!GraveSetting() || seen == 1)
         return 0;
 
-    if (lastlandmark == GetLastLandmark(*CUserGame::usergame) &&
-        nextlandmark == CUserGame::usergame->GetNextLandmark() &&
-        milestonext <= CUserGame::usergame->MilesToNextLandmark() &&
-        CUserGame::usergame->MilesToNextLandmark() - CUserGame::usergame->GetMilesToday() < milestonext)
+    if (lastlandmark == GetLastLandmark(*CUserGame::usergame) && nextlandmark == CUserGame::usergame->GetNextLandmark() && milestonext <= CUserGame::usergame->MilesToNextLandmark()
+        && CUserGame::usergame->MilesToNextLandmark() - CUserGame::usergame->GetMilesToday() < milestonext)
         return 1;
     return 0;
 }

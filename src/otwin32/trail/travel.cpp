@@ -24,11 +24,7 @@ enum LandmarkType { scenic, river, fort };
 // and time left in the day's journey.
 int TravelClass::OnTheTrail()
 {
-    if (atLandmark == 0 &&
-        CUserGame::usergame->GetWagonCondition() == 0 &&
-        wagonState != rivercrossing &&
-        simState != simstopped &&
-        travelTics < travelTicsPerDay)
+    if (atLandmark == 0 && CUserGame::usergame->GetWagonCondition() == 0 && wagonState != rivercrossing && simState != simstopped && travelTics < travelTicsPerDay)
         return 1;
     else
         return 0;
@@ -46,10 +42,8 @@ int TravelClass::RestAtLandmark(HWND owner_window)
 // TRAVEL.CPP, lines 1447-1457.
 void TravelClass::Resume(HWND hDlg)
 {
-    if (atLandmark && Main::musicOn && simState != simmoving &&
-        !CUserGame::usergame->GetWagonCondition()) {
-        if ((Main::cdROMversion && !SoundState::mci_playing) ||
-            (!Main::cdROMversion && !SoundState::midi_playing))
+    if (atLandmark && Main::musicOn && simState != simmoving && !CUserGame::usergame->GetWagonCondition()) {
+        if ((Main::cdROMversion && !SoundState::mci_playing) || (!Main::cdROMversion && !SoundState::midi_playing))
             landmarkDisplay->PlayTune(hDlg);
     }
 }
@@ -58,9 +52,7 @@ void TravelClass::Resume(HWND hDlg)
 // Each group updates only the button for the current ration or pace.
 // EnableButton ignores repaint and calls EnableWindow only on a change.
 
-void TravelClass::SetButtons(
-    void* owner_window,
-    int repaint)
+void TravelClass::SetButtons(void* owner_window, int repaint)
 {
     if (wagonState != rivercrossing && wagonState != setuprivercrossing) {
         EnableButton(GetDlgItem(owner_window, ID_DROP), 1, repaint);
@@ -120,10 +112,8 @@ void TravelClass::SetButtons(
 
     // Store has its own rule. The party must be stopped or suspended
     // at a fort (type 2) or at Independence (route index 0).
-    if ((simState == simstopped || simState == simsuspended) &&
-        atLandmark != 0 &&
-        (CLandmark::landmark->GetLandmarkType() == fort ||
-         CUserGame::usergame->GetNextLandmark() == independence)) {
+    if ((simState == simstopped || simState == simsuspended) && atLandmark != 0
+        && (CLandmark::landmark->GetLandmarkType() == fort || CUserGame::usergame->GetNextLandmark() == independence)) {
         EnableButton(GetDlgItem(owner_window, ID_STORE), 1, repaint);
     } else {
         EnableButton(GetDlgItem(owner_window, ID_STORE), 0, repaint);
@@ -206,24 +196,18 @@ void TravelClass::Update(HWND hDlg)
     UpdateTicCounts();
     EstimateDistance(&estMilesToNextLandmark, &estMileMark);
 
-    if (atLandmark == 0 &&
-        wagonState != rivercrossing &&
-        wagonState != setuprivercrossing &&
-        travelTics < travelTicsPerDay) {
+    if (atLandmark == 0 && wagonState != rivercrossing && wagonState != setuprivercrossing && travelTics < travelTicsPerDay) {
         CheckLocation(hDlg, &estMilesToNextLandmark);
     }
 
-    if (atLandmark && wagonState != rivercrossing &&
-        wagonState != setuprivercrossing && !CUserGame::usergame->GetWagonCondition() &&
-        travelTics < travelTicsPerDay) {
+    if (atLandmark && wagonState != rivercrossing && wagonState != setuprivercrossing && !CUserGame::usergame->GetWagonCondition() && travelTics < travelTicsPerDay) {
         if (CLandmark::landmark->GetLandmarkID() != barlow_toll_road)
             ArrivedAtLandmark(hDlg);
     } else {
         if (wagonState == rivercrossing) {
             UpdateRiverCrossing(hDlg);
         } else {
-            if ((CUserGame::usergame->GetWagonCondition() & resting) ||
-                (CUserGame::usergame->GetWagonCondition() & delayed)) {
+            if ((CUserGame::usergame->GetWagonCondition() & resting) || (CUserGame::usergame->GetWagonCondition() & delayed)) {
                 UpdateWaitDay(hDlg);
             } else {
                 if (timeOfDay < 2)
@@ -242,8 +226,7 @@ void TravelClass::Update(HWND hDlg)
 
     ++trailTics;
 
-    if (OnTheTrail() != 0 &&
-        ticsPerMile > 0) {
+    if (OnTheTrail() != 0 && ticsPerMile > 0) {
         map->Update(hDlg, estMileMark);
     }
 }
@@ -263,8 +246,7 @@ void TravelClass::UpdateConditions(HWND hDlg)
     strncpy(text, CUserGame::usergame->SimTime.GetDate(), sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_DATE), oldText, sizeof oldText - 1);
     if (strcmp(text, oldText))
-        SetWindowText(GetDlgItem(hDlg, ID_DATE),
-                      CUserGame::usergame->SimTime.GetDate());
+        SetWindowText(GetDlgItem(hDlg, ID_DATE), CUserGame::usergame->SimTime.GetDate());
 
     // Both images use the game palette.
     HDC hDC = GetDC(hDlg);
@@ -278,8 +260,7 @@ void TravelClass::UpdateConditions(HWND hDlg)
     int miles;
     memset(text, 0, sizeof text);
     strcpy(text, "To ");
-    LoadString(Main::hSuppInst, CLandmark::landmark->GetShortName(),
-               text + 3, sizeof text - 5);
+    LoadString(Main::hSuppInst, CLandmark::landmark->GetShortName(), text + 3, sizeof text - 5);
     strcat(text, ":");
     GetWindowText(GetDlgItem(hDlg, ID_DESTINATION), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
@@ -309,24 +290,21 @@ void TravelClass::UpdateConditions(HWND hDlg)
 
     // Every 35 health points advance the group to the next description.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_GROUP_HEALTH + CUserGame::usergame->GetGroupHealthID(),
-               text, sizeof text - 1);
+    LoadString(Main::hInstance, IDS_GROUP_HEALTH + CUserGame::usergame->GetGroupHealthID(), text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_HEALTH), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_HEALTH), text);
 
     // Ration values index the same names used for the journal.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_RATIONS + CUserGame::usergame->GetRations(),
-               text, sizeof text - 1);
+    LoadString(Main::hInstance, IDS_RATIONS + CUserGame::usergame->GetRations(), text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_RATIONS), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_RATIONS), text);
 
     // The pace setting also has a matching group of captions.
     memset(text, 0, sizeof text);
-    LoadString(Main::hInstance, IDS_PACE + CUserGame::usergame->GetPace(),
-               text, sizeof text - 1);
+    LoadString(Main::hInstance, IDS_PACE + CUserGame::usergame->GetPace(), text, sizeof text - 1);
     GetWindowText(GetDlgItem(hDlg, ID_PACE), oldText, sizeof oldText - 1);
     if (strcmp(oldText, text))
         SetWindowText(GetDlgItem(hDlg, ID_PACE), text);

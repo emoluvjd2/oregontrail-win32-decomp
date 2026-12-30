@@ -143,8 +143,7 @@ int ShowScore(struct Game *game)
     strcat(line, OT_SCORE_BONUS);
     txPutString(line, OPERATOR_X, 295);
     itoa(bonus[game->occupation] / 2, line, 10);
-    if (game->occupation == TEACHER || game->occupation == SADDLEMAKER ||
-        game->occupation == MERCHANT)
+    if (game->occupation == TEACHER || game->occupation == SADDLEMAKER || game->occupation == MERCHANT)
         strcat(line, OT_SCORE_HALF);
     txPutString(line, POINTS_X, 295);
 #ifdef CD

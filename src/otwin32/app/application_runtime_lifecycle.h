@@ -9,40 +9,35 @@
 
 #pragma pack(push, 1)
 
-typedef int (__stdcall *DialogProc)(
-    void* hDlg,
-    unsigned int iMessage,
-    unsigned int wParam,
-    long lParam);
+typedef int(__stdcall* DialogProc)(void* hDlg, unsigned int iMessage, unsigned int wParam, long lParam);
 
 struct HuntResultsInfo;
 
 // WM_TIMER ends the splash screen after four seconds.
-#define kSplashTimer 700
+#define kSplashTimer   700
 #define kSplashTimeout 4000
 
 // State values from the Win16 AppState debug record.
-#define kNoState 0
-#define kSplashState 1
-#define kTitleState 2
-#define kWelcomeState 3
-#define kWhoAmIState 4
-#define kStartDateState 5
-#define kStoreState 6
-#define kTravelState 7
-#define kHuntState 8
-#define kRaftState 9
-#define kEditState 10
+#define kNoState               0
+#define kSplashState           1
+#define kTitleState            2
+#define kWelcomeState          3
+#define kWhoAmIState           4
+#define kStartDateState        5
+#define kStoreState            6
+#define kTravelState           7
+#define kHuntState             8
+#define kRaftState             9
+#define kEditState             10
 #define kWillametteValleyState 11
-#define kScoreState 12
-#define kDeathState 13
+#define kScoreState            12
+#define kDeathState            13
 
 class Window {
 public:
     void* hWnd;
     int Show(int nCmdShow);
-    virtual long LocalWndProc(
-        unsigned int iMessage, unsigned int wParam, long lParam) = 0;
+    virtual long LocalWndProc(unsigned int iMessage, unsigned int wParam, long lParam) = 0;
 };
 
 class MainWindow : public Window {
@@ -51,10 +46,7 @@ class MainWindow : public Window {
     static int firstShop;
 
 public:
-    virtual long LocalWndProc(
-        unsigned int iMessage,
-        unsigned int wParam,
-        long lParam);
+    virtual long LocalWndProc(unsigned int iMessage, unsigned int wParam, long lParam);
 
     int appState;
     DialogProc nonModalDlgProcInst;

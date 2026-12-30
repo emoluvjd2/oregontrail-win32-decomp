@@ -7,10 +7,7 @@
 #include "game.h"
 
 enum { RIVER_PANEL, HELP_PANEL, FORK_PANEL };
-enum {
-    WAIT_FOR_CHOICE, TAKE_TRAIL, RAFT = 3, CROSS_RIVER,
-    NEED_CLOTHES, NEED_TOLL, NEED_FARE
-};
+enum { WAIT_FOR_CHOICE, TAKE_TRAIL, RAFT = 3, CROSS_RIVER, NEED_CLOTHES, NEED_TOLL, NEED_FARE };
 enum { FERRY_FARE = 500, ROAD_TOLL = 500, GUIDE_FEE = 3 };
 
 static int currentPanel;
@@ -18,8 +15,7 @@ static int currentPanel;
 int OpenRiver(struct Dialog **panel, struct Game *game, int *depth);
 int ShowRiver(struct Dialog **panel, struct Game *game);
 int ShowFork(struct Dialog **panel, int landmark);
-int RiverChoice(struct Input *input, struct Dialog **panel,
-                struct Game *game, int *method, void *journal);
+int RiverChoice(struct Input *input, struct Dialog **panel, struct Game *game, int *method, void *journal);
 int RiverHelp(struct Dialog **panel, int landmark);
 
 /* A landmark without a decision leaves the regular travel panel open. */
@@ -49,8 +45,7 @@ int OpenRiver(struct Dialog **panel, struct Game *game, int *depth)
 /* Pay for a crossing before handing control back to the travel loop.
    Route decisions go into the journal here. The crossing itself gets
    its own journal entry after the wagon reaches the opposite bank. */
-int RiverChoice(struct Input *input, struct Dialog **panel,
-                struct Game *game, int *method, void *journal)
+int RiverChoice(struct Input *input, struct Dialog **panel, struct Game *game, int *method, void *journal)
 {
     int result = WAIT_FOR_CHOICE;
     int choice, depth;

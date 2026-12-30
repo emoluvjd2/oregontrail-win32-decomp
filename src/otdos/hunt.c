@@ -13,8 +13,7 @@ enum { EMPTY, STILL, RUNNING, FALLING, BULLET = 6 };
 enum { BUFFALO, DEER, RABBIT, SQUIRREL, ELK, BEAR, PRONGHORN, SPECIES };
 enum { FIELD_LEFT = 52, FIELD_TOP = 137, FIELD_RIGHT = 584, FIELD_BOTTOM = 337 };
 enum { STRAIGHT_UP, LEFT_SHALLOW, LEFT_STEEP, RIGHT_STEEP, RIGHT_SHALLOW };
-enum { BULLET_RADIUS = 2, BULLET_SIZE = 2 * BULLET_RADIUS + 1,
-       BULLET_CENTER = BULLET_SIZE / 2 };
+enum { BULLET_RADIUS = 2, BULLET_SIZE = 2 * BULLET_RADIUS + 1, BULLET_CENTER = BULLET_SIZE / 2 };
 enum { SHOT_SCALE = 1000, SHOT_LAYER = 32000 };
 enum { MASK_256 = 7, MASK_16 = 1, SHOT_RATE = 9000 };
 
@@ -46,12 +45,10 @@ static int meat, shotSteps;
 void LoadHuntSheets(struct HuntSheet **sheets, int month, int snow, int region);
 int ResetField(struct HuntItem **items, struct HuntSheet **sheets, int region);
 int MoveAnimals(struct HuntItem **items);
-int AddAnimal(struct HuntItem **items, struct HuntSheet **sheets, int region,
-              long distance, long lastHunt);
+int AddAnimal(struct HuntItem **items, struct HuntSheet **sheets, int region, long distance, long lastHunt);
 int Shoot(struct HuntItem **items, struct HuntSheet **sheets, int x, int y, int *shots);
 
-void DrawHuntItem(struct GXImage *image, struct HuntItem *item, int left, int top,
-                  int height, int width);
+void DrawHuntItem(struct GXImage *image, struct HuntItem *item, int left, int top, int height, int width);
 int InsertHuntItem(struct HuntItem **items, int layer);
 int DrawHuntArea(int index, struct HuntItem **items);
 int RemoveHuntItem(struct HuntItem **items, int index);
@@ -61,11 +58,10 @@ int CheckHit(struct HuntItem **items);
 
 /* The caller supplies the number of seconds from Options. It also
    converts the next landmark to a zero-based hunting region. */
-int Hunt(int *bullets, int month, int weather, int snow, long lastHunt,
-         long distance, int region, int seconds)
+int Hunt(int *bullets, int month, int weather, int snow, long lastHunt, long distance, int region, int seconds)
 {
     struct Dialog *panel;
-    int choice;  /* The original first assigns this when an input event arrives. */
+    int choice; /* The original first assigns this when an input event arrives. */
     long start, duration;
     int shots = SHOTS;
     long check;
@@ -149,8 +145,7 @@ int Hunt(int *bullets, int month, int weather, int snow, long lastHunt,
             choice = DialogChoice(&input, panel);
             if (choice == RESET_FIELD)
                 ResetField(items, sheets, region);
-            else if (choice != END_HUNT &&
-                     ((input.mask & grERPRESS) || (input.mask & grELPRESS)))
+            else if (choice != END_HUNT && ((input.mask & grERPRESS) || (input.mask & grELPRESS)))
                 Shoot(items, sheets, input.curx, input.cury, &shots);
         }
     } while (choice != END_HUNT && gxElapsedTime(start) < duration);
@@ -191,9 +186,7 @@ void LoadHuntSheets(struct HuntSheet **sheets, int month, int snow, int region)
     int selected[CHOICES];
     char name[16];
     struct PcxHeader header;
-    char *species[SPECIES] = {
-        "BUFFALO", "DEER", "RABBIT", "SQUIR", "ELK", "BEAR", "PRONG"
-    };
+    char *species[SPECIES] = { "BUFFALO", "DEER", "RABBIT", "SQUIR", "ELK", "BEAR", "PRONG" };
     /* Animals come first, then pine, deciduous tree, rocks and plants. */
     int height[] = { 38, 51, 23, 19, 50, 26, 43, 91, 103, 33, 25 };
     int width[] = { 58, 61, 37, 39, 58, 52, 52, 55, 82, 91, 41 };
@@ -212,8 +205,7 @@ void LoadHuntSheets(struct HuntSheet **sheets, int month, int snow, int region)
     pcxGetLibHeader(&archive, name, &header);
     /* Store each frame as one byte per pixel. The sprite routines
        handle conversion to the current screen format when drawing. */
-    gxCreateVirtual(gxCMM, sheets[ROCK]->image, gxVGA_13,
-                  header.right - header.left + 1, header.bottom - header.top + 1);
+    gxCreateVirtual(gxCMM, sheets[ROCK]->image, gxVGA_13, header.right - header.left + 1, header.bottom - header.top + 1);
     pcxLibVirtual(&archive, name, sheets[ROCK]->image, 0, 0);
     sheets[ROCK]->lastFrame = frames[STONE];
     sheets[ROCK]->height = height[STONE];
@@ -251,8 +243,7 @@ void LoadHuntSheets(struct HuntSheet **sheets, int month, int snow, int region)
     strcat(name, extension);
     sheets[TREE]->image = AllocateMemory(sizeof(struct GXImage));
     pcxGetLibHeader(&archive, name, &header);
-    gxCreateVirtual(gxCMM, sheets[TREE]->image, gxVGA_13,
-                  header.right - header.left + 1, header.bottom - header.top + 1);
+    gxCreateVirtual(gxCMM, sheets[TREE]->image, gxVGA_13, header.right - header.left + 1, header.bottom - header.top + 1);
     pcxLibVirtual(&archive, name, sheets[TREE]->image, 0, 0);
 
     for (i = 0; i < CHOICES; i++)
@@ -281,8 +272,7 @@ void LoadHuntSheets(struct HuntSheet **sheets, int month, int snow, int region)
         strcat(name, extension);
         sheets[count + FIRST_ANIMAL]->image = AllocateMemory(sizeof(struct GXImage));
         pcxGetLibHeader(&archive, name, &header);
-        gxCreateVirtual(gxCMM, sheets[count + FIRST_ANIMAL]->image, gxVGA_13,
-                      header.right - header.left + 1, header.bottom - header.top + 1);
+        gxCreateVirtual(gxCMM, sheets[count + FIRST_ANIMAL]->image, gxVGA_13, header.right - header.left + 1, header.bottom - header.top + 1);
         pcxLibVirtual(&archive, name, sheets[count + FIRST_ANIMAL]->image, 0, 0);
         sheets[count + FIRST_ANIMAL]->lastFrame = frames[selected[count]];
         sheets[count + FIRST_ANIMAL]->height = height[selected[count]];
@@ -313,15 +303,12 @@ void LoadHuntSheets(struct HuntSheet **sheets, int month, int snow, int region)
 
 #if defined(CD)
 /* Only the CD delegates clipping and drawing to a separate overlay. */
-void DrawHuntItem(struct GXImage *image, struct HuntItem *item,
-                  int left, int top, int height, int width)
+void DrawHuntItem(struct GXImage *image, struct HuntItem *item, int left, int top, int height, int width)
 {
     if (screenDepth == 8)
-        CopyHunt256(image, item, item->x - left, item->y - top,
-                    height, width, MASK_256);
+        CopyHunt256(image, item, item->x - left, item->y - top, height, width, MASK_256);
     else
-        CopyHunt16(image, item, item->x - left, item->y - top,
-                   height, width, MASK_16);
+        CopyHunt16(image, item, item->x - left, item->y - top, height, width, MASK_16);
 }
 #else
 
@@ -352,8 +339,7 @@ void DrawHuntItem(struct GXImage *image, struct HuntItem *item,
         (pixels + index)[plane] = value; \
     }
 
-void DrawHuntItem(struct GXImage *image, struct HuntItem *item,
-                  int left, int top, int height, int width)
+void DrawHuntItem(struct GXImage *image, struct HuntItem *item, int left, int top, int height, int width)
 {
     int x1, y1, x2, y2, sourceX, sourceY;
     int x, y, line, plane, index, bit;
@@ -517,13 +503,9 @@ int RemoveHuntItem(struct HuntItem **items, int index)
 /* The diskette includes sprites touching the left or top edge. The CD
    and demo skip them unless at least one pixel extends past that edge. */
 #if defined(CD) || defined(DEMO)
-#define OVERLAPS(item, left, top, right, bottom) \
-    ((item)->x + (item)->width > (left) && (item)->x <= (right) && \
-     (item)->y + (item)->height > (top) && (item)->y <= (bottom))
+#define OVERLAPS(item, left, top, right, bottom) ((item)->x + (item)->width > (left) && (item)->x <= (right) && (item)->y + (item)->height > (top) && (item)->y <= (bottom))
 #else
-#define OVERLAPS(item, left, top, right, bottom) \
-    ((item)->x + (item)->width >= (left) && (item)->x <= (right) && \
-     (item)->y + (item)->height >= (top) && (item)->y <= (bottom))
+#define OVERLAPS(item, left, top, right, bottom) ((item)->x + (item)->width >= (left) && (item)->x <= (right) && (item)->y + (item)->height >= (top) && (item)->y <= (bottom))
 #endif
 
 /* Repaint the rectangle spanning the previous and current positions.
@@ -562,8 +544,7 @@ int DrawHuntArea(int index, struct HuntItem **items)
 
 /* Choose a sheet, then make two independent rolls. A passing animal
    starts just outside one edge and crosses the field horizontally. */
-int AddAnimal(struct HuntItem **items, struct HuntSheet **sheets, int region,
-              long distance, long lastHunt)
+int AddAnimal(struct HuntItem **items, struct HuntSheet **sheets, int region, long distance, long lastHunt)
 {
     int sheet, chance, frequency, y, index;
     int step[SPECIES] = { 10, 20, 20, 20, 15, 10, 20 };
@@ -610,8 +591,7 @@ int MoveAnimals(struct HuntItem **items)
 
     MoveBullet(items);
     for (i = 0; items[i]->kind != EMPTY; i++) {
-        if (items[i]->kind == RUNNING &&
-            gxElapsedTime(items[i]->lastDraw) >= items[i]->interval) {
+        if (items[i]->kind == RUNNING && gxElapsedTime(items[i]->lastDraw) >= items[i]->interval) {
             if (gxGetRandom(100) < turnChance[items[i]->animal]) {
                 if (items[i]->direction == RIGHT)
                     items[i]->direction = LEFT;
@@ -622,8 +602,7 @@ int MoveAnimals(struct HuntItem **items)
                 items[i]->x += items[i]->step;
             else
                 items[i]->x -= items[i]->step;
-            if (items[i]->x < FIELD_LEFT - items[i]->width ||
-                items[i]->x > FIELD_RIGHT) {
+            if (items[i]->x < FIELD_LEFT - items[i]->width || items[i]->x > FIELD_RIGHT) {
                 DrawHuntArea(i, items);
                 RemoveHuntItem(items, i);
             } else {
@@ -636,8 +615,7 @@ int MoveAnimals(struct HuntItem **items)
         }
         /* The last two frames show the fall. Leave the animal on the
            ground in its final pose until the field is cleared. */
-        if (items[i]->kind == FALLING &&
-            gxElapsedTime(items[i]->lastDraw) >= items[i]->interval) {
+        if (items[i]->kind == FALLING && gxElapsedTime(items[i]->lastDraw) >= items[i]->interval) {
             items[i]->frame++;
             if (items[i]->frame > items[i]->lastFrame) {
                 items[i]->frame--;
@@ -647,8 +625,7 @@ int MoveAnimals(struct HuntItem **items)
                     items[i]->x += items[i]->step;
                 else
                     items[i]->x -= items[i]->step;
-                if (items[i]->x < FIELD_LEFT - items[i]->width ||
-                    items[i]->x > FIELD_RIGHT) {
+                if (items[i]->x < FIELD_LEFT - items[i]->width || items[i]->x > FIELD_RIGHT) {
                     DrawHuntArea(i, items);
                     RemoveHuntItem(items, i);
                 } else {
@@ -749,8 +726,7 @@ int Shoot(struct HuntItem **items, struct HuntSheet **sheets, int x, int y, int 
         }
         return 0;
     }
-    if (x < FIELD_LEFT || x > FIELD_RIGHT ||
-        y + BULLET_SIZE > FIELD_BOTTOM || y + BULLET_SIZE < FIELD_TOP)
+    if (x < FIELD_LEFT || x > FIELD_RIGHT || y + BULLET_SIZE > FIELD_BOTTOM || y + BULLET_SIZE < FIELD_TOP)
         return 0;
     for (i = 0; i < LAST_ITEM && items[i]->kind != EMPTY; i++)
         if (items[i]->kind == BULLET)
@@ -924,12 +900,10 @@ int CheckHit(struct HuntItem **items)
     found = 0;
     for (i = bullet - 1; !found && i >= 0 && items[i]->kind != EMPTY; i--) {
         item = items[i];
-        if (item->x <= targetX && item->x + item->width > targetX + BULLET_SIZE &&
-            item->y <= targetY && item->y + item->height > targetY + BULLET_SIZE) {
+        if (item->x <= targetX && item->x + item->width > targetX + BULLET_SIZE && item->y <= targetY && item->y + item->height > targetY + BULLET_SIZE) {
             column = targetX - item->x + BULLET_CENTER;
             row = targetY - item->y + BULLET_CENTER;
-            if (*(item->image->pixels + column + row * item->image->stride +
-                    item->frame * item->width) != mask) {
+            if (*(item->image->pixels + column + row * item->image->stride + item->frame * item->width) != mask) {
                 if (item->kind == RUNNING) {
                     item->frame = item->lastFrame - 2;
                     item->kind = FALLING;

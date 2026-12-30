@@ -70,9 +70,7 @@ int RaisedPanel::LoadRes(HINSTANCE hInstance, LPCSTR resID)
         return 0;
     }
 
-    hGlobal = LoadResource(
-        hInstance,
-        FindResourceA(hInstance, resID, MAKEINTRESOURCE(RT_RAISEDPANEL)));
+    hGlobal = LoadResource(hInstance, FindResourceA(hInstance, resID, MAKEINTRESOURCE(RT_RAISEDPANEL)));
     if (hGlobal == 0) {
         return 0;
     }
@@ -145,51 +143,12 @@ int DIBObj::Display(void* hDC, int xOffset, int yOffset)
     beginSegWidth = info->biWidth - xOffset;
     if (beginSegWidth < endSegWidth) {
         endSegWidth = endSegWidth - beginSegWidth;
-        StretchDIBits(
-            hDC,
-            x,
-            y,
-            beginSegWidth,
-            height,
-            xOffset,
-            yOffset,
-            beginSegWidth,
-            height,
-            bits,
-            (LPBITMAPINFO)bi,
-            DIB_PAL_COLORS,
-            SRCCOPY);
+        StretchDIBits(hDC, x, y, beginSegWidth, height, xOffset, yOffset, beginSegWidth, height, bits, (LPBITMAPINFO)bi, DIB_PAL_COLORS, SRCCOPY);
         // Continue at source column zero on the same scan lines. Place this
         // strip immediately to the right of the first one.
-        StretchDIBits(
-            hDC,
-            x + beginSegWidth,
-            y,
-            endSegWidth,
-            height,
-            0,
-            yOffset,
-            endSegWidth,
-            height,
-            dibBits,
-            (LPBITMAPINFO)bi,
-            DIB_PAL_COLORS,
-            SRCCOPY);
+        StretchDIBits(hDC, x + beginSegWidth, y, endSegWidth, height, 0, yOffset, endSegWidth, height, dibBits, (LPBITMAPINFO)bi, DIB_PAL_COLORS, SRCCOPY);
     } else {
-        StretchDIBits(
-            hDC,
-            x,
-            y,
-            endSegWidth,
-            height,
-            xOffset,
-            yOffset,
-            endSegWidth,
-            height,
-            bits,
-            (LPBITMAPINFO)bi,
-            DIB_PAL_COLORS,
-            SRCCOPY);
+        StretchDIBits(hDC, x, y, endSegWidth, height, xOffset, yOffset, endSegWidth, height, bits, (LPBITMAPINFO)bi, DIB_PAL_COLORS, SRCCOPY);
     }
 
     return 1;
@@ -202,13 +161,7 @@ static inline BITMAPINFOHEADER* LockDIBHeader(HGLOBAL block)
 
 // Build an 8-bit bitmap header and copy the raw pixels into owned storage.
 // A zero width or height keeps the entire previous destination rectangle.
-int DIBObj::LoadDIB(
-    void* hInstance,
-    unsigned short resID,
-    short ix,
-    short iy,
-    short iwidth,
-    short iheight)
+int DIBObj::LoadDIB(void* hInstance, unsigned short resID, short ix, short iy, short iwidth, short iheight)
 {
     if (iwidth != 0 && iheight != 0) {
         x = ix;
@@ -264,14 +217,10 @@ int DIBObj::LoadDIB(
         return 0;
     }
 
-    HRSRC resource_info = FindResourceA(
-        hInstance,
-        MAKEINTRESOURCE(resID),
-        RT_RCDATA);
+    HRSRC resource_info = FindResourceA(hInstance, MAKEINTRESOURCE(resID), RT_RCDATA);
     hbits = LoadResource(hInstance, resource_info);
     if (hbits != 0) {
-        dibBits =
-            static_cast<unsigned char*>(LockResource(hbits));
+        dibBits = static_cast<unsigned char*>(LockResource(hbits));
         if (dibBits != 0) {
             // Take a private copy before releasing the resource. From here on
             // hbits refers to the copy and dibBits points to its pixels.
@@ -296,15 +245,14 @@ int DIBObj::LoadDIB(
 int DIBObj::LoadRes(void* hInstance, short resID)
 {
     HGLOBAL hGlobal;
-    DIBRes *dibRes;
+    DIBRes* dibRes;
 
     // The Win95 program sign-extends resID. Win16 uses an unsigned ID.
     if (!resID)
         return 0;
-    if ((hGlobal = LoadResource(hInstance,
-            FindResource(hInstance, (LPCSTR)(long)resID, MAKEINTRESOURCE(RT_DIBOBJ)))) == 0)
+    if ((hGlobal = LoadResource(hInstance, FindResource(hInstance, (LPCSTR)(long)resID, MAKEINTRESOURCE(RT_DIBOBJ)))) == 0)
         return 0;
-    if ((dibRes = (DIBRes *)LockResource(hGlobal)) == 0)
+    if ((dibRes = (DIBRes*)LockResource(hGlobal)) == 0)
         return 0;
 
     rect.left = x = dibRes->x;
@@ -322,19 +270,7 @@ int DIBObj::LoadRes(void* hInstance, short resID)
 
 // Treat the signed resource ID as a 16-bit unsigned value and forward
 // the rectangle unchanged to the bitmap loader.
-int DIBObj::LoadDIB(
-    void* hInstance,
-    short resID,
-    short ix,
-    short iy,
-    short iwidth,
-    short iheight)
+int DIBObj::LoadDIB(void* hInstance, short resID, short ix, short iy, short iwidth, short iheight)
 {
-    return LoadDIB(
-        hInstance,
-        static_cast<unsigned short>(resID),
-        ix,
-        iy,
-        iwidth,
-        iheight);
+    return LoadDIB(hInstance, static_cast<unsigned short>(resID), ix, iy, iwidth, iheight);
 }

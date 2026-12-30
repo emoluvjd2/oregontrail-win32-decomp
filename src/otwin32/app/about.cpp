@@ -20,10 +20,10 @@ struct AboutDlgInfo {
     DIBObj okDown;
 };
 
-static AnimationObject *buffalo_guy;
-static unsigned char *buf;
-static unsigned char *offscreen;
-static Image *back;
+static AnimationObject* buffalo_guy;
+static unsigned char* buf;
+static unsigned char* offscreen;
+static Image* back;
 static int played_bloop;
 static HGLOBAL hbuf;
 static HGLOBAL hoffscreen;
@@ -57,31 +57,21 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     HGLOBAL hText;
     const char* text;
 
-    switch (iMsg)
-    {
+    switch (iMsg) {
     case MM_MCINOTIFY:
-        if (Main::cdROMversion == 1)
-        {
-            if (wParam != MCI_NOTIFY_SUCCESSFUL)
-            {
+        if (Main::cdROMversion == 1) {
+            if (wParam != MCI_NOTIFY_SUCCESSFUL) {
                 CloseMCI();
-            }
-            else
-            {
-                if (played_bloop == 0)
-                {
+            } else {
+                if (played_bloop == 0) {
                     CloseMCI();
-                    if (Main::soundOn != 0)
-                    {
+                    if (Main::soundOn != 0) {
                         PlayAboutWave(hDlg, "blup.wav");
                     }
                     played_bloop = 1;
-                }
-                else
-                {
+                } else {
                     CloseMCI();
-                    if (Main::musicOn != 0)
-                    {
+                    if (Main::musicOn != 0) {
                         PlayAboutWave(hDlg, "theme.wav");
                     }
                 }
@@ -89,8 +79,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         }
         return TRUE;
 
-    case WM_INITDIALOG:
-    {
+    case WM_INITDIALOG: {
         int dlgXUnit;
         int dlgYUnit;
         HRSRC resource_info;
@@ -129,9 +118,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         centerPt.x = CenterX(parentRect);
         centerPt.y = CenterY(parentRect);
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(hDlg, 0, centerPt.x - Width(dlgRect) / 2,
-                     centerPt.y - Height(dlgRect) / 2, Width(dlgRect),
-                     Height(dlgRect), SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x - Width(dlgRect) / 2, centerPt.y - Height(dlgRect) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         MapDlgControl(hDlg, kCreditText, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, kAboutText, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
@@ -139,33 +126,26 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
         which_credit = 0;
         {
-            hText = LoadResource(
-                Main::hSuppInst, FindResourceA(Main::hSuppInst, (LPCSTR)(0x7533), RT_RCDATA));
+            hText = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, (LPCSTR)(0x7533), RT_RCDATA));
             text = (const char*)LockResource(hText);
             SetWindowTextA(GetDlgItem(hDlg, kAboutText), text);
             FreeResource(hText);
         }
         {
-            hText = LoadResource(
-                Main::hSuppInst,
-                FindResourceA(Main::hSuppInst,
-                              (LPCSTR)(0x5dc0 + which_credit), RT_RCDATA));
+            hText = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, (LPCSTR)(0x5dc0 + which_credit), RT_RCDATA));
             text = (const char*)LockResource(hText);
             SetWindowTextA(GetDlgItem(hDlg, kCreditText), text);
             FreeResource(hText);
         }
-        if (Main::cdROMversion != 0 && Main::musicOn != 0)
-        {
+        if (Main::cdROMversion != 0 && Main::musicOn != 0) {
             PlayAboutWave(hDlg, "theme.wav");
         }
         SetTimer(hDlg, kCreditTimer, 7000, 0);
         SetTimer(hDlg, kAnimationTimer, 200, 0);
 
         dlgInfo = new AboutDlgInfo;
-        if (dlgInfo == 0)
-        {
-            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC,
-                        "AboutDlgProc", 0);
+        if (dlgInfo == 0) {
+            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "AboutDlgProc", 0);
             PostQuitMessage(0);
             return FALSE;
         }
@@ -179,19 +159,16 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
         return FALSE;
 
-    case WM_DESTROY:
-    {
+    case WM_DESTROY: {
         dlgInfo = (AboutDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
-        if (dlgInfo != 0)
-        {
+        if (dlgInfo != 0) {
             delete dlgInfo;
         }
         return TRUE;
     }
 
     case 0x0464:
-        if (Main::cdROMversion != 0)
-        {
+        if (Main::cdROMversion != 0) {
             CloseMCI();
         }
         KillTimer(hDlg, kCreditTimer);
@@ -199,68 +176,51 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return TRUE;
 
     case 0x0466:
-        if (Main::cdROMversion != 0 && Main::musicOn != 0)
-        {
+        if (Main::cdROMversion != 0 && Main::musicOn != 0) {
             PlayAboutWave(hDlg, "theme.wav");
         }
         SetTimer(hDlg, kCreditTimer, 7000, 0);
         SetTimer(hDlg, kAnimationTimer, 200, 0);
         return TRUE;
     case WM_TIMER:
-        if (wParam == kAnimationTimer)
-        {
+        if (wParam == kAnimationTimer) {
             HDC dc;
             int frame;
 
             // ClearOffscreen also computes the union of the old and new frames.
             // The credits use a solid palette color behind the moving sprite.
-            buffalo_guy->ClearOffscreen(
-                back, offscreen);
+            buffalo_guy->ClearOffscreen(back, offscreen);
             memset(offscreen, 0x57, kOffscreenSize);
-            buffalo_guy->CopyObject(
-                buffalo_guy, offscreen,
-                back);
+            buffalo_guy->CopyObject(buffalo_guy, offscreen, back);
             dc = GetDC(hDlg);
             SelectPalette(dc, Main::hPal, 0);
             RealizePalette(dc);
-            buffalo_guy->DrawAnimationObject(
-                dc, back, offscreen);
+            buffalo_guy->DrawAnimationObject(dc, back, offscreen);
             ReleaseDC(hDlg, dc);
 
             buffalo_guy->x += 10;
             frame = buffalo_guy->current_frame;
-            if (frame < 4)
-            {
+            if (frame < 4) {
                 ++frame;
-                if (frame > 3)
-                {
+                if (frame > 3) {
                     frame = 0;
                 }
                 buffalo_guy->SetCurrentFrame((unsigned short)frame);
             }
-            if (buffalo_guy->x > kBuffaloRight)
-            {
+            if (buffalo_guy->x > kBuffaloRight) {
                 buffalo_guy->x = kBuffaloRight;
-                if (random(10) == 0)
-                {
+                if (random(10) == 0) {
                     buffalo_guy->SetCurrentFrame((unsigned short)(8 - random(3)));
                 }
             }
-        }
-        else
-        {
+        } else {
             // The slower timer cycles through 14 consecutive text resources.
             ++which_credit;
-            if (which_credit > 13)
-            {
+            if (which_credit > 13) {
                 which_credit = 0;
             }
             {
-                hText = LoadResource(
-                    Main::hSuppInst,
-                    FindResourceA(Main::hSuppInst,
-                                  (LPCSTR)(0x5dc0 + which_credit),
-                                  RT_RCDATA));
+                hText = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, (LPCSTR)(0x5dc0 + which_credit), RT_RCDATA));
                 text = (const char*)LockResource(hText);
                 SetWindowTextA(GetDlgItem(hDlg, kCreditText), text);
                 FreeResource(hText);
@@ -268,21 +228,18 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         }
         return TRUE;
 
-    case WM_ERASEBKGND:
-    {
+    case WM_ERASEBKGND: {
         HDC hDC = (HDC)wParam;
         RECT rect;
         SelectPalette(hDC, Main::hPal, 0);
         RealizePalette(hDC);
-        if (GetUpdateRect(hDlg, &rect, 0) != 0)
-        {
+        if (GetUpdateRect(hDlg, &rect, 0) != 0) {
             FillRect(hDC, &rect, Main::hBackBrush);
         }
         return TRUE;
     }
 
-    case WM_CTLCOLORDLG:
-    {
+    case WM_CTLCOLORDLG: {
         HDC hDC = (HDC)wParam;
         SelectPalette(hDC, Main::hPal, 0);
         RealizePalette(hDC);
@@ -292,8 +249,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return (long)Main::hBackBrush;
     }
 
-    case WM_CTLCOLORSTATIC:
-    {
+    case WM_CTLCOLORSTATIC: {
         HDC hDC = (HDC)wParam;
         SelectPalette(hDC, Main::hPal, 0);
         RealizePalette(hDC);
@@ -303,8 +259,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return (long)Main::hBackBrush;
     }
 
-    case WM_PAINT:
-    {
+    case WM_PAINT: {
         HDC hDC;
         Main::working = 1;
         hDC = BeginPaint(hDlg, &ps);
@@ -323,36 +278,28 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
         return TRUE;
 
-    case WM_DRAWITEM:
-    {
+    case WM_DRAWITEM: {
         DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
         dlgInfo = (AboutDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, 0);
         RealizePalette(dis->hDC);
-        switch (dis->itemAction)
-        {
+        switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
-            switch (wParam)
-            {
+            switch (wParam) {
             case BTN_OK:
                 dlgInfo->okUp.Display(dis->hDC);
                 break;
             }
             break;
         case ODA_SELECT:
-            if ((dis->itemState & ODS_SELECTED) != 0)
-            {
-                switch (wParam)
-                {
+            if ((dis->itemState & ODS_SELECTED) != 0) {
+                switch (wParam) {
                 case BTN_OK:
                     dlgInfo->okDown.Display(dis->hDC);
                     break;
                 }
-            }
-            else
-            {
-                switch (wParam)
-                {
+            } else {
+                switch (wParam) {
                 case BTN_OK:
                     dlgInfo->okUp.Display(dis->hDC);
                     break;
@@ -364,8 +311,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_COMMAND:
-        switch (LOWORD(wParam))
-        {
+        switch (LOWORD(wParam)) {
         case BTN_OK:
             GlobalUnlock(hoffscreen);
             GlobalFree(hoffscreen);
@@ -374,8 +320,7 @@ BOOL CALLBACK AboutDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             delete buffalo_guy;
             KillTimer(hDlg, kCreditTimer);
             KillTimer(hDlg, kAnimationTimer);
-            if (Main::cdROMversion != 0)
-            {
+            if (Main::cdROMversion != 0) {
                 CloseMCI();
             }
             EndDialog(hDlg, 1);

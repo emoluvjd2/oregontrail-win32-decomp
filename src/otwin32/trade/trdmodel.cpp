@@ -19,11 +19,11 @@ const int firstperson = 1, secondperson = 0;
 
 // The message formatter holds pointers to the two item descriptions.
 // They stay valid until the player accepts or refuses the exchange.
-#define supplyName 900
-#define tradeOffer 1100
-#define noTrade 1101
-#define noRoom 1102
-#define tooManyOxen 1103
+#define supplyName    900
+#define tradeOffer    1100
+#define noTrade       1101
+#define noRoom        1102
+#define tooManyOxen   1103
 #define tradeAccepted 1104
 
 // The party receives userqty of userwant in exchange for traderqty of traderwant.
@@ -63,15 +63,13 @@ int __stdcall SetupTrade(short item, short qty)
     }
 
     available[item] = 0;
-    long CostInCents =
-        CLandmark::landmark->GetCost(item, qty) * ExchangeRate / 100;
+    long CostInCents = CLandmark::landmark->GetCost(item, qty) * ExchangeRate / 100;
     while (!foundatrade && tries < 8) {
         traderwant = static_cast<short>(random(8));
         if (available[traderwant]) {
             ++tries;
             available[traderwant] = 0;
-            traderqty = static_cast<short>(
-                CostInCents / CLandmark::landmark->GetCost(traderwant, 1));
+            traderqty = static_cast<short>(CostInCents / CLandmark::landmark->GetCost(traderwant, 1));
             if (traderqty > 0) {
                 switch (traderwant) {
                 case ox:
@@ -122,10 +120,7 @@ int __stdcall SetupTrade(short item, short qty)
     if (!foundatrade) {
         CUserMessage::usermessage.FillInMessage(noTrade);
     } else {
-        LoadStringA(Main::hInstance,
-            supplyName + traderwant * 2 +
-                (traderqty > 1 ? 1 : 0),
-            itemname, 39);
+        LoadStringA(Main::hInstance, supplyName + traderwant * 2 + (traderqty > 1 ? 1 : 0), itemname, 39);
         wsprintfA(exchangename, "%d %s", traderqty, itemname);
         CUserMessage::usermessage.SetEntity(exchangename);
         CUserMessage::usermessage.FillInMessage(tradeOffer);
@@ -136,8 +131,7 @@ int __stdcall SetupTrade(short item, short qty)
 // Select one of nine portraits for this visit.
 unsigned int __stdcall GetTraderBMP()
 {
-    unsigned int people[9] = {traderjim, miles, biglouie, rebecca, marnie,
-                              celinda, sioux, jacob, alonzo};
+    unsigned int people[9] = { traderjim, miles, biglouie, rebecca, marnie, celinda, sioux, jacob, alonzo };
     return people[random(9)];
 }
 

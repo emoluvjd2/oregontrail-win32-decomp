@@ -5,14 +5,12 @@
 
 static int showingHelp;
 
-int ChooseRations(struct Input *input, struct Dialog **panel,
-                 struct Game *game, void *journal);
+int ChooseRations(struct Input *input, struct Dialog **panel, struct Game *game, void *journal);
 int OpenRations(struct Dialog **panel);
 
 /* The fourth control replaces the choices with a help page. Dismissing
    help returns to the same menu without making a selection. */
-int ChooseRations(struct Input *input, struct Dialog **panel,
-                 struct Game *game, void *journal)
+int ChooseRations(struct Input *input, struct Dialog **panel, struct Game *game, void *journal)
 {
     int done = 0;
     int choice, rations;

@@ -26,8 +26,7 @@ int RaftRiver(struct Game *game);
 int ClearLosses(void);
 int SteerRaft(struct Sprite **items, struct Game *game);
 int MoveCliffs(struct Animation **cliffs);
-int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
-              int *course, struct Game *game, int progress);
+int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay, int *course, struct Game *game, int progress);
 int MoveMarker(struct Sprite **items, int *point, int *progress);
 int CheckCrash(struct Sprite **items, struct Game *game);
 
@@ -171,8 +170,7 @@ int SteerRaft(struct Sprite **items, struct Game *game)
 
     if (items[RAFT]->lastMove + items[RAFT]->moveInterval <= now) {
         grGetMousePos(&x, &y);
-        if (items[RAFT]->x < RIVER_RIGHT - items[RAFT]->width &&
-            items[RAFT]->x + items[RAFT]->width - 1 < x) {
+        if (items[RAFT]->x < RIVER_RIGHT - items[RAFT]->width && items[RAFT]->x + items[RAFT]->width - 1 < x) {
             items[RAFT]->x = items[RAFT]->x + STEER_STEP;
             CheckCrash(items, game);
             items[RAFT]->frame = TURN_RIGHT;
@@ -217,8 +215,7 @@ int RockBlocked(struct Sprite **items, int rock);
 
 /* A rock accelerates and grows as it travels toward the player.
    Each course supplies x at the top and at the bottom of the river. */
-int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
-              int *course, struct Game *game, int progress)
+int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay, int *course, struct Game *game, int progress)
 {
     int i;
     long now, slope, intercept;
@@ -258,8 +255,7 @@ int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
 
                 /* Solve the course line for x. The original multiplies
                    the screen y coordinate in 16-bit arithmetic. */
-                slope = (ROCK_TOP - ROCK_BOTTOM) * PERSPECTIVE /
-                        (last[course[i - 1]] - first[course[i - 1]]);
+                slope = (ROCK_TOP - ROCK_BOTTOM) * PERSPECTIVE / (last[course[i - 1]] - first[course[i - 1]]);
                 intercept = -ROCK_TOP * PERSPECTIVE - first[course[i - 1]] * slope;
                 items[i]->x = (-items[i]->y * PERSPECTIVE - intercept) / slope;
                 if (items[i]->x < 54)
@@ -270,8 +266,7 @@ int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
                 if (CheckCrash(items, game) <= 0) {
                     if (items[i]->y + items[i]->height - 1 > ROCK_BOTTOM) {
                         grDisplayMouse(grHIDE);
-                        gxPutImage(items[i]->background, gxSET, items[i]->oldX,
-                                   items[i]->oldY, 0);
+                        gxPutImage(items[i]->background, gxSET, items[i]->oldX, items[i]->oldY, 0);
                         grDisplayMouse(grSHOW);
                         items[i]->y = ROCK_TOP;
                         items[i]->active = 0;
@@ -282,9 +277,7 @@ int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
                 }
                 items[i]->lastMove = now;
             }
-        } else if (progress < LAST_ROCK_STEP &&
-                   gxElapsedTime(start[i - 1]) > delay[i - 1] &&
-                   !RockBlocked(items, i)) {
+        } else if (progress < LAST_ROCK_STEP && gxElapsedTime(start[i - 1]) > delay[i - 1] && !RockBlocked(items, i)) {
             items[i]->active = 1;
             course[i - 1] = gxGetRandom(COURSES - 1);
             items[i]->x = first[course[i - 1]];
@@ -294,9 +287,7 @@ int MoveRocks(struct Sprite **items, long *delay, long *start, long maxDelay,
 }
 
 /* Allow five pixels between rocks at the top of the river. */
-#define BLOCKED_BY(a, b) \
-    (items[a]->y + items[a]->height - 1 >= items[b]->y - 5 && \
-     items[b]->active == 1)
+#define BLOCKED_BY(a, b) (items[a]->y + items[a]->height - 1 >= items[b]->y - 5 && items[b]->active == 1)
 
 /* Wait until both other rocks have cleared the starting area. */
 int RockBlocked(struct Sprite **items, int rock)
@@ -343,10 +334,8 @@ int MoveMarker(struct Sprite **items, int *point, int *progress)
 int RaftLosses(struct Game *game);
 
 /* Successive strips of the raft get wider away from its bow. */
-#define ROCK_BOTTOM_Y (rockY + rockHeight - 1)
-#define OVERLAP(inset) \
-    (rockX + rockWidth - 1 >= x + (inset) && \
-     x + width - 1 - (inset) >= rockX)
+#define ROCK_BOTTOM_Y  (rockY + rockHeight - 1)
+#define OVERLAP(inset) (rockX + rockWidth - 1 >= x + (inset) && x + width - 1 - (inset) >= rockX)
 
 int CheckCrash(struct Sprite **items, struct Game *game)
 {
@@ -367,12 +356,8 @@ int CheckCrash(struct Sprite **items, struct Game *game)
         rockY = items[i]->y;
         rockWidth = items[i]->width;
         rockHeight = items[i]->height;
-        if (ROCK_BOTTOM_Y >= y + 10 && y + height - 10 >= rockY &&
-            (ROCK_BOTTOM_Y >= y + 20 || OVERLAP(30)) &&
-            (ROCK_BOTTOM_Y >= y + 30 || OVERLAP(20)) &&
-            (ROCK_BOTTOM_Y >= y + 35 || OVERLAP(15)) &&
-            (y + height - 21 <= rockY || OVERLAP(10)) &&
-            y + height - 21 > rockY) {
+        if (ROCK_BOTTOM_Y >= y + 10 && y + height - 10 >= rockY && (ROCK_BOTTOM_Y >= y + 20 || OVERLAP(30)) && (ROCK_BOTTOM_Y >= y + 30 || OVERLAP(20))
+            && (ROCK_BOTTOM_Y >= y + 35 || OVERLAP(15)) && (y + height - 21 <= rockY || OVERLAP(10)) && y + height - 21 > rockY) {
             /* The original uses both heights when deciding which
                side of the raft was hit. */
             if (rockX + rockHeight / 2 < x + height / 2)
@@ -380,10 +365,8 @@ int CheckCrash(struct Sprite **items, struct Game *game)
             else
                 items[RAFT]->frame = CRASH_RIGHT;
             grDisplayMouse(grHIDE);
-            gxPutImage(items[i]->background, gxSET, items[i]->oldX,
-                       items[i]->oldY, 0);
-            gxPutImage(items[RAFT]->background, gxSET, items[RAFT]->oldX,
-                       items[RAFT]->oldY, 0);
+            gxPutImage(items[i]->background, gxSET, items[i]->oldX, items[i]->oldY, 0);
+            gxPutImage(items[RAFT]->background, gxSET, items[RAFT]->oldX, items[RAFT]->oldY, 0);
             DrawSprites(items, i, SPRITES);
             DrawSprites(items, RAFT, SPRITES);
             cycle = gxGetTime();
@@ -417,12 +400,9 @@ int CheckCrash(struct Sprite **items, struct Game *game)
 
             if (game->condition[0] != DEAD) {
                 grDisplayMouse(grHIDE);
-                gxPutImage(items[i]->background, gxSET, items[i]->oldX,
-                           items[i]->oldY, 0);
-                gxPutImage(items[RAFT]->background, gxSET, items[RAFT]->oldX,
-                           items[RAFT]->oldY, 0);
-                gxGetImage(items[i]->background, 0, 0, items[i]->width - 1,
-                           items[i]->height - 1, 0);
+                gxPutImage(items[i]->background, gxSET, items[i]->oldX, items[i]->oldY, 0);
+                gxPutImage(items[RAFT]->background, gxSET, items[RAFT]->oldX, items[RAFT]->oldY, 0);
+                gxGetImage(items[i]->background, 0, 0, items[i]->width - 1, items[i]->height - 1, 0);
                 grDisplayMouse(grSHOW);
                 items[i]->oldX = 0;
                 items[i]->oldY = 0;

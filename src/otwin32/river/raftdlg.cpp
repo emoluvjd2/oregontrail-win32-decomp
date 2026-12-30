@@ -20,24 +20,13 @@ void InitRaftDlg(HWND hDlg)
     GetDialogBaseUnits();
     frame_left = parentRect.left + 10;
     frame_top = parentRect.top + 10;
-    SetWindowPos(
-        hDlg,
-        0,
-        frame_left,
-        frame_top,
-        (parentRect.right - parentRect.left) - 20,
-        (parentRect.bottom - parentRect.top) - 20,
-        SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, frame_left, frame_top, (parentRect.right - parentRect.left) - 20, (parentRect.bottom - parentRect.top) - 20, SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
     rafting = new Rafting;
 
     if (rafting == 0) {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_RAFT_ALLOC,
-            "InitRaftDlg",
-            0);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_RAFT_ALLOC, "InitRaftDlg", 0);
         PostQuitMessage(0);
     } else {
         rafting->start_animation = 0;

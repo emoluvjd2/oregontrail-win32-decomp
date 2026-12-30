@@ -21,7 +21,7 @@ typedef struct {
     Boolean hasColorQuickDraw;
     Boolean color;
     Rect bounds;
-    GrafPtr world;     /* Reserved here. Later editions use a GWorld. */
+    GrafPtr world; /* Reserved here. Later editions use a GWorld. */
     GrafPort port;
     GDHandle device;
     short depth;
@@ -51,7 +51,7 @@ typedef struct {
 typedef struct {
     unsigned char size, opcode;
     unsigned short count;
-    short unknown;     /* The loop handler reads count and target around this word. */
+    short unknown; /* The loop handler reads count and target around this word. */
     unsigned short target;
 } ScriptLoop;
 
@@ -72,10 +72,22 @@ typedef struct {
 /* Scpt opcodes. The loop count and target follow the command header.
    A custom instruction hands control back to the caller. */
 enum {
-    scriptSkip, scriptWait, scriptMoveBy, scriptMoveTo, scriptFrame,
-    scriptNext, scriptPrevious, scriptRepeat, scriptHide, scriptShow,
-    scriptSignal, scriptWaitSignal, scriptTransfer, scriptNotify,
-    scriptCustom = 254, scriptEnd
+    scriptSkip,
+    scriptWait,
+    scriptMoveBy,
+    scriptMoveTo,
+    scriptFrame,
+    scriptNext,
+    scriptPrevious,
+    scriptRepeat,
+    scriptHide,
+    scriptShow,
+    scriptSignal,
+    scriptWaitSignal,
+    scriptTransfer,
+    scriptNotify,
+    scriptCustom = 254,
+    scriptEnd
 };
 
 enum { maskedTransfer = -1, scriptFailure = -5000 };
@@ -85,8 +97,8 @@ enum { displayWarnings = 2049, missingExtensions = 1, unsupportedDepth = 2 };
 enum { paletteExtensionTrap = 0xab03, unimplementedTrap = 0xa89f };
 
 /* TextEdit and ParamText globals in low memory (SysEqu.h and ToolEqu.a). */
-#define ScrapLength() ((long) *(unsigned short *)0x0ab0)
-#define ScrapText() (*(Handle *)0x0ab4)
+#define ScrapLength()    ((long)*(unsigned short *)0x0ab0)
+#define ScrapText()      (*(Handle *)0x0ab4)
 #define DialogParameters ((Handle *)0x0aa0)
 
 SysEnvRec systemInfo;
@@ -145,8 +157,7 @@ void CautionMessage(Str255 text);
 void SaveGameColors(void);
 unsigned long CustomControl(ItemHandle item, ItemEvent *event);
 pascal void ClearBackground(Rect *clip);
-pascal void TransferBits(BitMap *source, BitMap *target, Rect *from, Rect *to,
-                         short mode, RgnHandle mask);
+pascal void TransferBits(BitMap *source, BitMap *target, Rect *from, Rect *to, short mode, RgnHandle mask);
 Ptr UnpackImage(Ptr source, Ptr pixels);
 
 /* Local routines called before their definitions. */
@@ -160,8 +171,7 @@ void SetSpriteBounds(SpriteState *sprite);
 void ShiftSprite(SpriteState *sprite, short ticks, short dx, short dy);
 void SetSpriteFrame(SpriteState *sprite, short frame);
 void Scriptor(Animator *animator, SpriteState *sprite);
-void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
-                 Boolean drawCurrent);
+void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area, Boolean drawCurrent);
 void EncloseRects(const Rect *a, const Rect *b, Rect *result);
 void SetGamePalette(WindowPtr window, Boolean replace);
 void ChooseDisplay(Rect *area, GDHandle *device, short *depth);
@@ -217,8 +227,7 @@ short ReducePixels(unsigned char *source, short height, short stride);
 
 /* Preserve the list when changing depth or moving between displays.
    Only a new animator starts with no sprites. */
-void InitAnimator(Animator *animator, const Rect *bounds, short purgeable,
-                  short depth, GDHandle device)
+void InitAnimator(Animator *animator, const Rect *bounds, short purgeable, short depth, GDHandle device)
 {
     SysEnvRec info;
 
@@ -285,8 +294,7 @@ void StepAnimator(Animator *animator, const Rect *area, Boolean advance, Boolean
                     if (sprite->previous.visible) {
                         if (sprite->current.visible) {
                             /* Cover both positions in one repaint. */
-                            EncloseRects(&sprite->previous.destination,
-                                         &sprite->current.destination, &bounds);
+                            EncloseRects(&sprite->previous.destination, &sprite->current.destination, &bounds);
                             DrawSprites(animator, sprite, &bounds, true);
                         } else
                             DrawSprites(animator, sprite, &sprite->previous.destination, false);
@@ -509,9 +517,7 @@ void DisposeSprite(Animator *animator, SpriteState *sprite)
 /* A Scpt resource starts with a short count. Each script's long
    length includes the length field itself. Copy only the payload so
    the resource can be unlocked while the sprite is active. */
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode)
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode)
 {
     SpriteState *sprite;
     Handle resource;
@@ -549,8 +555,7 @@ SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
     return sprite;
 }
 
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *))
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *))
 {
     sprite->frameProc = frameProc;
     sprite->firstFrame = first;
@@ -629,8 +634,7 @@ void MakeMask(SpriteFrame *frame, SpriteFrame *mask)
                 bounds.right = (bounds.right + 15) & ~15;
                 white.green = white.blue = white.red = 65535;
                 HLock((Handle)map);
-                CalcCMask((BitMap *)*map, (BitMap *)mask, &bounds, &bounds,
-                          &white, MonochromeIndex, 0);
+                CalcCMask((BitMap *)*map, (BitMap *)mask, &bounds, &bounds, &white, MonochromeIndex, 0);
                 HUnlock((Handle)map);
             }
         } else {
@@ -639,8 +643,7 @@ void MakeMask(SpriteFrame *frame, SpriteFrame *mask)
             if (mask->pixels.data) {
                 mask->format = frame->format;
                 mask->bounds = frame->bounds;
-                CalcMask(frame->pixels.data, mask->pixels.data, frame->format,
-                         mask->format, height, frame->format / 2);
+                CalcMask(frame->pixels.data, mask->pixels.data, frame->format, mask->format, height, frame->format / 2);
             }
         }
     }
@@ -663,8 +666,7 @@ void ShiftSprite(SpriteState *sprite, short ticks, short dx, short dy)
         sprite->current.position.v += dy;
         sprite->current.destination.top += dy;
         sprite->current.destination.bottom += dy;
-        if (sprite->current.position.h != sprite->previous.position.h ||
-            sprite->current.position.v != sprite->previous.position.v)
+        if (sprite->current.position.h != sprite->previous.position.h || sprite->current.position.v != sprite->previous.position.v)
             sprite->changed = 1;
     }
 }
@@ -687,8 +689,7 @@ void MoveSprite(SpriteState *sprite)
     sprite->current.destination.top += delta;
     sprite->current.destination.bottom += delta;
 
-    if (sprite->current.position.h != sprite->previous.position.h ||
-        sprite->current.position.v != sprite->previous.position.v)
+    if (sprite->current.position.h != sprite->previous.position.h || sprite->current.position.v != sprite->previous.position.v)
         sprite->changed = 1;
 }
 
@@ -766,8 +767,8 @@ void Scriptor(Animator *animator, SpriteState *sprite)
             }
             proceed = false;
             break;
-        case scriptMoveBy:     /* relative movement */
-        case scriptMoveTo:     /* absolute destination */
+        case scriptMoveBy: /* relative movement */
+        case scriptMoveTo: /* absolute destination */
             proceed = false;
             if (first) {
                 ScriptMove *move = (ScriptMove *)command;
@@ -781,8 +782,7 @@ void Scriptor(Animator *animator, SpriteState *sprite)
                 if (move->opcode == scriptMoveBy)
                     ShiftSprite(sprite, move->ticks, move->x, move->y);
                 else
-                    ShiftSprite(sprite, move->ticks, move->x - sprite->current.position.h,
-                                move->y - sprite->current.position.v);
+                    ShiftSprite(sprite, move->ticks, move->x - sprite->current.position.h, move->y - sprite->current.position.v);
                 if (move->ticks)
                     MoveSprite(sprite);
             } else
@@ -869,29 +869,21 @@ void Scriptor(Animator *animator, SpriteState *sprite)
                 if (pose.image.format < 0) { \
                     map = pose.image.pixels.map; \
                     HLock((Handle)map); \
-                    CopyMask((BitMap *)*map, (BitMap *)&pose.mask, \
-                             &animator->port.portBits, &pose.source, \
-                             &pose.mask.bounds, &pose.destination); \
+                    CopyMask((BitMap *)*map, (BitMap *)&pose.mask, &animator->port.portBits, &pose.source, &pose.mask.bounds, &pose.destination); \
                     HUnlock((Handle)map); \
                 } else \
-                    CopyMask((BitMap *)&pose.image, (BitMap *)&pose.mask, \
-                             &animator->port.portBits, &pose.source, \
-                             &pose.mask.bounds, &pose.destination); \
+                    CopyMask((BitMap *)&pose.image, (BitMap *)&pose.mask, &animator->port.portBits, &pose.source, &pose.mask.bounds, &pose.destination); \
             } else { \
-                TransferBits((BitMap *)&pose.mask, &animator->port.portBits, \
-                             &pose.mask.bounds, &pose.destination, srcBic, 0); \
-                TransferBits((BitMap *)&pose.image, &animator->port.portBits, \
-                             &pose.source, &pose.destination, srcXor, 0); \
+                TransferBits((BitMap *)&pose.mask, &animator->port.portBits, &pose.mask.bounds, &pose.destination, srcBic, 0); \
+                TransferBits((BitMap *)&pose.image, &animator->port.portBits, &pose.source, &pose.destination, srcXor, 0); \
             } \
         } else \
-            TransferBits((BitMap *)&pose.image, &animator->port.portBits, \
-                         &pose.source, &pose.destination, pose.transferMode, 0); \
+            TransferBits((BitMap *)&pose.image, &animator->port.portBits, &pose.source, &pose.destination, pose.transferMode, 0); \
     }
 
 /* Repaint just the changed rectangle. Walking from the tail, draw
    previous poses up to the changed sprite and current poses after it. */
-void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
-                 Boolean drawCurrent)
+void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area, Boolean drawCurrent)
 {
     PixMapHandle map;
     RGBColor background, foreground;
@@ -973,8 +965,7 @@ void EncloseRects(const Rect *a, const Rect *b, Rect *result)
 /* The animator counts contact at a shared edge or corner. */
 Boolean RectsTouch(const Rect *a, const Rect *b)
 {
-    if (a->left <= b->right && b->left <= a->right &&
-        a->top <= b->bottom && b->top <= a->bottom)
+    if (a->left <= b->right && b->left <= a->right && a->top <= b->bottom && b->top <= a->bottom)
         return true;
     return false;
 }
@@ -994,8 +985,7 @@ void PrepareDisplay(void)
     imageBuffer = 0;
     imageBuffer = NewHandle(imageBufferSize);
     if (displayHasColorQD) {
-        hasPaletteExtensions = NGetTrapAddress(paletteExtensionTrap, ToolTrap) !=
-                               NGetTrapAddress(unimplementedTrap, ToolTrap);
+        hasPaletteExtensions = NGetTrapAddress(paletteExtensionTrap, ToolTrap) != NGetTrapAddress(unimplementedTrap, ToolTrap);
         if (hasPaletteExtensions)
             secondBuffer = NewHandle(imageBufferSize);
         else
@@ -1020,8 +1010,7 @@ void InitializeDisplay(GrafPtr window, Boolean color, Boolean center)
     short top;
 
     ChooseDisplay(0, &displayDevice, &displayDepth);
-    if (preferColor && displayHasColorQD && !hasPaletteExtensions &&
-            displayDepth > 1) {
+    if (preferColor && displayHasColorQD && !hasPaletteExtensions && displayDepth > 1) {
         GetIndString(text, displayWarnings, missingExtensions);
         CautionMessage(text);
         preferColor = false;
@@ -1046,8 +1035,7 @@ void InitializeDisplay(GrafPtr window, Boolean color, Boolean center)
         top = (screen.bottom + screen.top - window->portRect.bottom + window->portRect.top) / 2;
         if (top > 20)
             top += 9;
-        MoveWindow(window, (screen.right + screen.left - window->portRect.right +
-                            window->portRect.left) / 2, top, false);
+        MoveWindow(window, (screen.right + screen.left - window->portRect.right + window->portRect.left) / 2, top, false);
     }
     ShowWindow(window);
     InvalRect(&(**displayDevice).gdRect);
@@ -1295,8 +1283,7 @@ void ChooseDisplay(Rect *area, GDHandle *device, short *depth)
         do {
             if (!area || SectRect(area, &(**current).gdRect, &overlap) != false) {
                 candidate = (**(**current).gdPMap).pixelSize;
-                if ((candidate != 2 && candidate > bits) ||
-                    (candidate == 1 && bits == 2)) {
+                if ((candidate != 2 && candidate > bits) || (candidate == 1 && bits == 2)) {
                     bits = candidate;
                     choice = current;
                 }
@@ -2092,8 +2079,7 @@ Rect GetItemBounds(ItemHandle item, unsigned short index)
 /* A zero mode installs the same bindings at both levels. A mode of
    -1 opens a nested dialog. Other modes edit only the active set.
    A -1 argument in any individual field leaves that field alone. */
-void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem,
-                   short restrictEntry, short digits, short fields, short mode)
+void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem, short restrictEntry, short digits, short fields, short mode)
 {
     if (mode == 0) {
         ClearDialogKeys();
@@ -2316,8 +2302,7 @@ void CloseChildren(ItemHandle item)
 /* Display requires overlap on both axes. Touching edges alone do not count. */
 Boolean RectsOverlap(const Rect *a, const Rect *b)
 {
-    if (a->left < b->right && b->left < a->right &&
-        a->top < b->bottom && b->top < a->bottom)
+    if (a->left < b->right && b->left < a->right && a->top < b->bottom && b->top < a->bottom)
         return true;
     return false;
 }
@@ -2546,9 +2531,7 @@ unsigned long PanelItem(ItemHandle item, ItemEvent *event)
            still be keeping the same child inactive. */
         under = (**(**item).parent).child;
         while (under) {
-            if (under != item && (**under).suspendCount &&
-                (((**item).kind >> 8) & 255) > (((**under).kind >> 8) & 255) &&
-                RectsOverlap(&(**item).bounds, &(**under).bounds)) {
+            if (under != item && (**under).suspendCount && (((**item).kind >> 8) & 255) > (((**under).kind >> 8) & 255) && RectsOverlap(&(**item).bounds, &(**under).bounds)) {
                 ResumeItem(under);
                 if (((**under).kind & 255) != ((**item).kind & 255) && !(**under).suspendCount) {
                     bounds = (**under).bounds;
@@ -2600,9 +2583,7 @@ unsigned long ControlItem(ItemHandle item, ItemEvent *event)
                 MoveControl(control, bounds.left, bounds.top);
                 SizeControl(control, bounds.right - bounds.left, bounds.bottom - bounds.top);
             } else
-                control = NewControl(qd.thePort, &(**item).bounds,
-                                     (StringPtr)event->detail.message, true,
-                                     0, 0, 1, (**item).kind & 3, 0);
+                control = NewControl(qd.thePort, &(**item).bounds, (StringPtr)event->detail.message, true, 0, 0, 1, (**item).kind & 3, 0);
             (**item).data = (Handle)control;
             HUnlock((Handle)item);
             UseItemStyle(0, &saved);
@@ -2694,8 +2675,7 @@ unsigned long EditItem(ItemHandle item, ItemEvent *event)
             HLock((Handle)item);
             /* Store just the characters. The handle size supplies the length
                when the inactive field is drawn with TextBox. */
-            PtrToHand((Ptr)event->detail.message + 1, &text,
-                      *(Ptr)event->detail.message & 255);
+            PtrToHand((Ptr)event->detail.message + 1, &text, *(Ptr)event->detail.message & 255);
             (**item).data = text;
             HUnlock((Handle)item);
         }
@@ -2905,8 +2885,7 @@ unsigned long WagonList(ItemHandle item, ItemEvent *event)
             view.right -= 15;
             InsetRect(&view, 1, 1);
             size.h = view.right - view.left;
-            list = LNew(&view, &cells, size, event->detail.where.v, qd.thePort,
-                        false, false, false, true);
+            list = LNew(&view, &cells, size, event->detail.where.v, qd.thePort, false, false, false, true);
             (**item).data = (Handle)list;
             (**list).selFlags = event->detail.where.h;
             first.v = first.h = 0;
@@ -3069,8 +3048,7 @@ unsigned long LabelItem(ItemHandle item, ItemEvent *event)
     case openItem:
         if (!(**item).data) {
             HLock((Handle)item);
-            PtrToHand((Ptr)event->detail.message + 1, &text,
-                      *(Ptr)event->detail.message & 255);
+            PtrToHand((Ptr)event->detail.message + 1, &text, *(Ptr)event->detail.message & 255);
             ReplaceParameters(text);
             (**item).data = text;
             HUnlock((Handle)item);
@@ -3343,8 +3321,7 @@ void SetItemAction(ItemHandle item, short index, ItemAction action)
         (**item).action = action;
 }
 
-void SetItemPicture(ItemHandle item, short index, short monoID, short colorID,
-                    short frame, short depth, Boolean now)
+void SetItemPicture(ItemHandle item, short index, short monoID, short colorID, short frame, short depth, Boolean now)
 {
     ImageListHandle images;
     Rect area;
@@ -3626,10 +3603,8 @@ void ReflectRows(unsigned char *pixels, long stride, long height, long depth, lo
     if (depth == 1 && !(reverseBits[1] | reverseBits[2])) {
         for (i = 0; i < 256; ++i) {
             value = i;
-            reverseBits[i] = ((value & 1) << 7) | ((value & 2) << 5) |
-                             ((value & 4) << 3) | ((value & 8) << 1) |
-                             ((value & 16) >> 1) | ((value & 32) >> 3) |
-                             ((value & 64) >> 5) | ((value & 128) >> 7);
+            reverseBits[i] = ((value & 1) << 7) | ((value & 2) << 5) | ((value & 4) << 3) | ((value & 8) << 1) | ((value & 16) >> 1) | ((value & 32) >> 3) | ((value & 64) >> 5)
+                | ((value & 128) >> 7);
         }
     }
 

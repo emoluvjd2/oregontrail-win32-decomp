@@ -73,8 +73,7 @@ void VisitStore(void)
     Boolean available;
 
     stop = displayGame->landmark + 1;
-    if (displayGame->milesLeft != 0 || (stop != 0 && stop != 3 && stop != 5
-        && stop != 8 && stop != 11 && stop != 13 && stop != 15))
+    if (displayGame->milesLeft != 0 || (stop != 0 && stop != 3 && stop != 5 && stop != 8 && stop != 11 && stop != 13 && stop != 15))
         available = false;
     else
         available = true;
@@ -214,10 +213,8 @@ pascal Boolean ExcludeFile(ParmBlkPtr file)
 {
     Boolean matches;
 
-    matches = (file->fileParam.ioFlFndrInfo.fdType == 'WWDC' &&
-               file->fileParam.ioFlFndrInfo.fdCreator == 'WWST') ||
-              (file->fileParam.ioFlFndrInfo.fdType == 'ORDC' &&
-               file->fileParam.ioFlFndrInfo.fdCreator == 'ORGN');
+    matches = (file->fileParam.ioFlFndrInfo.fdType == 'WWDC' && file->fileParam.ioFlFndrInfo.fdCreator == 'WWST')
+        || (file->fileParam.ioFlFndrInfo.fdType == 'ORDC' && file->fileParam.ioFlFndrInfo.fdCreator == 'ORGN');
     return !matches;
 }
 
@@ -268,8 +265,7 @@ short OpenGameFile(void)
 
     attempts = maximumAttempts;
     while (attempts > 0) {
-        error = HOpen(journeyFile.vRefNum, journeyFile.parID, journeyFile.name,
-                      fsRdWrPerm, &gameFile);
+        error = HOpen(journeyFile.vRefNum, journeyFile.parID, journeyFile.name, fsRdWrPerm, &gameFile);
         if (!error)
             attempts = 0;
         else {
@@ -441,8 +437,7 @@ void GetFileLocation(SFReply *oldReply, StandardFileReply *reply)
     reply->sfGood = oldReply->good;
     reply->sfReplacing = oldReply->copy;
     reply->sfType = oldReply->fType;
-    error = GetWDInfo(oldReply->vRefNum, &reply->sfFile.vRefNum,
-                      &reply->sfFile.parID, &process);
+    error = GetWDInfo(oldReply->vRefNum, &reply->sfFile.vRefNum, &reply->sfFile.parID, &process);
     BlockMove((Ptr)oldReply->fName, (Ptr)reply->sfFile.name, oldReply->fName[0] + 1);
     reply->sfScript = -1;
     reply->sfFlags = 0;
@@ -761,24 +756,19 @@ void InstallAppleEvents(void)
 {
     OSErr error;
 
-    error = AEInstallEventHandler(kCoreEventClass, kAEOpenApplication,
-                                  (EventHandlerProcPtr)HandleOpenApplication, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEOpenApplication, (EventHandlerProcPtr)HandleOpenApplication, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments,
-                                  (EventHandlerProcPtr)HandleOpenDocuments, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments, (EventHandlerProcPtr)HandleOpenDocuments, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments,
-                                  (EventHandlerProcPtr)HandlePrintDocuments, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments, (EventHandlerProcPtr)HandlePrintDocuments, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEQuitApplication,
-                                  (EventHandlerProcPtr)HandleQuitApplication, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEQuitApplication, (EventHandlerProcPtr)HandleQuitApplication, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallCoercionHandler(typeAlias, typeFSS, (ProcPtr)AliasToFile,
-                                      0, true, false);
+    error = AEInstallCoercionHandler(typeAlias, typeFSS, (ProcPtr)AliasToFile, 0, true, false);
     if (error != noErr)
         CheckAppleError(error);
 }
@@ -818,8 +808,7 @@ OSErr CheckRequiredParameters(AppleEvent event)
     DescType type;
     Size size;
 
-    result = AEGetAttributePtr(&event, keyMissedKeywordAttr, typeWildCard,
-                               &type, 0, 0, &size);
+    result = AEGetAttributePtr(&event, keyMissedKeywordAttr, typeWildCard, &type, 0, 0, &size);
     if (result == errAEDescNotFound)
         return noErr;
     if (!result)
@@ -865,8 +854,7 @@ pascal OSErr HandleOpenDocuments(AppleEvent request, AppleEvent response, long r
         error = AECountItems(&documents, &count);
         i = 1;
         while (i <= count) {
-            error = AEGetNthPtr(&documents, i, typeFSS, &keyword, &type,
-                                (Ptr)&file, sizeof file, &size);
+            error = AEGetNthPtr(&documents, i, typeFSS, &keyword, &type, (Ptr)&file, sizeof file, &size);
             if (error != noErr)
                 CheckAppleError(error);
             error = HGetFInfo(file.vRefNum, file.parID, file.name, &info);
@@ -941,10 +929,8 @@ unsigned char sender;
 ItemStyle welcomeStyle;
 
 void BeginRafting(void);
-void SendPartyEvent(unsigned char recipient, unsigned char kind,
-                    unsigned char detail, unsigned char first);
-long SendMessage(unsigned char kind, unsigned char recipient, void *data,
-                 short length, Boolean flag);
+void SendPartyEvent(unsigned char recipient, unsigned char kind, unsigned char detail, unsigned char first);
+long SendMessage(unsigned char kind, unsigned char recipient, void *data, short length, Boolean flag);
 
 Boolean raftReported;
 

@@ -8,12 +8,12 @@
 #include <windows.h>
 #include "../app/gendlg.h"
 
-#define kSteady 4062
-#define kStrenuous 4063
-#define kGrueling 4064
-#define kSteadyLabel 4707
+#define kSteady         4062
+#define kStrenuous      4063
+#define kGrueling       4064
+#define kSteadyLabel    4707
 #define kStrenuousLabel 4709
-#define kGruelingLabel 4711
+#define kGruelingLabel  4711
 
 // Show the three travel paces and return the selected index through
 // the caller's pointer. Cancel returns -1 so the current pace is preserved.
@@ -23,7 +23,7 @@
 // The dialog owns the button images. The caller owns *which, where
 // the three paces return 0 through 2 and Cancel returns -1.
 struct PaceDlgInfo {
-    int *which;
+    int* which;
     DIBObj steadyUpDIB;
     DIBObj steadyDownDIB;
     DIBObj strenuousUpDIB;
@@ -34,12 +34,12 @@ struct PaceDlgInfo {
     DIBObj cancelDown;
 };
 
-#define kSteadyUpDIB 4130
-#define kSteadyDownDIB 4131
-#define kStrenuousUpDIB 4133
+#define kSteadyUpDIB      4130
+#define kSteadyDownDIB    4131
+#define kStrenuousUpDIB   4133
 #define kStrenuousDownDIB 4134
-#define kGruelingUpDIB 4136
-#define kGruelingDownDIB 4137
+#define kGruelingUpDIB    4136
+#define kGruelingDownDIB  4137
 
 static inline void SetBusyCursor(int busy)
 {
@@ -72,12 +72,10 @@ BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
             centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
             centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
             ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                         centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                         dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+            SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+                dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         } else {
-            SetWindowPos(hDlg, NULL, newRect.left, newRect.top,
-                         dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+            SetWindowPos(hDlg, NULL, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         }
 
         for (i = kSteadyUpDIB; i <= kGruelingLabel; ++i)
@@ -87,9 +85,7 @@ BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         dlgInfo = new PaceDlgInfo;
         if (!dlgInfo) {
             // Both dialogs reuse the Trail Divides caption on allocation failure.
-            MessageBox(GetParent(hDlg),
-                        OT_TEXT_LOCAL_ALLOC_PERIOD,
-                        "Trail Divides", MB_OK);
+            MessageBox(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC_PERIOD, "Trail Divides", MB_OK);
             PostQuitMessage(0);
             // The original falls through to the initialization below.
         }
@@ -102,7 +98,7 @@ BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         dlgInfo->gruelingDownDIB.LoadRes(Main::hInstance, kGruelingDownDIB);
         dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
         dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
-        dlgInfo->which = (int *)lParam;
+        dlgInfo->which = (int*)lParam;
         SetWindowLong(hDlg, DWL_USER, (LONG)dlgInfo);
         for (i = kSteady; i <= kGrueling; ++i)
             ResizeControl(hDlg, i, dlgInfo->steadyUpDIB.width, dlgInfo->steadyUpDIB.height);
@@ -119,8 +115,7 @@ BOOL CALLBACK ChangePaceDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         return TRUE;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working, (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_ERASEBKGND:
         hDC = (HDC)wParam;

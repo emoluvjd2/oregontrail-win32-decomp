@@ -49,27 +49,15 @@ void MainWindow::CreateMainWindow()
     }
 
     wndWidth = frameWidth * 2 + 640;
-    wndHeight = GetSystemMetrics(SM_CYMENU) + GetSystemMetrics(SM_CYCAPTION) +
-        frameHeight * 2 + 440;
+    wndHeight = GetSystemMetrics(SM_CYMENU) + GetSystemMetrics(SM_CYCAPTION) + frameHeight * 2 + 440;
     rect.left = 0;
     rect.top = 0;
     rect.right = wndWidth;
     rect.bottom = wndHeight;
     GetLastDlgLoc("Oregon Trail Window", &rect);
 
-    hWnd = CreateWindowExA(
-        0,
-        szClassName,
-        "The Oregon Trail",
-        WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX,
-        rect.left,
-        rect.top,
-        wndWidth,
-        wndHeight,
-        0,
-        0,
-        static_cast<HINSTANCE>(Main::hInstance),
-        this);
+    hWnd = CreateWindowExA(0, szClassName, "The Oregon Trail", WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX, rect.left, rect.top, wndWidth, wndHeight, 0, 0,
+        static_cast<HINSTANCE>(Main::hInstance), this);
     if (hWnd == 0) {
         FatalAppExitA(0, OT_TEXT_MAIN_WINDOW);
     }

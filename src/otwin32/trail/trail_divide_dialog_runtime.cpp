@@ -16,16 +16,10 @@ struct RouteDlgInfo {
     DIBObj route2DownDIB;
 };
 
-static char tollMessage[] =
-    OT_TEXT_TOLL_COST;
+static char tollMessage[] = OT_TEXT_TOLL_COST;
 static char kTooExpensive[] = "Too Expensive";
 
-enum {
-    kPrimaryRoute = 0x1132,
-    kAlternateRoute = 0x1135,
-    kFirstControl = 0x1130,
-    kLastControl = 0x1136
-};
+enum { kPrimaryRoute = 0x1132, kAlternateRoute = 0x1135, kFirstControl = 0x1130, kLastControl = 0x1136 };
 
 // TRVDLG.CPP (Win16 21:0000).
 // The caller passes the fork number in *which to select the artwork.
@@ -137,19 +131,11 @@ LRESULT CALLBACK ChooseRouteDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM 
 
         GetWindowRect(hDlg, &dlgRect);
         GetClientRect(GetParent(hDlg), &parentRect);
-        centerPt.x = parentRect.left +
-            (parentRect.right - parentRect.left) / 2;
-        centerPt.y = parentRect.top +
-            (parentRect.bottom - parentRect.top) / 2;
+        centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         dlgInfo = new RouteDlgInfo;
         if (dlgInfo == 0) {
@@ -178,16 +164,8 @@ LRESULT CALLBACK ChooseRouteDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM 
         }
 
         SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
-        ResizeControl(
-            hDlg,
-            kPrimaryRoute,
-            dlgInfo->route1UpDIB.width,
-            dlgInfo->route1UpDIB.height);
-        ResizeControl(
-            hDlg,
-            kAlternateRoute,
-            dlgInfo->route2UpDIB.width,
-            dlgInfo->route2UpDIB.height);
+        ResizeControl(hDlg, kPrimaryRoute, dlgInfo->route1UpDIB.width, dlgInfo->route1UpDIB.height);
+        ResizeControl(hDlg, kAlternateRoute, dlgInfo->route2UpDIB.width, dlgInfo->route2UpDIB.height);
         return FALSE;
     }
 

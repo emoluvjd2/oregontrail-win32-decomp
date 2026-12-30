@@ -27,14 +27,8 @@ BOOL CALLBACK SimSpeedDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
         centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         // A value between presets selects the lower speed. Values below
         // the first threshold all select 2.
@@ -64,11 +58,7 @@ BOOL CALLBACK SimSpeedDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
             // second character of numStr holds the terminator.
             Main::simSpeed = curSimSpeed;
             itoa(curSimSpeed, numStr, 10);
-            WritePrivateProfileStringA(
-                "Game Configuration",
-                "simulation speed",
-                numStr,
-                Main::iniFileName);
+            WritePrivateProfileStringA("Game Configuration", "simulation speed", numStr, Main::iniFileName);
             EndDialog(hDlg, curSimSpeed);
             return 1;
 
@@ -107,14 +97,8 @@ BOOL CALLBACK HuntTimeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
         centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         // Round down to an offered limit, with 20 seconds as the minimum.
         // Opening the dialog alone leaves a custom value intact.
@@ -151,11 +135,7 @@ BOOL CALLBACK HuntTimeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
 
             Main::huntTime = curHuntTime;
             itoa(curHuntTime, numStr, 10);
-            WritePrivateProfileStringA(
-                "Game Configuration",
-                "hunt time",
-                numStr,
-                Main::iniFileName);
+            WritePrivateProfileStringA("Game Configuration", "hunt time", numStr, Main::iniFileName);
             EndDialog(hDlg, curHuntTime);
             return 1;
 

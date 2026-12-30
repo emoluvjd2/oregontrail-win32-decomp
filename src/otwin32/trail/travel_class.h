@@ -112,22 +112,42 @@ public:
     void UpdateStopDisplay(int keepLabel);
 
     // Shared by the travel dialog and its owner-drawn controls.
-    static TravelClass *traveling;
+    static TravelClass* traveling;
     static int atLandmark;
 };
 
 enum TravelField {
-    ID_DATE = 4201, ID_DESTINATION = 4204, ID_MILES_TO_GO = 4205,
-    ID_MILES_TRAVELED = 4207, ID_FOOD = 4209, ID_HEALTH = 4211,
-    ID_RATIONS = 4213, ID_PACE = 4215, ID_WEIGHT = 4217, ID_WAGON_STATE = 4219,
+    ID_DATE = 4201,
+    ID_DESTINATION = 4204,
+    ID_MILES_TO_GO = 4205,
+    ID_MILES_TRAVELED = 4207,
+    ID_FOOD = 4209,
+    ID_HEALTH = 4211,
+    ID_RATIONS = 4213,
+    ID_PACE = 4215,
+    ID_WEIGHT = 4217,
+    ID_WAGON_STATE = 4219,
     ID_JOURNAL = 4350
 };
 
 // The pace and ration choices occupy consecutive runs of control IDs.
 enum TravelButton {
-    ID_CONTINUE = 4050, ID_TIMEOUT, ID_DROP, ID_GUIDE, ID_STATUS,
-    ID_FILLING, ID_MEAGER, ID_BARE_BONES, ID_STORE, ID_TRADE, ID_TALK, ID_REST,
-    ID_STEADY, ID_STRENUOUS, ID_GRUELING, ID_HUNT
+    ID_CONTINUE = 4050,
+    ID_TIMEOUT,
+    ID_DROP,
+    ID_GUIDE,
+    ID_STATUS,
+    ID_FILLING,
+    ID_MEAGER,
+    ID_BARE_BONES,
+    ID_STORE,
+    ID_TRADE,
+    ID_TALK,
+    ID_REST,
+    ID_STEADY,
+    ID_STRENUOUS,
+    ID_GRUELING,
+    ID_HUNT
 };
 
 #endif

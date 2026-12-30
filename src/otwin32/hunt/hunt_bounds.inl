@@ -179,8 +179,7 @@ int Hunt::CheckAnimalBounds(int obj)
 check_outer_boundary:
     // A turn can change direction above. Re-read it before retiring a
     // sprite more than 80 pixels beyond the corresponding edge.
-    if ((object[obj]->direction == hunt_left && object[obj]->x < -80) ||
-        (object[obj]->direction == hunt_right && object[obj]->x > HUNT_BACK_WIDTH + 80)) {
+    if ((object[obj]->direction == hunt_left && object[obj]->x < -80) || (object[obj]->direction == hunt_right && object[obj]->x > HUNT_BACK_WIDTH + 80)) {
         RemoveObject(obj);
         return 0;
     } else

@@ -32,11 +32,7 @@ static inline HuntResultsDlgInfo* GetResults(HWND hDlg)
 // OREGON.CPP, lines 313-419.
 // Keep the caller's results in the dialog state for subsequent repaints.
 // The dialog owns the two images for the OK button.
-BOOL CALLBACK HuntResultsDlgProc(
-    HWND hDlg,
-    UINT iMsg,
-    WPARAM wParam,
-    LPARAM lParam)
+BOOL CALLBACK HuntResultsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
     HuntResultsDlgInfo* dlgInfo;
     RECT dlgRect;
@@ -45,7 +41,7 @@ BOOL CALLBACK HuntResultsDlgProc(
 
     switch (iMsg) {
     default:
-    unhandled:
+unhandled:
         return 0;
 
     case WM_PAINT:
@@ -60,108 +56,87 @@ BOOL CALLBACK HuntResultsDlgProc(
         }
         goto unhandled;
 
-    case WM_ERASEBKGND:
-        {
-            HDC dc = (HDC)wParam;
+    case WM_ERASEBKGND: {
+        HDC dc = (HDC)wParam;
 
-            SelectPalette(dc, Main::hPal, 0);
-            RealizePalette(dc);
-            // Erase only the damaged area using the game palette.
-            if (GetUpdateRect(hDlg, &dlgRect, 0) != 0) {
-                FillRect(
-                    dc,
-                    &dlgRect,
-                    Main::hBackBrush);
-            }
-            return 1;
+        SelectPalette(dc, Main::hPal, 0);
+        RealizePalette(dc);
+        // Erase only the damaged area using the game palette.
+        if (GetUpdateRect(hDlg, &dlgRect, 0) != 0) {
+            FillRect(dc, &dlgRect, Main::hBackBrush);
         }
+        return 1;
+    }
 
-    case WM_DRAWITEM:
-        {
-            LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
+    case WM_DRAWITEM: {
+        LPDRAWITEMSTRUCT dis = (LPDRAWITEMSTRUCT)lParam;
 
-            dlgInfo = GetResults(hDlg);
-            SelectPalette(dis->hDC, Main::hPal, 0);
-            RealizePalette(dis->hDC);
+        dlgInfo = GetResults(hDlg);
+        SelectPalette(dis->hDC, Main::hPal, 0);
+        RealizePalette(dis->hDC);
 
-            // A full redraw starts with the raised button. Selection
-            // changes choose the pressed or released picture.
-            switch (dis->itemAction) {
-            case ODA_DRAWENTIRE:
+        // A full redraw starts with the raised button. Selection
+        // changes choose the pressed or released picture.
+        switch (dis->itemAction) {
+        case ODA_DRAWENTIRE:
+            switch (wParam) {
+            case BTN_OK:
+                dlgInfo->okUp.Display(dis->hDC);
+                break;
+            }
+            break;
+
+        case ODA_SELECT:
+            if ((dis->itemState & ODS_SELECTED) != 0) {
+                switch (wParam) {
+                case BTN_OK:
+                    dlgInfo->okDown.Display(dis->hDC);
+                    break;
+                }
+            } else {
                 switch (wParam) {
                 case BTN_OK:
                     dlgInfo->okUp.Display(dis->hDC);
                     break;
                 }
-                break;
-
-            case ODA_SELECT:
-                if ((dis->itemState & ODS_SELECTED) != 0) {
-                    switch (wParam) {
-                    case BTN_OK:
-                        dlgInfo->okDown.Display(dis->hDC);
-                        break;
-                    }
-                } else {
-                    switch (wParam) {
-                    case BTN_OK:
-                        dlgInfo->okUp.Display(dis->hDC);
-                        break;
-                    }
-                }
-                break;
-
-            default:
-                break;
             }
-            return 1;
+            break;
+
+        default:
+            break;
         }
+        return 1;
+    }
 
-    case WM_INITDIALOG:
-        {
-            // Center the whole dialog over the parent client area.
-            // SetWindowPos needs the center in screen coordinates.
-            GetWindowRect(hDlg, &dlgRect);
-            GetClientRect(GetParent(hDlg), &parentRect);
-            centerPt.x = parentRect.left +
-                (parentRect.right - parentRect.left) / 2;
-            centerPt.y = parentRect.top +
-                (parentRect.bottom - parentRect.top) / 2;
-            ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(
-                hDlg,
-                0,
-                centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                dlgRect.right - dlgRect.left,
-                dlgRect.bottom - dlgRect.top,
-                SWP_NOZORDER);
+    case WM_INITDIALOG: {
+        // Center the whole dialog over the parent client area.
+        // SetWindowPos needs the center in screen coordinates.
+        GetWindowRect(hDlg, &dlgRect);
+        GetClientRect(GetParent(hDlg), &parentRect);
+        centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
+        ClientToScreen(GetParent(hDlg), &centerPt);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
-            dlgInfo = new HuntResultsDlgInfo;
-            if (dlgInfo == 0) {
-                MessageBoxA(
-                    GetParent(hDlg),
-                    OT_TEXT_DIALOG_ALLOC,
-                    "HuntResultsDlgProc", MB_OK);
-                PostQuitMessage(0);
-                goto unhandled;
-            }
-
-            // The caller owns the results until EndDialog. Size the
-            // button to the artwork and save both faces for WM_DRAWITEM.
-            dlgInfo->hr = (const HuntResultsInfo*)lParam;
-            dlgInfo->okUp.LoadRes(Main::hInstance, kOKUp);
-            dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
-            ResizeControl(
-                hDlg,
-                BTN_OK,
-                dlgInfo->okUp.width,
-                dlgInfo->okUp.height);
-            SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
-            SetFocus(GetDlgItem(hDlg, BTN_OK));
-            SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
+        dlgInfo = new HuntResultsDlgInfo;
+        if (dlgInfo == 0) {
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "HuntResultsDlgProc", MB_OK);
+            PostQuitMessage(0);
             goto unhandled;
         }
+
+        // The caller owns the results until EndDialog. Size the
+        // button to the artwork and save both faces for WM_DRAWITEM.
+        dlgInfo->hr = (const HuntResultsInfo*)lParam;
+        dlgInfo->okUp.LoadRes(Main::hInstance, kOKUp);
+        dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
+        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
+        SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
+        SetFocus(GetDlgItem(hDlg, BTN_OK));
+        SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
+        goto unhandled;
+    }
 
     case WM_COMMAND:
         switch (LOWORD(wParam)) {
@@ -171,27 +146,22 @@ BOOL CALLBACK HuntResultsDlgProc(
         }
         goto unhandled;
 
-    case WM_CTLCOLORDLG:
-        {
-            HDC dc = (HDC)wParam;
+    case WM_CTLCOLORDLG: {
+        HDC dc = (HDC)wParam;
 
-            SelectPalette(dc, Main::hPal, 0);
-            RealizePalette(dc);
-            SetBkMode(dc, TRANSPARENT);
-            SetTextColor(dc, 0);
-            SelectObject(dc, Main::hFont);
-            return (int)Main::hBackBrush;
-        }
+        SelectPalette(dc, Main::hPal, 0);
+        RealizePalette(dc);
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, 0);
+        SelectObject(dc, Main::hFont);
+        return (int)Main::hBackBrush;
+    }
     }
 }
 
 static inline void AppendResourceText(char* text, unsigned int theString)
 {
-    LoadStringA(
-        Main::hInstance,
-        theString,
-        text + strlen(text),
-        200 - strlen(text));
+    LoadStringA(Main::hInstance, theString, text + strlen(text), 200 - strlen(text));
 }
 
 // OREGON.CPP, lines 429-531.
@@ -257,12 +227,7 @@ void PaintHuntResultsDlg(HWND hDlg, const HuntResultsInfo* hr)
         }
     }
 
-    textHeight = DrawTextA(
-        hDC,
-        text,
-        strlen(text),
-        &dlgRect,
-        DT_CENTER | DT_WORDBREAK);
+    textHeight = DrawTextA(hDC, text, strlen(text), &dlgRect, DT_CENTER | DT_WORDBREAK);
     // Leave one blank line after the wrapped food paragraph. The
     // next paragraph has its own zero, singular and plural forms.
     dlgRect.top += tm.tmHeight + textHeight;
@@ -279,12 +244,7 @@ void PaintHuntResultsDlg(HWND hDlg, const HuntResultsInfo* hr)
         LoadStringA(Main::hInstance, kNoBullets, text, sizeof(text));
     }
 
-    textHeight = DrawTextA(
-        hDC,
-        text,
-        strlen(text),
-        &dlgRect,
-        DT_CENTER | DT_WORDBREAK);
+    textHeight = DrawTextA(hDC, text, strlen(text), &dlgRect, DT_CENTER | DT_WORDBREAK);
     // The final notice depends on the yield, even if the wagon
     // had no room to keep any of it.
     if (hr->poundsShot > 0) {
@@ -312,23 +272,11 @@ BOOL CALLBACK CheckGameSaveDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         GetWindowRect(hDlg, &dialog_rect);
         GetWindowRect(GetDesktopWindow(), &desktop_rect);
 
-        desktop_center_x =
-            desktop_rect.left +
-            ((desktop_rect.right - desktop_rect.left) / 2);
-        desktop_center_y =
-            desktop_rect.top +
-            ((desktop_rect.bottom - desktop_rect.top) / 2);
+        desktop_center_x = desktop_rect.left + ((desktop_rect.right - desktop_rect.left) / 2);
+        desktop_center_y = desktop_rect.top + ((desktop_rect.bottom - desktop_rect.top) / 2);
 
-        SetWindowPos(
-            hDlg,
-            0,
-            desktop_center_x -
-                ((dialog_rect.right - dialog_rect.left) / 2),
-            desktop_center_y -
-                ((dialog_rect.bottom - dialog_rect.top) / 2),
-            dialog_rect.right - dialog_rect.left,
-            dialog_rect.bottom - dialog_rect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, desktop_center_x - ((dialog_rect.right - dialog_rect.left) / 2), desktop_center_y - ((dialog_rect.bottom - dialog_rect.top) / 2),
+            dialog_rect.right - dialog_rect.left, dialog_rect.bottom - dialog_rect.top, SWP_NOZORDER);
         SetFocus(GetDlgItem(hDlg, BTN_YES));
         return 0;
 

@@ -21,14 +21,13 @@ void CLandmark::InitData(short lmid)
 {
     HGLOBAL hLandmark;
     HRSRC lmres;
-    CLandmark *lpLandmark;
+    CLandmark* lpLandmark;
     DWORD rsize;
 
-    lmres = FindResource(Main::hSuppInst, MAKEINTRESOURCE(lmoffset + lmid),
-                         MAKEINTRESOURCE(kLandmarkResource));
+    lmres = FindResource(Main::hSuppInst, MAKEINTRESOURCE(lmoffset + lmid), MAKEINTRESOURCE(kLandmarkResource));
     rsize = sizeof(CLandmark);
     hLandmark = LoadResource(Main::hSuppInst, lmres);
-    lpLandmark = (CLandmark *)LockResource(hLandmark);
+    lpLandmark = (CLandmark*)LockResource(hLandmark);
     memcpy(CLandmark::landmark, lpLandmark, rsize);
     FreeResource(hLandmark);
 }
@@ -39,8 +38,7 @@ unsigned int CLandmark::GetSceneID()
     unsigned int i = 0;
     if (CUserGame::usergame->GetAccumsnow() != 0)
         i = 2;
-    else if (CUserGame::usergame->SimTime.GetMonth() >= september &&
-             CUserGame::usergame->SimTime.GetMonth() <= november)
+    else if (CUserGame::usergame->SimTime.GetMonth() >= september && CUserGame::usergame->SimTime.GetMonth() <= november)
         i = 4;
     if (CUserGame::usergame->GetWeather() > 0)
         ++i;
@@ -48,7 +46,7 @@ unsigned int CLandmark::GetSceneID()
 }
 
 // Lines 99-129. The Borland public spells this JounalEntry.
-char *CLandmark::JounalEntry()
+char* CLandmark::JounalEntry()
 {
     CSupplyList slist;
     char tempstr[50];

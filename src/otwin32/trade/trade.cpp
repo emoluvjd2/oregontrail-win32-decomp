@@ -12,11 +12,7 @@
 
 enum { kTraderFigure = 4721, kTradeBalloon = 4722, kTraderText = 25850 };
 
-enum TradeControl {
-    kQuantity = 25821,
-    kFirstItem = 25825,
-    kLastItem = 25832
-};
+enum TradeControl { kQuantity = 25821, kFirstItem = 25825, kLastItem = 25832 };
 
 struct TradeDudeDlgInfo {
     DIBObj balloon;
@@ -161,22 +157,13 @@ LRESULT CALLBACK TradeDudeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
         GetWindowRect(hDlg, &dlgRect);
         if (!GetLastDlgLoc("Trade Dialog", &newRect)) {
             GetClientRect(GetParent(hDlg), &parentRect);
-            centerPt.x = parentRect.left +
-                (parentRect.right - parentRect.left) / 2;
-            centerPt.y = parentRect.top +
-                (parentRect.bottom - parentRect.top) / 2;
+            centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+            centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
             ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(
-                hDlg, 0,
-                centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                dlgRect.right - dlgRect.left,
+            SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
                 dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         } else {
-            SetWindowPos(
-                hDlg, 0, newRect.left, newRect.top,
-                dlgRect.right - dlgRect.left,
-                dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         }
 
         MapDlgControl(hDlg, kTraderText, dlgXUnit, dlgYUnit);
@@ -188,11 +175,7 @@ LRESULT CALLBACK TradeDudeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lP
 
         dlgInfo = new TradeDudeDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_LOCAL_ALLOC,
-                "TradeDudeDlgProc",
-                0);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "TradeDudeDlgProc", 0);
             PostQuitMessage(0);
             return FALSE;
         }
@@ -377,8 +360,7 @@ LRESULT CALLBACK TradeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
             }
             break;
         default:
-            if (LOWORD(wParam) >= kFirstItem &&
-                LOWORD(wParam) <= kLastItem) {
+            if (LOWORD(wParam) >= kFirstItem && LOWORD(wParam) <= kLastItem) {
                 SetFocus(GetDlgItem(hDlg, kQuantity));
             }
             break;
@@ -430,28 +412,13 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
         MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
         GetWindowRect(hDlg, &dlgRect);
         GetClientRect(GetParent(hDlg), &parentRect);
-        centerPt.x = parentRect.left +
-            (parentRect.right - parentRect.left) / 2;
-        centerPt.y = parentRect.top +
-            (parentRect.bottom - parentRect.top) / 2;
+        centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     } else {
-        SetWindowPos(
-            hDlg,
-            0,
-            newRect.left,
-            newRect.top,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     }
 
     for (i = 0x64dc; i <= 0x64f0; ++i) {
@@ -536,11 +503,7 @@ void InitTradeDlg(HWND hDlg, int* tradeDone)
 
     dlgInfo = new TradeDlgInfo;
     if (dlgInfo == 0) {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_LOCAL_ALLOC,
-            "TradeDudeDlgProc",
-            0);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "TradeDudeDlgProc", 0);
         PostQuitMessage(0);
         return;
     }
@@ -591,21 +554,12 @@ int HandleTrade(HWND hDlg, short* itemSelected, short* qty)
         if (*itemSelected != -1) {
             *dlgInfo->tradeDone = SetupTrade(*itemSelected, *qty);
 
-            DialogBoxParamA(
-                Main::hInstance,
-                MAKEINTRESOURCE(0xfd),
-                hDlg,
-                (DLGPROC)TradeDudeDlgProc,
-                (LPARAM)dlgInfo->tradeDone);
+            DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(0xfd), hDlg, (DLGPROC)TradeDudeDlgProc, (LPARAM)dlgInfo->tradeDone);
 
             return TRUE;
         }
 
-        OTMessageBox(
-            hDlg,
-            OT_TEXT_TRADE_SELECTION,
-            "Trading Error",
-            0);
+        OTMessageBox(hDlg, OT_TEXT_TRADE_SELECTION, "Trading Error", 0);
         return FALSE;
     }
 

@@ -6,7 +6,7 @@
 /* Keep the main segments resident and unload initialization after startup. */
 void main(void)
 {
-    UnloadSeg((Ptr) _DataInit);
+    UnloadSeg((Ptr)_DataInit);
     MaxApplZone();
     raftPaused = false;
     LoadDisplaySegment();

@@ -20,11 +20,7 @@ static inline void InitPalette(BITMAPINFO* bi)
 
 // Allocate the bitmap header even for an empty image. With a resource ID,
 // copy the pixels so they stay available after the resource is released.
-Image::Image(
-    HINSTANCE hInstance,
-    int w,
-    int h,
-    const void* ResID)
+Image::Image(HINSTANCE hInstance, int w, int h, const void* ResID)
 {
     HRSRC info;
     HGLOBAL hCopy;
@@ -46,10 +42,7 @@ Image::Image(
     bi = (BITMAPINFO*)GlobalLock(hbi);
 
     if (ResID) {
-        info = FindResourceA(
-            hInstance,
-            (LPCSTR)ResID,
-            RT_RCDATA);
+        info = FindResourceA(hInstance, (LPCSTR)ResID, RT_RCDATA);
         hbits = LoadResource(hInstance, info);
         bits = (unsigned char*)LockResource(hbits);
         size = SizeofResource(hInstance, info);
@@ -87,10 +80,7 @@ struct BitmapOrigin {
     BitmapOrigin(const int& left, const int& top) : x(left), y(top) {}
 };
 
-static inline void DrawIndexedDib(
-    Image& image,
-    HDC dc,
-    const BitmapOrigin& destination)
+static inline void DrawIndexedDib(Image& image, HDC dc, const BitmapOrigin& destination)
 {
     int width;
     int height;
@@ -101,10 +91,7 @@ static inline void DrawIndexedDib(
     width = image.width;
     y = destination.y;
     x = destination.x;
-    StretchDIBits(
-        dc, x, y, width, height,
-        0, 0, width, height,
-        image.bits, image.bi, DIB_PAL_COLORS, SRCCOPY);
+    StretchDIBits(dc, x, y, width, height, 0, 0, width, height, image.bits, image.bi, DIB_PAL_COLORS, SRCCOPY);
 
     // Keep the requested position even if GDI could not draw the image.
     image.x = x;
@@ -173,16 +160,12 @@ AnimationObject::~AnimationObject()
 
 // Display the completed update rectangle at the background's screen
 // origin. The next update must also erase the frame we just displayed.
-void AnimationObject::DrawAnimationObject(
-    HDC screen_hDC,
-    Image* background,
-    const void* offscreen)
+void AnimationObject::DrawAnimationObject(HDC screen_hDC, Image* background, const void* offscreen)
 {
     if (!offscreen || !bi)
         return;
 
-    if (back_x >= (int)background->width || back_y >= (int)background->height ||
-        back_x + back_w - 1 < 0 || back_y + back_h - 1 < 0)
+    if (back_x >= (int)background->width || back_y >= (int)background->height || back_x + back_w - 1 < 0 || back_y + back_h - 1 < 0)
         return;
 
     old_x = x;
@@ -193,9 +176,7 @@ void AnimationObject::DrawAnimationObject(
     bi->bmiHeader.biHeight = back_h;
     bi->bmiHeader.biSizeImage = back_w * back_h;
 
-    StretchDIBits(screen_hDC, back_x + background->x, back_y + background->y,
-                  back_w, back_h, 0, 0, back_w, back_h,
-                  offscreen, bi, DIB_PAL_COLORS, SRCCOPY);
+    StretchDIBits(screen_hDC, back_x + background->x, back_y + background->y, back_w, back_h, 0, 0, back_w, back_h, offscreen, bi, DIB_PAL_COLORS, SRCCOPY);
 }
 
 // DIB_PAL_COLORS makes each WORD in the color table a palette index.
@@ -234,9 +215,7 @@ static inline unsigned int SpriteRowStride(unsigned int width)
 // See docs/decompilation.md for the comparison.
 
 // Restore the background under both the old and the new frame.
-void AnimationObject::ClearOffscreen(
-    Image* background,
-    unsigned char* offscreen)
+void AnimationObject::ClearOffscreen(Image* background, unsigned char* offscreen)
 {
     if (!offscreen)
         return;
@@ -249,8 +228,7 @@ void AnimationObject::ClearOffscreen(
     back_w = x > old_x ? width - old_x + x : width - x + old_x;
     back_h = y > old_y ? height - old_y + y : height - y + old_y;
 
-    if (back_x >= (int)background->width || back_y >= (int)background->height ||
-        back_x + back_w - 1 < 0 || back_y + back_h - 1 < 0) {
+    if (back_x >= (int)background->width || back_y >= (int)background->height || back_x + back_w - 1 < 0 || back_y + back_h - 1 < 0) {
         back_w = 0;
         back_h = 0;
         return;
@@ -280,11 +258,11 @@ void AnimationObject::ClearOffscreen(
     // rast_add skips the rest of the background row after the visible
     // pixels. The destination has its own padded row length, owidth.
     unsigned int rast_add = bwidth - offwidth;
-    const unsigned char* src = background->bits +
-        (background->height - back_y - back_h) * bwidth + back_x;
+    const unsigned char* src = background->bits + (background->height - back_y - back_h) * bwidth + back_x;
 
     // Both DIBs start at the bottom. Copy only the pixels of each row.
     // ESI reads the background, EDI writes the buffer, EDX counts pixels.
+    // clang-format off
     __asm {
         push edi
         push esi
@@ -309,14 +287,12 @@ void AnimationObject::ClearOffscreen(
         pop esi
         pop edi
     }
+    // clang-format on
 }
 
 // Several sprites can overlap the update area. The moving sprite (ani)
 // supplies the rectangle. This sprite supplies the pixels to draw in it.
-void AnimationObject::CopyObject(
-    AnimationObject* ani,
-    unsigned char* offscreen,
-    Image* background)
+void AnimationObject::CopyObject(AnimationObject* ani, unsigned char* offscreen, Image* background)
 {
     // dw and dh are the clipped width and height. dx and dy place that
     // visible part of the sprite within the update rectangle.
@@ -328,8 +304,7 @@ void AnimationObject::CopyObject(
 
     if (!bits || !offscreen)
         return;
-    if (ani->back_x >= (int)background->width || ani->back_y >= (int)background->height ||
-        ani->back_x + ani->back_w - 1 < 0 || ani->back_y + ani->back_h - 1 < 0)
+    if (ani->back_x >= (int)background->width || ani->back_y >= (int)background->height || ani->back_x + ani->back_w - 1 < 0 || ani->back_y + ani->back_h - 1 < 0)
         return;
 
     unsigned int offwidth = ani->back_w;
@@ -410,6 +385,7 @@ void AnimationObject::CopyObject(
     unsigned char tc = (unsigned char)transparent_color;
     unsigned int count = dw;
     if (!direction) {
+        // clang-format off
         __asm {
             push esi
             push edi
@@ -444,8 +420,10 @@ void AnimationObject::CopyObject(
             pop edi
             pop esi
         }
+        // clang-format on
     } else {
         // Start at the rightmost visible source pixel and step left.
+        // clang-format off
         __asm {
             push esi
             push edi
@@ -477,6 +455,7 @@ void AnimationObject::CopyObject(
             cmp edi, last_row
             jb finishRows
         }
+        // clang-format on
         goto mirrorPixel;
     }
 }
@@ -505,8 +484,7 @@ short AnimationObject::GetPixel(short x_pos, short y_pos) const
                 bits_width = (short)((frame_width * columns - (frame_width * columns & 3)) + 4);
             }
 
-            return (short)(signed char)bits[
-                (unsigned short)(current_frame * frame_width + bits_width * y_local + x_local - 1)];
+            return (short)(signed char)bits[(unsigned short)(current_frame * frame_width + bits_width * y_local + x_local - 1)];
         }
     }
 

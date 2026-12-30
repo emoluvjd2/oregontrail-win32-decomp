@@ -24,8 +24,7 @@ void TravelClass::Animate(HWND hDlg)
         riverCrossing->Animate(hDC, trailTics);
     } else if (!atLandmark) {
         if (!CUserGame::usergame->WagonCondition) {
-            trottyOx->DisplayOx(hDC, trailTics, travelTics,
-                                travelTicsPerDay, timeOfDay, 0);
+            trottyOx->DisplayOx(hDC, trailTics, travelTics, travelTicsPerDay, timeOfDay, 0);
         }
     } else if (!CUserGame::usergame->WagonCondition) {
         landmarkDisplay->Display(hDlg, hDC);
@@ -39,16 +38,12 @@ int TravelClass::ArrivedAtLandmark(HWND window)
     CUserGame::usergame->Arrived();
     trailLog->AddEntry(CLandmark::landmark->JounalEntry());
 
-    landmarkDisplay->Set(
-        CLandmark::landmark->GetSceneID(),
-        CLandmark::landmark->GetName(),
-        0);
+    landmarkDisplay->Set(CLandmark::landmark->GetSceneID(), CLandmark::landmark->GetName(), 0);
 
     Stop(window);
     UpdateConditions(window);
 
-    if (Main::musicOn != 0 &&
-        simState != simmoving) {
+    if (Main::musicOn != 0 && simState != simmoving) {
         landmarkDisplay->PlayTune(window);
     }
 

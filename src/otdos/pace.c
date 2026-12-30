@@ -5,14 +5,12 @@
 
 static int showingHelp;
 
-int ChoosePace(struct Input *input, struct Dialog **panel,
-               struct Game *game, void *journal);
+int ChoosePace(struct Input *input, struct Dialog **panel, struct Game *game, void *journal);
 int OpenPace(struct Dialog **panel);
 
 /* The fourth control replaces the choices with a help page. Dismissing
    help returns to the same menu without making a selection. */
-int ChoosePace(struct Input *input, struct Dialog **panel,
-               struct Game *game, void *journal)
+int ChoosePace(struct Input *input, struct Dialog **panel, struct Game *game, void *journal)
 {
     int done = 0;
     int choice, pace;

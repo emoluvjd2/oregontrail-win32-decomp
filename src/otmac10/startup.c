@@ -12,9 +12,7 @@
 enum { maxPlayers = 32, maxListings = 60, maxWagons = 30, broadcast = 255 };
 enum { lobbyPacket = 6, listingLifetime = 2250, announcementTimeout = 300 };
 enum { idle, leaving, choosingParty, outfitting, readyToTravel };
-enum { continueButton = 1, leaderField = 2,
-       firstCompanion = 3, backdrop = 7, occupationList, helpButton,
-       firstPortrait = 13 };
+enum { continueButton = 1, leaderField = 2, firstCompanion = 3, backdrop = 7, occupationList, helpButton, firstPortrait = 13 };
 enum { occupationBanker = 0, suggestedNames = 3006, gameMenu = 1001 };
 
 /* The 118-byte broadcast carries seven quantities and five names.
@@ -67,16 +65,14 @@ Boolean FindService(void);
 void LoadConfiguration(void);
 void PktAddFilter(unsigned char kind, void (*receive)(Ptr));
 void RemoveHandler(unsigned char kind);
-long SendMessage(unsigned char kind, unsigned char recipient, void *data,
-                 short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, void *data, short length, Boolean flag);
 void ReceiveLobby(Ptr bytes);
 pascal void CopyString(const unsigned char *source, unsigned char *destination);
 pascal Boolean SameString(const unsigned char *first, const unsigned char *second);
 
 void QueueAction(ItemAction action);
 void CloseAction(ItemAction action);
-void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem,
-                   short restrictEntry, short digits, short fields, short mode);
+void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem, short restrictEntry, short digits, short fields, short mode);
 void ClearDialogKeys(void);
 void SetItemAlignment(ItemHandle item, short index, short value);
 void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);

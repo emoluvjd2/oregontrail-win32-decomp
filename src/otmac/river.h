@@ -11,17 +11,14 @@ struct RiverDimensions {
     std::uint8_t widthTensOfFeet;
 };
 
-void UpdateRiver(int landmark, std::uint16_t accumulatedRain, RiverDimensions& river);
+void UpdateRiver(int landmark, std::uint16_t accumulatedRain, RiverDimensions &river);
 
 // Items of the River Crossing dialog and the separate DITL notices.
 enum class RiverChoice { Ford = 1, Caulk, Ferry, Guide, Help };
-enum class RiverNotice {
-    Proceed = 0, TooShallowToFloat = 8071, FerryNotRunning, NeedFare, NeedClothing, Help
-};
+enum class RiverNotice { Proceed = 0, TooShallowToFloat = 8071, FerryNotRunning, NeedFare, NeedClothing, Help };
 
 bool RiverChoiceAvailable(int landmark, RiverChoice choice);
-RiverNotice CheckRiverChoice(RiverChoice choice, const RiverDimensions& river,
-                             std::int32_t cents, std::int16_t clothing);
+RiverNotice CheckRiverChoice(RiverChoice choice, const RiverDimensions &river, std::int32_t cents, std::int16_t clothing);
 
 enum class RiverOutcome { Safe, Swamped, Tipped, StuckInMud, WetSupplies };
 
@@ -33,9 +30,8 @@ struct CrossingResult {
 
 // Host input for the case where the Mac did not initialize a difficulty base.
 int GetRiverDifficulty(int landmark, std::uint16_t accumulatedRain, std::int16_t fallbackBase);
-CrossingResult CrossRiver(RiverChoice choice, int landmark, const RiverDimensions& river,
-                          std::uint16_t accumulatedRain, std::int16_t fallbackBase, RandomDraw& draw);
+CrossingResult CrossRiver(RiverChoice choice, int landmark, const RiverDimensions &river, std::uint16_t accumulatedRain, std::int16_t fallbackBase, RandomDraw &draw);
 
-}  // namespace otmac
+} // namespace otmac
 
 #endif

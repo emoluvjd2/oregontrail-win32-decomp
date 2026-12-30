@@ -20,7 +20,7 @@ unsigned char statusBlink;
 
 /* Thermometer panel. */
 short displayedTemperature;
-RGBColor thermometerColor = {0xff00, 0, 0x0700};
+RGBColor thermometerColor = { 0xff00, 0, 0x0700 };
 
 /* Players and games visible in the AppleTalk lobby. */
 LobbyEntry listings[maxListings];
@@ -98,10 +98,10 @@ unsigned long raftNextTick;
 ImageListHandle raftImages;
 ImageListHandle rightImages;
 ImageListHandle leftImages;
-RGBColor raftWater = {0, 0, 0xff00};
-RGBColor raftSky = {0x2600, 0xc900, 0xff00};
-RGBColor raftBorder = {0xff00, 0xf66d, 0x8997};
-RGBColor raftPanel = {0xff00, 0xf66d, 0x8997};
+RGBColor raftWater = { 0, 0, 0xff00 };
+RGBColor raftSky = { 0x2600, 0xc900, 0xff00 };
+RGBColor raftBorder = { 0xff00, 0xf66d, 0x8997 };
+RGBColor raftPanel = { 0xff00, 0xf66d, 0x8997 };
 
 /* Spaces used when joining names in messages. */
 unsigned char memberSpace[4] = "\p ";
@@ -142,22 +142,22 @@ short crossingActive;
 unsigned char crossingDeath;
 
 /* Calendar and monthly climate tables. Each row of a climate table represents one weather zone. */
-signed char monthDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+signed char monthDays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 short precipitation[6][12] = {
-    { 39,  42,  78,  99, 144, 144, 117, 120, 126,  90,  57,  45},
-    { 15,  15,  30,  63,  90,  99,  81,  66,  48,  30,  15,  15},
-    { 15,  15,  27,  48,  63,  39,  30,  18,  27,  27,  21,  15},
-    { 15,  21,  36,  69,  75,  39,  24,  15,  33,  42,  24,  18},
-    { 45,  39,  39,  36,  36,  27,   9,   9,  18,  30,  39,  42},
-    {171, 123, 108,  69,  63,  48,  15,  30,  51,  99, 162, 192}
+    {  39,  42,  78, 99, 144, 144, 117, 120, 126, 90,  57,  45 },
+    {  15,  15,  30, 63,  90,  99,  81,  66,  48, 30,  15,  15 },
+    {  15,  15,  27, 48,  63,  39,  30,  18,  27, 27,  21,  15 },
+    {  15,  21,  36, 69,  75,  39,  24,  15,  33, 42,  24,  18 },
+    {  45,  39,  39, 36,  36,  27,   9,   9,  18, 30,  39,  42 },
+    { 171, 123, 108, 69,  63,  48,  15,  30,  51, 99, 162, 192 }
 };
 signed char temperatures[6][12] = {
-    { 19,  23,  33,  46,  55,  65,  70,  68,  60,  49,  35,  24},
-    { 13,  18,  26,  39,  49,  59,  65,  63,  53,  41,  27,  17},
-    { 13,  17,  22,  32,  42,  52,  61,  59,  48,  37,  23,  16},
-    { 10,  14,  22,  33,  42,  51,  59,  57,  47,  36,  21,  11},
-    { 20,  26,  32,  40,  48,  55,  64,  62,  53,  42,  30,  22},
-    { 28,  33,  36,  41,  47,  51,  56,  56,  53,  44,  36,  31}
+    { 19, 23, 33, 46, 55, 65, 70, 68, 60, 49, 35, 24 },
+    { 13, 18, 26, 39, 49, 59, 65, 63, 53, 41, 27, 17 },
+    { 13, 17, 22, 32, 42, 52, 61, 59, 48, 37, 23, 16 },
+    { 10, 14, 22, 33, 42, 51, 59, 57, 47, 36, 21, 11 },
+    { 20, 26, 32, 40, 48, 55, 64, 62, 53, 42, 30, 22 },
+    { 28, 33, 36, 41, 47, 51, 56, 56, 53, 44, 36, 31 }
 };
 unsigned char modelInitSecond[12] = "\pModelInit2";
 unsigned char modelInitFirst[12] = "\pModelInit1";

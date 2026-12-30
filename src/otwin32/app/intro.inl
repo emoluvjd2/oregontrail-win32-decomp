@@ -11,12 +11,7 @@ struct IntroDlgInfo {
 // The Guide Book has its own current_item.
 static int current_item;
 
-enum {
-    kIntroPrevious = 0x137,
-    kIntroNext = 0x138,
-    kIntroText = 32000,
-    kIntroFirstPage = 32001
-};
+enum { kIntroPrevious = 0x137, kIntroNext = 0x138, kIntroText = 32000, kIntroFirstPage = 32001 };
 
 LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
@@ -29,7 +24,7 @@ LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
     PAINTSTRUCT ps;
     HGLOBAL hText;
     LPCSTR text;
-    IntroDlgInfo *dlgInfo;
+    IntroDlgInfo* dlgInfo;
 
     switch (iMsg) {
     case WM_INITDIALOG: {
@@ -45,13 +40,7 @@ LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         centerPt.x = CenterX(parentRect);
         centerPt.y = CenterY(parentRect);
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x - Width(dlgRect) / 2,
-            centerPt.y - Height(dlgRect) / 2,
-            Width(dlgRect), Height(dlgRect),
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x - Width(dlgRect) / 2, centerPt.y - Height(dlgRect) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
 
         MapDlgControl(hDlg, kIntroText, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
@@ -61,8 +50,7 @@ LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
         // Each page is a separate RCDATA string. UnlockResource is a no-op on Win32.
         current_item = 0;
         ShowWindow(GetDlgItem(hDlg, kIntroPrevious), SW_HIDE);
-        hText = LoadResource(Main::hInstance,
-            FindResource(Main::hInstance, (LPCSTR)(kIntroFirstPage), RT_RCDATA));
+        hText = LoadResource(Main::hInstance, FindResource(Main::hInstance, (LPCSTR)(kIntroFirstPage), RT_RCDATA));
         text = (LPCSTR)LockResource(hText);
         SetWindowText(GetDlgItem(hDlg, kIntroText), text);
         UnlockResource(hText);
@@ -100,7 +88,7 @@ LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
 
         // The drawing variables enter scope after setup and cleanup.
         RECT rect;
-        DRAWITEMSTRUCT *dis;
+        DRAWITEMSTRUCT* dis;
 
     case WM_ERASEBKGND: {
         SelectPalette((HDC)wParam, Main::hPal, 0);
@@ -201,8 +189,7 @@ LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
                 ShowWindow(GetDlgItem(hDlg, kIntroPrevious), SW_HIDE);
             }
             ShowWindow(GetDlgItem(hDlg, kIntroNext), SW_SHOW);
-            hText = LoadResource(Main::hInstance,
-                FindResource(Main::hInstance, (LPCSTR)(kIntroFirstPage + current_item), RT_RCDATA));
+            hText = LoadResource(Main::hInstance, FindResource(Main::hInstance, (LPCSTR)(kIntroFirstPage + current_item), RT_RCDATA));
             text = (LPCSTR)LockResource(hText);
             SetWindowText(GetDlgItem(hDlg, kIntroText), text);
             UnlockResource(hText);
@@ -221,8 +208,7 @@ LRESULT CALLBACK IntroDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam
                 ShowWindow(GetDlgItem(hDlg, kIntroNext), SW_HIDE);
             }
             ShowWindow(GetDlgItem(hDlg, kIntroPrevious), SW_SHOW);
-            hText = LoadResource(Main::hInstance,
-                FindResource(Main::hInstance, (LPCSTR)(kIntroFirstPage + current_item), RT_RCDATA));
+            hText = LoadResource(Main::hInstance, FindResource(Main::hInstance, (LPCSTR)(kIntroFirstPage + current_item), RT_RCDATA));
             text = (LPCSTR)LockResource(hText);
             SetWindowText(GetDlgItem(hDlg, kIntroText), text);
             UnlockResource(hText);

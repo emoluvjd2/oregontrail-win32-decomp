@@ -23,10 +23,10 @@ CSupplyList::CSupplyList()
 // Build the supply and casualty lines for the current event.
 // Party slots append the caller's note to the traveler's name. Return the
 // line count so the event dialog can reserve enough space.
-short CSupplyList::FillInSupplies(const char *note)
+short CSupplyList::FillInSupplies(const char* note)
 {
     short i, plural, copied;
-    char *s = supplylist;
+    char* s = supplylist;
     char tempstring[40];
     short lines = 0;
 

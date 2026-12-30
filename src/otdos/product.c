@@ -95,8 +95,7 @@ void ReleaseProduct(void)
 {
     int handle;
 
-    if (NetworkDrive() && !access(productFile, 6) &&
-        (handle = open(productFile, O_WRONLY)) >= 0) {
+    if (NetworkDrive() && !access(productFile, 6) && (handle = open(productFile, O_WRONLY)) >= 0) {
         setftime(handle, &lastUse);
         close(handle);
     }
@@ -153,8 +152,7 @@ int ProductIdle(void)
     gettime(&now);
     if (!(year = lastUse.ft_year))
         return 1;
-    if (year + 1980 != today.da_year || today.da_mon != lastUse.ft_month ||
-        today.da_day != lastUse.ft_day)
+    if (year + 1980 != today.da_year || today.da_mon != lastUse.ft_month || today.da_day != lastUse.ft_day)
         return 1;
     last = lastUse.ft_min + lastUse.ft_hour * 60;
     current = now.ti_min + now.ti_hour * 60;
@@ -254,8 +252,7 @@ int CreateProductFile(void)
 {
     int handle;
 
-    if ((handle = open(productFile, O_CREAT | O_RDWR | O_BINARY,
-                       S_IREAD | S_IWRITE)) < 0) {
+    if ((handle = open(productFile, O_CREAT | O_RDWR | O_BINARY, S_IREAD | S_IWRITE)) < 0) {
         close(handle);
         return 0;
     }

@@ -30,11 +30,7 @@
 #include "wagon.h"
 #include "images.h"
 
-enum {
-    enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13,
-    escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30,
-    downKey = 31, deleteKey = 127
-};
+enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13, escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30, downKey = 31, deleteKey = 127 };
 
 typedef struct {
     Boolean hasColorQuickDraw;
@@ -56,29 +52,22 @@ typedef struct {
     void (*signalProc)(short);
 } Animator;
 void CloseAnimator(Animator *animator);
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode);
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode);
 void MoveSprite(SpriteState *sprite);
 void SetSpriteFrame(SpriteState *sprite, short frame);
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *));
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *));
 void ShowSprite(SpriteState *sprite);
 void DisableMenu(short id);
 void EnableMenu(short id);
 ItemHandle FindItem(ItemHandle item, short index);
 
-enum {
-    needOx = 1, needWheel = 2, needAxle = 4, needTongue = 8,
-    wagonHunting = 16, wagonShopping = 32, wagonPaused = 128
-};
+enum { needOx = 1, needWheel = 2, needAxle = 4, needTongue = 8, wagonHunting = 16, wagonShopping = 32, wagonPaused = 128 };
 pascal void FrameDialogItem(DialogPtr dialog, short item);
 short ControlSelected(DialogPtr dialog, short item);
 Handle DialogItem(DialogPtr dialog, short item);
 void SetItemValue(DialogPtr dialog, short item, short state);
 Point RectSize(const Rect *bounds);
-short CountFlags(const Model *model, short slot,
-                 unsigned char mask, unsigned char extraMask);
+short CountFlags(const Model *model, short slot, unsigned char mask, unsigned char extraMask);
 pascal short FindString(const unsigned char *pattern, const unsigned char *text);
 void RetainErrorResources(void);
 void AppendNumber(short number, Str255 text);
@@ -145,12 +134,9 @@ unsigned char players;
 short CountAvailablePackets(void);
 
 Packet *ReservePacket(void);
-long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data,
-                  short length, unsigned char flags, short route);
-long SendMessage(unsigned char kind, unsigned char recipient, short route,
-                 void *data, short length, Boolean flag);
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second);
+long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data, short length, unsigned char flags, short route);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind, unsigned char detail, short first, short second);
 
 unsigned char localSlot;
 void SendModelCommand(unsigned char command, unsigned char detail, long value, short extra);
@@ -262,8 +248,7 @@ unsigned long RationsPanel(ItemHandle item, ItemEvent *event);
 void BeginTalk(void);
 
 unsigned char filterRoutine[14];
-pascal void EditString(Str255 text, unsigned char start, unsigned char length,
-                       const unsigned char *replacement);
+pascal void EditString(Str255 text, unsigned char start, unsigned char length, const unsigned char *replacement);
 pascal Boolean ReplaceString(const unsigned char *key, Str255 text, const unsigned char *value);
 
 GrafPtr trailPort;

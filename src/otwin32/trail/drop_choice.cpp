@@ -19,8 +19,7 @@ int GetDropChoice(HWND hDlg, DropInfo* dropInfo)
     GetWindowText(GetDlgItem(hDlg, kDropQuantity), amount, sizeof(amount));
     num = atoi(amount);
     item = 0;
-    while (item < 6 &&
-           !SendMessage(GetDlgItem(hDlg, kClothingItem + item), BM_GETCHECK, 0, 0))
+    while (item < 6 && !SendMessage(GetDlgItem(hDlg, kClothingItem + item), BM_GETCHECK, 0, 0))
         ++item;
 
     // Skip the oxen entry at the start of the supply names.
@@ -36,12 +35,10 @@ int GetDropChoice(HWND hDlg, DropInfo* dropInfo)
     case kDropBullets: {
         // The last box can be partly empty. Dropping every box
         // removes the remaining rounds without going below zero.
-        if (num > (CUserGame::usergame->GetBullets() + kRoundsPerBox - 1)
-                  / kRoundsPerBox) {
+        if (num > (CUserGame::usergame->GetBullets() + kRoundsPerBox - 1) / kRoundsPerBox) {
             DropErrorMessage(kDropBullets + 1, hDlg);
             retval = FALSE;
-        } else if (num == (CUserGame::usergame->GetBullets() + kRoundsPerBox - 1)
-                  / kRoundsPerBox) {
+        } else if (num == (CUserGame::usergame->GetBullets() + kRoundsPerBox - 1) / kRoundsPerBox) {
             CUserGame::usergame->SetBullets(0);
         } else {
             CUserGame::usergame->SetBullets(CUserGame::usergame->GetBullets() - num * kRoundsPerBox);

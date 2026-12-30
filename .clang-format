@@ -1,0 +1,25 @@
+# Layout for the C and C++ sources. Lines may be 180 columns wide.
+# The settings only move spaces and line breaks. The old compilers must see the same code.
+# Windows 3.1 and the build helpers keep their own layout. See the files in those folders.
+BasedOnStyle: WebKit
+Standard: c++03
+ColumnLimit: 180
+PointerAlignment: Right
+SortIncludes: Never
+ReflowComments: Never
+AllowShortEnumsOnASingleLine: true
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+AllowShortCaseLabelsOnASingleLine: false
+AlignArrayOfStructures: Right
+AlignConsecutiveMacros: Consecutive
+AlignEscapedNewlines: DontAlign
+AlignTrailingComments: true
+BreakConstructorInitializers: BeforeColon
+PackConstructorInitializers: BinPack
+SpaceInEmptyBraces: Never
+IndentGotoLabels: false
+# Keywords of the DOS, Windows 3.1 and Macintosh compilers.
+AttributeMacros: [far, near, huge, pascal, interrupt, cdecl, _far, _near, _huge, _pascal, _cdecl, __far, __near, __huge, __pascal, __export, _export, __loadds, _loadds]

@@ -1,5 +1,6 @@
 /* Read-only lookup tables in the Main and Animator code resources.
    Their addresses are relative to the routines, outside the A5 globals. */
+/* clang-format off */
 
 #include "unpack_tables.h"
 

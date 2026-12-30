@@ -99,7 +99,7 @@ static __inline void SetHuntSourceFrame(AnimationObject* sprite, short frame)
 }
 
 // Offsets into target_behavior. Each row has one entry per sprite ID.
-#define FALLING_FRAMES  0
+#define FALLING_FRAMES 0
 #define PAUSE_ALLOWED  10
 #define TURN_CHANCE    20
 #define MOVING_FRAMES  30
@@ -184,70 +184,52 @@ void Hunt::MoveAnimal(void* draw_context)
 
     int slot_index = 0;
 
-    if (object[0]->status == hunt_unused)
-    {
+    if (object[0]->status == hunt_unused) {
         return;
     }
 
     AnimationObject** slot_cursor = object;
-    do
-    {
+    do {
         // For twenty seconds after a shot, moving animals travel three
         // extra pixels per step and cannot enter the paused pose.
         AnimationTime previous_shot_tick = scare_timer;
-        if (previous_shot_tick != 0 && timeGetTime() - previous_shot_tick > HUNT_SCARE_INTERVAL)
-        {
+        if (previous_shot_tick != 0 && timeGetTime() - previous_shot_tick > HUNT_SCARE_INTERVAL) {
             scare_timer = 0;
         }
 
         // Moving (1), paused (6), grazing (4) and falling (5) sprites
         // each have their own clock. A still sprite (2) stays on screen.
         short target_state = (*slot_cursor)->status;
-        if (target_state == hunt_moving || target_state == hunt_paused ||
-            target_state == hunt_grazing || target_state == hunt_falling)
-        {
+        if (target_state == hunt_moving || target_state == hunt_paused || target_state == hunt_grazing || target_state == hunt_falling) {
             AnimationTime now = timeGetTime();
             AnimationObject* timed_sprite = *slot_cursor;
-            if (timed_sprite->GetTicDelta() < now - timed_sprite->last_time_drawn)
-            {
+            if (timed_sprite->GetTicDelta() < now - timed_sprite->last_time_drawn) {
                 timed_sprite->last_time_drawn = now;
-                if ((*slot_cursor)->status == hunt_falling)
-                {
+                if ((*slot_cursor)->status == hunt_falling) {
                     target_type = (*slot_cursor)->id;
                     // The two birds drift ten pixels sideways as they descend.
                     // Check the shoreline only once the bird reaches its landing height.
-                    if (target_type >= hunt_first_bird)
-                    {
+                    if (target_type >= hunt_first_bird) {
                         sprite = *slot_cursor;
                         sprite->y += (short)(45 - (short)target_speed[target_type]);
                         sprite = *slot_cursor;
-                        if (sprite->direction == hunt_left)
-                        {
+                        if (sprite->direction == hunt_left) {
                             sprite->x -= 10;
-                        }
-                        else
-                        {
+                        } else {
                             sprite->x += 10;
                         }
 
                         sprite = *slot_cursor;
-                        if (sprite->endy <= sprite->y)
-                        {
+                        if (sprite->endy <= sprite->y) {
                             sprite->status = hunt_still;
-                            (*slot_cursor)->current_frame =
-                                (unsigned short)((*slot_cursor)->total_frames - 1);
-                            if (CheckWater(slot_index) == 0)
-                            {
-                                if (Main::soundOn != 0)
-                                {
+                            (*slot_cursor)->current_frame = (unsigned short)((*slot_cursor)->total_frames - 1);
+                            if (CheckWater(slot_index) == 0) {
+                                if (Main::soundOn != 0) {
                                     sndPlaySoundA(0, 0);
                                     sndPlaySoundA(smhitsnd, SND_ASYNC | SND_MEMORY);
                                 }
-                            }
-                            else
-                            {
-                                if (Main::soundOn != 0)
-                                {
+                            } else {
+                                if (Main::soundOn != 0) {
                                     sndPlaySoundA(0, 0);
                                     sndPlaySoundA(splash, SND_ASYNC | SND_MEMORY);
                                 }
@@ -259,11 +241,9 @@ void Hunt::MoveAnimal(void* draw_context)
 
                                 AnimationObject** redraw_cursor;
                                 int redraw_slot = 0;
-                                if (object[0]->status != hunt_unused)
-                                {
+                                if (object[0]->status != hunt_unused) {
                                     redraw_cursor = object;
-                                    do
-                                    {
+                                    do {
                                         if (redraw_slot != slot_index)
                                             (*redraw_cursor)->CopyObject(*slot_cursor, offscreen, background);
                                         ++redraw_cursor;
@@ -276,8 +256,7 @@ void Hunt::MoveAnimal(void* draw_context)
                             }
                         }
 
-                        if (CheckAnimalBounds(slot_index) == 1)
-                        {
+                        if (CheckAnimalBounds(slot_index) == 1) {
                             goto redraw_advanced_target;
                         }
                         goto advance_behavior;
@@ -291,144 +270,106 @@ void Hunt::MoveAnimal(void* draw_context)
                         // the last pose visible when the next frame is out of range.
                         animation_frame_cursor = &sprite->current_frame;
                         next_frame = *animation_frame_cursor + 1;
-                        if (target_behavior[FALLING_FRAMES + target_type] <= next_frame)
-                        {
+                        if (target_behavior[FALLING_FRAMES + target_type] <= next_frame) {
                             sprite->status = hunt_still;
                             goto advance_behavior;
                         }
 
                         *animation_frame_cursor = (unsigned short)next_frame;
                         sprite = *slot_cursor;
-                        if (sprite->direction != 1)
-                        {
+                        if (sprite->direction != 1) {
                             sprite->x += (short)target_speed[sprite->id];
-                        }
-                        else
-                        {
+                        } else {
                             sprite->x -= (short)target_speed[sprite->id];
                         }
 
-                        if (CheckAnimalBounds(slot_index) != 1)
-                        {
+                        if (CheckAnimalBounds(slot_index) != 1) {
                             goto advance_behavior;
                         }
                     }
 
-                redraw_advanced_target:
+redraw_advanced_target:
                     RefreshObjects(draw_context, slot_index);
                 }
 
-            advance_behavior:
+advance_behavior:
                 // The state tests are sequential. A paused animal can start
                 // grazing and run the grazing test in this same update.
-                if ((*slot_cursor)->status == hunt_paused)
-                {
-                    if (random(100) < 1)
-                    {
+                if ((*slot_cursor)->status == hunt_paused) {
+                    if (random(100) < 1) {
                         (*slot_cursor)->status = hunt_moving;
                         (*slot_cursor)->current_frame = 0;
                         random_direction = (unsigned short)random(2);
                         (*slot_cursor)->direction = random_direction;
-                    }
-                    else if (random(100) < 10)
-                    {
+                    } else if (random(100) < 10) {
                         (*slot_cursor)->status = hunt_grazing;
-                        SetHuntSourceFrame(*slot_cursor,
-                                           (short)(HuntSourceColumns(*slot_cursor) +
-                                                   (short)random(2) - 3));
+                        SetHuntSourceFrame(*slot_cursor, (short)(HuntSourceColumns(*slot_cursor) + (short)random(2) - 3));
                         RefreshObjects(draw_context, slot_index);
                     }
                 }
 
                 // The last column is the paused pose. The two columns
                 // immediately before it supply the two random grazing poses.
-                if ((*slot_cursor)->status == hunt_grazing)
-                {
-                    if (random(100) < 1)
-                    {
+                if ((*slot_cursor)->status == hunt_grazing) {
+                    if (random(100) < 1) {
                         (*slot_cursor)->status = hunt_moving;
                         (*slot_cursor)->current_frame = 0;
                         random_direction = (unsigned short)random(2);
                         (*slot_cursor)->direction = random_direction;
-                    }
-                    else
-                    {
-                        if (random(100) < 1)
-                        {
+                    } else {
+                        if (random(100) < 1) {
                             (*slot_cursor)->status = hunt_paused;
-                            (*slot_cursor)->current_frame =
-                                (unsigned short)((*slot_cursor)->total_frames - 1);
+                            (*slot_cursor)->current_frame = (unsigned short)((*slot_cursor)->total_frames - 1);
                             RefreshObjects(draw_context, slot_index);
-                        }
-                        else
-                        {
-                            if (random(100) >= 5)
-                            {
+                        } else {
+                            if (random(100) >= 5) {
                                 goto after_state4_transition;
                             }
 
-                            SetHuntSourceFrame(*slot_cursor,
-                                               (short)(HuntSourceColumns(*slot_cursor) +
-                                                       (short)random(2) - 3));
+                            SetHuntSourceFrame(*slot_cursor, (short)(HuntSourceColumns(*slot_cursor) + (short)random(2) - 3));
                             RefreshObjects(draw_context, slot_index);
                         }
                     }
                 }
 
-            after_state4_transition:
-                if ((*slot_cursor)->status == hunt_moving &&
-                    target_behavior[(*slot_cursor)->id + PAUSE_ALLOWED] != 0 &&
-                    random(100) < 5 && scare_timer == 0)
-                {
+after_state4_transition:
+                if ((*slot_cursor)->status == hunt_moving && target_behavior[(*slot_cursor)->id + PAUSE_ALLOWED] != 0 && random(100) < 5 && scare_timer == 0) {
                     (*slot_cursor)->status = hunt_paused;
-                    (*slot_cursor)->current_frame =
-                        (unsigned short)((*slot_cursor)->total_frames - 1);
+                    (*slot_cursor)->current_frame = (unsigned short)((*slot_cursor)->total_frames - 1);
                     RefreshObjects(draw_context, slot_index);
                 }
 
                 sprite = *slot_cursor;
-                if (sprite->status == hunt_moving)
-                {
+                if (sprite->status == hunt_moving) {
                     // Here the table supplies a turn probability. Direction 0
                     // moves right and direction 1 moves left.
                     next_frame = target_behavior[sprite->id + TURN_CHANCE];
-                    if (next_frame != 0 && random(100) < next_frame)
-                    {
+                    if (next_frame != 0 && random(100) < next_frame) {
                         direction_cell = &(*slot_cursor)->direction;
-                        if (*direction_cell == hunt_right)
-                        {
+                        if (*direction_cell == hunt_right) {
                             *direction_cell = 1;
-                        }
-                        else
-                        {
+                        } else {
                             *direction_cell = 0;
                         }
                     }
 
                     // A startled animal travels three extra pixels per tick.
                     int extra_speed = 0;
-                    if (scare_timer > 0)
-                    {
+                    if (scare_timer > 0) {
                         extra_speed = 3;
                     }
 
                     sprite = *slot_cursor;
-                    if (sprite->direction != 1)
-                    {
+                    if (sprite->direction != 1) {
                         sprite->x += (short)(target_speed[sprite->id] + extra_speed);
-                    }
-                    else
-                    {
+                    } else {
                         sprite->x -= (short)(target_speed[sprite->id] + extra_speed);
                     }
 
-                    if (CheckAnimalBounds(slot_index) == 1)
-                    {
+                    if (CheckAnimalBounds(slot_index) == 1) {
                         ++(*slot_cursor)->current_frame;
                         sprite = *slot_cursor;
-                        if (target_behavior[sprite->id + MOVING_FRAMES] <=
-                            sprite->current_frame)
-                        {
+                        if (target_behavior[sprite->id + MOVING_FRAMES] <= sprite->current_frame) {
                             sprite->current_frame = 0;
                         }
                     }
@@ -450,9 +391,7 @@ void Hunt::MoveAnimal(void* draw_context)
 
 // Active sprites are stored in draw order. The first slot with state zero
 // terminates both redraw passes, including when all 19 usable slots are full.
-void Hunt::RefreshObjects(
-    void* dc,
-    int slot)
+void Hunt::RefreshObjects(void* dc, int slot)
 {
     AnimationObject** selected = &object[slot];
 
@@ -460,10 +399,7 @@ void Hunt::RefreshObjects(
 
     AnimationObject** current = object;
     while ((*current)->GetStatus()) {
-        (*current)->CopyObject(
-            *selected,
-            offscreen,
-            background);
+        (*current)->CopyObject(*selected, offscreen, background);
         ++current;
     }
 
@@ -480,10 +416,7 @@ void Hunt::EraseBullet(void* dc, int omitted_slot)
     AnimationObject** current = object;
     while ((*current)->GetStatus()) {
         if (slot_index != omitted_slot) {
-            (*current)->CopyObject(
-                object[omitted_slot],
-                offscreen,
-                background);
+            (*current)->CopyObject(object[omitted_slot], offscreen, background);
         }
 
         ++current;
@@ -555,8 +488,7 @@ void Hunt::MoveBullet(void* draw_context)
     // Modes 1 and 4 scroll left or right across the scene.
     case 1:
         projectile_x -= 8;
-        projectile_y =
-            bullet_y_int + (bullet_slope * projectile_x) / 1000;
+        projectile_y = bullet_y_int + (bullet_slope * projectile_x) / 1000;
         if (projectile_x < bullet_end_x) {
             EraseBullet(draw_context, projectile_slot);
             CheckHit();
@@ -570,9 +502,7 @@ void Hunt::MoveBullet(void* draw_context)
     case 2:
     case 3:
         projectile_y -= 8;
-        projectile_x =
-            ((projectile_y - bullet_y_int) * 1000) /
-            bullet_slope;
+        projectile_x = ((projectile_y - bullet_y_int) * 1000) / bullet_slope;
         if (projectile_y < bullet_end_y) {
             EraseBullet(draw_context, projectile_slot);
             CheckHit();
@@ -583,8 +513,7 @@ void Hunt::MoveBullet(void* draw_context)
 
     case 4:
         projectile_x += 8;
-        projectile_y =
-            bullet_y_int + (bullet_slope * projectile_x) / 1000;
+        projectile_y = bullet_y_int + (bullet_slope * projectile_x) / 1000;
         if (bullet_end_x < projectile_x) {
             EraseBullet(draw_context, projectile_slot);
             CheckHit();
@@ -668,8 +597,7 @@ void Hunt::FireGun()
     projectile_slot_cell = &object[slot];
     (*projectile_slot_cell)->depth = 0;
     (*projectile_slot_cell)->status = hunt_bullet;
-    (*projectile_slot_cell)->bits =
-        static_cast<unsigned char*>(bullet);
+    (*projectile_slot_cell)->bits = static_cast<unsigned char*>(bullet);
     (*projectile_slot_cell)->width = 5;
     (*projectile_slot_cell)->height = 5;
     (*projectile_slot_cell)->total_frames = 1;
@@ -806,14 +734,10 @@ void Hunt::CheckHit()
         int sprite_x = sprite->x;
         // Test the entire five-pixel square against the sprite bounds,
         // then sample only its center pixel in the current frame.
-        if (sprite_x <= shot_x_value &&
-            shot_x_value + 5 <
-                (sprite_x + sprite->width)) {
+        if (sprite_x <= shot_x_value && shot_x_value + 5 < (sprite_x + sprite->width)) {
             sprite_y = sprite->y;
             int shot_y_value = bullet_end_y;
-            if (sprite_y <= shot_y_value &&
-                shot_y_value + 5 <
-                    (sprite_y + sprite->height)) {
+            if (sprite_y <= shot_y_value && shot_y_value + 5 < (sprite_y + sprite->height)) {
                 int pixel_x = (shot_x_value + 2) - sprite_x;
                 int pixel_y = shot_y_value - sprite_y + 2;
                 int sample = sprite->GetPixel((short)pixel_x, (short)pixel_y);
@@ -823,20 +747,15 @@ void Hunt::CheckHit()
                         // An opaque pixel ends the search even on a tumbleweed
                         // or an animal already counted. Only a live animal scores.
                         state = sprite->status;
-                        if ((state == hunt_moving || state == hunt_paused || state == hunt_grazing) &&
-                            sprite->id != hunt_tumbleweed) {
+                        if ((state == hunt_moving || state == hunt_paused || state == hunt_grazing) && sprite->id != hunt_tumbleweed) {
                             target_type = sprite->id;
-                            sprite->current_frame =
-                                (unsigned short)targets.hit_frame[target_type];
+                            sprite->current_frame = (unsigned short)targets.hit_frame[target_type];
                             (*cursor)->status = hunt_falling;
                             sprite = *cursor;
-                            sprite->depth =
-                                (short)targets.draw_order_offset[sprite->id] +
-                                sprite->y;
+                            sprite->depth = (short)targets.draw_order_offset[sprite->id] + sprite->y;
                             sprite = *cursor;
                             if (sprite->id >= hunt_first_bird) {
-                                sprite->endy =
-                                    (short)(230 - sprite->y);
+                                sprite->endy = (short)(230 - sprite->y);
                             }
 
                             // Award a fixed number of pounds plus a random amount
@@ -863,14 +782,10 @@ void Hunt::CheckHit()
                             targets.extra_meat_range[8] = 3;
                             target_type = (*cursor)->id;
                             targets.extra_meat_range[9] = 1;
-                            food_shot +=
-                                targets.base_meat[target_type] +
-                                random(
-                                    targets.extra_meat_range[target_type]);
+                            food_shot += targets.base_meat[target_type] + random(targets.extra_meat_range[target_type]);
 
                             // MoveAnimal handles the sound for birds on landing.
-                            if (Main::soundOn != 0 &&
-                                (*cursor)->id < hunt_first_bird) {
+                            if (Main::soundOn != 0 && (*cursor)->id < hunt_first_bird) {
                                 sndPlaySoundA(0, 0);
                                 state = (*cursor)->id;
                                 if (state == hunt_rabbit || state == hunt_squirrel || state == hunt_pronghorn) {
@@ -904,31 +819,22 @@ int Hunt::HuntMessageLoop(void* dialog)
     int result = 1;
     unsigned long start_tick = timeGetTime();
 
-    while (hunt_done == 0)
-    {
-        if (PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE) != 0)
-        {
-            if (message.message == WM_QUIT)
-            {
+    while (hunt_done == 0) {
+        if (PeekMessage(&message, NULL, 0, 0, PM_NOREMOVE) != 0) {
+            if (message.message == WM_QUIT) {
                 result = 0;
                 hunt_done = 1;
-            }
-            else
-            {
+            } else {
                 PeekMessage(&message, NULL, 0, 0, PM_REMOVE);
                 // Handle shortcuts and dialog navigation before ordinary messages.
-                if (!TranslateAccelerator(message.hwnd, Main::hAccelerators, &message) &&
-                    !IsDialogMessage(dialog, &message)) {
+                if (!TranslateAccelerator(message.hwnd, Main::hAccelerators, &message) && !IsDialogMessage(dialog, &message)) {
                     TranslateMessage(&message);
                     DispatchMessage(&message);
                 }
             }
-        }
-        else
-        {
+        } else {
             // The timeout ends the round at the next loop test.
-            if (animate == 1)
-            {
+            if (animate == 1) {
                 if (timeGetTime() - start_tick >= (unsigned long)(Main::huntTime * 1000))
                     hunt_done = 1;
             }
@@ -937,8 +843,7 @@ int Hunt::HuntMessageLoop(void* dialog)
                 AddAnimal();
             }
 
-            if (start_animation == 1 && animate == 1)
-            {
+            if (start_animation == 1 && animate == 1) {
                 // Each move tests its own timer. A bullet may hit either
                 // before or after an animal moves during this idle pass.
                 timeGetTime();

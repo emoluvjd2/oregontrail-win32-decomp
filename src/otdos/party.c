@@ -17,9 +17,7 @@ int ChooseParty(struct Game *game)
     int j, used, done;
     struct Input input;
     /* Starting cash in cents, in the same order as the occupations. */
-    long money[] = {
-        160000L, 80000L, 80000L, 120000L, 40000L, 120000L, 80000L, 40000L
-    };
+    long money[] = { 160000L, 80000L, 80000L, 120000L, 40000L, 120000L, 80000L, 40000L };
     char *names[] = { OT_PARTY_NAMES };
 
     grSetMouseStyle(grCTIME, colors[WHITE]);
@@ -59,8 +57,7 @@ int ChooseParty(struct Game *game)
             if (!grGetEvent(&input))
                 choice = DialogChoice(&input, panel);
             BlinkCursor(panel);
-        } while (choice != accept && choice != help &&
-                 choice != EXIT_GAME && choice != QUIT_TO_DOS);
+        } while (choice != accept && choice != help && choice != EXIT_GAME && choice != QUIT_TO_DOS);
 
         switch (choice) {
         case help:

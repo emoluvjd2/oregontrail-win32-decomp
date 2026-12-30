@@ -16,14 +16,11 @@ struct HuntItem {
     int targetX, targetY;
 };
 
-int Hunt(int *bullets, int month, int weather, int snow, long lastHunt,
-         long distance, int region, int seconds);
+int Hunt(int *bullets, int month, int weather, int snow, long lastHunt, long distance, int region, int seconds);
 
 #ifdef CD
-void CopyHunt256(struct GXImage *image, struct HuntItem *item,
-                 int x, int y, int height, int width, int transparent);
-void CopyHunt16(struct GXImage *image, struct HuntItem *item,
-                int x, int y, int height, int width, int transparent);
+void CopyHunt256(struct GXImage *image, struct HuntItem *item, int x, int y, int height, int width, int transparent);
+void CopyHunt16(struct GXImage *image, struct HuntItem *item, int x, int y, int height, int width, int transparent);
 #endif
 
 #endif

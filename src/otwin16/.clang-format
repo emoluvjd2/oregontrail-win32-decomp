@@ -1,0 +1,4 @@
+# Do not reformat this folder. The original program records the line number of every statement,
+# and the build must reproduce those numbers.
+DisableFormat: true
+SortIncludes: Never

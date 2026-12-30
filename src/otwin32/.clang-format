@@ -1,0 +1,3 @@
+# The Windows 95 source writes the star beside the type, as in "char* name".
+BasedOnStyle: InheritParentConfig
+PointerAlignment: Left

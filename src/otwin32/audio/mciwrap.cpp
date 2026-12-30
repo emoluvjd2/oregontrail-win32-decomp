@@ -18,17 +18,8 @@ void CloseMidi()
     SoundState::midi_playing = 0;
     MciChannel::midi_status.dwReturn = 0;
 
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MciChannel::midi_status) == 0 &&
-        MciChannel::midi_status.dwReturn != 0) {
-        mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_CLOSE,
-            MCI_WAIT,
-            (DWORD)&MciChannel::midi_gen);
+    if (mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MciChannel::midi_status) == 0 && MciChannel::midi_status.dwReturn != 0) {
+        mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_CLOSE, MCI_WAIT, (DWORD)&MciChannel::midi_gen);
         MciChannel::midi_open.wDeviceID = 0;
         return;
     }
@@ -60,31 +51,20 @@ void OpenMidi(void* hWnd, const char* filename)
     strcat(fn, filename);
 
     MciChannel::midi_open.lpstrElementName = fn;
-    retval = mciSendCommandA(
-        0, MCI_OPEN,
-        MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT,
-        (DWORD)&MciChannel::midi_open);
+    retval = mciSendCommandA(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT, (DWORD)&MciChannel::midi_open);
     if (retval == 0) {
         MciSupport::midi_available = 1;
     } else {
         MciSupport::midi_available = 0;
         if (retval == MCIERR_OUT_OF_MEMORY) {
-            MessageBoxA(
-                hWnd,
-                OT_TEXT_AUDIO_MEMORY,
-                "Out of Memory",
-                MB_ICONEXCLAMATION);
+            MessageBoxA(hWnd, OT_TEXT_AUDIO_MEMORY, "Out of Memory", MB_ICONEXCLAMATION);
         }
     }
 
     // Reject a specific output port. The MIDI mapper reports all bits
     // set in the low word, which becomes -1 as a signed short.
     MciChannel::midi_status.dwItem = MCI_SEQ_STATUS_PORT;
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MciChannel::midi_status) != 0) {
+    if (mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MciChannel::midi_status) != 0) {
         MciSupport::midi_available = 0;
     }
     if ((short)MciChannel::midi_status.dwReturn != -1) {
@@ -115,11 +95,7 @@ void PlayMidi(unsigned long from)
     }
 
     MciChannel::midi_status.dwItem = MCI_STATUS_READY;
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MciChannel::midi_status) != 0) {
+    if (mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MciChannel::midi_status) != 0) {
         MciChannel::midi_open.wDeviceID = 0;
         return;
     }
@@ -128,17 +104,9 @@ void PlayMidi(unsigned long from)
     // rewinds to the start, regardless of the value passed in.
     if (from != (unsigned long)-1) {
         MediaPlayData::midi_play.dwFrom = 0;
-        retval = mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_PLAY,
-            MCI_NOTIFY | MCI_FROM,
-            (DWORD)&MediaPlayData::midi_play);
+        retval = mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_PLAY, MCI_NOTIFY | MCI_FROM, (DWORD)&MediaPlayData::midi_play);
     } else {
-        retval = mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_PLAY,
-            MCI_NOTIFY,
-            (DWORD)&MediaPlayData::midi_play);
+        retval = mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_PLAY, MCI_NOTIFY, (DWORD)&MediaPlayData::midi_play);
     }
 
     // A successful request can precede the first playable moment.
@@ -146,11 +114,7 @@ void PlayMidi(unsigned long from)
     if (retval == 0) {
         MciChannel::midi_status.dwItem = MCI_STATUS_MODE;
         do {
-            mciSendCommandA(
-                MciChannel::midi_open.wDeviceID,
-                MCI_STATUS,
-                MCI_STATUS_ITEM,
-                (DWORD)&MciChannel::midi_status);
+            mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MciChannel::midi_status);
         } while (MciChannel::midi_status.dwReturn == MCI_MODE_NOT_READY);
         SoundState::midi_playing = 1;
         return;
@@ -178,21 +142,13 @@ void StopMidi()
     }
 
     MciChannel::midi_status.dwItem = MCI_STATUS_READY;
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MciChannel::midi_status) != 0) {
+    if (mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MciChannel::midi_status) != 0) {
         MciChannel::midi_open.wDeviceID = 0;
         SoundState::midi_playing = 0;
         return;
     }
 
-    if (mciSendCommandA(
-            MciChannel::midi_open.wDeviceID,
-            MCI_STOP,
-            MCI_WAIT,
-            (DWORD)&MciChannel::midi_gen) != 0) {
+    if (mciSendCommandA(MciChannel::midi_open.wDeviceID, MCI_STOP, MCI_WAIT, (DWORD)&MciChannel::midi_gen) != 0) {
         SoundState::midi_playing = 0;
     }
 }
@@ -205,17 +161,8 @@ void CloseMCI()
     if (MCIWaveParams::mci_open.wDeviceID > 0) {
         MCIWaveParams::mci_status.dwReturn = 0;
 
-        if (mciSendCommandA(
-                MCIWaveParams::mci_open.wDeviceID,
-                MCI_STATUS,
-                MCI_STATUS_ITEM,
-                (DWORD)&MCIWaveParams::mci_status) == 0 &&
-            MCIWaveParams::mci_status.dwReturn != 0) {
-            mciSendCommandA(
-                MCIWaveParams::mci_open.wDeviceID,
-                MCI_CLOSE,
-                MCI_WAIT,
-                (DWORD)&MCIWaveParams::mci_gen);
+        if (mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MCIWaveParams::mci_status) == 0 && MCIWaveParams::mci_status.dwReturn != 0) {
+            mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_CLOSE, MCI_WAIT, (DWORD)&MCIWaveParams::mci_gen);
             MCIWaveParams::mci_open.wDeviceID = 0;
             return;
         }
@@ -251,12 +198,7 @@ void OpenMCI(void* hWnd, const char* fileName)
     // Callers supply a name with a four-character extension. Both disc
     // variants use the same stem with a single-letter extension.
     temp[clip_length - 4] = '\0';
-    if (mciSendCommandA(
-            MCIWaveParams::mci_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MCIWaveParams::mci_status) == 0 ||
-        MCIWaveParams::mci_status.dwReturn == TRUE) {
+    if (mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MCIWaveParams::mci_status) == 0 || MCIWaveParams::mci_status.dwReturn == TRUE) {
         CloseMCI();
     }
 
@@ -270,21 +212,13 @@ void OpenMCI(void* hWnd, const char* fileName)
     strcat(fn, ".s");
 
     MCIWaveParams::mci_open.lpstrElementName = fn;
-    retval = mciSendCommandA(
-        0,
-        MCI_OPEN,
-        MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT,
-        (DWORD)&MCIWaveParams::mci_open);
+    retval = mciSendCommandA(0, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT, (DWORD)&MCIWaveParams::mci_open);
     if (retval == 0) {
         // Ask the driver to start and stop at zero. This catches devices
         // that accept the file but fail on the first playback request.
         MediaPlayData::mci_play.dwFrom = 0;
         MediaPlayData::mci_play.dwTo = 0;
-        retval = mciSendCommandA(
-            MCIWaveParams::mci_open.wDeviceID,
-            MCI_PLAY,
-            MCI_WAIT | MCI_FROM | MCI_TO,
-            (DWORD)&MediaPlayData::mci_play);
+        retval = mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_PLAY, MCI_WAIT | MCI_FROM | MCI_TO, (DWORD)&MediaPlayData::mci_play);
         // Subsequent playback should run to the end of the recording.
         MediaPlayData::mci_play.dwTo = (DWORD)-1;
     }
@@ -295,11 +229,7 @@ void OpenMCI(void* hWnd, const char* fileName)
         strcat(fn, temp);
         strcat(fn, ".m");
         MCIWaveParams::mci_open.lpstrElementName = fn;
-        retval = mciSendCommandA(
-            MCIWaveParams::mci_open.wDeviceID,
-            MCI_OPEN,
-            MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT,
-            (DWORD)&MCIWaveParams::mci_open);
+        retval = mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_OPEN, MCI_OPEN_TYPE | MCI_OPEN_TYPE_ID | MCI_OPEN_ELEMENT | MCI_WAIT, (DWORD)&MCIWaveParams::mci_open);
     }
 
     // Remember the result across calls. A failed fallback suppresses
@@ -311,11 +241,7 @@ void OpenMCI(void* hWnd, const char* fileName)
     }
 
     if (retval == MCIERR_OUT_OF_MEMORY) {
-        MessageBoxA(
-            hWnd,
-            OT_TEXT_AUDIO_MEMORY,
-            "Out of Memory",
-            MB_ICONEXCLAMATION);
+        MessageBoxA(hWnd, OT_TEXT_AUDIO_MEMORY, "Out of Memory", MB_ICONEXCLAMATION);
     }
 
     Main::working = 0;

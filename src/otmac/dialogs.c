@@ -129,8 +129,7 @@ Boolean DialogKey(DialogPtr dialog, EventRecord *event, short *item)
         HiliteControl((ControlHandle)DialogItem(dialog, *item), 0);
         return true;
     }
-    if ((event->what == keyDown || event->what == autoKey)
-        && key == tabKey && ((DialogPeek)dialog)->editField >= 0) {
+    if ((event->what == keyDown || event->what == autoKey) && key == tabKey && ((DialogPeek)dialog)->editField >= 0) {
         current = ((DialogPeek)dialog)->editField + 1;
         last = **(short **)((DialogPeek)dialog)->items + 1;
         next = current < last ? current + 1 : 1;
@@ -158,8 +157,7 @@ short ControlSelected(DialogPtr dialog, short item)
     } bounds;
 
     GetDItem(dialog, item, &kind, (Handle *)&control, &bounds.rect);
-    return GetCtlValue(control) && (**control).contrlHilite != 255 &&
-           (**control).contrlVis != 0 && PtInRect(bounds.topLeft, &dialog->portRect);
+    return GetCtlValue(control) && (**control).contrlHilite != 255 && (**control).contrlVis != 0 && PtInRect(bounds.topLeft, &dialog->portRect);
 }
 
 Handle DialogItem(DialogPtr dialog, short item)
@@ -432,8 +430,7 @@ DialogPtr OpenDialog(short number)
 
 /* A negative slot selects the entire active list. An occupied slot
    can contribute twice, once for each mask with at least one hit. */
-short CountFlags(const Model *model, short slot,
-                 unsigned char mask, unsigned char extraMask)
+short CountFlags(const Model *model, short slot, unsigned char mask, unsigned char extraMask)
 {
     const Record *record;
     short i;
@@ -899,8 +896,7 @@ GDHandle ScreenForRect(const Rect *bounds)
         } else
             largest = 0;
         for (device = GetDeviceList(); device; device = GetNextDevice(device)) {
-            if (TestDeviceAttribute(device, screenDevice) &&
-                TestDeviceAttribute(device, screenActive)) {
+            if (TestDeviceAttribute(device, screenDevice) && TestDeviceAttribute(device, screenActive)) {
                 screen = (**device).gdRect;
                 if (SectRect(&window, &screen, &overlap)) {
                     area = RectArea(&overlap);

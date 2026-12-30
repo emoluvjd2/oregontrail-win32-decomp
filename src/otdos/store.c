@@ -12,10 +12,7 @@
 #undef atoi
 
 enum { BUY = 10, CANCEL, HELP };
-enum {
-    OXEN = 20, CLOTHES, AMMUNITION, WHEELS, AXLES, TONGUES, FOOD,
-    ITEM_COUNT = FOOD - OXEN + 1, BOX_SIZE = 20
-};
+enum { OXEN = 20, CLOTHES, AMMUNITION, WHEELS, AXLES, TONGUES, FOOD, ITEM_COUNT = FOOD - OXEN + 1, BOX_SIZE = 20 };
 enum { FIRST_ROW = 238, ROW_HEIGHT = 18, TOTAL_X = 578 };
 
 /* The first purchase describes a total, later purchases an addition. */
@@ -47,10 +44,7 @@ int Store(int starting, struct Game *game)
     long price[] = { 2000, 1000, 200, 1000, 1000, 1000, 20 };
     int limit[] = { 20, MAX_CLOTHING, 99, MAX_PARTS, MAX_PARTS, MAX_PARTS, MAX_FOOD };
     int stock[ITEM_COUNT];
-    long percent[] = {
-        100, 100, 100, 125, 125, 150, 150, 150, 175,
-        175, 175, 200, 200, 225, 250, 250, 250, 250
-    };
+    long percent[] = { 100, 100, 100, 125, 125, 150, 150, 150, 175, 175, 175, 200, 200, 225, 250, 250, 250, 250 };
     struct Input input;
     struct Font numbers, small;
     char text[130];
@@ -141,8 +135,7 @@ int Store(int starting, struct Game *game)
                     cost = price[i - OXEN] * (int)atol(FieldText(i, panel));
                     total += cost;
                     FormatMoney(cost, amount);
-                    grDrawRect(503, FIRST_ROW - 1 + (i - OXEN) * ROW_HEIGHT,
-                          TOTAL_X, FIRST_ROW + 15 + (i - OXEN) * ROW_HEIGHT, grFILL);
+                    grDrawRect(503, FIRST_ROW - 1 + (i - OXEN) * ROW_HEIGHT, TOTAL_X, FIRST_ROW + 15 + (i - OXEN) * ROW_HEIGHT, grFILL);
                     txSetAlign(txRIGHT, txTOP);
                     txPutString(amount, TOTAL_X, FIRST_ROW + (i - OXEN) * ROW_HEIGHT);
                 }
@@ -155,8 +148,7 @@ int Store(int starting, struct Game *game)
             BlinkCursor(panel);
             if (choice == CANCEL || choice == EXIT_GAME || choice == QUIT_TO_DOS)
                 canceled = 1;
-        } while (choice != BUY && choice != CANCEL && choice != HELP &&
-                 choice != EXIT_GAME && choice != QUIT_TO_DOS);
+        } while (choice != BUY && choice != CANCEL && choice != HELP && choice != EXIT_GAME && choice != QUIT_TO_DOS);
 
         if (!canceled) {
             if (choice == HELP) {
@@ -171,8 +163,7 @@ int Store(int starting, struct Game *game)
                 grSetMouseStyle(grCARROW, colors[WHITE]);
                 RunDialog(notice);
                 CloseDialog(notice);
-            } else if (starting && (!atoi(FieldText(OXEN, panel)) ||
-                                    !atoi(FieldText(FOOD, panel)))) {
+            } else if (starting && (!atoi(FieldText(OXEN, panel)) || !atoi(FieldText(FOOD, panel)))) {
                 grSetMouseStyle(grCTIME, colors[WHITE]);
                 notice = LoadDialog("MUSTBUY.CTR");
                 grSetMouseStyle(grCARROW, colors[WHITE]);

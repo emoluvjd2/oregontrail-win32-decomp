@@ -4,8 +4,7 @@
 
 /* Preserve the list when changing depth or moving between displays.
    Only a new animator starts with no sprites. */
-void InitAnimator(Animator *animator, const Rect *bounds, short purgeable,
-                  short depth, GDHandle device)
+void InitAnimator(Animator *animator, const Rect *bounds, short purgeable, short depth, GDHandle device)
 {
     animator->hasColorQuickDraw = systemInfo.hasColorQD;
     animator->bounds = *bounds;
@@ -63,8 +62,7 @@ void StepAnimator(Animator *animator, const Rect *area, Boolean advance, Boolean
                     if (sprite->previous.visible) {
                         if (sprite->current.visible) {
                             /* Cover both positions in one repaint. */
-                            EncloseRects(&sprite->previous.destination,
-                                         &sprite->current.destination, &bounds);
+                            EncloseRects(&sprite->previous.destination, &sprite->current.destination, &bounds);
                             DrawSprites(animator, sprite, &bounds, true);
                         } else
                             DrawSprites(animator, sprite, &sprite->previous.destination, false);
@@ -105,7 +103,7 @@ short OpenSurface(Animator *animator, short depth, GDHandle device)
     PixMapPtr pixels;
     CTabHandle palette;
     short height, width;
-    QDErr result;     /* The CD saves this status and returns the depth. */
+    QDErr result; /* The CD saves this status and returns the depth. */
 
     GetPort(&animator->savedPort);
     animator->color = false;
@@ -152,14 +150,12 @@ short OpenSurface(Animator *animator, short depth, GDHandle device)
             palette = (**(**animator->device).gdPMap).pmTable;
         if (palette) {
             HLock((Handle)palette);
-            result = NewGWorld(&animator->world, animator->depth, &animator->bounds,
-                               palette, 0, keepLocal);
+            result = NewGWorld(&animator->world, animator->depth, &animator->bounds, palette, 0, keepLocal);
             HUnlock((Handle)palette);
             if (displayDepth > 8)
                 DisposeCTable(palette);
         } else
-            result = NewGWorld(&animator->world, animator->depth, &animator->bounds,
-                               0, 0, keepLocal);
+            result = NewGWorld(&animator->world, animator->depth, &animator->bounds, 0, 0, keepLocal);
         SetGDevice(saved);
         animator->size = 0;
         animator->pixels = 0;
@@ -292,9 +288,7 @@ void DisposeSprite(Animator *animator, SpriteState *sprite)
 /* A Scpt resource starts with a short count. Each script's long
    length includes the length field itself. Copy only the payload so
    the resource can be unlocked while the sprite is active. */
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode)
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode)
 {
     SpriteState *sprite;
     Handle resource;
@@ -332,8 +326,7 @@ SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
     return sprite;
 }
 
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *))
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *))
 {
     sprite->frameProc = frameProc;
     sprite->firstFrame = first;
@@ -412,8 +405,7 @@ void MakeMask(SpriteFrame *frame, SpriteFrame *mask)
                 bounds.right = (bounds.right + 15) & ~15;
                 white.green = white.blue = white.red = 65535;
                 HLock((Handle)map);
-                CalcCMask((BitMap *)*map, (BitMap *)mask, &bounds, &bounds,
-                          &white, MonochromeIndex, 0);
+                CalcCMask((BitMap *)*map, (BitMap *)mask, &bounds, &bounds, &white, MonochromeIndex, 0);
                 HUnlock((Handle)map);
             }
         } else {
@@ -422,8 +414,7 @@ void MakeMask(SpriteFrame *frame, SpriteFrame *mask)
             if (mask->pixels.data) {
                 mask->format = frame->format;
                 mask->bounds = frame->bounds;
-                CalcMask(frame->pixels.data, mask->pixels.data, frame->format,
-                         mask->format, height, frame->format / 2);
+                CalcMask(frame->pixels.data, mask->pixels.data, frame->format, mask->format, height, frame->format / 2);
             }
         }
     }
@@ -446,8 +437,7 @@ void ShiftSprite(SpriteState *sprite, short ticks, short dx, short dy)
         sprite->current.position.v += dy;
         sprite->current.destination.top += dy;
         sprite->current.destination.bottom += dy;
-        if (sprite->current.position.h != sprite->previous.position.h ||
-            sprite->current.position.v != sprite->previous.position.v)
+        if (sprite->current.position.h != sprite->previous.position.h || sprite->current.position.v != sprite->previous.position.v)
             sprite->changed = 1;
     }
 }
@@ -470,8 +460,7 @@ void MoveSprite(SpriteState *sprite)
     sprite->current.destination.top += delta;
     sprite->current.destination.bottom += delta;
 
-    if (sprite->current.position.h != sprite->previous.position.h ||
-        sprite->current.position.v != sprite->previous.position.v)
+    if (sprite->current.position.h != sprite->previous.position.h || sprite->current.position.v != sprite->previous.position.v)
         sprite->changed = 1;
 }
 
@@ -549,8 +538,8 @@ void Scriptor(Animator *animator, SpriteState *sprite)
             }
             proceed = false;
             break;
-        case 2:     /* relative movement */
-        case 3:     /* absolute destination */
+        case 2: /* relative movement */
+        case 3: /* absolute destination */
             proceed = false;
             if (first) {
                 ScriptMove *move = (ScriptMove *)command;
@@ -564,8 +553,7 @@ void Scriptor(Animator *animator, SpriteState *sprite)
                 if (move->opcode == 2)
                     ShiftSprite(sprite, move->ticks, move->x, move->y);
                 else
-                    ShiftSprite(sprite, move->ticks, move->x - sprite->current.position.h,
-                                move->y - sprite->current.position.v);
+                    ShiftSprite(sprite, move->ticks, move->x - sprite->current.position.h, move->y - sprite->current.position.v);
                 if (move->ticks)
                     MoveSprite(sprite);
             } else
@@ -659,43 +647,34 @@ PixMapHandle SurfaceMap(GWorldPtr world)
                 if (pose.image.format < 0) { \
                     map = pose.image.pixels.map; \
                     HLock((Handle)map); \
-                    MaskPixels(*map, (BitMap *)&pose.mask, *target, &pose.source, \
-                               &pose.mask.bounds, &pose.destination, &clip); \
+                    MaskPixels(*map, (BitMap *)&pose.mask, *target, &pose.source, &pose.mask.bounds, &pose.destination, &clip); \
                     HUnlock((Handle)map); \
                 } else \
-                    CopyMask((BitMap *)&pose.image, (BitMap *)&pose.mask, \
-                             (BitMap *)*target, &pose.source, &pose.mask.bounds, \
-                             &pose.destination); \
+                    CopyMask((BitMap *)&pose.image, (BitMap *)&pose.mask, (BitMap *)*target, &pose.source, &pose.mask.bounds, &pose.destination); \
                 if (systemInfo.systemVersion >= 0x700) \
                     while (!QDDone((GrafPtr)animator->world)) \
                         ; \
             } else { \
-                TransferBits((BitMap *)&pose.mask, &animator->port.portBits, \
-                             &pose.mask.bounds, &pose.destination, srcBic, 0); \
-                TransferBits((BitMap *)&pose.image, &animator->port.portBits, \
-                             &pose.source, &pose.destination, srcXor, 0); \
+                TransferBits((BitMap *)&pose.mask, &animator->port.portBits, &pose.mask.bounds, &pose.destination, srcBic, 0); \
+                TransferBits((BitMap *)&pose.image, &animator->port.portBits, &pose.source, &pose.destination, srcXor, 0); \
             } \
         } else { \
             if (animator->color) { \
                 if (pose.image.format < 0) { \
                     map = pose.image.pixels.map; \
                     HLock((Handle)map); \
-                    CopyPixels(*map, *target, &pose.source, &pose.destination, \
-                               pose.transferMode, 0, &clip); \
+                    CopyPixels(*map, *target, &pose.source, &pose.destination, pose.transferMode, 0, &clip); \
                     HUnlock((Handle)map); \
                 } else \
-                    TransferBits((BitMap *)&pose.image, (BitMap *)*target, \
-                                 &pose.source, &pose.destination, pose.transferMode, 0); \
+                    TransferBits((BitMap *)&pose.image, (BitMap *)*target, &pose.source, &pose.destination, pose.transferMode, 0); \
             } else \
-                TransferBits((BitMap *)&pose.image, &animator->port.portBits, \
-                             &pose.source, &pose.destination, pose.transferMode, 0); \
+                TransferBits((BitMap *)&pose.image, &animator->port.portBits, &pose.source, &pose.destination, pose.transferMode, 0); \
         } \
     }
 
 /* Repaint just the changed rectangle. Walking from the tail, draw
    previous poses up to the changed sprite and current poses after it. */
-void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area,
-                 Boolean drawCurrent)
+void DrawSprites(Animator *animator, SpriteState *changed, const Rect *area, Boolean drawCurrent)
 {
     Rect clip;
     RGBColor background, foreground;
@@ -795,16 +774,14 @@ void EncloseRects(const Rect *a, const Rect *b, Rect *result)
 /* The animator counts contact at a shared edge or corner. */
 Boolean RectsTouch(const Rect *a, const Rect *b)
 {
-    if (a->left <= b->right && b->left <= a->right &&
-        a->top <= b->bottom && b->top <= a->bottom)
+    if (a->left <= b->right && b->left <= a->right && a->top <= b->bottom && b->top <= a->bottom)
         return true;
     return false;
 }
 
 /* The indexed-color path handles widths up to 460 pixels.
    Other depths and wider rectangles use the general transfer path. */
-void MaskPixels(PixMapPtr source, BitMap *mask, PixMapPtr target, Rect *from,
-                Rect *maskRect, Rect *to, Rect *clip)
+void MaskPixels(PixMapPtr source, BitMap *mask, PixMapPtr target, Rect *from, Rect *maskRect, Rect *to, Rect *clip)
 {
     Rect area;
     Ptr dest, pixels;
@@ -827,15 +804,13 @@ void MaskPixels(PixMapPtr source, BitMap *mask, PixMapPtr target, Rect *from,
     }
     dx = area.left - to->left;
     dy = area.top - to->top;
-    dest = target->baseAddr + (area.top - target->bounds.top) * dstStride
-           + (area.left - target->bounds.left);
+    dest = target->baseAddr + (area.top - target->bounds.top) * dstStride + (area.left - target->bounds.left);
     pixels = source->baseAddr + dy * srcStride + dx;
     MaskRows(pixels, dest, srcStride, dstStride, width, height);
 }
 
 /* A nonzero source origin also selects the general copy routine. */
-void CopyPixels(PixMapPtr source, PixMapPtr target, Rect *from, Rect *to,
-                short mode, RgnHandle mask, Rect *clip)
+void CopyPixels(PixMapPtr source, PixMapPtr target, Rect *from, Rect *to, short mode, RgnHandle mask, Rect *clip)
 {
     Rect area;
     Ptr dest, pixels;
@@ -858,8 +833,7 @@ void CopyPixels(PixMapPtr source, PixMapPtr target, Rect *from, Rect *to,
     height = area.bottom - area.top;
     dx = area.left - to->left;
     dy = area.top - to->top;
-    dest = target->baseAddr + (area.top - target->bounds.top) * dstStride
-           + (area.left - target->bounds.left);
+    dest = target->baseAddr + (area.top - target->bounds.top) * dstStride + (area.left - target->bounds.left);
     pixels = source->baseAddr + dy * srcStride + dx;
     if (from->top || from->left) {
         TransferBits((BitMap *)source, (BitMap *)target, from, to, mode, mask);

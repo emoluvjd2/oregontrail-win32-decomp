@@ -15,17 +15,12 @@ int DrawRoute(long distance, int route);
 int LandmarkMileage(int route, int landmark);
 int ShowBreakdown(struct Game *game);
 
-int DrawMap(struct Game *game, struct Animation **wagon,
-            struct GXImage *hills, int hillX, struct GXImage *trail, int trailX,
-            struct GXImage *landmarks, int *row, int *landmarkX);
-void DrawLandscape(struct Game *game, struct Animation **wagon,
-                   struct GXImage *hills, int hillX, struct GXImage *trail, int trailX,
-                   struct GXImage *landmarks, int *row, int *landmarkX);
+int DrawMap(struct Game *game, struct Animation **wagon, struct GXImage *hills, int hillX, struct GXImage *trail, int trailX, struct GXImage *landmarks, int *row, int *landmarkX);
+void DrawLandscape(
+    struct Game *game, struct Animation **wagon, struct GXImage *hills, int hillX, struct GXImage *trail, int trailX, struct GXImage *landmarks, int *row, int *landmarkX);
 
 /* The first stop has no traveled route to trace. */
-int DrawMap(struct Game *game, struct Animation **wagon,
-            struct GXImage *hills, int hillX, struct GXImage *trail, int trailX,
-            struct GXImage *landmarks, int *row, int *landmarkX)
+int DrawMap(struct Game *game, struct Animation **wagon, struct GXImage *hills, int hillX, struct GXImage *trail, int trailX, struct GXImage *landmarks, int *row, int *landmarkX)
 {
     struct GXImage *map;
 
@@ -34,8 +29,7 @@ int DrawMap(struct Game *game, struct Animation **wagon,
     gxPutImage(map, gxSET, MAP_LEFT, 114, 0);
     gxDestroyVirtual(map);
     FreeMemory(map);
-    DrawLandscape(game, wagon, hills, hillX, trail, trailX,
-                  landmarks, row, landmarkX);
+    DrawLandscape(game, wagon, hills, hillX, trail, trailX, landmarks, row, landmarkX);
     if (game->landmark > 0)
         DrawRoute(game->distance, game->route);
     grDisplayMouse(grSHOW);
@@ -52,8 +46,7 @@ int ShowLandmark(int landmark)
     char *captions[] = { OT_LANDMARK_NAMES };
 
     txSetFont(fonts[2]);
-    if (landmark != KANSAS_RIVER && landmark != BIG_BLUE_RIVER &&
-        landmark != GREEN_RIVER && landmark != SNAKE_RIVER) {
+    if (landmark != KANSAS_RIVER && landmark != BIG_BLUE_RIVER && landmark != GREEN_RIVER && landmark != SNAKE_RIVER) {
         itoa(landmark, number, 10);
         strcat(name, number);
         strcat(name, ".PCC");
@@ -79,9 +72,8 @@ int ShowLandmark(int landmark)
     return 0;
 }
 
-void DrawLandscape(struct Game *game, struct Animation **wagon,
-                   struct GXImage *hills, int hillX, struct GXImage *trail, int trailX,
-                   struct GXImage *landmarks, int *row, int *landmarkX)
+void DrawLandscape(
+    struct Game *game, struct Animation **wagon, struct GXImage *hills, int hillX, struct GXImage *trail, int trailX, struct GXImage *landmarks, int *row, int *landmarkX)
 {
     /* The 256-color scene uses different sky and ground palette entries. */
     if (screenDepth == 8)
@@ -106,20 +98,14 @@ void DrawLandscape(struct Game *game, struct Animation **wagon,
        clip the picture if it starts left of the visible map. */
     if (game->landmark > 0) {
         if (LandmarkMileage(game->route, game->landmark) == game->distance) {
-            gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT,
-                           wagon[0]->x - 120, 75, wagon[0]->x - 3, 104, 0);
+            gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT, wagon[0]->x - 120, 75, wagon[0]->x - 3, 104, 0);
             *landmarkX = wagon[0]->x - 120;
         } else if (LandmarkMileage(game->route, game->landmark) - APPROACH_MILES <= game->distance) {
             if (*landmarkX < MAP_LEFT) {
-                gxVirtualDisplay(landmarks, MAP_LEFT - *landmarkX - 1,
-                               row[game->landmark] * LANDMARK_HEIGHT,
-                               MAP_LEFT, 75,
-                               LANDMARK_WIDTH - 1 - (MAP_LEFT - *landmarkX) + MAP_LEFT,
-                               104, 0);
+                gxVirtualDisplay(
+                    landmarks, MAP_LEFT - *landmarkX - 1, row[game->landmark] * LANDMARK_HEIGHT, MAP_LEFT, 75, LANDMARK_WIDTH - 1 - (MAP_LEFT - *landmarkX) + MAP_LEFT, 104, 0);
             } else
-                gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT,
-                               *landmarkX, 75, *landmarkX + LANDMARK_WIDTH - 1, 104,
-                               0);
+                gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT, *landmarkX, 75, *landmarkX + LANDMARK_WIDTH - 1, 104, 0);
         }
     }
     if (!game->brokenPart && game->oxen) {

@@ -17,9 +17,7 @@ static unsigned int theJustify;
 
 // Remove nondigits from a numeric field in a single pass. Advancing
 // after each deletion can skip the next character.
-void FilterChars(
-    HWND hDlg,
-    unsigned int itemID)
+void FilterChars(HWND hDlg, unsigned int itemID)
 {
     char oldText[10];
     char text[10];
@@ -27,10 +25,7 @@ void FilterChars(
 
     memset(text, 0, sizeof(text));
 
-    GetWindowTextA(
-        GetDlgItem(hDlg, (int)itemID),
-        oldText,
-        9);
+    GetWindowTextA(GetDlgItem(hDlg, (int)itemID), oldText, 9);
     strcpy(text, oldText);
 
     for (textPtr = text; *textPtr > '\0'; ++textPtr) {
@@ -40,34 +35,20 @@ void FilterChars(
     }
 
     if (strcmp(text, oldText) != 0) {
-        SetWindowTextA(
-            GetDlgItem(hDlg, (int)itemID),
-            text);
-        PostMessageA(
-            GetDlgItem(hDlg, (int)itemID),
-            EM_SCROLLCARET,
-            0,
-            0);
+        SetWindowTextA(GetDlgItem(hDlg, (int)itemID), text);
+        PostMessageA(GetDlgItem(hDlg, (int)itemID), EM_SCROLLCARET, 0, 0);
     }
 }
 
 // Read left, top, right and bottom from the dialog's INI entry. A saved
 // rectangle must be nonempty and strictly inside all four desktop edges.
-int GetLastDlgLoc(
-    const char* dlgName,
-    RECT* rect)
+int GetLastDlgLoc(const char* dlgName, RECT* rect)
 {
     char coordStr[40];
     RECT screenRect;
     char* ptr;
 
-    GetPrivateProfileStringA(
-        dlgName,
-        "location",
-        defaultStr,
-        coordStr,
-        sizeof(coordStr) - 1,
-        Main::iniFileName);
+    GetPrivateProfileStringA(dlgName, "location", defaultStr, coordStr, sizeof(coordStr) - 1, Main::iniFileName);
 
     if (strcmp(coordStr, defaultStr) == 0) {
         return 0;
@@ -110,10 +91,7 @@ int GetLastDlgLoc(
     // Returning zero lets the caller choose a new position.
     GetWindowRect(GetDesktopWindow(), &screenRect);
 
-    if (rect->top > screenRect.top &&
-        rect->bottom < screenRect.bottom &&
-        rect->left > screenRect.left &&
-        rect->right < screenRect.right) {
+    if (rect->top > screenRect.top && rect->bottom < screenRect.bottom && rect->left > screenRect.left && rect->right < screenRect.right) {
         return 1;
     }
 
@@ -122,11 +100,7 @@ int GetLastDlgLoc(
 
 // Scale both corners of a control to the game's 10-by-20 base units.
 // The scaled coordinates determine its new position and size.
-void MapDlgControl(
-    HWND hParent,
-    int childID,
-    int dlgXUnit,
-    int dlgYUnit)
+void MapDlgControl(HWND hParent, int childID, int dlgXUnit, int dlgYUnit)
 {
     RECT rect;
     HWND hChild;
@@ -143,25 +117,14 @@ void MapDlgControl(
             rect.top = (rect.top * 20) / dlgYUnit;
             rect.bottom = (rect.bottom * 20) / dlgYUnit;
 
-            SetWindowPos(
-                GetDlgItem(hParent, childID),
-                0,
-                rect.left,
-                rect.top,
-                rect.right - rect.left,
-                rect.bottom - rect.top,
-                SWP_NOZORDER);
+            SetWindowPos(GetDlgItem(hParent, childID), 0, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_NOZORDER);
         }
     }
 }
 
 // Convert the dialog rectangle to parent coordinates before rescaling
 // both corners to the same 10-by-20 units as the controls.
-void MapDlg(
-    HWND hParent,
-    HWND hDlg,
-    int dlgXUnit,
-    int dlgYUnit)
+void MapDlg(HWND hParent, HWND hDlg, int dlgXUnit, int dlgYUnit)
 {
     RECT rect;
 
@@ -176,14 +139,7 @@ void MapDlg(
             rect.top = (rect.top * 20) / dlgYUnit;
             rect.bottom = (rect.bottom * 20) / dlgYUnit;
 
-            SetWindowPos(
-                hDlg,
-                0,
-                rect.left,
-                rect.top,
-                rect.right - rect.left,
-                rect.bottom - rect.top,
-                SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, rect.left, rect.top, rect.right - rect.left, rect.bottom - rect.top, SWP_NOZORDER);
         }
     }
 }
@@ -191,33 +147,17 @@ void MapDlg(
 // GENDLG.CPP, Win16 8:0467.
 // Save the four screen coordinates as a single INI value. GetLastDlgLoc
 // uses the spaces after the commas to find the next number.
-void SaveLastDlgLoc(
-    const char* dlgName,
-    const RECT* rect)
+void SaveLastDlgLoc(const char* dlgName, const RECT* rect)
 {
     char coordStr[40];
 
-    wsprintfA(
-        coordStr,
-        "%d, %d, %d, %d",
-        rect->left,
-        rect->top,
-        rect->right,
-        rect->bottom);
-    WritePrivateProfileStringA(
-        dlgName,
-        "location",
-        coordStr,
-        Main::iniFileName);
+    wsprintfA(coordStr, "%d, %d, %d, %d", rect->left, rect->top, rect->right, rect->bottom);
+    WritePrivateProfileStringA(dlgName, "location", coordStr, Main::iniFileName);
 }
 
 // Move a control to the given client coordinates, preserving its size
 // and its position in the stacking order.
-void SetDlgControl(
-    HWND hParent,
-    int childID,
-    int xcoord,
-    int ycoord)
+void SetDlgControl(HWND hParent, int childID, int xcoord, int ycoord)
 {
     if (!IsWindow(hParent)) {
         return;
@@ -240,41 +180,19 @@ void SetDlgControl(
     rect.right = rect.left + width;
     rect.bottom = rect.top + height;
 
-    SetWindowPos(
-        GetDlgItem(hParent, childID),
-        0,
-        xcoord,
-        ycoord,
-        rect.right - xcoord,
-        rect.bottom - ycoord,
-        SWP_NOZORDER);
+    SetWindowPos(GetDlgItem(hParent, childID), 0, xcoord, ycoord, rect.right - xcoord, rect.bottom - ycoord, SWP_NOZORDER);
 }
 
 // Launches a shared modal dialog, normalizes the historical -1 initialization
 // sentinel, and refreshes the owner after the dialog closes.
-int ShowModalDialog(
-    HINSTANCE hInstance,
-    HWND hDlg,
-    void* dlgProc,
-    LPCSTR dlgTemplate,
-    LPARAM lParam)
+int ShowModalDialog(HINSTANCE hInstance, HWND hDlg, void* dlgProc, LPCSTR dlgTemplate, LPARAM lParam)
 {
     int retval;
 
     if (lParam == -1) {
-        retval = DialogBoxParamA(
-            hInstance,
-            dlgTemplate,
-            hDlg,
-            (DLGPROC)dlgProc,
-            0);
+        retval = DialogBoxParamA(hInstance, dlgTemplate, hDlg, (DLGPROC)dlgProc, 0);
     } else {
-        retval = DialogBoxParamA(
-            hInstance,
-            dlgTemplate,
-            hDlg,
-            (DLGPROC)dlgProc,
-            lParam);
+        retval = DialogBoxParamA(hInstance, dlgTemplate, hDlg, (DLGPROC)dlgProc, lParam);
     }
 
     UpdateWindow(hDlg);
@@ -298,8 +216,7 @@ static inline void DrawButton(DIBObj* button, HDC hDC)
 }
 
 // GENDLG.CPP (Win16 8:0615).
-BOOL CALLBACK OTMsgBoxProc(
-    HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
+BOOL CALLBACK OTMsgBoxProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
     PAINTSTRUCT ps;
     TEXTMETRICA tm;
@@ -327,8 +244,7 @@ BOOL CALLBACK OTMsgBoxProc(
         dlgRect.right -= margin;
         SetBkMode(hDC, TRANSPARENT);
         SetTextColor(hDC, RGB(0, 0, 0));
-        DrawTextA(hDC, theText, -1, &dlgRect,
-                  theJustify | DT_WORDBREAK | DT_NOCLIP);
+        DrawTextA(hDC, theText, -1, &dlgRect, theJustify | DT_WORDBREAK | DT_NOCLIP);
         EndPaint(hDlg, &ps);
         return TRUE;
 
@@ -342,8 +258,7 @@ BOOL CALLBACK OTMsgBoxProc(
 
     case WM_DRAWITEM: {
         dis = (DRAWITEMSTRUCT*)lParam;
-        OTMsgDlgInfo* dlgInfo =
-            (OTMsgDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        OTMsgDlgInfo* dlgInfo = (OTMsgDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(dis->hDC, Main::hPal, FALSE);
         switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
@@ -393,10 +308,8 @@ BOOL CALLBACK OTMsgBoxProc(
     case WM_INITDIALOG: {
         GetWindowRect(hDlg, &dlgRect);
         GetClientRect(GetParent(hDlg), &parentRect);
-        centerPt.x = parentRect.left +
-            (parentRect.right - parentRect.left) / 2;
-        centerPt.y = parentRect.top +
-            (parentRect.bottom - parentRect.top) / 2;
+        centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
 
         hDC = GetDC(hDlg);
@@ -404,12 +317,7 @@ BOOL CALLBACK OTMsgBoxProc(
         textRect.left = margin;
         textRect.right = dlgClientRect.right - margin;
         textRect.top = margin;
-        textHeight = DrawTextA(
-            hDC,
-            theText,
-            -1,
-            &textRect,
-            DT_CALCRECT | DT_CENTER | DT_WORDBREAK);
+        textHeight = DrawTextA(hDC, theText, -1, &textRect, DT_CALCRECT | DT_CENTER | DT_WORDBREAK);
         GetTextMetricsA(hDC, &tm);
         // Keep short messages centered and align longer text to the left.
         if (textHeight > tm.tmHeight * 3)
@@ -419,83 +327,40 @@ BOOL CALLBACK OTMsgBoxProc(
         dlgRect.bottom += textHeight + margin;
         ReleaseDC(hDlg, hDC);
 
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         GetClientRect(hDlg, &dlgClientRect);
         SetWindowTextA(hDlg, theTitle);
         int dlgXUnit = LOWORD(GetDialogBaseUnits());
         int dlgYUnit = HIWORD(GetDialogBaseUnits());
 
-        MapDlgControl(
-            hDlg,
-            BTN_OK,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
         hButton = GetDlgItem(hDlg, BTN_OK);
         if (IsWindow(hButton) != 0) {
             GetClientRect(hButton, &buttonRect);
-            SetWindowPos(
-                hButton,
-                0,
-                (dlgClientRect.right - buttonRect.right) / 2,
-                dlgClientRect.bottom - buttonRect.bottom - margin,
-                0,
-                0,
-                SWP_NOSIZE);
+            SetWindowPos(hButton, 0, (dlgClientRect.right - buttonRect.right) / 2, dlgClientRect.bottom - buttonRect.bottom - margin, 0, 0, SWP_NOSIZE);
             SetFocus(GetDlgItem(hDlg, BTN_OK));
             SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
         }
 
-        MapDlgControl(
-            hDlg,
-            BTN_YES,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlgControl(hDlg, BTN_YES, dlgXUnit, dlgYUnit);
         hButton = GetDlgItem(hDlg, BTN_YES);
         if (IsWindow(hButton) != 0) {
             GetClientRect(hButton, &buttonRect);
-            SetWindowPos(
-                hButton,
-                0,
-                dlgClientRect.right / 2 - buttonRect.right / 4 - buttonRect.right,
-                dlgClientRect.bottom - buttonRect.bottom - margin,
-                0,
-                0,
-                SWP_NOSIZE);
+            SetWindowPos(hButton, 0, dlgClientRect.right / 2 - buttonRect.right / 4 - buttonRect.right, dlgClientRect.bottom - buttonRect.bottom - margin, 0, 0, SWP_NOSIZE);
         }
 
-        MapDlgControl(
-            hDlg,
-            BTN_NO,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlgControl(hDlg, BTN_NO, dlgXUnit, dlgYUnit);
         hButton = GetDlgItem(hDlg, BTN_NO);
         if (IsWindow(hButton) != 0) {
             GetClientRect(hButton, &buttonRect);
-            SetWindowPos(
-                hButton,
-                0,
-                (buttonRect.right / 4) + dlgClientRect.right / 2,
-                dlgClientRect.bottom - buttonRect.bottom - margin,
-                0,
-                0,
-                SWP_NOSIZE);
+            SetWindowPos(hButton, 0, (buttonRect.right / 4) + dlgClientRect.right / 2, dlgClientRect.bottom - buttonRect.bottom - margin, 0, 0, SWP_NOSIZE);
         }
 
         OTMsgDlgInfo* dlgInfo = new OTMsgDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_LOCAL_ALLOC,
-                "OTMsgInfo",
-                0);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "OTMsgInfo", 0);
             PostQuitMessage(0);
             return FALSE;
         }
@@ -507,21 +372,9 @@ BOOL CALLBACK OTMsgBoxProc(
         dlgInfo->okDown.LoadRes(Main::hInstance, kOKDown);
 
         SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
-        ResizeControl(
-            hDlg,
-            BTN_OK,
-            dlgInfo->okUp.width,
-            dlgInfo->okUp.height);
-        ResizeControl(
-            hDlg,
-            BTN_NO,
-            dlgInfo->noUp.width,
-            dlgInfo->noUp.height);
-        ResizeControl(
-            hDlg,
-            BTN_YES,
-            dlgInfo->yesUp.width,
-            dlgInfo->yesUp.height);
+        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
+        ResizeControl(hDlg, BTN_NO, dlgInfo->noUp.width, dlgInfo->noUp.height);
+        ResizeControl(hDlg, BTN_YES, dlgInfo->yesUp.width, dlgInfo->yesUp.height);
         return FALSE;
     }
 
@@ -558,41 +411,23 @@ BOOL CALLBACK OTMsgBoxProc(
 
 // Stages the dialog state, selects the one-button or two-button resource, and
 // returns the button code written by the shared callback.
-int OTMessageBox(
-    HWND theWindow,
-    const char* lpszText,
-    const char* lpszTitle,
-    int fuStyle)
+int OTMessageBox(HWND theWindow, const char* lpszText, const char* lpszTitle, int fuStyle)
 {
     theText = lpszText;
     theTitle = lpszTitle;
     theStyle = fuStyle;
 
     if (fuStyle == 0) {
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_OT_OK_MSGBOX),
-            theWindow,
-            (DLGPROC)OTMsgBoxProc,
-            0);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_OT_OK_MSGBOX), theWindow, (DLGPROC)OTMsgBoxProc, 0);
         return theResult;
     }
 
-    DialogBoxParamA(
-        Main::hInstance,
-        MAKEINTRESOURCE(DLG_OT_YESNO_MSGBOX),
-        theWindow,
-        (DLGPROC)OTMsgBoxProc,
-        0);
+    DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_OT_YESNO_MSGBOX), theWindow, (DLGPROC)OTMsgBoxProc, 0);
     return theResult;
 }
 
 // Resizes a child dialog control without moving it or changing z-order.
-void ResizeControl(
-    void* dialog,
-    int control_id,
-    int width,
-    int height)
+void ResizeControl(void* dialog, int control_id, int width, int height)
 {
     void* control = GetDlgItem(dialog, control_id);
     if (control != 0) {

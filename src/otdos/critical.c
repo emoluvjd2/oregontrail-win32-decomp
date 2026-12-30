@@ -20,9 +20,7 @@ static unsigned char device, errorCode, drive;
 static unsigned char writing, area, canIgnore, canRetry, canFail, flags;
 static char firstLine[60], secondLine[60];
 
-void interrupt DiskError(unsigned bp, unsigned di, unsigned si, unsigned ds,
-                         unsigned es, unsigned dx, unsigned cx, unsigned bx,
-                         unsigned ax);
+void interrupt DiskError(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx, unsigned cx, unsigned bx, unsigned ax);
 
 int InstallErrorHandler(void)
 {
@@ -39,9 +37,7 @@ int RestoreErrorHandler(void)
 
 /* Borland saves the incoming registers as interrupt parameters.
    Assigning to ax changes the response returned to DOS on IRET. */
-void interrupt DiskError(unsigned bp, unsigned di, unsigned si, unsigned ds,
-                         unsigned es, unsigned dx, unsigned cx, unsigned bx,
-                         unsigned ax)
+void interrupt DiskError(unsigned bp, unsigned di, unsigned si, unsigned ds, unsigned es, unsigned dx, unsigned cx, unsigned bx, unsigned ax)
 {
     int error;
 

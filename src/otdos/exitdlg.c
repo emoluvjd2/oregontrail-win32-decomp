@@ -10,8 +10,7 @@ int ExitChoice(struct Input *input, struct Dialog *dialog)
     if (input) {
         /* All three editions test Alt+E twice here. The second test leaves
            Alt+Q active, even though this prompt is already open. */
-        if ((button = DialogChoice(input, dialog)) > 0 &&
-            button != EXIT_GAME && button != EXIT_GAME)
+        if ((button = DialogChoice(input, dialog)) > 0 && button != EXIT_GAME && button != EXIT_GAME)
             choice = button;
     }
     return choice;

@@ -76,14 +76,12 @@ unsigned char replaceTwo;
 unsigned char replaceOne;
 unsigned char reverseBits[256];
 ImageRecord *paletteSource;
-unsigned char paletteToNibble[256] = {
-    DISK_PALETTE(paletteToNibble)
-};
+unsigned char paletteToNibble[256] = { DISK_PALETTE(paletteToNibble) };
 unsigned char convertError[14] = "\pPMap256To16";
 unsigned char imageError[14] = "\pImagToBitMap";
 
 /* Hunt conditions, scene selection and duration. */
-short huntSeconds[] = {20, 30, 45, 60, 90, 120};
+short huntSeconds[] = { 20, 30, 45, 60, 90, 120 };
 short animalChance[animalTypes];
 Boolean huntMasked[animalTypes + 1][sceneryFrames];
 Boolean huntLoaded[animalTypes + 1];
@@ -127,12 +125,12 @@ short huntAttempts;
 short huntPounds;
 
 /* Timing, movement and weight by species. */
-short animalFrameCount[animalTypes] = {5, 4, 3, 3, 4, 5, 4};
-short animalEndFrames[animalTypes] = {2, 2, 1, 1, 2, 2, 2};
-short animalStep[animalTypes] = {3, 8, 9, 7, 6, 4, 10};
-short animalDelay[animalTypes] = {3, 2, 2, 2, 2, 2, 2};
-short minimumWeight[animalTypes] = {250, 35, 1, 1, 175, 90, 20};
-short weightVariation[animalTypes] = {270, 25, 2, 1, 180, 30, 10};
+short animalFrameCount[animalTypes] = { 5, 4, 3, 3, 4, 5, 4 };
+short animalEndFrames[animalTypes] = { 2, 2, 1, 1, 2, 2, 2 };
+short animalStep[animalTypes] = { 3, 8, 9, 7, 6, 4, 10 };
+short animalDelay[animalTypes] = { 3, 2, 2, 2, 2, 2, 2 };
+short minimumWeight[animalTypes] = { 250, 35, 1, 1, 175, 90, 20 };
+short weightVariation[animalTypes] = { 270, 25, 2, 1, 180, 30, 10 };
 CursHandle huntCursor;
 unsigned long huntNext;
 ImageListHandle huntScenery;
@@ -176,36 +174,57 @@ unsigned char sender;
 short senderRoute;
 
 /* Landmark distances, map steps, store prices and inventory limits. */
-short trailSceneFrames[trailStopCount] = {
-    0, 13, 13, 1, 2, 3, 4, 5, 6, 13, 7, 8, 13, 9, 10, 11, 12, 14
-};
+short trailSceneFrames[trailStopCount] = { 0, 13, 13, 1, 2, 3, 4, 5, 6, 13, 7, 8, 13, 9, 10, 11, 12, 14 };
 LegLength legMiles[trailStopCount] = {
-    {102, 0}, {83, 0}, {119, 0}, {250, 0}, {86, 0}, {190, 0},
-    {102, 0}, {57, 125}, {162, 0}, {144, 0}, {57, 0}, {182, 0},
-    {114, 0}, {160, 0}, {55, 125}, {120, 0}, {100, 0}
+    { 102,   0 },
+    {  83,   0 },
+    { 119,   0 },
+    { 250,   0 },
+    {  86,   0 },
+    { 190,   0 },
+    { 102,   0 },
+    {  57, 125 },
+    { 162,   0 },
+    { 144,   0 },
+    {  57,   0 },
+    { 182,   0 },
+    { 114,   0 },
+    { 160,   0 },
+    {  55, 125 },
+    { 120,   0 },
+    { 100,   0 }
 };
 LegLength mapSteps[trailStopCount] = {
-    {4, 0}, {12, 0}, {7, 0}, {22, 0}, {6, 0}, {15, 0},
-    {6, 0}, {8, 3}, {4, 0}, {7, 8}, {4, 0}, {14, 0},
-    {8, 0}, {11, 0}, {8, 12}, {7, 0}, {10, 7}
+    {  4,  0 },
+    { 12,  0 },
+    {  7,  0 },
+    { 22,  0 },
+    {  6,  0 },
+    { 15,  0 },
+    {  6,  0 },
+    {  8,  3 },
+    {  4,  0 },
+    {  7,  8 },
+    {  4,  0 },
+    { 14,  0 },
+    {  8,  0 },
+    { 11,  0 },
+    {  8, 12 },
+    {  7,  0 },
+    { 10,  7 }
 };
-long startingCash[8] = {
-    160000, 80000, 80000, 120000, 40000, 120000, 80000, 40000
-};
-unsigned short basePrices[] = {2000, 1000, 200, 1000, 1000, 1000, 20};
-unsigned char storePercent[] = {
-    100, 100, 100, 125, 125, 150, 150, 150, 175,
-    175, 175, 200, 200, 225, 250, 250, 250, 250
-};
-unsigned short supplyLimits[] = {40, 50, 1980, 3, 3, 3, 2000};
+long startingCash[8] = { 160000, 80000, 80000, 120000, 40000, 120000, 80000, 40000 };
+unsigned short basePrices[] = { 2000, 1000, 200, 1000, 1000, 1000, 20 };
+unsigned char storePercent[] = { 100, 100, 100, 125, 125, 150, 150, 150, 175, 175, 175, 200, 200, 225, 250, 250, 250, 250 };
+unsigned short supplyLimits[] = { 40, 50, 1980, 3, 3, 3, 2000 };
 short talkSlots[maxRecords];
 
 /* Player preferences and text styles. */
 short configMode;
 ConfigSettings settings;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
-ItemStyle lossStyle = {6322, normal, srcOr, 12, 0};
-ItemStyle helpStyle = {6322, bold, srcOr, 12, 0};
+ItemStyle welcomeStyle = { 6322, bold, srcOr, 14, 0 };
+ItemStyle lossStyle = { 6322, normal, srcOr, 12, 0 };
+ItemStyle helpStyle = { 6322, bold, srcOr, 12, 0 };
 unsigned char pictureRoutine[] = "\pPictProc";
 signed char transferStatus = -3;
 
@@ -233,7 +252,7 @@ unsigned char exportPrompt[16] = DISK_MESSAGE(exportPrompt);
 unsigned char exportResourceError[16] = "\pSaveGameGetRes";
 
 /* Occupation and survival points. */
-short occupationBonus[8] = {2, 4, 4, 2, 6, 3, 5, 7};
+short occupationBonus[8] = { 2, 4, 4, 2, 6, 3, 5, 7 };
 long endingScore;
 short deathDelay;
 short firstLeader;
@@ -259,8 +278,8 @@ Boolean hasPaletteExtensions;
 Boolean colorDisplay;
 GDHandle displayDevice;
 short displayDepth = 1;
-RGBColor panelOrange = {0xf500, 0x9600, 0x1a00};
-RGBColor displayColor = {0xff00, 0xf66d, 0x8997};
+RGBColor panelOrange = { 0xf500, 0x9600, 0x1a00 };
+RGBColor displayColor = { 0xff00, 0xf66d, 0x8997 };
 
 /* Active dialog bindings and the previous ones to restore on exit. */
 TEHandle activeEdit;
@@ -382,7 +401,7 @@ unsigned char pageNumberSpace[4] = "\p  ";
 /* Animation graphics and drawing state. */
 CGrafPtr savedWorld;
 GDHandle savedScreen;
-RGBColor surfaceColor = {0xff00, 0xf66d, 0x8997};
+RGBColor surfaceColor = { 0xff00, 0xf66d, 0x8997 };
 unsigned char commandError[10] = "\pScriptor";
 unsigned char scriptError[10] = "\pScriptor";
 
@@ -401,7 +420,7 @@ unsigned char titleCount;
 long slowColorTick;
 long fastColorTick;
 ColorSpec pictureColors[18];
-RGBColor blackColorValue = {0, 0, 0};
+RGBColor blackColorValue = { 0, 0, 0 };
 ImageListHandle titleImages;
 unsigned char titleParameter[2] = "\p";
 unsigned char legendParameter[2] = "\p";

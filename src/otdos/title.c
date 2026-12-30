@@ -79,9 +79,7 @@ int ShowTitle(void)
         grSetEventMask(PRESS_EVENTS);
         grClearEvents();
         /* The PC speaker uses the second sequence in the title music. */
-        if (CheckMidiIn() &&
-            (SequenceStatus() == SEQ_DONE || SequenceStatus() == SEQ_STOPPED) &&
-            musicEnabled) {
+        if (CheckMidiIn() && (SequenceStatus() == SEQ_DONE || SequenceStatus() == SEQ_STOPPED) && musicEnabled) {
             RegisterXmidi(music, musicSize);
             if (strcmp(settings.soundDriver, "IBMSND.COM"))
                 PlaySequence(0);
@@ -99,9 +97,7 @@ int ShowTitle(void)
                 if (!(choice = DialogChoice(&input, panel)))
                     start = gxGetTime();
             }
-            if (CheckMidiIn() &&
-                (SequenceStatus() == SEQ_DONE || SequenceStatus() == SEQ_STOPPED) &&
-                musicEnabled) {
+            if (CheckMidiIn() && (SequenceStatus() == SEQ_DONE || SequenceStatus() == SEQ_STOPPED) && musicEnabled) {
                 RegisterXmidi(music, musicSize);
                 if (strcmp(settings.soundDriver, "IBMSND.COM"))
                     PlaySequence(0);

@@ -31,7 +31,7 @@ public:
 
     void InitData(short lmid);
     unsigned int GetSceneID();
-    char* JounalEntry();  // Borland public at 5:00fc.
+    char* JounalEntry(); // Borland public at 5:00fc.
     long GetCost(short item, short qty) const;
     short GetRiverWidth();
     short GetRiverDepth();
@@ -72,7 +72,10 @@ inline unsigned int CLandmark::GetName(short which)
     const int group = cStringsPerGroup * which;
     return firstString + group;
 }
-inline unsigned int CLandmark::GetTalkerBmpID(short t) { return talkerbmp[t]; }
+inline unsigned int CLandmark::GetTalkerBmpID(short t)
+{
+    return talkerbmp[t];
+}
 inline unsigned int CLandmark::GetTalkerNameID(int t)
 {
     const int firstSpeaker = kLandmarkStrings + spkr1name;
@@ -88,17 +91,34 @@ inline unsigned int CLandmark::GetTalkerWaveID(short t)
     const int firstSpeaker = kLandmarkStrings + spkr1wavefile;
     return landmarkID * cStringsPerGroup + t * kStringsPerSpeaker + firstSpeaker;
 }
-inline short CLandmark::GetLandmarkID() { return landmarkID; }
-inline short CLandmark::GetLandmarkType() { return landmarktype; }
-inline short CLandmark::GetZone() { return weatherzone; }
-inline short CLandmark::GetNextLandmark(short which) {
+inline short CLandmark::GetLandmarkID()
+{
+    return landmarkID;
+}
+inline short CLandmark::GetLandmarkType()
+{
+    return landmarktype;
+}
+inline short CLandmark::GetZone()
+{
+    return weatherzone;
+}
+inline short CLandmark::GetNextLandmark(short which)
+{
     return which == 0 ? nextlandmark : alt_nextlandmark;
 }
-inline short CLandmark::GetDistance(short which) {
+inline short CLandmark::GetDistance(short which)
+{
     return which == 0 ? dist : alt_dist;
 }
-inline short CLandmark::FerryAvail() { return hasferry; }
-inline short CLandmark::GuideAvail() { return hasguide; }
+inline short CLandmark::FerryAvail()
+{
+    return hasferry;
+}
+inline short CLandmark::GuideAvail()
+{
+    return hasguide;
+}
 inline unsigned int CLandmark::GetName()
 {
     return kLandmarkStrings + landmarkname + cStringsPerGroup * landmarkID;
@@ -113,8 +133,17 @@ inline unsigned int CLandmark::GetWaveNameID()
     const int firstString = kLandmarkStrings + wavefilename;
     return firstString + cStringsPerGroup * landmarkID;
 }
-inline unsigned short CLandmark::GetLittleBmpID() { return littlebmp; }
-inline unsigned short CLandmark::GetStoreBmpID() { return storebmp; }
-inline short CLandmark::GuideBookPage() { return guidebookpage; }
+inline unsigned short CLandmark::GetLittleBmpID()
+{
+    return littlebmp;
+}
+inline unsigned short CLandmark::GetStoreBmpID()
+{
+    return storebmp;
+}
+inline short CLandmark::GuideBookPage()
+{
+    return guidebookpage;
+}
 
 #endif

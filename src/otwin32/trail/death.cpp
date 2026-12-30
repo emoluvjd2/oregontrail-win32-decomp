@@ -21,14 +21,14 @@ const int kEpitaphPrompt = 18000;
 const int kEpitaphCaption = 18011, kEpitaphText = 18013;
 
 // The death dialog uses its own set of Yes, No and OK bitmaps.
-#define kDeathYesUp            10317
-#define kDeathYesDown          10318
-#define kDeathNoUp             10319
-#define kDeathNoDown           10320
-#define kDeathOKUp             10321
-#define kDeathOKDown           10322
-#define kDeathImagePlacement   18001
-#define kDeathBackgroundDIB    15574
+#define kDeathYesUp          10317
+#define kDeathYesDown        10318
+#define kDeathNoUp           10319
+#define kDeathNoDown         10320
+#define kDeathOKUp           10321
+#define kDeathOKDown         10322
+#define kDeathImagePlacement 18001
+#define kDeathBackgroundDIB  15574
 
 // Each open death dialog owns its background and three button pairs.
 struct DeathDlgInfo {
@@ -40,10 +40,7 @@ struct DeathDlgInfo {
     DIBObj okDown;
     DIBObj deathImage;
 
-    void DrawButton(DIBObj& bitmap, HDC dc)
-    {
-        bitmap.Display(dc);
-    }
+    void DrawButton(DIBObj& bitmap, HDC dc) { bitmap.Display(dc); }
 };
 
 // Each open epitaph dialog owns both states of the OK and Cancel buttons.
@@ -102,16 +99,13 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return 1;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working,
-            (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_DRAWITEM: {
         DeathDlgInfo* buttons;
         DRAWITEMSTRUCT* draw = (LPDRAWITEMSTRUCT)lParam;
 
-        buttons =
-            (DeathDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        buttons = (DeathDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(draw->hDC, static_cast<HPALETTE>(Main::hPal), 0);
         RealizePalette(draw->hDC);
 
@@ -172,27 +166,14 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         {
             int window_y = parent_rect.top + 10;
             int window_x = parent_rect.left + 10;
-            SetWindowPos(
-                hDlg,
-                0,
-                window_x,
-                window_y,
-                parent_rect.right - parent_rect.left - 20,
-                parent_rect.bottom - parent_rect.top - 20,
-                SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, window_x, window_y, parent_rect.right - parent_rect.left - 20, parent_rect.bottom - parent_rect.top - 20, SWP_NOZORDER);
         }
-        MapDlgControl(
-            hDlg, 18002, dlgXUnit, dlgYUnit);
-        MapDlgControl(
-            hDlg, 18003, dlgXUnit, dlgYUnit);
-        MapDlgControl(
-            hDlg, kEpitaphPrompt, dlgXUnit, dlgYUnit);
-        MapDlgControl(
-            hDlg, BTN_YES, dlgXUnit, dlgYUnit);
-        MapDlgControl(
-            hDlg, BTN_NO, dlgXUnit, dlgYUnit);
-        MapDlgControl(
-            hDlg, BTN_OK, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, 18002, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, 18003, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kEpitaphPrompt, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_YES, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_NO, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
 
         // Only the travel state can offer an epitaph. The rafting
         // minigame shows just OK, even when epitaphs are enabled.
@@ -212,70 +193,31 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
         if (Main::musicOn != 0) {
             if (Main::cdROMversion != 0) {
-                OpenMCI(
-                    hDlg,
-                    "deathsng.wav");
+                OpenMCI(hDlg, "deathsng.wav");
                 PlayMCI();
             } else {
-                OpenMidi(
-                    hDlg,
-                    "bury.mid");
+                OpenMidi(hDlg, "bury.mid");
                 PlayMidi(0);
             }
         }
 
         state = new DeathDlgInfo;
         if (state == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_DIALOG_ALLOC,
-                "DeathDlgProc", MB_OK);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "DeathDlgProc", MB_OK);
             PostQuitMessage(0);
         } else {
-            state->yesUp.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathYesUp);
-            state->yesDown.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathYesDown);
-            state->noUp.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathNoUp);
-            state->noDown.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathNoDown);
-            state->okUp.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathOKUp);
-            state->okDown.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathOKDown);
+            state->yesUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathYesUp);
+            state->yesDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathYesDown);
+            state->noUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathNoUp);
+            state->noDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathNoDown);
+            state->okUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathOKUp);
+            state->okDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathOKDown);
             // The placement record and the background pixels are separate resources.
-            state->deathImage.LoadRes(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    kDeathImagePlacement);
-            state->deathImage.LoadDIB(
-                    static_cast<HINSTANCE>(Main::hInstance),
-                    static_cast<unsigned short>(kDeathBackgroundDIB),
-                    0,
-                    0,
-                    0,
-                    0);
-            ResizeControl(
-                hDlg,
-                BTN_OK,
-                state->okUp.width,
-                state->okUp.height);
-            ResizeControl(
-                hDlg,
-                BTN_NO,
-                state->noUp.width,
-                state->noUp.height);
-            ResizeControl(
-                hDlg,
-                BTN_YES,
-                state->yesUp.width,
-                state->yesUp.height);
+            state->deathImage.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kDeathImagePlacement);
+            state->deathImage.LoadDIB(static_cast<HINSTANCE>(Main::hInstance), static_cast<unsigned short>(kDeathBackgroundDIB), 0, 0, 0, 0);
+            ResizeControl(hDlg, BTN_OK, state->okUp.width, state->okUp.height);
+            ResizeControl(hDlg, BTN_NO, state->noUp.width, state->noUp.height);
+            ResizeControl(hDlg, BTN_YES, state->yesUp.width, state->yesUp.height);
             SetWindowLongA(hDlg, DWL_USER, (LONG)state);
         }
         break;
@@ -292,12 +234,7 @@ BOOL CALLBACK DeathDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                     CloseMidi();
                 }
             }
-            DialogBoxParamA(
-                static_cast<HINSTANCE>(Main::hInstance),
-                MAKEINTRESOURCE(kEpitaphDlg),
-                hDlg,
-                EpitaphDlgProc,
-                0);
+            DialogBoxParamA(static_cast<HINSTANCE>(Main::hInstance), MAKEINTRESOURCE(kEpitaphDlg), hDlg, EpitaphDlgProc, 0);
             break;
 
         case BTN_OK:
@@ -351,41 +288,34 @@ BOOL CALLBACK EpitaphDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     int result;
 
     switch (iMsg) {
-    case WM_PAINT:
-        {
-            HDC hDC;
-            PAINTSTRUCT ps;
-            RECT rect;
+    case WM_PAINT: {
+        HDC hDC;
+        PAINTSTRUCT ps;
+        RECT rect;
 
-            Main::working = 1;
-            SetCursor(LoadCursorA(0, IDC_WAIT));
-            hDC = BeginPaint(hDlg, &ps);
-            SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), 0);
-            UnrealizeObject(static_cast<HPALETTE>(Main::hPal));
-            RealizePalette(hDC);
-            SetTextColor(hDC, 0);
-            SelectObject(hDC, Main::hSmallFont);
-            GetClientRect(hDlg, &rect);
-            FillRect(
-                hDC,
-                &rect,
-                static_cast<HBRUSH>(Main::hBackBrush));
-            EndPaint(hDlg, &ps);
-            Main::working = 0;
-            SetCursor(LoadCursorA(0, IDC_ARROW));
-            result = 1;
-        }
-        break;
+        Main::working = 1;
+        SetCursor(LoadCursorA(0, IDC_WAIT));
+        hDC = BeginPaint(hDlg, &ps);
+        SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), 0);
+        UnrealizeObject(static_cast<HPALETTE>(Main::hPal));
+        RealizePalette(hDC);
+        SetTextColor(hDC, 0);
+        SelectObject(hDC, Main::hSmallFont);
+        GetClientRect(hDlg, &rect);
+        FillRect(hDC, &rect, static_cast<HBRUSH>(Main::hBackBrush));
+        EndPaint(hDlg, &ps);
+        Main::working = 0;
+        SetCursor(LoadCursorA(0, IDC_ARROW));
+        result = 1;
+    } break;
 
-    case WM_DESTROY:
-        {
-            EpitaphDlgInfo* dlgInfo = (EpitaphDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
-            if (dlgInfo != 0) {
-                delete dlgInfo;
-            }
-            result = 1;
+    case WM_DESTROY: {
+        EpitaphDlgInfo* dlgInfo = (EpitaphDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+        if (dlgInfo != 0) {
+            delete dlgInfo;
         }
-        break;
+        result = 1;
+    } break;
 
     case WM_SETCURSOR:
         result = SelectDialogCursor(Main::working, (HWND)wParam);
@@ -395,88 +325,105 @@ BOOL CALLBACK EpitaphDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         result = 0;
         break;
 
-    case WM_INITDIALOG:
-        {
-            EpitaphDlgInfo* dlgInfo;
-            int dlgXUnit;
-            int dlgYUnit;
-            int prefixCapacity;
+    case WM_INITDIALOG: {
+        EpitaphDlgInfo* dlgInfo;
+        int dlgXUnit;
+        int dlgYUnit;
+        int prefixCapacity;
 
-            Main::working = 1;
-            SetCursor(LoadCursorA(0, IDC_WAIT));
-            Main::hNonModalDlg = hDlg;
+        Main::working = 1;
+        SetCursor(LoadCursorA(0, IDC_WAIT));
+        Main::hNonModalDlg = hDlg;
 
-            dlgXUnit = LOWORD(GetDialogBaseUnits());
-            dlgYUnit = HIWORD(GetDialogBaseUnits());
-            MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
+        dlgXUnit = LOWORD(GetDialogBaseUnits());
+        dlgYUnit = HIWORD(GetDialogBaseUnits());
+        MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
 
-            GetClientRect(GetParent(hDlg), &parentRect);
-            GetWindowRect(hDlg, &dlgRect);
-            pt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
-            pt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
-            ClientToScreen(GetParent(hDlg), &pt);
-            SetWindowPos(
-                hDlg,
-                0,
-                pt.x + (dlgRect.left - dlgRect.right) / 2,
-                pt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                dlgRect.right - dlgRect.left,
-                dlgRect.bottom - dlgRect.top,
-                SWP_NOZORDER);
+        GetClientRect(GetParent(hDlg), &parentRect);
+        GetWindowRect(hDlg, &dlgRect);
+        pt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        pt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
+        ClientToScreen(GetParent(hDlg), &pt);
+        SetWindowPos(hDlg, 0, pt.x + (dlgRect.left - dlgRect.right) / 2, pt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top,
+            SWP_NOZORDER);
 
-            memset(text, 0, sizeof(text));
-            // Leave room for the leader's name after the caption from the dialog template.
-            prefixCapacity = maxepitaph - 1 - (int)strlen(CUserGame::usergame->GetName(0));
-            GetWindowTextA(GetDlgItem(hDlg, kEpitaphCaption), text, prefixCapacity);
-            strcat(text, CUserGame::usergame->GetName(0));
-            SetWindowTextA(GetDlgItem(hDlg, kEpitaphCaption), text);
-            memset(text, 0, sizeof(text));
+        memset(text, 0, sizeof(text));
+        // Leave room for the leader's name after the caption from the dialog template.
+        prefixCapacity = maxepitaph - 1 - (int)strlen(CUserGame::usergame->GetName(0));
+        GetWindowTextA(GetDlgItem(hDlg, kEpitaphCaption), text, prefixCapacity);
+        strcat(text, CUserGame::usergame->GetName(0));
+        SetWindowTextA(GetDlgItem(hDlg, kEpitaphCaption), text);
+        memset(text, 0, sizeof(text));
 
-            MapDlgControl(hDlg, 18010, dlgXUnit, dlgYUnit);
-            MapDlgControl(hDlg, kEpitaphCaption, dlgXUnit, dlgYUnit);
-            MapDlgControl(hDlg, kEpitaphText, dlgXUnit, dlgYUnit);
-            MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
-            MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, 18010, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kEpitaphCaption, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kEpitaphText, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
 
-            PostMessageA(GetDlgItem(hDlg, kEpitaphText), EM_LIMITTEXT, maxepitaph - 1, 0);
-            PostMessageA(GetDlgItem(hDlg, kEpitaphText), WM_SETFONT, (WPARAM)Main::hFont, 0);
-            SetFocus(GetDlgItem(hDlg, kEpitaphText));
+        PostMessageA(GetDlgItem(hDlg, kEpitaphText), EM_LIMITTEXT, maxepitaph - 1, 0);
+        PostMessageA(GetDlgItem(hDlg, kEpitaphText), WM_SETFONT, (WPARAM)Main::hFont, 0);
+        SetFocus(GetDlgItem(hDlg, kEpitaphText));
 
-            dlgInfo = new EpitaphDlgInfo;
-            if (dlgInfo == 0) {
-                MessageBoxA(
-                    GetParent(hDlg),
-                    OT_TEXT_DIALOG_ALLOC,
-                    "EpitaphDlgProc", MB_OK);
-                PostQuitMessage(0);
-                result = 0;
+        dlgInfo = new EpitaphDlgInfo;
+        if (dlgInfo == 0) {
+            MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "EpitaphDlgProc", MB_OK);
+            PostQuitMessage(0);
+            result = 0;
+            break;
+        }
+
+        dlgInfo->okUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kOKUp);
+        dlgInfo->okDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kOKDown);
+        dlgInfo->cancelUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kCancelUp);
+        dlgInfo->cancelDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kCancelDown);
+
+        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
+        ResizeControl(hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
+        SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
+        SetFocus(GetDlgItem(hDlg, kEpitaphText));
+        SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
+        result = 0;
+    } break;
+
+    case WM_DRAWITEM: {
+        DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
+        EpitaphDlgInfo* dlgInfo = (EpitaphDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
+
+        SelectPalette(dis->hDC, static_cast<HPALETTE>(Main::hPal), 0);
+        RealizePalette(dis->hDC);
+
+        switch (dis->itemAction) {
+        case ODA_DRAWENTIRE:
+            switch (wParam) {
+            case BTN_OK:
+                dlgInfo->okUp.Display(dis->hDC);
+                break;
+
+            case BTN_CANCEL:
+                dlgInfo->cancelUp.Display(dis->hDC);
+                break;
+
+            default:
                 break;
             }
+            break;
 
-            dlgInfo->okUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kOKUp);
-            dlgInfo->okDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kOKDown);
-            dlgInfo->cancelUp.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kCancelUp);
-            dlgInfo->cancelDown.LoadRes(static_cast<HINSTANCE>(Main::hInstance), kCancelDown);
+        case ODA_SELECT:
+            if ((dis->itemState & ODS_SELECTED) != 0) {
+                switch (wParam) {
+                case BTN_OK:
+                    dlgInfo->okDown.Display(dis->hDC);
+                    break;
 
-            ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
-            ResizeControl(hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
-            SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
-            SetFocus(GetDlgItem(hDlg, kEpitaphText));
-            SendMessageA(hDlg, DM_SETDEFID, BTN_OK, 0);
-            result = 0;
-        }
-        break;
+                case BTN_CANCEL:
+                    dlgInfo->cancelDown.Display(dis->hDC);
+                    break;
 
-    case WM_DRAWITEM:
-        {
-            DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
-            EpitaphDlgInfo* dlgInfo = (EpitaphDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
-
-            SelectPalette(dis->hDC, static_cast<HPALETTE>(Main::hPal), 0);
-            RealizePalette(dis->hDC);
-
-            switch (dis->itemAction) {
-            case ODA_DRAWENTIRE:
+                default:
+                    break;
+                }
+            } else {
                 switch (wParam) {
                 case BTN_OK:
                     dlgInfo->okUp.Display(dis->hDC);
@@ -489,101 +436,67 @@ BOOL CALLBACK EpitaphDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 default:
                     break;
                 }
-                break;
+            }
+            break;
 
-            case ODA_SELECT:
-                if ((dis->itemState & ODS_SELECTED) != 0) {
-                    switch (wParam) {
-                    case BTN_OK:
-                        dlgInfo->okDown.Display(dis->hDC);
-                        break;
+        default:
+            break;
+        }
+        result = 1;
+    } break;
 
-                    case BTN_CANCEL:
-                        dlgInfo->cancelDown.Display(dis->hDC);
-                        break;
+    case WM_COMMAND: {
+        unsigned int id = wParam & 0xffff;
 
-                    default:
-                        break;
-                    }
-                } else {
-                    switch (wParam) {
-                    case BTN_OK:
-                        dlgInfo->okUp.Display(dis->hDC);
-                        break;
-
-                    case BTN_CANCEL:
-                        dlgInfo->cancelUp.Display(dis->hDC);
-                        break;
-
-                    default:
-                        break;
-                    }
-                }
-                break;
-
-            default:
+        if (id != BTN_OK) {
+            if (id != BTN_CANCEL) {
+                result = 1;
                 break;
             }
-            result = 1;
-        }
-        break;
+        } else {
+            char* textPtr;
 
-    case WM_COMMAND:
-        {
-            unsigned int id = wParam & 0xffff;
-
-            if (id != BTN_OK) {
-                if (id != BTN_CANCEL) {
-                    result = 1;
-                    break;
+            GetWindowTextA(GetDlgItem(hDlg, kEpitaphText), text, sizeof(text));
+            // The grave stores one line. Each CR or LF takes up one space.
+            textPtr = text;
+            while (*textPtr != '\0') {
+                if (*textPtr == '\n' || *textPtr == '\r') {
+                    *textPtr = ' ';
                 }
-            } else {
-                char* textPtr;
-
-                GetWindowTextA(GetDlgItem(hDlg, kEpitaphText), text, sizeof(text));
-                // The grave stores one line. Each CR or LF takes up one space.
-                textPtr = text;
-                while (*textPtr != '\0') {
-                    if (*textPtr == '\n' || *textPtr == '\r') {
-                        *textPtr = ' ';
-                    }
-                    ++textPtr;
-                }
-                CGrave::grave->SaveGrave(text);
+                ++textPtr;
             }
-            EndDialog(hDlg, 0);
-            result = 1;
+            CGrave::grave->SaveGrave(text);
         }
-        break;
+        EndDialog(hDlg, 0);
+        result = 1;
+    } break;
 
-    case WM_CTLCOLORDLG:
-        {
-            HDC hDC = (HDC)wParam;
+    case WM_CTLCOLORDLG: {
+        HDC hDC = (HDC)wParam;
 
-            SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), 0);
-            RealizePalette(hDC);
-            SelectObject(hDC, Main::hFont);
-        }
+        SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), 0);
+        RealizePalette(hDC);
+        SelectObject(hDC, Main::hFont);
+    }
         goto epitaph_dialog_brush_result;
 
-    case WM_CTLCOLORSTATIC:
-        {
-            HDC hDC = (HDC)wParam;
-            void* font;
+    case WM_CTLCOLORSTATIC: {
+        HDC hDC = (HDC)wParam;
+        void* font;
 
-            SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), 0);
-            RealizePalette(hDC);
-            SetTextColor(hDC, 0);
-            if (GetWindowLongA((HWND)lParam, GWL_ID) == kEpitaphCaption) {
-                font = Main::hFont;
-            } else {
-                font = Main::hSmallFont;
-            }
-            SelectObject(hDC, font);
-            SetBkMode(hDC, TRANSPARENT);
+        SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), 0);
+        RealizePalette(hDC);
+        SetTextColor(hDC, 0);
+        if (GetWindowLongA((HWND)lParam, GWL_ID) == kEpitaphCaption) {
+            font = Main::hFont;
+        } else {
+            font = Main::hSmallFont;
         }
+        SelectObject(hDC, font);
+        SetBkMode(hDC, TRANSPARENT);
+    }
 
-    epitaph_dialog_brush_result:
+epitaph_dialog_brush_result:
         result = (BOOL)Main::hBackBrush;
         break;
 

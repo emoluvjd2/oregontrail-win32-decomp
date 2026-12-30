@@ -15,8 +15,7 @@ int LoadImage(struct GXImage **image, char *name)
         name[strlen(name) - 1] = '4';
     *image = AllocateMemory(sizeof(struct GXImage));
     pcxGetLibHeader(&archive, name, &header);
-    gxCreateVirtual(imageMemory, *image, gxGetDisplay(),
-                    header.right - header.left + 1, header.bottom - header.top + 1);
+    gxCreateVirtual(imageMemory, *image, gxGetDisplay(), header.right - header.left + 1, header.bottom - header.top + 1);
     pcxLibVirtual(&archive, name, *image, 0, 0);
     return 0;
 }

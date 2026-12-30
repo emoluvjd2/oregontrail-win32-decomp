@@ -16,11 +16,8 @@
 #pragma segment Management
 
 enum { managementMenu = 1004, managementStrings = 3003, speedChoices = 2048 };
-enum { enableDialog = 2041, legendDialog, networkDialog, passwordDialog,
-       resetAlert, timeDialog = 2047 };
-enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13,
-       escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30,
-       downKey = 31, deleteKey = 127 };
+enum { enableDialog = 2041, legendDialog, networkDialog, passwordDialog, resetAlert, timeDialog = 2047 };
+enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13, escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30, downKey = 31, deleteKey = 127 };
 
 ConfigSettings settings;
 short configMode;
@@ -116,12 +113,10 @@ pascal void CopyString(const unsigned char *source, unsigned char *destination);
 
 void MissingPassword(void);
 void FillLegendsList(ListHandle list);
-pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell,
-                       short offset, short length, ListHandle list);
+pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell, short offset, short length, ListHandle list);
 pascal void DrawList(DialogPtr dialog, short item);
 pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *item);
-ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll,
-                             char flags, long address);
+ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll, char flags, long address);
 void RemoveLegendList(DialogPtr dialog);
 void RemovePasswordField(void);
 pascal Boolean FilterPassword(DialogPtr dialog, EventRecord *event, short *item);
@@ -201,10 +196,8 @@ pascal Boolean FilterChangePassword(DialogPtr dialog, EventRecord *event, short 
     }
     if (DialogKey(dialog, event, item))
         return true;
-    if ((event->what == keyDown || event->what == autoKey)
-        && (((DialogPeek)dialog)->editField + 1 == 7 || ((DialogPeek)dialog)->editField + 1 == 6)) {
-        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey)
-            || (key >= leftKey && key <= downKey)) {
+    if ((event->what == keyDown || event->what == autoKey) && (((DialogPeek)dialog)->editField + 1 == 7 || ((DialogPeek)dialog)->editField + 1 == 6)) {
+        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey) || (key >= leftKey && key <= downKey)) {
             if (key == escapeKey || key == deleteKey) {
                 event->message = backspaceKey;
                 return false;
@@ -220,8 +213,7 @@ pascal Boolean FilterChangePassword(DialogPtr dialog, EventRecord *event, short 
             *item = 0;
             return true;
         }
-    } else if ((event->what == keyDown || event->what == autoKey)
-               && ((DialogPeek)dialog)->editField + 1 == 8) {
+    } else if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == 8) {
         if (key == escapeKey || key == deleteKey)
             key = backspaceKey;
         empty.top = empty.left = empty.bottom = empty.right = 0;
@@ -473,8 +465,7 @@ void FillLegendsList(ListHandle list)
 
 /* Leave space for nine digits, shorten the name to fit the space
    on the left, then align the actual score to the right edge. */
-pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell,
-                       short offset, short length, ListHandle list)
+pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell, short offset, short length, ListHandle list)
 {
 #pragma unused(cell)
     FontInfo font;
@@ -556,8 +547,7 @@ pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *ite
     handled = false;
     if (DialogKey(dialog, event, item))
         handled = true;
-    else if (!((**list).selFlags & lOnlyOne) && event->what == keyDown
-        && (event->message & charCodeMask) == 'a' && (event->modifiers & cmdKey) > 0) {
+    else if (!((**list).selFlags & lOnlyOne) && event->what == keyDown && (event->message & charCodeMask) == 'a' && (event->modifiers & cmdKey) > 0) {
         SetPt(&all, 0, 0);
         while (all.v < (**list).dataBounds.bottom) {
             LSetSelect(true, all, list);
@@ -614,8 +604,7 @@ pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *ite
 
 /* Reserve 15 pixels for a scroll bar if requested. The window
    points to the list and the list remembers its dialog item number. */
-ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll,
-                             char flags, long address)
+ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll, char flags, long address)
 {
     short kind;
     Handle handle;
@@ -760,15 +749,13 @@ pascal Boolean FilterPassword(DialogPtr dialog, EventRecord *event, short *item)
 
     if (DialogKey(dialog, event, item))
         return true;
-    if ((event->what == keyDown || event->what == autoKey)
-        && ((DialogPeek)dialog)->editField + 1 == passwordField) {
+    if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == passwordField) {
         key = charCodeMask & event->message;
-        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey)
-            || (key >= leftKey && key <= downKey)) {
+        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey) || (key >= leftKey && key <= downKey)) {
             edit = ((DialogPeek)dialog)->textH;
             TESetSelect((**edit).selStart, (**edit).selEnd, passwordEdit);
             if (key >= ' ')
-                event->message = (signed char)'\245';  /* MacRoman bullet */
+                event->message = (signed char)'\245'; /* MacRoman bullet */
             if (key != tabKey && (key < leftKey || key > downKey))
                 TEKey(key, passwordEdit);
         } else {

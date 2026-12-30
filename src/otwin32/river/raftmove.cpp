@@ -27,8 +27,7 @@ void Rafting::MoveRaft(HDC raftDC, int mouse_x)
         short position;
         AnimationObject* boat = object[raft];
         position = boat->x;
-        if (mouse_x > position + boat->width &&
-            position + boat->width < 420) {
+        if (mouse_x > position + boat->width && position + boat->width < 420) {
             boat->x = position + 5;
             object[raft]->current_frame = 0;
             goto redraw;
@@ -57,6 +56,7 @@ int Rafting::MoveLittleRaft(HDC raftDC)
 {
     // Each entry gives the horizontal pixel position of the marker
     // at the next bend. Its vertical spacing stays constant.
+    // clang-format off
     int little_raft_path[60] = {
         540, 540, 540, 541, 541, 541, 542, 542, 542, 543,
         543, 544, 544, 544, 544, 546, 546, 546, 546, 548,
@@ -65,6 +65,7 @@ int Rafting::MoveLittleRaft(HDC raftDC)
         530, 530, 528, 528, 527, 527, 525, 525, 524, 523,
         523, 524, 525, 525, 525, 526, 526, 526, 526, 526,
     };
+    // clang-format on
     unsigned long now;
 
     now = timeGetTime();
@@ -84,11 +85,11 @@ int Rafting::MoveLittleRaft(HDC raftDC)
     return little_raft_pos == 57;
 }
 
-#define kCliffWidth 72
+#define kCliffWidth  72
 #define kCliffHeight 76
-#define kRightBank 412
-#define kLeftBank 52
-#define kTop 19
+#define kRightBank   412
+#define kLeftBank    52
+#define kTop         19
 
 // RAFTING.CPP. Both banks advance together through eight frames.
 // Each column holds two 72-by-76 strips, one for each bank.
@@ -100,34 +101,9 @@ void Rafting::MoveCliffs(HDC raftDC)
     if (elapsed > 300) {
         cliff_tic = tick;
         StretchDIBits(
-            raftDC,
-            kLeftBank,
-            kTop,
-            kCliffWidth,
-            kCliffHeight,
-            cliff_frame * kCliffWidth,
-            kCliffHeight,
-            kCliffWidth,
-            kCliffHeight,
-            cliffs,
-            cliffbi,
-            DIB_PAL_COLORS,
-            SRCCOPY);
+            raftDC, kLeftBank, kTop, kCliffWidth, kCliffHeight, cliff_frame * kCliffWidth, kCliffHeight, kCliffWidth, kCliffHeight, cliffs, cliffbi, DIB_PAL_COLORS, SRCCOPY);
 
-        StretchDIBits(
-            raftDC,
-            kRightBank,
-            kTop,
-            kCliffWidth,
-            kCliffHeight,
-            cliff_frame * kCliffWidth,
-            0,
-            kCliffWidth,
-            kCliffHeight,
-            cliffs,
-            cliffbi,
-            DIB_PAL_COLORS,
-            SRCCOPY);
+        StretchDIBits(raftDC, kRightBank, kTop, kCliffWidth, kCliffHeight, cliff_frame * kCliffWidth, 0, kCliffWidth, kCliffHeight, cliffs, cliffbi, DIB_PAL_COLORS, SRCCOPY);
 
         ++cliff_frame;
         if (cliff_frame > 7) {

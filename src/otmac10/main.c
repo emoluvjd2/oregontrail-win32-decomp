@@ -7,7 +7,7 @@
    and journal setup segments can be released as soon as they return. */
 void main(void)
 {
-    UnloadSeg((Ptr) _DataInit);
+    UnloadSeg((Ptr)_DataInit);
     MaxApplZone();
     raftPaused = false;
     LoadDisplaySegment();
@@ -209,16 +209,21 @@ unsigned long TrailScene(ItemHandle item, ItemEvent *event)
             picture = trailSceneFrames[displayGame->landmark + 1];
             frame = picture % 2;
             picture /= 2;
-            SetItemPicture(item, 1, 5300 + picture, 15300 + picture,
-                           frame, displayDepth, false);
+            SetItemPicture(item, 1, 5300 + picture, 15300 + picture, frame, displayDepth, false);
             StartTimer(item, 4);
         }
         return DIALOG_RESOURCE(sceneStyle, 5300);
     case tickItem:
         if (!(**item).suspendCount && displayHasColorQD) {
             switch (trailSceneFrames[displayGame->landmark + 1]) {
-            case 3: case 4: case 5: case 7: case 9:
-            case 11: case 12: case 13:
+            case 3:
+            case 4:
+            case 5:
+            case 7:
+            case 9:
+            case 11:
+            case 12:
+            case 13:
                 CyclePictureColors();
             }
         }
@@ -299,8 +304,7 @@ unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
     case openItem:
         if (!(**item).data) {
             GetIndString(place, 3002, displayGame->landmark + 2);
-            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3
-                || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
+            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3 || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
                 ReplaceString(articleText, place, emptyArticle);
             ParamText(place, 0, 0, 0);
         } else
@@ -308,7 +312,7 @@ unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
         return DIALOG_RESOURCE(captionStyle, 5400);
     default:
         return 0;
-        break;  /* MPW keeps the unreachable success return below. */
+        break; /* MPW keeps the unreachable success return below. */
     }
     return 1;
 }
@@ -327,8 +331,7 @@ unsigned long MapPanel(ItemHandle item, ItemEvent *event)
         }
         return DIALOG_RESOURCE(mapStyle, 5200);
     case tickItem:
-        if (arrivedLandmark != displayGame->landmark && displayGame->milesLeft == 0
-            && displayGame->landmark < 16 && previousLandmark != displayGame->landmark) {
+        if (arrivedLandmark != displayGame->landmark && displayGame->milesLeft == 0 && displayGame->landmark < 16 && previousLandmark != displayGame->landmark) {
             arrivedLandmark = displayGame->landmark;
             OpenTrail();
         }
@@ -446,8 +449,7 @@ void OpenTrail(void)
         previousLandmark = -2;
     }
     QueueAction(RationsPanel);
-    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16
-        || previousLandmark == displayGame->landmark) {
+    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16 || previousLandmark == displayGame->landmark) {
         QueueAction(ShowTrail);
         QueueAction(MapPanel);
     } else if ((!FindAction(MapPanel) && !FindAction(TrailScene)) || FindAction(MapPanel)) {

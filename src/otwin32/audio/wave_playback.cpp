@@ -19,21 +19,13 @@ void PlayMCI()
     }
 
     MCIWaveParams::mci_status.dwItem = MCI_STATUS_READY;
-    if (mciSendCommandA(
-            MCIWaveParams::mci_open.wDeviceID,
-            MCI_STATUS,
-            MCI_STATUS_ITEM,
-            (DWORD)&MCIWaveParams::mci_status) != 0) {
+    if (mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MCIWaveParams::mci_status) != 0) {
         MCIWaveParams::mci_open.wDeviceID = 0;
         return;
     }
 
     MediaPlayData::mci_play.dwFrom = 0;
-    if (mciSendCommandA(
-            MCIWaveParams::mci_open.wDeviceID,
-            MCI_PLAY,
-            MCI_NOTIFY | MCI_FROM,
-            (DWORD)&MediaPlayData::mci_play) == 0) {
+    if (mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_PLAY, MCI_NOTIFY | MCI_FROM, (DWORD)&MediaPlayData::mci_play) == 0) {
         SoundState::mci_playing = 1;
     }
 }
@@ -47,20 +39,12 @@ void StopMCI()
     if (IsWindow((HWND)MCIWaveParams::mci_open.dwCallback) != 0) {
         MCIWaveParams::mci_status.dwItem = MCI_STATUS_READY;
 
-        if (mciSendCommandA(
-                MCIWaveParams::mci_open.wDeviceID,
-                MCI_STATUS,
-                MCI_STATUS_ITEM,
-                (DWORD)&MCIWaveParams::mci_status) != 0) {
+        if (mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_STATUS, MCI_STATUS_ITEM, (DWORD)&MCIWaveParams::mci_status) != 0) {
             MCIWaveParams::mci_open.wDeviceID = 0;
             return;
         }
 
-        if (mciSendCommandA(
-                MCIWaveParams::mci_open.wDeviceID,
-                MCI_STOP,
-                MCI_WAIT,
-                (DWORD)&MCIWaveParams::mci_gen) == 0) {
+        if (mciSendCommandA(MCIWaveParams::mci_open.wDeviceID, MCI_STOP, MCI_WAIT, (DWORD)&MCIWaveParams::mci_gen) == 0) {
             SoundState::mci_playing = 1;
         }
     }

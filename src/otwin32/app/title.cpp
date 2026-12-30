@@ -171,8 +171,7 @@ BOOL CALLBACK TitleDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     case OTM_RESTART_TIMER:
         dlgInfo = (TitleDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
-        if (Main::musicOn != 0 &&
-            IsIconic(GetParent(hDlg)) == 0) {
+        if (Main::musicOn != 0 && IsIconic(GetParent(hDlg)) == 0) {
             PlayTitleTheme(hDlg);
         }
         dlgInfo->hTimer = SetTimer(hDlg, kTitleTimer, kTitleIdleInterval, 0);
@@ -210,8 +209,7 @@ int BuildListOfLegends(HWND hDlg, TitleDlgInfo* dlgInfo)
     for (i = 0; i < list.numLegends; ++i) {
         memset(label.text, 0, sizeof(label.text));
         wsprintfA(label.text, "%2d. ", i + 1);
-        strncat(label.text, dlgInfo->legendList.entries[i].name,
-                sizeof(list.entries[i].name));
+        strncat(label.text, dlgInfo->legendList.entries[i].name, sizeof(list.entries[i].name));
         SetWindowTextA(GetDlgItem(hDlg, i + kLegendNameFirst), label.text);
     }
     for (i = list.numLegends; i < 10; ++i) {
@@ -234,8 +232,7 @@ int BuildListOfLegends(HWND hDlg, TitleDlgInfo* dlgInfo)
     }
 
     for (i = 0; i < list.numLegends; ++i) {
-        SetWindowTextA(GetDlgItem(hDlg, i + kLegendScoreFirst),
-                       dlgInfo->legendList.entries[i].score);
+        SetWindowTextA(GetDlgItem(hDlg, i + kLegendScoreFirst), dlgInfo->legendList.entries[i].score);
     }
     for (i = list.numLegends; i < 10; ++i) {
         SetWindowTextA(GetDlgItem(hDlg, i + kLegendScoreFirst), "");
@@ -259,11 +256,7 @@ void InitTitleDlg(HWND hDlg, TitleDlgInfo* dlgInfo)
 
     dlgInfo = new TitleDlgInfo;
     if (dlgInfo == 0) {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_LOCAL_ALLOC,
-            "TitleDlgProc",
-            0);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "TitleDlgProc", 0);
         PostQuitMessage(0);
         return;
     }
@@ -273,14 +266,7 @@ void InitTitleDlg(HWND hDlg, TitleDlgInfo* dlgInfo)
     dlgYUnit = HIWORD(GetDialogBaseUnits());
     pt.x = parentRect.left + 10;
     pt.y = parentRect.top + 10;
-    SetWindowPos(
-        hDlg,
-        0,
-        pt.x,
-        pt.y,
-        (parentRect.right - parentRect.left) - 20,
-        (parentRect.bottom - parentRect.top) - 20,
-        SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, pt.x, pt.y, (parentRect.right - parentRect.left) - 20, (parentRect.bottom - parentRect.top) - 20, SWP_NOZORDER);
 
     // Map the heading and all ten score rows now. The idle timer later
     // switches views without creating another dialog.
@@ -296,17 +282,14 @@ void InitTitleDlg(HWND hDlg, TitleDlgInfo* dlgInfo)
     dlgInfo->travelBtnDown.LoadRes(Main::hInstance, 0x3ee);
     dlgInfo->titleDIB.LoadRes(Main::hInstance, 0x0fa0);
     dlgInfo->legendDIB.LoadRes(Main::hInstance, 0x456);
-    dlgInfo->panel.LoadRes(
-        Main::hInstance,
-        MAKEINTRESOURCE(0x0fa4));
+    dlgInfo->panel.LoadRes(Main::hInstance, MAKEINTRESOURCE(0x0fa4));
 
     // The first toggle comes after two 30-second ticks. The score
     // screen then gets one tick before returning to the title.
     dlgInfo->hTimer = SetTimer(hDlg, kTitleTimer, kTitleIdleInterval, 0);
     dlgInfo->toggleCnt = 2;
 
-    if (Main::musicOn != 0 &&
-        IsIconic(GetParent(hDlg)) == 0) {
+    if (Main::musicOn != 0 && IsIconic(GetParent(hDlg)) == 0) {
         PlayTitleTheme(hDlg);
     }
 
@@ -358,10 +341,7 @@ void PaintTitleDlg(HWND hDlg, TitleDlgInfo* dlgInfo)
         ShowWindow(GetDlgItem(hDlg, kLegendRankFirst), SW_SHOW);
         ShowWindow(GetDlgItem(hDlg, kLegendScoreFirst), SW_SHOW);
     }
-    FillRect(
-        hDC,
-        &dlgInfo->panel.rect,
-        Main::hBackBrush);
+    FillRect(hDC, &dlgInfo->panel.rect, Main::hBackBrush);
     EndPaint(hDlg, &ps);
 }
 

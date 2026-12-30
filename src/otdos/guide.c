@@ -116,8 +116,7 @@ int OpenGuide(struct Dialog **panel, int landmark)
 {
     struct ArchiveEntry entry;
     /* Initial topic for each landmark along the trail. */
-    int topic[] = { 32, 36, 6, 25, 12, 26, 33, 53, 23, 31, 52, 24, 51,
-                    22, 29, 27, 16, 60 };
+    int topic[] = { 32, 36, 6, 25, 12, 26, 33, 53, 23, 31, 52, 24, 51, 22, 29, 27, 16, 60 };
 
     gxFindFile(&archive, "GUIDE.GBT", &entry, gxFIRST);
     guide = AllocateMemory(entry.size + 1);

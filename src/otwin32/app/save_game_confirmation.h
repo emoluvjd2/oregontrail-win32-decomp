@@ -3,7 +3,6 @@
 
 #include "oregon.h"
 
-int __stdcall CheckGameSaveDlgProc(
-    void* hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
+int __stdcall CheckGameSaveDlgProc(void* hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 
 #endif

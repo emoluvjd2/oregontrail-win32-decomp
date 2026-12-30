@@ -106,8 +106,7 @@ void SetConfigMode(void)
 void LockScores(void)
 {
     if (!demonstration) {
-        if ((configMode != networkUser && configMode != networkLeader) ||
-            !SendConfigRequest(requestLock, 0, 0)) {
+        if ((configMode != networkUser && configMode != networkLeader) || !SendConfigRequest(requestLock, 0, 0)) {
             if (configPending)
                 ResetConfig();
             CheckConfigFile();
@@ -409,8 +408,7 @@ Boolean CheckConfigFile(void)
         request.fileParam.ioFDirIndex = 0;
         error = PBHGetFInfo(&request, false);
     }
-    if (request.fileParam.ioFlFndrInfo.fdType != 'CDCF' ||
-        request.fileParam.ioFlFndrInfo.fdCreator != 'OTCD')
+    if (request.fileParam.ioFlFndrInfo.fdType != 'CDCF' || request.fileParam.ioFlFndrInfo.fdCreator != 'OTCD')
         ConfigFailure(12);
     if (request.fileParam.ioFlMdDat != configModified) {
         configModified = request.fileParam.ioFlMdDat;
@@ -552,8 +550,7 @@ Boolean FindService(void)
             error = NBPExtract(result, 1, 1, serviceName, &serviceAddress);
             /* NBPExtract writes three fixed-width fields. Repack them
                in place as adjacent Pascal strings for NBP confirmation. */
-            NBPSetEntity((Ptr)serviceName, (Ptr)serviceName,
-                (Ptr)serviceName + nameStride, (Ptr)serviceName + 2 * nameStride);
+            NBPSetEntity((Ptr)serviceName, (Ptr)serviceName, (Ptr)serviceName + nameStride, (Ptr)serviceName + 2 * nameStride);
             if (!error) {
                 serviceKnown = true;
                 return true;
@@ -696,8 +693,7 @@ void OpenMaster(void)
         }
         if (!error) {
             /* Register the name on that socket before listening for requests. */
-            NBPSetNTE(registeredName, (Ptr)object, (Ptr)type, (Ptr)networkZone,
-                configRequest.ATP.atpSocket);
+            NBPSetNTE(registeredName, (Ptr)object, (Ptr)type, (Ptr)networkZone, configRequest.ATP.atpSocket);
             configName.NBP.ioCompletion = 0;
             configName.NBP.NBPPtrs.ntQElPtr = registeredName;
             configName.NBP.interval = 2;

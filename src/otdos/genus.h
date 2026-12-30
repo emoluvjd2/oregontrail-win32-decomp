@@ -21,7 +21,7 @@ enum { chipVESA = 7 };
 #define gxTRUE  1
 
 /* Palette kinds for gxSetConvertPalette. */
-enum { gxPAL4 = 4, gxPAL5 = 5 };   /* 16 and 256 VGA colors, respectively. */
+enum { gxPAL4 = 4, gxPAL5 = 5 }; /* 16 and 256 VGA colors, respectively. */
 
 /* The VESA BIOS fills a controller information block and returns
    pointers to its mode list and manufacturer string. */
@@ -31,7 +31,7 @@ struct VesaInfo {
     char *manufacturer;
     unsigned char capabilities[4];
     unsigned *modes;
-    unsigned memoryBlocks;       /* Units of 64 KB. */
+    unsigned memoryBlocks; /* Units of 64 KB. */
     unsigned char reserved[236];
 };
 
@@ -74,7 +74,7 @@ struct GXImage {
     unsigned left, top, right, bottom;
     unsigned displayWidth, displayHeight;
     unsigned char planes, bitsPerPixel;
-    unsigned stride, memoryType;     /* Stride includes the alignment byte. */
+    unsigned stride, memoryType; /* Stride includes the alignment byte. */
     unsigned char *pixels;
     unsigned paletteType;
     unsigned char *palette;
@@ -82,19 +82,17 @@ struct GXImage {
     unsigned memoryHandle, pageCount, nextPage;
     unsigned firstSlot, slotCount;
     unsigned width, height;
-    unsigned rowBytes;           /* Bytes in one plane before stride padding. */
+    unsigned rowBytes;                       /* Bytes in one plane before stride padding. */
     unsigned char edgeMask, inverseEdgeMask; /* Last byte of a partial row. */
-    unsigned planeRows;          /* Height times the number of planes. */
+    unsigned planeRows;                      /* Height times the number of planes. */
     unsigned char privateData[74];
 };
 
 /* Lib functions read named entries in the game's GXL archive.
    Virtual targets an offscreen image, Display writes to a video page. */
 int far pascal pcxGetLibPalette(int mode, struct Archive *archive, char *name, void *palette);
-int far pascal pcxGetLibHeader(struct Archive *archive, char *name,
-                              struct PcxHeader *header);
-int far pascal pcxLibVirtual(struct Archive *archive, char *name,
-                             struct GXImage *image, int x, int y);
+int far pascal pcxGetLibHeader(struct Archive *archive, char *name, struct PcxHeader *header);
+int far pascal pcxLibVirtual(struct Archive *archive, char *name, struct GXImage *image, int x, int y);
 int far pascal pcxLibDisplay(struct Archive *archive, char *name, int x, int y, int page);
 
 /* A font combines the text settings with an image of the characters.
@@ -119,18 +117,23 @@ struct Font {
 struct Input {
     int mask;
     char ascii, scan;
-    int state;          /* Low byte holds BIOS shift flags, high byte mouse buttons. */
-    int curx, cury;     /* Cursor position in pixels. */
-    long stime;         /* BIOS timer ticks since midnight. */
+    int state;      /* Low byte holds BIOS shift flags, high byte mouse buttons. */
+    int curx, cury; /* Cursor position in pixels. */
+    long stime;     /* BIOS timer ticks since midnight. */
 };
 
 /* The grE flags select which events go into the queue. L and R
    identify the left and right mouse buttons. Most screens accept
    keystrokes and clicks. A drag also needs movement and releases. */
 enum {
-    grENOEVENTS = 0, grEMOUSEMOVE = 1,
-    grELPRESS = 2, grELRELEASE = 4, grERPRESS = 8, grERRELEASE = 16,
-    grEALLMOUSE = 0x001f, grEKEYBOARD = 0x8000,
+    grENOEVENTS = 0,
+    grEMOUSEMOVE = 1,
+    grELPRESS = 2,
+    grELRELEASE = 4,
+    grERPRESS = 8,
+    grERRELEASE = 16,
+    grEALLMOUSE = 0x001f,
+    grEKEYBOARD = 0x8000,
     PRESS_EVENTS = grEKEYBOARD | grELPRESS | grERPRESS
 };
 /* The mouse driver numbers the buttons in the low three bits. Genus
@@ -139,8 +142,8 @@ enum { grLBUTTON = 1, grRBUTTON = 2, grMBUTTON = 4 };
 enum { MOUSE_BUTTONS = (grLBUTTON | grRBUTTON | grMBUTTON) << 8 };
 
 /* Tracking reports motion even when the cursor is hidden for drawing. */
-#define grHIDE gxFALSE
-#define grSHOW gxTRUE
+#define grHIDE  gxFALSE
+#define grSHOW  gxTRUE
 #define grTRACK gxTRUE
 
 /* Standard arrow, wait cursor and the slot for a custom cursor. */
@@ -187,27 +190,20 @@ int far pascal grDrawRect(int left, int top, int right, int bottom, int style);
 /* Genus calls an offscreen image a virtual screen. Its pixels can live
    in conventional memory (CMM) or extended memory (XMM). */
 enum { gxCMM = 0, gxXMM = 3 };
-int far pascal gxSetUserMalloc(void *pascal (*allocate)(unsigned long),
-                               int pascal (*release)(void *),
-                               unsigned long pascal (*available)(void));
+int far pascal gxSetUserMalloc(void *pascal (*allocate)(unsigned long), int pascal (*release)(void *), unsigned long pascal (*available)(void));
 long far pascal gxVirtualFree(int memoryType);
 int far pascal gxRemoveXMM(void);
 int far pascal gxGetDisplay(void);
-int far pascal gxCreateVirtual(int memoryType, struct GXImage *image,
-                               int mode, int width, int height);
+int far pascal gxCreateVirtual(int memoryType, struct GXImage *image, int mode, int width, int height);
 int far pascal gxClearVirtual(struct GXImage *image, int color);
 int far pascal gxDestroyVirtual(struct GXImage *image);
 int far pascal gxPutImage(struct GXImage *image, int operation, int x, int y, int page);
-int far pascal gxGetImage(struct GXImage *image, int left, int top,
-                          int right, int bottom, int page);
+int far pascal gxGetImage(struct GXImage *image, int left, int top, int right, int bottom, int page);
 
 /* VirtualDisplay copies to the visible screen. VirtualVirtual copies
    between two offscreen images. */
-int far pascal gxVirtualDisplay(struct GXImage *image, int sourceX, int sourceY,
-                              int left, int top, int right, int bottom, int page);
-int far pascal gxVirtualVirtual(struct GXImage *source, int left, int top,
-                                int right, int bottom, struct GXImage *destination,
-                                int x, int y, int mode);
+int far pascal gxVirtualDisplay(struct GXImage *image, int sourceX, int sourceY, int left, int top, int right, int bottom, int page);
+int far pascal gxVirtualVirtual(struct GXImage *source, int left, int top, int right, int bottom, struct GXImage *destination, int x, int y, int mode);
 
 /* The effects library skips pixels of the key color. In 16 colors
    it makes a separate mask. In 256 colors the two headers refer to
@@ -233,14 +229,13 @@ int far pascal fxImageVirtual(struct FXImage *sprite, struct GXImage *image, int
    In the second it places the font's baseline at y. */
 enum { txLEFT = 1, txCENTER = 2, txRIGHT = 4 };
 enum { txBASE = 2, txTOP = 8 };
-enum { txTXT8X16 = 6 };     /* BIOS 8 by 16 character generator. */
+enum { txTXT8X16 = 6 }; /* BIOS 8 by 16 character generator. */
 int far pascal txChrHeight(void);
 int far pascal txStrWidth(char *text);
 int far pascal txFreeFont(struct Font *font);
 int far pascal txRomFont(int memoryType, int which, struct Font *font);
 int far pascal txSetFont(struct Font *font);
-int far pascal txLibFont(int memoryType, struct Archive *archive, char *name,
-                         struct Font *font);
+int far pascal txLibFont(int memoryType, struct Archive *archive, char *name, struct Font *font);
 int far pascal txSetColor(int ink, int paper);
 int far pascal txSetAlign(int horizontal, int vertical);
 int far pascal txPutString(char *text, int x, int y);

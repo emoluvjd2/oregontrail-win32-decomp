@@ -21,10 +21,8 @@ enum { maxTitleSprites = 20, frameCount = 67, ticksPerSecond = 60 };
 enum { titleDuration = 120 * ticksPerSecond, legendsDuration = 10 * ticksPerSecond };
 enum { loadButton = 2, travelButton, exportLog = 4, quitGame = 7 };
 enum { fileMenuID = 1001, gameMenuID = 1003, trailFont = 6322 };
-enum { titleSheet = 9000, legendsSheet = 9010, colorTitleSheet = 19000,
-       colorLegendsSheet = 19010 };
-enum { applicationStrings = 3000, noScores = 4, rankNames = 3004,
-       pointsPerRank = 3000, lastRank = 2 };
+enum { titleSheet = 9000, legendsSheet = 9010, colorTitleSheet = 19000, colorLegendsSheet = 19010 };
+enum { applicationStrings = 3000, noScores = 4, rankNames = 3004, pointsPerRank = 3000, lastRank = 2 };
 
 typedef struct {
     Boolean hasColorQuickDraw;
@@ -46,13 +44,10 @@ typedef struct {
     void (*signalProc)(short);
 } Animator;
 
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode);
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode);
 void CloseAnimator(Animator *animator);
 void DisposeImages(ImageListHandle list);
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *));
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *));
 void ShiftSprite(SpriteState *sprite, short ticks, short dx, short dy);
 void ShowSprite(SpriteState *sprite);
 void LoadFrames(ImageListHandle, SpriteFrame *, short, short, Boolean);
@@ -172,8 +167,7 @@ void BounceTitleFrames(SpriteState *sprite)
 /* Stagger the first run using just the random range. Later runs
    also wait the minimum pause. ShiftSprite takes a displacement,
    so subtract the frame's current position from the requested one. */
-void AddTitleLoop(short first, short last, short x, short y,
-                  short pause, short range, unsigned char interval, short cycles)
+void AddTitleLoop(short first, short last, short x, short y, short pause, short range, unsigned char interval, short cycles)
 {
     SpriteState *sprite;
     short index;
@@ -197,8 +191,7 @@ void AddTitleLoop(short first, short last, short x, short y,
 
 /* A bouncing strip starts on its first frame, moving forward.
    Its callback reverses direction when it reaches the far end. */
-void AddTitleBounce(short first, short last, short x, short y,
-                    short pause, short range, unsigned char interval, short cycles)
+void AddTitleBounce(short first, short last, short x, short y, short pause, short range, unsigned char interval, short cycles)
 {
     SpriteState *sprite;
     short index;

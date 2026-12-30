@@ -32,10 +32,7 @@ void MainWindow::SetupFonts()
     logFont.lfClipPrecision = CLIP_EMBEDDED;
     logFont.lfQuality = PROOF_QUALITY;
     logFont.lfPitchAndFamily = FF_SWISS;
-    strncpy(
-        logFont.lfFaceName,
-        "MS Sans Serif",
-        LF_FACESIZE - 1);
+    strncpy(logFont.lfFaceName, "MS Sans Serif", LF_FACESIZE - 1);
 
     Main::hFont = CreateFontIndirectA(&logFont);
     logFont.lfHeight = 16;
@@ -48,11 +45,7 @@ void MainWindow::SetupFonts()
     GetTextMetricsA(tempDC, &tm);
 
     if (tm.tmHeight != 20) {
-        MessageBoxA(
-            0,
-            fontWarning,
-            "Font Error",
-            MB_OK | MB_ICONEXCLAMATION);
+        MessageBoxA(0, fontWarning, "Font Error", MB_OK | MB_ICONEXCLAMATION);
     }
 
     ReleaseDC(hWnd, tempDC);
@@ -67,25 +60,11 @@ void MainWindow::SetupGameConfig()
     HMENU hMenu;
 
     memcpy(section, "Game Configuration", sizeof(section));
-    Main::simSpeed = GetPrivateProfileIntA(
-        section,
-        "simulation speed",
-        4,
-        Main::iniFileName);
-    Main::huntTime = GetPrivateProfileIntA(
-        section,
-        "hunt time",
-        60,
-        Main::iniFileName);
+    Main::simSpeed = GetPrivateProfileIntA(section, "simulation speed", 4, Main::iniFileName);
+    Main::huntTime = GetPrivateProfileIntA(section, "hunt time", 60, Main::iniFileName);
 
     memset(valStr, 0, sizeof(valStr));
-    GetPrivateProfileStringA(
-        section,
-        "Sound",
-        "on",
-        valStr,
-        9,
-        Main::iniFileName);
+    GetPrivateProfileStringA(section, "Sound", "on", valStr, 9, Main::iniFileName);
     strlwr(valStr);
     if (strcmp(valStr, "on") == 0) {
         Main::soundOn = 1;
@@ -94,13 +73,7 @@ void MainWindow::SetupGameConfig()
     }
 
     memset(valStr, 0, sizeof(valStr));
-    GetPrivateProfileStringA(
-        section,
-        "Music",
-        "on",
-        valStr,
-        9,
-        Main::iniFileName);
+    GetPrivateProfileStringA(section, "Music", "on", valStr, 9, Main::iniFileName);
     strlwr(valStr);
     if (strcmp(valStr, "on") == 0) {
         Main::musicOn = 1;
@@ -109,39 +82,19 @@ void MainWindow::SetupGameConfig()
     }
 
     memset(valStr, 0, sizeof(valStr));
-    GetPrivateProfileStringA(
-        section,
-        "List of Legends",
-        "on",
-        valStr,
-        9,
-        Main::iniFileName);
+    GetPrivateProfileStringA(section, "List of Legends", "on", valStr, 9, Main::iniFileName);
     if (strcmp(valStr, "on") == 0) {
         Main::enableLegends = 1;
-        WritePrivateProfileStringA(
-            section,
-            "List of Legends",
-            valStr,
-            Main::iniFileName);
+        WritePrivateProfileStringA(section, "List of Legends", valStr, Main::iniFileName);
     } else {
         Main::enableLegends = 0;
     }
 
     memset(valStr, 0, sizeof(valStr));
-    GetPrivateProfileStringA(
-        section,
-        "GraveSites",
-        "on",
-        valStr,
-        9,
-        Main::iniFileName);
+    GetPrivateProfileStringA(section, "GraveSites", "on", valStr, 9, Main::iniFileName);
     if (strcmp(valStr, "on") == 0) {
         Main::enableEpitaphs = 1;
-        WritePrivateProfileStringA(
-            section,
-            "GraveSites",
-            valStr,
-            Main::iniFileName);
+        WritePrivateProfileStringA(section, "GraveSites", valStr, Main::iniFileName);
     } else {
         Main::enableEpitaphs = 0;
     }
@@ -167,9 +120,7 @@ void MainWindow::SetupGameConfig()
 
 // Flip the check mark by command ID in the third submenu. The insLoc
 // argument does not affect the lookup.
-void MainWindow::ToggleItem(
-    int itemID,
-    int insLoc)
+void MainWindow::ToggleItem(int itemID, int insLoc)
 {
     HMENU hMenu = GetSubMenu(GetMenu(hWnd), 2);
     UINT item = itemID;
@@ -204,11 +155,7 @@ void MainWindow::ToggleMusic()
         }
     }
 
-    WritePrivateProfileStringA(
-        "Game Configuration",
-        "Music",
-        setting,
-        Main::iniFileName);
+    WritePrivateProfileStringA("Game Configuration", "Music", setting, Main::iniFileName);
     ToggleItem(IDM_MUSIC, 2);
 }
 
@@ -238,11 +185,7 @@ void MainWindow::ToggleSound()
         }
     }
 
-    WritePrivateProfileStringA(
-        "Game Configuration",
-        "Sound",
-        setting,
-        Main::iniFileName);
+    WritePrivateProfileStringA("Game Configuration", "Sound", setting, Main::iniFileName);
     ToggleItem(IDM_SOUND, 3);
 }
 

@@ -5,10 +5,10 @@
 
 // OREGON32.DLL stores five consecutive sprite sheets between the
 // background and the scrolling banks. The crash sound follows the banks.
-#define RAFT_BACKGROUND   3000
-#define RAFT_FIRST_SHEET  3100
-#define RAFT_CLIFFS       3105
-#define RAFT_CRASH_SOUND  3106
+#define RAFT_BACKGROUND    3000
+#define RAFT_FIRST_SHEET   3100
+#define RAFT_CLIFFS        3105
+#define RAFT_CRASH_SOUND   3106
 #define CLIFF_SHEET_WIDTH  (8 * 72)
 #define CLIFF_SHEET_HEIGHT (2 * 76)
 
@@ -20,23 +20,15 @@ Rafting::Rafting()
 
     rock_time = 0;
     collision = 0;
-    background = ::new Image(
-        Main::hSuppInst,
-        raft_back_width,
-        raft_back_height,
-        MAKEINTRESOURCE(RAFT_BACKGROUND));
+    background = ::new Image(Main::hSuppInst, raft_back_width, raft_back_height, MAKEINTRESOURCE(RAFT_BACKGROUND));
 
     hoffscreen = GlobalAlloc(GMEM_ZEROINIT, raft_max_frame_size);
     offscreen = static_cast<unsigned char*>(GlobalLock(hoffscreen));
 
-    hCrash = LoadResource(
-        Main::hSuppInst,
-        FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(RAFT_CRASH_SOUND), RT_RCDATA));
+    hCrash = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(RAFT_CRASH_SOUND), RT_RCDATA));
     crash = LockResource(hCrash);
 
-    hCliffs = LoadResource(
-        Main::hSuppInst,
-        FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(RAFT_CLIFFS), RT_RCDATA));
+    hCliffs = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, MAKEINTRESOURCE(RAFT_CLIFFS), RT_RCDATA));
     cliffs = LockResource(hCliffs);
 
     // MoveCliffs takes eight frames across the bitmap, with one row of
@@ -57,9 +49,7 @@ Rafting::Rafting()
 
     i = 0;
     {
-        unsigned short* pal =
-            (unsigned short*)((char*)cliffbi +
-                              cliffbi->bmiHeader.biSize);
+        unsigned short* pal = (unsigned short*)((char*)cliffbi + cliffbi->bmiHeader.biSize);
         do {
             *pal = (short)i;
             ++pal;
@@ -79,8 +69,7 @@ Rafting::Rafting()
         unsigned int resource_id;
         for (resource_id = RAFT_FIRST_SHEET; resource_id < RAFT_CLIFFS; ++resource_id) {
             hImage[resource_id - RAFT_FIRST_SHEET] = 0;
-            hImage[resource_id - RAFT_FIRST_SHEET] = LoadResource(Main::hSuppInst,
-                FindResourceA(Main::hSuppInst, (LPCSTR)resource_id, RT_RCDATA));
+            hImage[resource_id - RAFT_FIRST_SHEET] = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, (LPCSTR)resource_id, RT_RCDATA));
             images[resource_id - RAFT_FIRST_SHEET] = LockResource(hImage[resource_id - RAFT_FIRST_SHEET]);
         }
     }

@@ -19,7 +19,7 @@ struct DropDlgInfo {
     DIBObj okDown;
     DIBObj cancelUp;
     DIBObj cancelDown;
-    int* daysToRest;  // Present in the Win16 record, unused by this dialog.
+    int* daysToRest; // Present in the Win16 record, unused by this dialog.
     DropInfo* dropInfo;
 };
 
@@ -163,12 +163,10 @@ void InitDropDlg(HWND hDlg, DropInfo* dropInfo)
         centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
         centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                     centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                     dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+        SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     } else {
-        SetWindowPos(hDlg, NULL, newRect.left, newRect.top,
-                     dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+        SetWindowPos(hDlg, NULL, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     }
 
     for (int i = kDropPrompt; i <= kFoodCount; ++i)
@@ -195,8 +193,7 @@ void InitDropDlg(HWND hDlg, DropInfo* dropInfo)
     strcat(text, " lbs each)");
     SetWindowText(GetDlgItem(hDlg, kBulletsItem), text);
     memset(text, 0, sizeof(text));
-    itoa((CUserGame::usergame->GetBullets() + kRoundsPerBox - 1) / kRoundsPerBox,
-         text, 10);
+    itoa((CUserGame::usergame->GetBullets() + kRoundsPerBox - 1) / kRoundsPerBox, text, 10);
     SetWindowText(GetDlgItem(hDlg, kBoxCount), text);
 
     memset(text, 0, sizeof(text));
@@ -240,10 +237,7 @@ void InitDropDlg(HWND hDlg, DropInfo* dropInfo)
     DropDlgInfo* dlgInfo = new DropDlgInfo;
     if (!dlgInfo) {
         // The original reuses this caption from Who Am I.
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_DIALOG_ALLOC,
-            "WhoAmIDlgProc", MB_OK);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WhoAmIDlgProc", MB_OK);
         PostQuitMessage(0);
         return;
     }

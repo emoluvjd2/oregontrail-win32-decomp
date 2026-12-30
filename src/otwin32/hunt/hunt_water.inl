@@ -4,7 +4,7 @@
 int Hunt::CheckWater(int obj)
 {
     int scene = CurrentBackground();
-    AnimationObject *sprite = object[obj];
+    AnimationObject* sprite = object[obj];
     int left = sprite->x;
     int feet = sprite->y + sprite->height;
 

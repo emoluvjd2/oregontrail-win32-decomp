@@ -44,9 +44,7 @@ int DrawRectangle(struct Control *rectangle)
     grDisplayMouse(grHIDE);
     grSetColor(colors[rectangle->ink]);
     grSetFillStyle(grFSOLID, colors[rectangle->ink], grOPAQUE);
-    grDrawRect(rectangle->x, rectangle->y,
-          rectangle->x + rectangle->width, rectangle->y + rectangle->height,
-          style);
+    grDrawRect(rectangle->x, rectangle->y, rectangle->x + rectangle->width, rectangle->y + rectangle->height, style);
     grDisplayMouse(grSHOW);
     return 0;
 }

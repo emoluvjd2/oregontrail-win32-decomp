@@ -1,5 +1,6 @@
 /* The production table unit and the separate decoder test program
    each own one copy of these segment-local constants. */
+/* clang-format off */
 /* Main unpacks fields of one to seven bits. A group ends at the first
    byte boundary. Each field starts at input[byteOffset] >> rightShift.
    The widths index the masks and group sizes directly. For the two

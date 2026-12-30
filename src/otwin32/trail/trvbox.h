@@ -61,14 +61,10 @@ struct TrottyOxClass {
     DIBObj dibLandmark;
     RECT rect;
 
-    int FrameWidth() const {
-        return oxFrames[0].rect.right - oxFrames[0].rect.left;
-    }
+    int FrameWidth() const { return oxFrames[0].rect.right - oxFrames[0].rect.left; }
     // The scene shows 65 miles. Reserve the width of the oxen and a
     // two-pixel gap between the team and the next landmark.
-    int PixelsPerMile() const {
-        return ((rect.right - rect.left) - (FrameWidth() + 2)) / 65;
-    }
+    int PixelsPerMile() const { return ((rect.right - rect.left) - (FrameWidth() + 2)) / 65; }
 
     TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID);
     ~TrottyOxClass();
@@ -80,10 +76,8 @@ struct TrottyOxClass {
     HBRUSH GetGroundBrush(HDC hDC);
     HBRUSH GetSkyBrush(HDC hDC);
     // The river dialog builds with STRICT. Both builds pass a Win32 DC handle.
-    void Display(void* hDC, unsigned long tics, unsigned long travelTics,
-                 unsigned int travelTicsPerDay, int timeOfDay, int event);
-    void DisplayOx(HDC hDC, unsigned long tics, unsigned long travelTics,
-                   unsigned int travelTicsPerDay, int timeOfDay, int event);
+    void Display(void* hDC, unsigned long tics, unsigned long travelTics, unsigned int travelTicsPerDay, int timeOfDay, int event);
+    void DisplayOx(HDC hDC, unsigned long tics, unsigned long travelTics, unsigned int travelTicsPerDay, int timeOfDay, int event);
     void DisplayRandomEvent(HDC hDC, int event);
     void DisplayWagonCondition(HDC hDC);
 };

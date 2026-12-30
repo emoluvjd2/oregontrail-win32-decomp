@@ -17,15 +17,9 @@
 #include "wagon.h"
 #include "config.h"
 
-enum {
-    occupationBanker, occupationBlacksmith, occupationCarpenter, occupationDoctor,
-    occupationFarmer, occupationMerchant, occupationSaddlemaker, occupationTeacher
-};
+enum { occupationBanker, occupationBlacksmith, occupationCarpenter, occupationDoctor, occupationFarmer, occupationMerchant, occupationSaddlemaker, occupationTeacher };
 
-enum {
-    needOx = 1, needWheel = 2, needAxle = 4, needTongue = 8,
-    wagonHunting = 16, wagonShopping = 32, wagonBlocked = 64, wagonPaused = 128
-};
+enum { needOx = 1, needWheel = 2, needAxle = 4, needTongue = 8, wagonHunting = 16, wagonShopping = 32, wagonBlocked = 64, wagonPaused = 128 };
 
 Boolean HasOccupation(const Model *model, short occupation);
 
@@ -33,8 +27,7 @@ void CopyModel(Model *model, Model *copy);
 
 short GameRandom(short limit);
 
-short CountFlags(const Model *model, short slot,
-                 unsigned char mask, unsigned char extraMask);
+short CountFlags(const Model *model, short slot, unsigned char mask, unsigned char extraMask);
 
 enum { armFracture, legFracture, snakeBiteCondition, dead = 9, healthyMember = 255 };
 
@@ -72,8 +65,7 @@ enum { journalPacket, modelPacket, commandPacket, eventPacket = 7 };
 unsigned char sender;
 short senderRoute;
 
-long SendMessage(unsigned char kind, unsigned char recipient, short route,
-                 void *data, short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 
 typedef struct {
     unsigned short year;
@@ -84,23 +76,40 @@ void BroadcastTrailEvent(unsigned char event);
 
 void BroadcastEventDetail(unsigned char event, unsigned char detail);
 
-void BroadcastPartyEvent(unsigned char event, unsigned char slot,
-                         unsigned char member, Boolean flag);
+void BroadcastPartyEvent(unsigned char event, unsigned char slot, unsigned char member, Boolean flag);
 
 typedef struct {
     unsigned char kind, detail;
     short first, second;
 } PartyEvent;
 
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second);
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind, unsigned char detail, short first, short second);
 
 enum {
-    heavyFog, hailStorm, lostTrail, wrongTrail, roughTrail, impassableTrail,
-    snowboundTrain, blizzard, severeStorm, noGrass, noWater, badWater,
+    heavyFog,
+    hailStorm,
+    lostTrail,
+    wrongTrail,
+    roughTrail,
+    impassableTrail,
+    snowboundTrain,
+    blizzard,
+    severeStorm,
+    noGrass,
+    noWater,
+    badWater,
     snowboundWagon,
-    findFood = 20, oxWanders, oxSaved, sickOx, deadOx, wildFruit,
-    brokenArm, brokenLeg, lostMember, snakeBite, noOxen = 35
+    findFood = 20,
+    oxWanders,
+    oxSaved,
+    sickOx,
+    deadOx,
+    wildFruit,
+    brokenArm,
+    brokenLeg,
+    lostMember,
+    snakeBite,
+    noOxen = 35
 };
 
 void SnowboundWagon(void);
@@ -123,10 +132,7 @@ void CheckWaterAndGrass(void);
 
 void SickOx(void);
 
-enum {
-    stormWeather = 7, blizzardWeather, hailWeather,
-    pendingWeather = 128
-};
+enum { stormWeather = 7, blizzardWeather, hailWeather, pendingWeather = 128 };
 
 void FogOrHail(void);
 
@@ -144,17 +150,31 @@ unsigned char localSlot;
 
 unsigned short supplyLimits[];
 
-enum {
-    partFixed = 30, carpenterHelp, blacksmithHelp, partReplaced, wagonDisabled,
-    foundWagon = 63, theft, wagonFire
-};
+enum { partFixed = 30, carpenterHelp, blacksmithHelp, partReplaced, wagonDisabled, foundWagon = 63, theft, wagonFire };
 
 /* Commands shared by the trail controls, store and minigames. */
 enum {
-    setRations, seekTrade, setPace, restTrain, stopTrain, resumeTrain,
-    reportHunt, enterStore, leaveStore, enterCrossing = 10, startRaft,
-    requestPause, pauseWagon, unpauseWagon, readyToCross, startHunt,
-    payToll = 19, buyGoods, exchangeGoods = 40, applyLosses = 60, raftLosses
+    setRations,
+    seekTrade,
+    setPace,
+    restTrain,
+    stopTrain,
+    resumeTrain,
+    reportHunt,
+    enterStore,
+    leaveStore,
+    enterCrossing = 10,
+    startRaft,
+    requestPause,
+    pauseWagon,
+    unpauseWagon,
+    readyToCross,
+    startHunt,
+    payToll = 19,
+    buyGoods,
+    exchangeGoods = 40,
+    applyLosses = 60,
+    raftLosses
 };
 
 typedef struct {
@@ -580,13 +600,9 @@ Boolean CheckPartySupplies(void)
             if (!party->supplies[oxen])
                 return true;
             if (party->wagonFlags != 0) {
-                if ((party->wagonFlags & wagonShopping)
-                    || (party->wagonFlags & wagonBlocked)
-                    || (party->wagonFlags & wagonHunting)
-                    || ((party->wagonFlags & needOx) && !party->supplies[oxen])
-                    || ((party->wagonFlags & needWheel) && !party->supplies[wheels])
-                    || ((party->wagonFlags & needAxle) && !party->supplies[axles])
-                    || ((party->wagonFlags & needTongue) && !party->supplies[tongues]))
+                if ((party->wagonFlags & wagonShopping) || (party->wagonFlags & wagonBlocked) || (party->wagonFlags & wagonHunting)
+                    || ((party->wagonFlags & needOx) && !party->supplies[oxen]) || ((party->wagonFlags & needWheel) && !party->supplies[wheels])
+                    || ((party->wagonFlags & needAxle) && !party->supplies[axles]) || ((party->wagonFlags & needTongue) && !party->supplies[tongues]))
                     return true;
             }
         }
@@ -619,8 +635,7 @@ void ReceiveEvent(Ptr bytes)
 
 /* ModelIdle dispatches these six-byte events. The final two words
    can carry a player number and route for a save request. */
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second)
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind, unsigned char detail, short first, short second)
 {
     PartyEvent message;
 
@@ -650,8 +665,7 @@ void ReceiveModel(Ptr bytes)
         fragmentSerial[part] = message->serial;
         /* QueueMessage includes the 16-byte header in length. Copy
            only the payload, up to 570 bytes in each slot. */
-        BlockMove(bytes + sizeof(Fragment), (Ptr)incomingGame + part * maxPayload,
-                  message->length - sizeof(Fragment));
+        BlockMove(bytes + sizeof(Fragment), (Ptr)incomingGame + part * maxPayload, message->length - sizeof(Fragment));
 
         for (part = 0; part < message->fragments; ++part) {
             ready = receivedParts[part];
@@ -744,7 +758,7 @@ void ReceiveCommand(Ptr bytes)
         game->restDays = request->detail;
         game->flags |= trainResting;
         break;
-    case buyGoods: {  /* Apply the signed changes from a purchase. */
+    case buyGoods: { /* Apply the signed changes from a purchase. */
         Purchase *purchase;
 
         purchase = (Purchase *)request;
@@ -767,8 +781,7 @@ void ReceiveCommand(Ptr bytes)
             game->routeChoice = request->detail;
             if (game->milesLeft == 0) {
                 ++game->landmark;
-                if ((game->landmark == 7 && (game->routeChoice & 1))
-                    || (game->landmark == 14 && (game->routeChoice & 2))) {
+                if ((game->landmark == 7 && (game->routeChoice & 1)) || (game->landmark == 14 && (game->routeChoice & 2))) {
                     game->legLength = game->milesLeft = legMiles[game->landmark].alternate;
                     ++game->landmark;
                 } else
@@ -776,18 +789,16 @@ void ReceiveCommand(Ptr bytes)
             }
             game->flags |= trainMoving;
             dayTicks = 0;
-        } else if (game->milesLeft == 0 && (game->landmark == kansasRiver
-                   || game->landmark == bigBlueRiver || game->landmark == greenRiver
-                   || game->landmark == snakeRiver)) {
+        } else if (game->milesLeft == 0 && (game->landmark == kansasRiver || game->landmark == bigBlueRiver || game->landmark == greenRiver || game->landmark == snakeRiver)) {
             ++game->landmark;
             game->legLength = game->milesLeft = legMiles[game->landmark].direct;
         }
         break;
-    case startHunt:  /* Suspend movement during a hunt. */
+    case startHunt: /* Suspend movement during a hunt. */
         party->wagonFlags |= wagonHunting;
         game->flags &= ~trainMoving;
         break;
-    case reportHunt:   /* Bring back fresh meat and charge for ammunition. */
+    case reportHunt: /* Bring back fresh meat and charge for ammunition. */
         party->wagonFlags &= ~wagonHunting;
         party->supplies[food] += request->detail;
         party->supplies[ammunition] -= request->value;
@@ -802,7 +813,7 @@ void ReceiveCommand(Ptr bytes)
     case leaveStore:
         party->wagonFlags &= ~wagonShopping;
         break;
-    case 9:  /* Reserved command with no action. */
+    case 9: /* Reserved command with no action. */
         break;
     case exchangeGoods:
         /* Validate the offer and the other party's capacity before
@@ -831,8 +842,7 @@ void ReceiveCommand(Ptr bytes)
             default:
                 if (party->supplies[trade->offered] < trade->quantity)
                     i = missingOffer;
-                else if (other->supplies[trade->offered] + trade->quantity
-                         > supplyLimits[trade->offered])
+                else if (other->supplies[trade->offered] + trade->quantity > supplyLimits[trade->offered])
                     i = noRoomForOffer;
                 break;
             }
@@ -861,8 +871,7 @@ void ReceiveCommand(Ptr bytes)
                 default:
                     if (other->supplies[trade->wanted] < trade->price)
                         i = missingPayment;
-                    else if (party->supplies[trade->wanted] + trade->price
-                             > supplyLimits[trade->wanted])
+                    else if (party->supplies[trade->wanted] + trade->price > supplyLimits[trade->wanted])
                         i = noRoomForPayment;
                     else {
                         other->supplies[trade->wanted] -= trade->price;
@@ -1117,7 +1126,7 @@ Boolean CheckWagonRepairs(void)
    accepts every sender, so suppress MPW warnings for both parameters. */
 Boolean AcceptSender(unsigned char source, short route)
 {
-#pragma unused(source,route)
+#pragma unused(source, route)
     return true;
 }
 
@@ -1449,8 +1458,7 @@ void TravelDay(void)
             if (party->groupHealth > 139)
                 party->groupHealth = 139;
             for (member = 0; member < party->members; ++member) {
-                if (party->healthCondition[member] != healthyMember &&
-                    party->healthCondition[member] != dead) {
+                if (party->healthCondition[member] != healthyMember && party->healthCondition[member] != dead) {
                     sick++;
                     --party->recoveryDays[member];
                     if (party->recoveryDays[member] == 0) {
@@ -1467,8 +1475,7 @@ void TravelDay(void)
             else
                 temperatureRisk = game->temperature - 3;
             if (party->living > 0)
-                clothingRisk = 5 - game->temperature * 2
-                             - party->supplies[clothes] / party->living;
+                clothingRisk = 5 - game->temperature * 2 - party->supplies[clothes] / party->living;
             if (clothingRisk < 0)
                 clothingRisk = 0;
             if (party->supplies[food] > 0)
@@ -1480,9 +1487,7 @@ void TravelDay(void)
                 ++party->shortageCarryover;
             /* Shortages of clothing or food can affect later days. The
                event penalty applies only to this update. */
-            party->groupHealth = party->groupHealth * 9 / 10 + temperatureRisk
-                               + clothingRisk + foodRisk + paceRisk + party->shortageCarryover
-                               + sick + party->dailyHealthRisk;
+            party->groupHealth = party->groupHealth * 9 / 10 + temperatureRisk + clothingRisk + foodRisk + paceRisk + party->shortageCarryover + sick + party->dailyHealthRisk;
 
             /* Each living traveler eats three pounds a day at full
                rations. Settings 1 and 2 cut that to two pounds and one. */
@@ -1537,8 +1542,7 @@ void TravelDay(void)
                 game->flags = trainFinished;
                 SendModel();
             } else {
-                if (game->landmark == kansasRiver || game->landmark == bigBlueRiver
-                    || game->landmark == greenRiver || game->landmark == snakeRiver)
+                if (game->landmark == kansasRiver || game->landmark == bigBlueRiver || game->landmark == greenRiver || game->landmark == snakeRiver)
                     SetRiverDimensions();
                 if (!resting)
                     BroadcastEventDetail(45, game->landmark + 1);
@@ -1668,8 +1672,7 @@ void BroadcastTrailEvent(unsigned char event)
 }
 
 /* Five bits identify the party slot and three identify the member. */
-void BroadcastPartyEvent(unsigned char event, unsigned char slot,
-                         unsigned char member, Boolean flag)
+void BroadcastPartyEvent(unsigned char event, unsigned char slot, unsigned char member, Boolean flag)
 {
     DatedEvent message;
 
@@ -1953,15 +1956,13 @@ void RandomEvents(void)
                 GatherFruit(party, slot);
         }
     }
-    if (game->weather == downpour || game->weather == heavySnow
-        || (game->temperature <= 1 && GameRandom(100) < 15))
+    if (game->weather == downpour || game->weather == heavySnow || (game->temperature <= 1 && GameRandom(100) < 15))
         SevereWeather();
     if (GameRandom(100) < 6)
         FogOrHail();
     /* Reuse the completed loop index for the breakdown roll. */
     slot = GameRandom(100);
-    if ((game->landmark > snakeRiver && slot < 7)
-        || (game->landmark <= snakeRiver && slot < 4)) {
+    if ((game->landmark > snakeRiver && slot < 7) || (game->landmark <= snakeRiver && slot < 4)) {
         switch (GameRandom(3)) {
         case 0:
             BreakPart();
@@ -1980,14 +1981,24 @@ void RandomEvents(void)
         RoughTrail();
     if (!GameRandom(100)) {
         switch (GameRandom(3)) {
-        case 0: WagonFire(); break;
-        case 1: OxWanders(); break;
-        case 2: LoseMember(); break;
+        case 0:
+            WagonFire();
+            break;
+        case 1:
+            OxWanders();
+            break;
+        case 2:
+            LoseMember();
+            break;
         }
     }
     switch (GameRandom(100)) {
-    case 0: AbandonedWagon(); break;
-    case 1: Theft(); break;
+    case 0:
+        AbandonedWagon();
+        break;
+    case 1:
+        Theft();
+        break;
     }
     if (game->totalRain == 0 && GameRandom(2))
         CheckWaterAndGrass();
@@ -2101,8 +2112,7 @@ void Theft(void)
             else
                 lost[i] = GameRandom(party->supplies[i]) + 1;
             if (i == oxen) {
-                lost[oxen] = (party->supplies[oxen] + lost[oxen] + 1) / 2
-                              - (party->supplies[oxen] + 1) / 2;
+                lost[oxen] = (party->supplies[oxen] + lost[oxen] + 1) / 2 - (party->supplies[oxen] + 1) / 2;
                 if (lost[oxen] & 1)
                     --lost[oxen];
             }

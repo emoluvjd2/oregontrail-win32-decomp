@@ -25,10 +25,7 @@ const int kTravelMargin = 10;
 
 // Consecutive resources supply the dialog caption and the first reason
 // the party cannot hunt at this point on the trail.
-enum HuntNotice {
-    kHuntTitle = 980, kAtLandmark, kTooLate, kHeavyRain,
-    kHeavySnow, kHail, kDustStorm, kFog
-};
+enum HuntNotice { kHuntTitle = 980, kAtLandmark, kTooLate, kHeavyRain, kHeavySnow, kHail, kDustStorm, kFog };
 
 void PaintTravelDlg(HWND hDlg);
 void DrawBtn(HWND hDlg, LPDRAWITEMSTRUCT dis, UINT id);
@@ -54,14 +51,9 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     // Closing an event dialog should only restart a party that was moving.
     int oldSimState;
 
-    switch (iMsg)
-    {
+    switch (iMsg) {
     case MM_MCINOTIFY:
-        if (wParam == MCI_NOTIFY_SUCCESSFUL &&
-            (unsigned long)lParam == MciChannel::midi_open.wDeviceID &&
-            Main::cdROMversion != 0 && SoundState::midi_playing &&
-            Main::musicOn)
-        {
+        if (wParam == MCI_NOTIFY_SUCCESSFUL && (unsigned long)lParam == MciChannel::midi_open.wDeviceID && Main::cdROMversion != 0 && SoundState::midi_playing && Main::musicOn) {
             CloseMCI();
             PlayMidi(0);
         }
@@ -77,42 +69,34 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_DESTROY:
         CloseMidi();
-        if (Main::cdROMversion != 0)
-        {
+        if (Main::cdROMversion != 0) {
             CloseMCI();
         }
-        if (IsWindow(Main::hNonModalChild1))
-        {
+        if (IsWindow(Main::hNonModalChild1)) {
             DestroyWindow(Main::hNonModalChild1);
         }
-        if (IsWindow(Main::hNonModalChild2))
-        {
+        if (IsWindow(Main::hNonModalChild2)) {
             DestroyWindow(Main::hNonModalChild2);
         }
         TravelClass::traveling->Cleanup();
-        if (TravelClass::traveling != 0)
-        {
+        if (TravelClass::traveling != 0) {
             delete TravelClass::traveling;
         }
-        Main::hAccelerators =
-            LoadAcceleratorsA(Main::hInstance, "OTHOTKEYS");
+        Main::hAccelerators = LoadAcceleratorsA(Main::hInstance, "OTHOTKEYS");
         return 1;
 
     case WM_SETCURSOR:
-        if (Main::working != 0)
-        {
+        if (Main::working != 0) {
             SetCursor(LoadCursorA(0, IDC_WAIT));
             return 1;
         }
         // The Win32 game retained its Win16 unsigned low-word comparison.
-        if (LOWORD(lParam) == HTERROR && HIWORD(lParam) == WM_LBUTTONDOWN)
-        {
+        if (LOWORD(lParam) == HTERROR && HIWORD(lParam) == WM_LBUTTONDOWN) {
             MessageBeep(0);
-        handled:
+handled:
             return 1;
         }
-        if (GetClassLongA((HWND)wParam, GCL_HCURSOR))
-        {
+        if (GetClassLongA((HWND)wParam, GCL_HCURSOR)) {
             SetCursor((HCURSOR)GetClassLongA((HWND)wParam, GCL_HCURSOR));
             return 1;
         }
@@ -121,65 +105,50 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     case WM_ERASEBKGND:
         goto handled;
 
-    case WM_CTLCOLORSTATIC:
-    {
+    case WM_CTLCOLORSTATIC: {
         HDC dc = (HDC)wParam;
         SelectPalette(dc, Main::hPal, 0);
         RealizePalette(dc);
         SetBkMode(dc, TRANSPARENT);
-        switch (GetWindowLongA((HWND)lParam, GWL_ID))
-        {
+        switch (GetWindowLongA((HWND)lParam, GWL_ID)) {
         case ID_DATE:
         case ID_DISTANCE_HEADING:
         case ID_WAGON_HEADING:
             SelectObject(dc, Main::hFont);
             break;
-        case ID_FOOD:
-        {
-            if (CUserGame::usergame->GetTotalFood() < kLowFoodPounds)
-            {
+        case ID_FOOD: {
+            if (CUserGame::usergame->GetTotalFood() < kLowFoodPounds) {
                 SetTextColor(dc, RGB(255, 0, 0));
                 SelectObject(dc, Main::hFont);
-            }
-            else
-            {
+            } else {
                 SetTextColor(dc, 0);
                 SelectObject(dc, Main::hSmallFont);
             }
             break;
         }
         case ID_HEALTH:
-            if (CUserGame::usergame->GetGroupHealthID() == verypoorhealth)
-            {
+            if (CUserGame::usergame->GetGroupHealthID() == verypoorhealth) {
                 SetTextColor(dc, RGB(255, 0, 0));
                 SelectObject(dc, Main::hFont);
-            }
-            else
-            {
+            } else {
                 SetTextColor(dc, 0);
                 SelectObject(dc, Main::hSmallFont);
             }
             break;
         case ID_WEIGHT:
-            if (CUserGame::usergame->GetWagonWeight() > overweight)
-            {
+            if (CUserGame::usergame->GetWagonWeight() > overweight) {
                 SetTextColor(dc, RGB(255, 0, 0));
                 SelectObject(dc, Main::hFont);
-            }
-            else
-            {
+            } else {
                 SetTextColor(dc, 0);
                 SelectObject(dc, Main::hSmallFont);
             }
             break;
         case ID_WAGON_STATE:
-            if (TravelClass::traveling->simState == simstopped)
-            {
+            if (TravelClass::traveling->simState == simstopped) {
                 SetTextColor(dc, 0);
                 SelectObject(dc, Main::hFont);
-            }
-            else
-            {
+            } else {
                 SetTextColor(dc, 0);
                 SelectObject(dc, Main::hSmallFont);
             }
@@ -203,8 +172,7 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
     case WM_TIMER:
         TravelClass::traveling->CycleColors();
-        if (TravelClass::traveling->simState == simmoving)
-        {
+        if (TravelClass::traveling->simState == simmoving) {
             TravelClass::traveling->Update(hDlg);
             TravelClass::traveling->Animate(hDlg);
         }
@@ -212,76 +180,56 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return 1;
 
     case WM_ACTIVATE:
-        if (static_cast<short>(wParam) == 0)
-        {
+        if (static_cast<short>(wParam) == 0) {
             TravelClass::traveling->Stop(hDlg);
         }
         return 1;
 
-    case WM_COMMAND:
-    {
-        if (static_cast<short>(wParam) == ID_JOURNAL)
-        {
+    case WM_COMMAND: {
+        if (static_cast<short>(wParam) == ID_JOURNAL) {
             int notification = HIWORD(wParam);
-            if (notification != EN_SETFOCUS && notification != EN_KILLFOCUS &&
-                notification != EN_MAXTEXT && notification != EN_JOURNAL_MODIFIED)
+            if (notification != EN_SETFOCUS && notification != EN_KILLFOCUS && notification != EN_MAXTEXT && notification != EN_JOURNAL_MODIFIED)
                 break;
         }
         return ProcessTrvCommand(hDlg, wParam, lParam);
     }
 
-    case OTM_TRAIL_EVENT:
-    {
+    case OTM_TRAIL_EVENT: {
         // Skip the grave marker when the player has disabled epitaphs.
         if (CurrentEvent::currentevent.eventID == kGraveMarkerEvent && !Main::enableEpitaphs)
             return 1;
         {
             oldSimState = TravelClass::traveling->simState;
-            if (CurrentEvent::currentevent.eventID > 0)
-            {
+            if (CurrentEvent::currentevent.eventID > 0) {
                 TravelClass::traveling->Suspend(hDlg);
                 TravelClass::traveling->eventInProgress = 1;
                 TravelClass::traveling->UpdateConditions(hDlg);
                 TravelClass::traveling->DisplayOxBoxCondition(hDlg);
-                if (!TravelClass::traveling->checkOutcome || CurrentEvent::currentevent.answer <= 0)
-                {
+                if (!TravelClass::traveling->checkOutcome || CurrentEvent::currentevent.answer <= 0) {
                     int resource;
                     if (CurrentEvent::currentevent.answer == kAskYesNo)
-                        resource = CurrentEvent::currentevent.guidebookpage <= kNoGuidePage
-                            ? DLG_EVENT_YESNO : DLG_EVENT_YESNO_GUIDE;
+                        resource = CurrentEvent::currentevent.guidebookpage <= kNoGuidePage ? DLG_EVENT_YESNO : DLG_EVENT_YESNO_GUIDE;
                     else
-                        resource = CurrentEvent::currentevent.guidebookpage <= kNoGuidePage
-                            ? DLG_EVENT_OK : DLG_EVENT_OK_GUIDE;
-                    ShowModalDialog(
-                        Main::hInstance, hDlg,
-                        (void*)EventDlgProc, (const char*)resource, -1);
-                    if (CurrentEvent::currentevent.answer > 0)
-                    {
+                        resource = CurrentEvent::currentevent.guidebookpage <= kNoGuidePage ? DLG_EVENT_OK : DLG_EVENT_OK_GUIDE;
+                    ShowModalDialog(Main::hInstance, hDlg, (void*)EventDlgProc, (const char*)resource, -1);
+                    if (CurrentEvent::currentevent.answer > 0) {
                         TravelClass::traveling->checkOutcome = 1;
-                    }
-                    else
-                    {
+                    } else {
                         TravelClass::traveling->checkOutcome = 0;
                     }
-                }
-                else
-                {
+                } else {
                     OTMessageBox(hDlg, CurrentEvent::currentevent.summary, "", 0);
                     TravelClass::traveling->checkOutcome = 0;
                 }
                 if (CUserGame::usergame->GetWagonCondition() == 0)
                     TravelClass::traveling->eventInProgress = 0;
-                if (!TravelClass::atLandmark && oldSimState == simmoving)
-                {
+                if (!TravelClass::atLandmark && oldSimState == simmoving) {
                     TravelClass::traveling->Continue(hDlg);
-                }
-                else if (TravelClass::atLandmark && oldSimState == simmoving)
-                {
+                } else if (TravelClass::atLandmark && oldSimState == simmoving) {
                     TravelClass::traveling->simState = simmoving;
                 }
                 if (*CurrentEvent::currentevent.logsummary)
-                    TravelClass::traveling->trailLog->AddEntry(
-                            const_cast<char*>(CurrentEvent::currentevent.logsummary));
+                    TravelClass::traveling->trailLog->AddEntry(const_cast<char*>(CurrentEvent::currentevent.logsummary));
             }
         }
         return 1;
@@ -295,19 +243,15 @@ BOOL CALLBACK TravelDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
         // Fall through to pause travel after closing the audio devices.
     case OTM_PAUSE:
-        if (TravelClass::traveling->wagonState == rivercrossing)
-        {
+        if (TravelClass::traveling->wagonState == rivercrossing) {
             KillTimer(hDlg, TravelClass::traveling->hTimer);
-        }
-        else
-        {
+        } else {
             TravelClass::traveling->Stop(hDlg);
         }
         return 1;
 
     case OTM_RESTART_TIMER:
-        if (IsWindowVisible(hDlg))
-        {
+        if (IsWindowVisible(hDlg)) {
             TravelClass::traveling->SetTunes(hDlg);
             TravelClass::traveling->hTimer = SetTimer(hDlg, kTravelTimer, kTravelTickMs, 0);
             TravelClass::traveling->Resume(hDlg);
@@ -382,8 +326,7 @@ void InitTravelDlg(HWND dialog)
     POINT pt;
     pt.x = client_rect.left + kTravelMargin;
     pt.y = client_rect.top + kTravelMargin;
-    SetWindowPos(dialog, 0, pt.x, pt.y, Width(client_rect) - 2 * kTravelMargin,
-                 Height(client_rect) - 2 * kTravelMargin, SWP_NOZORDER);
+    SetWindowPos(dialog, 0, pt.x, pt.y, Width(client_rect) - 2 * kTravelMargin, Height(client_rect) - 2 * kTravelMargin, SWP_NOZORDER);
 
     GetClientRect(dialog, &client_rect);
     // The range starts one ID before the date field. Map the button row separately.
@@ -420,9 +363,7 @@ void PaintTravelDlg(HWND window)
 
 static inline void ContinueAfterAction(HWND hDlg, SimState oldSimState)
 {
-    if (oldSimState == simmoving &&
-        (!TravelClass::atLandmark || CUserGame::usergame->GetWagonCondition()))
-    {
+    if (oldSimState == simmoving && (!TravelClass::atLandmark || CUserGame::usergame->GetWagonCondition())) {
         TravelClass::traveling->Continue(hDlg);
     }
 }
@@ -434,8 +375,7 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
 {
     SimState oldSimState;
 
-    if (TravelClass::traveling->wagonState == rivercrossing ||
-        TravelClass::traveling->wagonState == setuprivercrossing)
+    if (TravelClass::traveling->wagonState == rivercrossing || TravelClass::traveling->wagonState == setuprivercrossing)
         return 0;
     oldSimState = TravelClass::traveling->simState;
     TravelClass::traveling->Suspend(hDlg);
@@ -446,8 +386,7 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
     } else {
         CloseMidi();
     }
-    switch ((int)LOWORD(wParam))
-    {
+    switch ((int)LOWORD(wParam)) {
     case ID_CONTINUE:
         Main::newGameData = 1;
         TravelClass::traveling->Continue(hDlg);
@@ -468,8 +407,7 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
         break;
 
     case ID_STATUS:
-        if (IsWindow(Main::hNonModalChild2) == 0)
-        {
+        if (IsWindow(Main::hNonModalChild2) == 0) {
             TravelClass::traveling->Stop(hDlg);
             TravelClass::traveling->DoStatus(hDlg);
         }
@@ -483,13 +421,9 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
         break;
 
     case ID_STORE:
-        if (TravelClass::atLandmark != 0 &&
-            CLandmark::landmark->GetStoreBmpID() != 0)
-        {
+        if (TravelClass::atLandmark != 0 && CLandmark::landmark->GetStoreBmpID() != 0) {
             PostMessageA(GetParent(hDlg), OTM_SHOW_STORE, 0, 0);
-        }
-        else
-        {
+        } else {
             OTMessageBox(hDlg, OT_TEXT_NO_STORE, "Store", 0);
         }
         break;
@@ -531,12 +465,10 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
         } else if (ScreenMode::video_256 && TravelClass::traveling->timeOfDay >= sunset) {
             LoadStringA(Main::hInstance, kTooLate, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (CUserGame::usergame->GetWeather() == veryrainy ||
-                   CUserGame::usergame->GetWeather() == thunderstorm) {
+        } else if (CUserGame::usergame->GetWeather() == veryrainy || CUserGame::usergame->GetWeather() == thunderstorm) {
             LoadStringA(Main::hInstance, kHeavyRain, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
-        } else if (CUserGame::usergame->GetWeather() == verysnowy ||
-                   CUserGame::usergame->GetWeather() == blizzard) {
+        } else if (CUserGame::usergame->GetWeather() == verysnowy || CUserGame::usergame->GetWeather() == blizzard) {
             LoadStringA(Main::hInstance, kHeavySnow, text, sizeof(text) - 1);
             OTMessageBox(hDlg, text, header, 0);
         } else if (CUserGame::usergame->GetWeather() == hail) {
@@ -560,8 +492,7 @@ int ProcessTrvCommand(HWND hDlg, WPARAM wParam, LPARAM lParam)
             PostMessageA(GetParent(hDlg), OTM_START_HUNT, 0, 0);
             TravelClass::traveling->Stop(hDlg);
             CUserGame::usergame->DowngradeWagonCondition(delayed, 1);
-            CUserGame::usergame->ANewDay(
-                (TravelClass::traveling->travelTics * 100) / TravelClass::traveling->travelTicsPerDay);
+            CUserGame::usergame->ANewDay((TravelClass::traveling->travelTics * 100) / TravelClass::traveling->travelTicsPerDay);
             TravelClass::traveling->travelTics = 1;
             TravelClass::traveling->tics = TravelClass::traveling->travelTics;
         }

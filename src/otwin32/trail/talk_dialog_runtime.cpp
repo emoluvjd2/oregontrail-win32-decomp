@@ -12,8 +12,8 @@
 #include "../graphics/dialog_bitmap_ids.h"
 
 #define kTalkClose 300
-#define kTalkPlay 306
-#define kTalkStop 307
+#define kTalkPlay  306
+#define kTalkStop  307
 enum { kTalkDescription = 4720, kTalkFigure = 4721, kTalkBalloon = 4722 };
 
 struct TalkDlgInfo {
@@ -54,12 +54,9 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             centerPt.x = CenterX(parentRect);
             centerPt.y = CenterY(parentRect);
             ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                         centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                         Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         } else {
-            SetWindowPos(hDlg, 0, newRect.left, newRect.top, Width(dlgRect),
-                         Height(dlgRect), SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, newRect.left, newRect.top, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
         }
 
         if (Main::cdROMversion != 0) {
@@ -71,8 +68,7 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
         TalkDlgInfo* dlgInfo = new TalkDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC,
-                        "TalkDlgProc", 0);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "TalkDlgProc", 0);
             PostQuitMessage(0);
             return 0;
         }
@@ -86,15 +82,11 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         dlgInfo->figure.LoadDIB(Main::hSuppInst, CLandmark::landmark->talkerbmp[which], 0, 0, 0, 0);
         dlgInfo->which = lParam;
 
-        LoadStringA(Main::hSuppInst,
-                    CLandmark::landmark->GetTalkerNameID(which),
-                    text, sizeof(text));
+        LoadStringA(Main::hSuppInst, CLandmark::landmark->GetTalkerNameID(which), text, sizeof(text));
         SetWindowTextA(hDlg, text);
 
         memset(text, 0, sizeof(text));
-        LoadStringA(Main::hSuppInst,
-                    CLandmark::landmark->GetTalkerTextID(which),
-                    text, sizeof(text));
+        LoadStringA(Main::hSuppInst, CLandmark::landmark->GetTalkerTextID(which), text, sizeof(text));
         SetWindowTextA(GetDlgItem(hDlg, kTalkDescription), text);
 
         if (Main::cdROMversion != 0) {
@@ -241,8 +233,7 @@ BOOL CALLBACK TalkDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         case kTalkPlay:
             if (Main::cdROMversion != 0 && Main::soundOn != 0) {
                 memset(text, 0, 20);
-                LoadStringA(Main::hSuppInst, CLandmark::landmark->GetTalkerWaveID((short)dlgInfo->which),
-                            text, 19);
+                LoadStringA(Main::hSuppInst, CLandmark::landmark->GetTalkerWaveID((short)dlgInfo->which), text, 19);
                 OpenMCI(Main::hNonModalDlg, text);
                 PlayMCI();
             }

@@ -54,88 +54,33 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         int dlgXUnit = LOWORD(GetDialogBaseUnits());
         int dlgYUnit = HIWORD(GetDialogBaseUnits());
 
-        MapDlg(
-            GetParent(hDlg),
-            hDlg,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
 
         GetWindowRect(hDlg, &dlgRect);
-        if (GetLastDlgLoc(
-                "Guide book",
-                &newRect) == 0) {
+        if (GetLastDlgLoc("Guide book", &newRect) == 0) {
             GetClientRect(GetParent(hDlg), &parentRect);
-            centerPt.x = parentRect.left +
-                (parentRect.right - parentRect.left) / 2;
-            centerPt.y = parentRect.top +
-                (parentRect.bottom - parentRect.top) / 2;
+            centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+            centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
             ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(
-                hDlg,
-                0,
-                centerPt.x +
-                    (dlgRect.left - dlgRect.right) / 2,
-                centerPt.y +
-                    (dlgRect.top - dlgRect.bottom) / 2,
-                dlgRect.right - dlgRect.left,
-                dlgRect.bottom - dlgRect.top,
-                SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+                dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         } else {
-            SetWindowPos(
-                hDlg,
-                0,
-                newRect.left,
-                newRect.top,
-                dlgRect.right - dlgRect.left,
-                dlgRect.bottom - dlgRect.top,
-                SWP_NOZORDER);
+            SetWindowPos(hDlg, 0, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         }
 
         if (Main::cdROMversion != 0) {
-            MapDlgControl(
-                hDlg,
-                kGuideBookPlay,
-                dlgXUnit,
-                dlgYUnit);
-            MapDlgControl(
-                hDlg,
-                kGuideBookStop,
-                dlgXUnit,
-                dlgYUnit);
+            MapDlgControl(hDlg, kGuideBookPlay, dlgXUnit, dlgYUnit);
+            MapDlgControl(hDlg, kGuideBookStop, dlgXUnit, dlgYUnit);
         }
-        MapDlgControl(
-            hDlg,
-            kGuideBookBody,
-            dlgXUnit,
-            dlgYUnit);
-        MapDlgControl(
-            hDlg,
-            BTN_OK,
-            dlgXUnit,
-            dlgYUnit);
-        MapDlgControl(
-            hDlg,
-            kGuideBookContents,
-            dlgXUnit,
-            dlgYUnit);
-        MapDlgControl(
-            hDlg,
-            kGuideBookPrevious,
-            dlgXUnit,
-            dlgYUnit);
-        MapDlgControl(
-            hDlg,
-            kGuideBookNext,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlgControl(hDlg, kGuideBookBody, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kGuideBookContents, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kGuideBookPrevious, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, kGuideBookNext, dlgXUnit, dlgYUnit);
 
         dlgInfo = new GuideDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                OT_TEXT_LOCAL_ALLOC,
-                "GuideBookDlgProc",
-                0);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC, "GuideBookDlgProc", 0);
             PostQuitMessage(0);
             return 0;
         }
@@ -146,16 +91,8 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             LoadGuideButton(dlgInfo->stopUp, kStopUp);
             LoadGuideButton(dlgInfo->stopDown, kStopDown);
 
-            ResizeControl(
-                hDlg,
-                kGuideBookPlay,
-                dlgInfo->playUp.width,
-                dlgInfo->playUp.height);
-            ResizeControl(
-                hDlg,
-                kGuideBookStop,
-                dlgInfo->stopUp.width,
-                dlgInfo->stopUp.height);
+            ResizeControl(hDlg, kGuideBookPlay, dlgInfo->playUp.width, dlgInfo->playUp.height);
+            ResizeControl(hDlg, kGuideBookStop, dlgInfo->stopUp.width, dlgInfo->stopUp.height);
         }
 
         LoadGuideButton(dlgInfo->prevUp, kPreviousUp);
@@ -169,26 +106,10 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 
         SetWindowLongA(hDlg, DWL_USER, (long)dlgInfo);
 
-        ResizeControl(
-            hDlg,
-            BTN_OK,
-            dlgInfo->okUp.width,
-            dlgInfo->okUp.height);
-        ResizeControl(
-            hDlg,
-            kGuideBookContents,
-            dlgInfo->indexUp.width,
-            dlgInfo->indexUp.height);
-        ResizeControl(
-            hDlg,
-            kGuideBookPrevious,
-            dlgInfo->prevUp.width,
-            dlgInfo->prevUp.height);
-        ResizeControl(
-            hDlg,
-            kGuideBookNext,
-            dlgInfo->nextUp.width,
-            dlgInfo->nextUp.height);
+        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
+        ResizeControl(hDlg, kGuideBookContents, dlgInfo->indexUp.width, dlgInfo->indexUp.height);
+        ResizeControl(hDlg, kGuideBookPrevious, dlgInfo->prevUp.width, dlgInfo->prevUp.height);
+        ResizeControl(hDlg, kGuideBookNext, dlgInfo->nextUp.width, dlgInfo->nextUp.height);
 
         current_item = (int)lParam;
         if (current_item == 0) {
@@ -216,9 +137,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         GetWindowRect(hDlg, &dlgRect);
         Main::hNonModalChild1 = 0;
         GetWindowRect(hDlg, &dlgRect);
-        SaveLastDlgLoc(
-            "Guide Book",
-            &dlgRect);
+        SaveLastDlgLoc("Guide Book", &dlgRect);
 
         if (dlgInfo != 0) {
             delete dlgInfo;
@@ -227,9 +146,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     }
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working,
-            (HANDLE)wParam);
+        return SelectDialogCursor(Main::working, (HANDLE)wParam);
 
     case WM_ACTIVATE:
         if ((short)wParam != 0) {
@@ -251,10 +168,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         SelectPalette((HDC)wParam, Main::hPal, 0);
         RealizePalette((HDC)wParam);
         if (GetUpdateRect(hDlg, &rect, 0) != 0) {
-            FillRect(
-                (HDC)wParam,
-                &rect,
-                Main::hBackBrush);
+            FillRect((HDC)wParam, &rect, Main::hBackBrush);
         }
         break;
     }
@@ -324,27 +238,19 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                     DrawGuideButton(&dlgInfo->okDown, dis->hDC);
                     break;
                 case kGuideBookPlay:
-                    DrawGuideButton(
-                        &dlgInfo->playDown,
-                        dis->hDC);
+                    DrawGuideButton(&dlgInfo->playDown, dis->hDC);
                     break;
                 case kGuideBookStop:
-                    DrawGuideButton(
-                        &dlgInfo->stopDown,
-                        dis->hDC);
+                    DrawGuideButton(&dlgInfo->stopDown, dis->hDC);
                     break;
                 case kGuideBookContents:
                     DrawGuideButton(&dlgInfo->indexDown, dis->hDC);
                     break;
                 case kGuideBookPrevious:
-                    DrawGuideButton(
-                        &dlgInfo->prevDown,
-                        dis->hDC);
+                    DrawGuideButton(&dlgInfo->prevDown, dis->hDC);
                     break;
                 case kGuideBookNext:
-                    DrawGuideButton(
-                        &dlgInfo->nextDown,
-                        dis->hDC);
+                    DrawGuideButton(&dlgInfo->nextDown, dis->hDC);
                     break;
                 }
             } else {
@@ -362,9 +268,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                     DrawGuideButton(&dlgInfo->indexUp, dis->hDC);
                     break;
                 case kGuideBookPrevious:
-                    DrawGuideButton(
-                        &dlgInfo->prevUp,
-                        dis->hDC);
+                    DrawGuideButton(&dlgInfo->prevUp, dis->hDC);
                     break;
                 case kGuideBookNext:
                     DrawGuideButton(&dlgInfo->nextUp, dis->hDC);
@@ -391,10 +295,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                 char wave_suffix[kWaveSuffixLength] = ".wav";
                 char page_number[kPageNumberLength];
 
-                itoa(
-                    current_item + 1,
-                    page_number,
-                    10);
+                itoa(current_item + 1, page_number, 10);
                 strcat(wave_name, page_number);
                 strcat(wave_name, wave_suffix);
                 OpenMCI(hDlg, wave_name);
@@ -412,12 +313,7 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             if (Main::cdROMversion != 0 && Main::soundOn != 0) {
                 StopMCI();
             }
-            DialogBoxParamA(
-                Main::hSuppInst,
-                MAKEINTRESOURCE(kGuideIndexDialog),
-                hDlg,
-                (DLGPROC)GuideIndexDlgProc,
-                0);
+            DialogBoxParamA(Main::hSuppInst, MAKEINTRESOURCE(kGuideIndexDialog), hDlg, (DLGPROC)GuideIndexDlgProc, 0);
             if (current_item == 0) {
                 ShowWindow(GetDlgItem(hDlg, kGuideBookPrevious), SW_HIDE);
             } else {
@@ -483,20 +379,11 @@ BOOL CALLBACK GuideDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 void InitGuideBookPage(HWND hDlg, int page)
 {
     char title[kDialogTitleLength];
-    HGLOBAL hText = LoadResource(
-        Main::hSuppInst,
-        FindResourceA(
-            Main::hSuppInst,
-            (LPCSTR)(current_item + kGuideTextBase),
-            RT_RCDATA));
+    HGLOBAL hText = LoadResource(Main::hSuppInst, FindResourceA(Main::hSuppInst, (LPCSTR)(current_item + kGuideTextBase), RT_RCDATA));
 
     memset(title, 0, sizeof(title));
     strcpy(title, OT_TEXT_GUIDE_HEADING);
-    LoadStringA(
-        Main::hSuppInst,
-        current_item + kGuideTitleBase,
-        title + strlen(title),
-        kPageTitleLength);
+    LoadStringA(Main::hSuppInst, current_item + kGuideTitleBase, title + strlen(title), kPageTitleLength);
     SetWindowTextA(hDlg, title);
 
     LPCSTR text = static_cast<LPCSTR>(LockResource(hText));
@@ -543,10 +430,7 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         SelectPalette(hDC, Main::hPal, 0);
         RealizePalette(hDC);
         if (GetUpdateRect(hDlg, &rect, 0) != 0) {
-            FillRect(
-                hDC,
-                &rect,
-                Main::hBackBrush);
+            FillRect(hDC, &rect, Main::hBackBrush);
         }
         return 1;
     }
@@ -605,82 +489,35 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         UINT dlgXUnit, dlgYUnit;
         dlgXUnit = LOWORD(GetDialogBaseUnits());
         dlgYUnit = HIWORD(GetDialogBaseUnits());
-        MapDlg(
-            GetParent(hDlg),
-            hDlg,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlg(GetParent(hDlg), hDlg, dlgXUnit, dlgYUnit);
 
         // The parent gives us a client rectangle, but SetWindowPos needs
         // a screen position for this top-level dialog.
         GetWindowRect(hDlg, &dlgRect);
         GetClientRect(GetParent(hDlg), &parentRect);
-        centerPt.x = parentRect.left +
-            (parentRect.right - parentRect.left) / 2;
-        centerPt.y = parentRect.top +
-            (parentRect.bottom - parentRect.top) / 2;
+        centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
-        MapDlgControl(
-            hDlg,
-            kGuideBookIndexList,
-            dlgXUnit,
-            dlgYUnit);
-        MapDlgControl(
-            hDlg,
-            BTN_OK,
-            dlgXUnit,
-            dlgYUnit);
-        MapDlgControl(
-            hDlg,
-            BTN_CANCEL,
-            dlgXUnit,
-            dlgYUnit);
+        MapDlgControl(hDlg, kGuideBookIndexList, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_OK, dlgXUnit, dlgYUnit);
+        MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
 
-        SendDlgItemMessageA(
-            hDlg,
-            kGuideBookIndexList,
-            WM_SETFONT,
-            (unsigned int)Main::hFont,
-            0);
+        SendDlgItemMessageA(hDlg, kGuideBookIndexList, WM_SETFONT, (unsigned int)Main::hFont, 0);
         // Keep the titles in resource order. List row zero is the first
         // page, so current_item can be used directly as a row number.
         for (i = 0; i < kGuidePageCount; ++i) {
-            LoadStringA(
-                Main::hSuppInst,
-                i + kGuideTitleBase,
-                text,
-                kPageTitleLength);
-            SendDlgItemMessageA(
-                hDlg,
-                kGuideBookIndexList,
-                LB_ADDSTRING,
-                0,
-                (long)text);
+            LoadStringA(Main::hSuppInst, i + kGuideTitleBase, text, kPageTitleLength);
+            SendDlgItemMessageA(hDlg, kGuideBookIndexList, LB_ADDSTRING, 0, (long)text);
         }
         SetWindowTextA(hDlg, "Guide Book Index");
-        SendDlgItemMessageA(
-            hDlg,
-            kGuideBookIndexList,
-            LB_SETCURSEL,
-            current_item,
-            0);
+        SendDlgItemMessageA(hDlg, kGuideBookIndexList, LB_SETCURSEL, current_item, 0);
 
         dlgInfo = new GuideIndexDlgInfo;
         if (dlgInfo == 0) {
-            MessageBoxA(
-                GetParent(hDlg),
-                allocationError,
-                "GuideBookDlgProc",
-                0);
+            MessageBoxA(GetParent(hDlg), allocationError, "GuideBookDlgProc", 0);
             PostQuitMessage(0);
             return 0;
         }
@@ -690,16 +527,8 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         dlgInfo->cancelUp.LoadRes(Main::hInstance, kCancelUp);
         dlgInfo->cancelDown.LoadRes(Main::hInstance, kCancelDown);
 
-        ResizeControl(
-            hDlg,
-            BTN_OK,
-            dlgInfo->okUp.width,
-            dlgInfo->okUp.height);
-        ResizeControl(
-            hDlg,
-            BTN_CANCEL,
-            dlgInfo->cancelUp.width,
-            dlgInfo->cancelUp.height);
+        ResizeControl(hDlg, BTN_OK, dlgInfo->okUp.width, dlgInfo->okUp.height);
+        ResizeControl(hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
         // Keep the button pictures alive through the last draw request.
         // WM_DESTROY releases them with the dialog state.
         SetWindowLongA(hDlg, DWL_USER, (long)dlgInfo);
@@ -713,12 +542,7 @@ BOOL CALLBACK GuideIndexDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPar
         // so Cancel preserves the page simply by leaving that index alone.
         switch (LOWORD(wParam)) {
         case BTN_OK:
-            current_item = (int)SendDlgItemMessageA(
-                hDlg,
-                kGuideBookIndexList,
-                LB_GETCURSEL,
-                0,
-                0);
+            current_item = (int)SendDlgItemMessageA(hDlg, kGuideBookIndexList, LB_GETCURSEL, 0, 0);
             EndDialog(hDlg, 1);
             break;
 

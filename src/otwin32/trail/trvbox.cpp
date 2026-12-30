@@ -20,7 +20,7 @@
 #include "trail_event_table.h"
 
 #define RT_LANDMARK_DISPLAY MAKEINTRESOURCE(2003)
-#define LANDMARK_TITLE 8000
+#define LANDMARK_TITLE      8000
 
 struct LandmarkDisplayRes {
     short dibX, dibY, dibWidth, dibHeight;
@@ -31,10 +31,7 @@ struct LandmarkDisplayRes {
 
 // Read the image and title rectangles from the landmark descriptor.
 // The resource DLL supplies both the pixels and the caption text.
-LandmarkDisplay::LandmarkDisplay(
-    HMODULE module,
-    HWND parent,
-    LPCSTR descriptor_id)
+LandmarkDisplay::LandmarkDisplay(HMODULE module, HWND parent, LPCSTR descriptor_id)
 {
     int load_failed = 0;
     HGLOBAL descriptor_handle = 0;
@@ -42,10 +39,7 @@ LandmarkDisplay::LandmarkDisplay(
     LandmarkDisplayRes* lndMrkRes;
 
     if (descriptor_id != 0) {
-        HRSRC descriptor_resource = FindResourceA(
-            module,
-            descriptor_id,
-            RT_LANDMARK_DISPLAY);
+        HRSRC descriptor_resource = FindResourceA(module, descriptor_id, RT_LANDMARK_DISPLAY);
         descriptor_handle = LoadResource(module, descriptor_resource);
         if (descriptor_handle != 0) {
             goto descriptor_loaded;
@@ -55,11 +49,7 @@ LandmarkDisplay::LandmarkDisplay(
 
 descriptor_loaded:
     if (load_failed != 0) {
-        MessageBoxA(
-            parent,
-            OT_TEXT_LOAD_RESOURCE,
-            "LandmarkDisplay constructor",
-            0);
+        MessageBoxA(parent, OT_TEXT_LOAD_RESOURCE, "LandmarkDisplay constructor", 0);
         PostQuitMessage(0);
     } else {
         lndMrkRes = (LandmarkDisplayRes*)LockResource(descriptor_handle);
@@ -77,38 +67,17 @@ descriptor_loaded:
 
         landmarkDIB = new DIBObj(module, 0);
 
-        landmarkDIB->LoadDIB(
-                (HMODULE)Main::hSuppInst,
-                lndMrkRes->dibResID,
-                lndMrkRes->dibX,
-                lndMrkRes->dibY,
-                lndMrkRes->dibWidth,
-                lndMrkRes->dibHeight);
+        landmarkDIB->LoadDIB((HMODULE)Main::hSuppInst, lndMrkRes->dibResID, lndMrkRes->dibX, lndMrkRes->dibY, lndMrkRes->dibWidth, lndMrkRes->dibHeight);
 
-        LoadStringA(
-            (HMODULE)Main::hSuppInst,
-            lndMrkRes->titleResID,
-            label_text,
-            sizeof label_text - 1);
+        LoadStringA((HMODULE)Main::hSuppInst, lndMrkRes->titleResID, label_text, sizeof label_text - 1);
 
         int label_top = titleRect.top;
         int label_left = titleRect.left;
 
         // A child control centers the caption independently of the bitmap.
         // Its bounds come from the title rectangle in the same descriptor.
-        hLandmarkTitle = CreateWindowExA(
-            0,
-            "STATIC",
-            label_text,
-            WS_CHILD | SS_CENTER,
-            label_left,
-            label_top,
-            titleRect.right - label_left,
-            titleRect.bottom - label_top,
-            parent,
-            (HMENU)LANDMARK_TITLE,
-            module,
-            0);
+        hLandmarkTitle = CreateWindowExA(0, "STATIC", label_text, WS_CHILD | SS_CENTER, label_left, label_top, titleRect.right - label_left, titleRect.bottom - label_top, parent,
+            (HMENU)LANDMARK_TITLE, module, 0);
 
         FreeResource(descriptor_handle);
     }
@@ -145,22 +114,14 @@ void LandmarkDisplay::PlayTune(void* owner)
     if (Main::musicOn != 0) {
         if (Main::cdROMversion != 0) {
             StopMidi();
-            LoadStringA(
-                Main::hSuppInst,
-                (unsigned int)CLandmark::landmark->GetWaveNameID(),
-                clip_name,
-                sizeof clip_name - 1);
+            LoadStringA(Main::hSuppInst, (unsigned int)CLandmark::landmark->GetWaveNameID(), clip_name, sizeof clip_name - 1);
             OpenMCI(owner, clip_name);
             PlayMCI();
             return;
         }
 
         CloseMidi();
-        LoadStringA(
-            Main::hSuppInst,
-            (unsigned int)CLandmark::landmark->GetWaveNameID(),
-            clip_name,
-            sizeof clip_name - 1);
+        LoadStringA(Main::hSuppInst, (unsigned int)CLandmark::landmark->GetWaveNameID(), clip_name, sizeof clip_name - 1);
         // Replace the four-character extension in the resource name.
         clip_name[strlen(clip_name) - 4] = '\0';
         strcat(clip_name, ".mid");
@@ -170,10 +131,7 @@ void LandmarkDisplay::PlayTune(void* owner)
 }
 
 // When the caller keeps the current title, change only the picture.
-void LandmarkDisplay::Set(
-    unsigned int bitmap_resource_id,
-    unsigned int label_string_id,
-    int preserve_label_visibility)
+void LandmarkDisplay::Set(unsigned int bitmap_resource_id, unsigned int label_string_id, int preserve_label_visibility)
 {
     char text[100];
     LandmarkDisplay* display = this;
@@ -184,13 +142,7 @@ void LandmarkDisplay::Set(
         SetWindowTextA(display->hLandmarkTitle, text);
     }
 
-    display->landmarkDIB->LoadDIB(
-        Main::hSuppInst,
-        static_cast<unsigned short>(bitmap_resource_id),
-        0,
-        0,
-        0,
-        0);
+    display->landmarkDIB->LoadDIB(Main::hSuppInst, static_cast<unsigned short>(bitmap_resource_id), 0, 0, 0, 0);
 }
 
 // Start with a clean map, then trace the route to the current mile marker.
@@ -220,7 +172,7 @@ void MapClass::DrawPathPoint(void* dc, int previous, int nextPoint)
 }
 
 #define RT_MAP_COMPOSITE MAKEINTRESOURCE(2006)
-#define RT_MAP_POLYLINE MAKEINTRESOURCE(2009)
+#define RT_MAP_POLYLINE  MAKEINTRESOURCE(2009)
 
 // The resource keeps Win16 coordinates even on Win95. Its last five
 // words identify the background and the four possible routes.
@@ -230,18 +182,11 @@ struct MapRes {
     unsigned short polyline_resource_ids[4];
 };
 
-enum MapPolyline {
-    ViaBridgerAndWallaWalla,
-    ViaWallaWalla,
-    ViaBridger,
-    ViaNeitherFort
-};
+enum MapPolyline { ViaBridgerAndWallaWalla, ViaWallaWalla, ViaBridger, ViaNeitherFort };
 
 #define LOAD_MAP_POLYLINE(variant) \
     do { \
-        pathHandles[variant] = LoadResource(module, FindResourceA(module, \
-            MAKEINTRESOURCE(descriptor->polyline_resource_ids[variant]), \
-            RT_MAP_POLYLINE)); \
+        pathHandles[variant] = LoadResource(module, FindResourceA(module, MAKEINTRESOURCE(descriptor->polyline_resource_ids[variant]), RT_MAP_POLYLINE)); \
         if (pathHandles[variant] == 0) { \
             paths[variant] = 0; \
         } else { \
@@ -259,10 +204,7 @@ MapClass::MapClass(void* module, LPCSTR descriptor_id)
     if (descriptor_id == 0) {
         load_failed = 1;
     } else {
-        HRSRC descriptor_resource = FindResourceA(
-            module,
-            descriptor_id,
-            RT_MAP_COMPOSITE);
+        HRSRC descriptor_resource = FindResourceA(module, descriptor_id, RT_MAP_COMPOSITE);
         descriptor_handle = LoadResource(module, descriptor_resource);
         if (descriptor_handle == 0) {
             load_failed = 1;
@@ -284,13 +226,7 @@ MapClass::MapClass(void* module, LPCSTR descriptor_id)
     // bounds still come from the map descriptor.
     if (descriptor->dibResID != 0) {
         mapDIB = new DIBObj(module, 0);
-        mapDIB->LoadDIB(
-                module,
-                descriptor->dibResID,
-                descriptor->x,
-                descriptor->y,
-                descriptor->width,
-                descriptor->height);
+        mapDIB->LoadDIB(module, descriptor->dibResID, descriptor->x, descriptor->y, descriptor->width, descriptor->height);
     }
 
     // Each fort is optional. Keep all four paths so SetPath can select
@@ -300,7 +236,7 @@ MapClass::MapClass(void* module, LPCSTR descriptor_id)
     LOAD_MAP_POLYLINE(ViaBridger);
     LOAD_MAP_POLYLINE(ViaNeitherFort);
 
-    curPath = 1;  // Route numbers start at one, array indices at zero.
+    curPath = 1; // Route numbers start at one, array indices at zero.
     curPoint = 0;
     SetPath();
     hRedPen = CreatePen(PS_SOLID, 2, RGB(255, 0, 0));
@@ -454,9 +390,7 @@ void TrottyOxClass::AnimateOx(HDC hDC, unsigned long tics)
 }
 
 // Paint the landscape behind the team. A grass offset of zero starts at column one.
-void TrottyOxClass::Display(
-    HDC hDC, unsigned long tics, unsigned long travelTics,
-    unsigned int travelTicsPerDay, int timeOfDay, int event)
+void TrottyOxClass::Display(HDC hDC, unsigned long tics, unsigned long travelTics, unsigned int travelTicsPerDay, int timeOfDay, int event)
 {
     SelectPalette(hDC, Main::hPal, 0);
     RealizePalette(hDC);
@@ -482,8 +416,7 @@ void TrottyOxClass::Display(
 }
 
 // Clip the landmark to the left edge of the window as it comes into view.
-void TrottyOxClass::DisplayLandmark(HDC hDC, unsigned long tics,
-                                    unsigned int travelTicsPerDay)
+void TrottyOxClass::DisplayLandmark(HDC hDC, unsigned long tics, unsigned int travelTicsPerDay)
 {
     UpdateLandmark(tics, travelTicsPerDay);
 
@@ -509,23 +442,18 @@ void TrottyOxClass::DisplayLandmark(HDC hDC, unsigned long tics,
     short clipped_width = dibLandmark.width;
     const int dibWidth = clipped_width;
     if (left < landmarkLoc + dibWidth) {
-        clipped_width = static_cast<short>(
-            clipped_width - static_cast<short>(left));
-        clipped_width = static_cast<short>(
-            clipped_width + static_cast<short>(landmarkX));
+        clipped_width = static_cast<short>(clipped_width - static_cast<short>(left));
+        clipped_width = static_cast<short>(clipped_width + static_cast<short>(landmarkX));
         dibLandmark.x = static_cast<short>(left);
         dibLandmark.width = clipped_width;
-        dibLandmark.Display(
-            hDC, dibWidth - static_cast<int>(clipped_width), 0);
+        dibLandmark.Display(hDC, dibWidth - static_cast<int>(clipped_width), 0);
         dibLandmark.width = static_cast<short>(dibWidth);
     }
 }
 
 // The wagon animation uses elapsed ticks. Only the moving wagon
 // passes elapsed travel ticks to the landmark display.
-void TrottyOxClass::DisplayOx(
-    HDC hDC, unsigned long tics, unsigned long travelTics,
-    unsigned int travelTicsPerDay, int timeOfDay, int event)
+void TrottyOxClass::DisplayOx(HDC hDC, unsigned long tics, unsigned long travelTics, unsigned int travelTicsPerDay, int timeOfDay, int event)
 {
     if (event > 0) {
         DisplayRandomEvent(hDC, event);
@@ -566,8 +494,7 @@ void TrottyOxClass::DisplayRandomEvent(HDC hDC, int event)
         oxEvents[3].Display(hDC, 0, 0);
         return;
     case kLostTrailEvent:
-    case kWrongTrailEvent:
-    {
+    case kWrongTrailEvent: {
         // Losing the trail erases the wagon from the ground region.
         HBRUSH hBrush = GetGroundBrush(hDC);
         FillRgn(hDC, hGroundRgn, hBrush);
@@ -639,37 +566,25 @@ HBRUSH TrottyOxClass::GetSkyBrush(HDC hDC)
 
 #define RT_TRAVEL_VIEWPORT MAKEINTRESOURCE(2007)
 
-enum WagonBitmapId {
-    IDB_CAMP = 15122,
-    IDB_BROKEN_AXLE = 15125,
-    IDB_BROKEN_WHEEL = 15123,
-    IDB_BROKEN_TONGUE = 15124,
-    IDB_LOST_OX = 15127,
-    IDB_WAGON_FIRE = 15126
-};
+enum WagonBitmapId { IDB_CAMP = 15122, IDB_BROKEN_AXLE = 15125, IDB_BROKEN_WHEEL = 15123, IDB_BROKEN_TONGUE = 15124, IDB_LOST_OX = 15127, IDB_WAGON_FIRE = 15126 };
 
 // Set up the scrolling trail scene and the wagon pictures drawn over it.
 TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
 {
     int resFailed = 0;
     HGLOBAL hGlobal = 0;
-    TrottyOxRes *oxRes;
+    TrottyOxRes* oxRes;
     if (resID == 0) {
         resFailed = 1;
     } else {
-        hGlobal = LoadResource(
-            hInstance, FindResourceA(hInstance, resID, RT_TRAVEL_VIEWPORT));
+        hGlobal = LoadResource(hInstance, FindResourceA(hInstance, resID, RT_TRAVEL_VIEWPORT));
         if (hGlobal == 0) {
             resFailed = 1;
         }
     }
 
     if (resFailed != 0) {
-        MessageBoxA(
-            hWnd,
-            OT_TEXT_LOAD_RESOURCE,
-            "TrottyOxClass constructor",
-            0);
+        MessageBoxA(hWnd, OT_TEXT_LOAD_RESOURCE, "TrottyOxClass constructor", 0);
         PostQuitMessage(0);
         return;
     }
@@ -681,29 +596,15 @@ TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
     rect.right = oxRes->x + oxRes->width;
     rect.bottom = oxRes->y + oxRes->height;
 
-    hSkyRgn = CreateRectRgn(
-        rect.left,
-        oxRes->skyTop,
-        rect.right,
-        oxRes->skyTop + oxRes->skyHeight);
-    hGroundRgn = CreateRectRgn(
-        rect.left,
-        oxRes->groundTop,
-        rect.right,
-        oxRes->groundTop + oxRes->groundHeight);
+    hSkyRgn = CreateRectRgn(rect.left, oxRes->skyTop, rect.right, oxRes->skyTop + oxRes->skyHeight);
+    hGroundRgn = CreateRectRgn(rect.left, oxRes->groundTop, rect.right, oxRes->groundTop + oxRes->groundHeight);
 
     // Keep the full bitmap widths for scrolling. Each draw shows only
     // the viewport-width slice beginning at the current strip offset.
     if (oxRes->mountainsRes != 0) {
         mountainsWidth = oxRes->mountainsDIBWidth;
         curMountainOffset = oxRes->initialMountainOffset;
-        dibMountains.LoadDIB(
-            hInstance,
-            oxRes->mountainsRes,
-            (short)rect.left,
-            oxRes->mountainsTop,
-            oxRes->mountainsDIBWidth,
-            oxRes->mountainsHeight);
+        dibMountains.LoadDIB(hInstance, oxRes->mountainsRes, (short)rect.left, oxRes->mountainsTop, oxRes->mountainsDIBWidth, oxRes->mountainsHeight);
     }
     dibMountains.width = oxRes->width;
 
@@ -712,13 +613,7 @@ TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
         curGrassOffset = oxRes->initialGrassOffset;
         grassY = oxRes->grassTop;
         grassHeight = oxRes->grassHeight;
-        dibGrass.LoadDIB(
-            hInstance,
-            oxRes->grassRes,
-            (short)rect.left,
-            oxRes->grassTop,
-            oxRes->grassDIBWidth,
-            oxRes->grassHeight);
+        dibGrass.LoadDIB(hInstance, oxRes->grassRes, (short)rect.left, oxRes->grassTop, oxRes->grassDIBWidth, oxRes->grassHeight);
         dibGrass.width = oxRes->width;
     }
 
@@ -728,38 +623,18 @@ TrottyOxClass::TrottyOxClass(HMODULE hInstance, HWND hWnd, LPCSTR resID)
     oxHeight = oxRes->oxHeight;
 
     for (int i = 0; i < 5; ++i) {
-        oxFrames[i].LoadDIB(
-            hInstance, oxRes->frameRes[i],
-            (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
+        oxFrames[i].LoadDIB(hInstance, oxRes->frameRes[i], (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
     }
 
     // The resource lists five walking frames. Camp and the five event
     // pictures have fixed IDs independent of the walking sequence.
     curFrame = 0;
-    oxCamp.LoadDIB(
-        hInstance, (unsigned short)IDB_CAMP,
-        (short)oxX, (short)oxY,
-        (short)oxWidth, (short)oxHeight);
-    oxEvents[0].LoadDIB(
-        hInstance, (unsigned short)IDB_BROKEN_AXLE,
-        (short)oxX, (short)oxY,
-        (short)oxWidth, (short)oxHeight);
-    oxEvents[1].LoadDIB(
-        hInstance, (unsigned short)IDB_BROKEN_WHEEL,
-        (short)oxX, (short)oxY,
-        (short)oxWidth, (short)oxHeight);
-    oxEvents[2].LoadDIB(
-        hInstance, (unsigned short)IDB_BROKEN_TONGUE,
-        (short)oxX, (short)oxY,
-        (short)oxWidth, (short)oxHeight);
-    oxEvents[3].LoadDIB(
-        hInstance, (unsigned short)IDB_LOST_OX,
-        (short)oxX, (short)oxY,
-        (short)oxWidth, (short)oxHeight);
-    oxEvents[4].LoadDIB(
-        hInstance, (unsigned short)IDB_WAGON_FIRE,
-        (short)oxX, (short)oxY,
-        (short)oxWidth, (short)oxHeight);
+    oxCamp.LoadDIB(hInstance, (unsigned short)IDB_CAMP, (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
+    oxEvents[0].LoadDIB(hInstance, (unsigned short)IDB_BROKEN_AXLE, (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
+    oxEvents[1].LoadDIB(hInstance, (unsigned short)IDB_BROKEN_WHEEL, (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
+    oxEvents[2].LoadDIB(hInstance, (unsigned short)IDB_BROKEN_TONGUE, (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
+    oxEvents[3].LoadDIB(hInstance, (unsigned short)IDB_LOST_OX, (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
+    oxEvents[4].LoadDIB(hInstance, (unsigned short)IDB_WAGON_FIRE, (short)oxX, (short)oxY, (short)oxWidth, (short)oxHeight);
 
     if (oxRes->landmarkResID != 0) {
         dibLandmark.LoadRes(Main::hSuppInst, oxRes->landmarkResID);
@@ -812,8 +687,7 @@ void TrottyOxClass::SetLandmark(HMODULE hInstance, int dibResID)
 void TrottyOxClass::UpdateLandmark(unsigned long tics, unsigned int travelTicsPerDay)
 {
     const int oldLoc = landmarkLoc;
-    const int estMilesToLandmark = CUserGame::usergame->MilesToNextLandmark() -
-        (unsigned int)(CUserGame::usergame->GetMilesToday() * tics) / travelTicsPerDay;
+    const int estMilesToLandmark = CUserGame::usergame->MilesToNextLandmark() - (unsigned int)(CUserGame::usergame->GetMilesToday() * tics) / travelTicsPerDay;
 
     pixelsPerMile = PixelsPerMile();
     const int pixelDistance = estMilesToLandmark * pixelsPerMile;

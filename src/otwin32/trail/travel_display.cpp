@@ -29,39 +29,19 @@ int TravelClass::CheckContinue(HWND parent_window)
     // Count the oxen to distinguish sickness from absence.
     if ((flags & needox) != 0 || CUserGame::usergame->GetOxen() <= 0) {
         if (CUserGame::usergame->GetOxen() <= 0) {
-            OTMessageBox(
-                parent_window,
-                OT_TEXT_NO_OXEN,
-                "Can't Continue",
-                can_continue);
+            OTMessageBox(parent_window, OT_TEXT_NO_OXEN, "Can't Continue", can_continue);
         } else {
-            OTMessageBox(
-                parent_window,
-                OT_TEXT_SICK_OX,
-                "Can't Continue",
-                can_continue);
+            OTMessageBox(parent_window, OT_TEXT_SICK_OX, "Can't Continue", can_continue);
         }
     } else {
         // The next three bits identify missing wagon parts. Test them in
         // repair order so only one request reaches the player at a time.
         if ((flags & needwheel) != 0) {
-            OTMessageBox(
-                parent_window,
-                OT_TEXT_NEED_WHEEL,
-                "Can't Continue",
-                can_continue);
+            OTMessageBox(parent_window, OT_TEXT_NEED_WHEEL, "Can't Continue", can_continue);
         } else if ((flags & needaxle) != 0) {
-            OTMessageBox(
-                parent_window,
-                OT_TEXT_NEED_AXLE,
-                "Can't Continue",
-                can_continue);
+            OTMessageBox(parent_window, OT_TEXT_NEED_AXLE, "Can't Continue", can_continue);
         } else if ((flags & needtongue) != 0) {
-            OTMessageBox(
-                parent_window,
-                OT_TEXT_NEED_TONGUE,
-                "Can't Continue",
-                can_continue);
+            OTMessageBox(parent_window, OT_TEXT_NEED_TONGUE, "Can't Continue", can_continue);
         } else if (CUserGame::usergame->PeopleCount() > 0) {
             can_continue = 1;
         }
@@ -73,13 +53,10 @@ int TravelClass::CheckContinue(HWND parent_window)
 // Checks whether trail progress has reached a stop state, marks the global
 // landmark flag for normal progress stops, and notifies the parent window for
 // river-stop route nodes.
-int TravelClass::CheckLocation(
-    HWND owner_window,
-    int* stop_state)
+int TravelClass::CheckLocation(HWND owner_window, int* stop_state)
 {
     if (*stop_state <= 0) {
-        if (CUserGame::usergame->GetWagonCondition() == 0 &&
-            travelTics < travelTicsPerDay) {
+        if (CUserGame::usergame->GetWagonCondition() == 0 && travelTics < travelTicsPerDay) {
             *stop_state = 0;
             atLandmark = 1;
         } else {
@@ -132,8 +109,7 @@ int TravelClass::Continue(HWND hDlg)
     if (atLandmark && (CUserGame::usergame->GetWagonCondition() & resting)) {
         RestAtLandmark(hDlg);
     } else {
-        if (atLandmark && CLandmark::landmark->GetLandmarkType() == river &&
-            !CUserGame::usergame->GetWagonCondition()) {
+        if (atLandmark && CLandmark::landmark->GetLandmarkType() == river && !CUserGame::usergame->GetWagonCondition()) {
             InitRiverCrossing(hDlg);
         } else if (atLandmark && ContinueFromLandmark(hDlg) == kStartRafting) {
             return kStartRafting;
@@ -179,11 +155,9 @@ int TravelClass::ContinueOnTrail(HWND hDlg, int canContinue, int estMileMark)
     SelectPalette(hDC, Main::hPal, 0);
     RealizePalette(hDC);
     if (eventInProgress)
-        trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                          timeOfDay, CurrentEvent::currentevent.eventID);
+        trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay, timeOfDay, CurrentEvent::currentevent.eventID);
     else
-        trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                          timeOfDay, 0);
+        trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay, timeOfDay, 0);
     map->Display(hDlg, hDC, estMileMark);
     map->Update(hDlg, estMileMark);
     ReleaseDC(hDlg, hDC);
@@ -224,35 +198,16 @@ void TravelClass::Display(HWND owner, HDC dc)
     int estMilesToNextLandmark;
 
     GetClientRect(owner, &client_rect);
-    HRGN clip_region = CreateRectRgn(
-        client_rect.left,
-        client_rect.top,
-        client_rect.right,
-        client_rect.bottom);
+    HRGN clip_region = CreateRectRgn(client_rect.left, client_rect.top, client_rect.right, client_rect.bottom);
     SelectClipRgn(dc, clip_region);
 
     // Preserve the journal, moving scene and map while repainting the
     // surrounding dialog. Restore the full client clip for their own draws.
-    ExcludeClipRect(
-        dc,
-        trailLog->rect.left + 3,
-        trailLog->rect.top + 3,
-        trailLog->rect.right - 3,
-        trailLog->rect.bottom - 3);
+    ExcludeClipRect(dc, trailLog->rect.left + 3, trailLog->rect.top + 3, trailLog->rect.right - 3, trailLog->rect.bottom - 3);
 
-    ExcludeClipRect(
-        dc,
-        trottyOx->rect.left,
-        trottyOx->rect.top,
-        trottyOx->rect.right,
-        trottyOx->rect.bottom);
+    ExcludeClipRect(dc, trottyOx->rect.left, trottyOx->rect.top, trottyOx->rect.right, trottyOx->rect.bottom);
 
-    ExcludeClipRect(
-        dc,
-        map->left,
-        map->top,
-        map->right,
-        map->bottom);
+    ExcludeClipRect(dc, map->left, map->top, map->right, map->bottom);
 
     background.Display(dc, 0, 0);
     SelectClipRgn(dc, clip_region);
@@ -261,42 +216,24 @@ void TravelClass::Display(HWND owner, HDC dc)
     UpdateTicCounts();
     EstimateDistance(&estMilesToNextLandmark, &estMileMark);
     DisplayWeather(dc);
-    DisplayTherm(
-        dc);
+    DisplayTherm(dc);
     trailLog->Display(dc);
 
     if (wagonState == rivercrossing) {
         landmarkDisplay->Hide();
-        riverCrossing->Display(
-            dc,
-            trailTics);
+        riverCrossing->Display(dc, trailTics);
     } else if (atLandmark != 0) {
-        landmarkDisplay->Display(
-            owner,
-            dc);
+        landmarkDisplay->Display(owner, dc);
     } else {
         landmarkDisplay->Hide();
         map->Display(owner, dc, estMileMark);
         map->Update(owner, estMileMark);
 
         if (eventInProgress != 0) {
-            const CurrentEvent& dialog =
-                CurrentEvent::currentevent;
-            trottyOx->Display(
-                dc,
-                trailTics,
-                travelTics,
-                travelTicsPerDay,
-                timeOfDay,
-                dialog.eventID);
+            const CurrentEvent& dialog = CurrentEvent::currentevent;
+            trottyOx->Display(dc, trailTics, travelTics, travelTicsPerDay, timeOfDay, dialog.eventID);
         } else {
-            trottyOx->Display(
-                dc,
-                trailTics,
-                travelTics,
-                travelTicsPerDay,
-                timeOfDay,
-                0);
+            trottyOx->Display(dc, trailTics, travelTics, travelTicsPerDay, timeOfDay, 0);
         }
     }
 
@@ -316,11 +253,9 @@ void TravelClass::DisplayOxBoxCondition(HWND hDlg)
     else {
         landmarkDisplay->Hide();
         if (eventInProgress)
-            trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                              timeOfDay, CurrentEvent::currentevent.eventID);
+            trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay, timeOfDay, CurrentEvent::currentevent.eventID);
         else
-            trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay,
-                              timeOfDay, 0);
+            trottyOx->Display(hDC, trailTics, travelTics, travelTicsPerDay, timeOfDay, 0);
     }
     ReleaseDC(hDlg, hDC);
 }

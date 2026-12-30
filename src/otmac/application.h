@@ -25,11 +25,7 @@
 #include <GestaltEqu.h>
 #include <Errors.h>
 
-enum {
-    enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13,
-    escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30,
-    downKey = 31, deleteKey = 127
-};
+enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13, escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30, downKey = 31, deleteKey = 127 };
 
 typedef struct {
     ResType type;
@@ -41,10 +37,7 @@ typedef struct {
    returns the layout and dialog number, then it sets up the controls.
    Only the first suspension and final resumption send notifications.
    Neither notification supplies keyboard modifiers. */
-enum {
-    openItem = 1, clickItem, keyItem, drawItem, closeItem, tickItem,
-    activateItem, deactivateItem, suspendEvent, resumeEvent
-};
+enum { openItem = 1, clickItem, keyItem, drawItem, closeItem, tickItem, activateItem, deactivateItem, suspendEvent, resumeEvent };
 
 /* A click starts with mouse coordinates. A dialog passes its action
    the item number in where.h and the control result in where.v. A key
@@ -186,17 +179,11 @@ typedef struct {
 
 /* Occupations follow STR# 3005. The same index selects starting
    cash, the scoring multiplier and help during a trail event. */
-enum {
-    occupationBanker, occupationBlacksmith, occupationCarpenter, occupationDoctor,
-    occupationFarmer, occupationMerchant, occupationSaddlemaker, occupationTeacher
-};
+enum { occupationBanker, occupationBlacksmith, occupationCarpenter, occupationDoctor, occupationFarmer, occupationMerchant, occupationSaddlemaker, occupationTeacher };
 
 /* The low four bits describe missing supplies. The upper bits record
    activities that can hold up the wagon train. Bit 64 is only tested. */
-enum {
-    needOx = 1, needWheel = 2, needAxle = 4, needTongue = 8,
-    wagonHunting = 16, wagonShopping = 32, wagonBlocked = 64, wagonPaused = 128
-};
+enum { needOx = 1, needWheel = 2, needAxle = 4, needTongue = 8, wagonHunting = 16, wagonShopping = 32, wagonBlocked = 64, wagonPaused = 128 };
 
 /* Model and Main share a 116-byte record per wagon. Higher groupHealth
    scores mean worse health. Each traveler has a separate condition and
@@ -223,10 +210,7 @@ enum { maxRecords = 32 };
 
 /* These flags describe the whole train. A rest or a delay can run
    while the train is active. A final update tells each player to stop. */
-enum {
-    trainActive = 1, trainMoving = 2, trainResting = 4, trainDelayed = 8,
-    trainCrossing = 16, trainFinished = 32
-};
+enum { trainActive = 1, trainMoving = 2, trainResting = 4, trainDelayed = 8, trainCrossing = 16, trainFinished = 32 };
 
 typedef struct {
     unsigned short year;
@@ -320,19 +304,36 @@ typedef struct {
 
 /* The trail messages in STR# 1501 and 1502 identify the event numbers. */
 enum {
-    heavyFog, hailStorm, lostTrail, wrongTrail, roughTrail, impassableTrail,
-    snowboundTrain, blizzard, severeStorm, noGrass, noWater, badWater,
-    snowboundWagon, dustStorm,
-    findFood = 20, oxWanders, oxSaved, sickOx, deadOx, wildFruit,
-    brokenArm, brokenLeg, lostMember, snakeBite, noOxen = 35
+    heavyFog,
+    hailStorm,
+    lostTrail,
+    wrongTrail,
+    roughTrail,
+    impassableTrail,
+    snowboundTrain,
+    blizzard,
+    severeStorm,
+    noGrass,
+    noWater,
+    badWater,
+    snowboundWagon,
+    dustStorm,
+    findFood = 20,
+    oxWanders,
+    oxSaved,
+    sickOx,
+    deadOx,
+    wildFruit,
+    brokenArm,
+    brokenLeg,
+    lostMember,
+    snakeBite,
+    noOxen = 35
 };
 
 enum { partyNotice = 14 };
 
-enum {
-    stormWeather = 7, blizzardWeather, hailWeather, dustWeather,
-    pendingWeather = 128
-};
+enum { stormWeather = 7, blizzardWeather, hailWeather, dustWeather, pendingWeather = 128 };
 
 enum { ford = 1, caulk, ferry, guide, riverHelpButton };
 enum { ferryCents = 500, guideClothes = 3, tollCents = 500 };
@@ -349,10 +350,7 @@ typedef struct {
     unsigned char drowned[5], unused;
 } Crossing;
 
-enum {
-    partFixed = 30, carpenterHelp, blacksmithHelp, partReplaced, wagonDisabled,
-    brokenPart = 47, foundWagon = 63, theft, wagonFire, spoiledFood = 69
-};
+enum { partFixed = 30, carpenterHelp, blacksmithHelp, partReplaced, wagonDisabled, brokenPart = 47, foundWagon = 63, theft, wagonFire, spoiledFood = 69 };
 
 typedef struct {
     unsigned char command, slot, detail;
@@ -471,13 +469,23 @@ typedef struct {
 
 enum {
     journalStyle = 0x0006,
-    rationsStyle = 0x0101, trailStyle = 0x0102, mapStyle = 0x0103,
-    sceneStyle = 0x0104, captionStyle = 0x0105, statusStyle = 0x0107,
-    continueStyle = 0x0108, paceStyle = 0x0109, centerStyle = 0x010a,
-    riverSingle = 0x010c, fullWindowStyle = 0x010d,
+    rationsStyle = 0x0101,
+    trailStyle = 0x0102,
+    mapStyle = 0x0103,
+    sceneStyle = 0x0104,
+    captionStyle = 0x0105,
+    statusStyle = 0x0107,
+    continueStyle = 0x0108,
+    paceStyle = 0x0109,
+    centerStyle = 0x010a,
+    riverSingle = 0x010c,
+    fullWindowStyle = 0x010d,
     overlayStyle = 0x020d,
-    crossingSceneStyle = 0x0304, crossingCaptionStyle = 0x0305,
-    crossingWaitStyle = 0x030a, riverTrain = 0x030c, foregroundStyle = 0x030d
+    crossingSceneStyle = 0x0304,
+    crossingCaptionStyle = 0x0305,
+    crossingWaitStyle = 0x030a,
+    riverTrain = 0x030c,
+    foregroundStyle = 0x030d
 };
 
 /* Each Imag or Ima4 resource starts with a count and a run of variable-size records.
@@ -497,10 +505,7 @@ typedef struct {
 
 typedef MapStep **MapPath;
 
-enum {
-    firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch,
-    dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal
-};
+enum { firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch, dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal };
 
 typedef struct {
     unsigned char kind, slot;
@@ -624,10 +629,7 @@ typedef struct {
 
 enum { singleUser, networkUser, networkLeader };
 
-enum {
-    stopService = 1, requestLock, getSettings, getLegends,
-    putSettings, putLegends, releaseLock
-};
+enum { stopService = 1, requestLock, getSettings, getLegends, putSettings, putLegends, releaseLock };
 
 enum { configBytes = sizeof(Configuration), packetBytes = 578 };
 
@@ -684,10 +686,7 @@ enum {
    hunting tables. These names come from the Windows declarations.
    Only the Mac draws chicken. Its six frames occur at all three
    scales in the monochrome, Imag and Ima4 color resources. */
-enum {
-    buffalo, deer, rabbit, squirrel, elk, bear, pronghorn,
-    goose, chicken, mallard, tumbleweed, animalTypes
-};
+enum { buffalo, deer, rabbit, squirrel, elk, bear, pronghorn, goose, chicken, mallard, tumbleweed, animalTypes };
 
 /* The right and left animation sets each have three scales.
    Smaller ground animals move in the distance, nearer the horizon. */
@@ -710,16 +709,7 @@ typedef struct {
     ImageListHandle left[3];
 } AnimalSheets;
 
-enum {
-    avoidPurge = 1,
-    allowTemp = 2,
-    preferTemp = 4,
-    queryOnly = 8,
-    clearAllocation = 16,
-    lockAllocation = 32,
-    moveAllocation = 64,
-    purgeableAllocation = 128
-};
+enum { avoidPurge = 1, allowTemp = 2, preferTemp = 4, queryOnly = 8, clearAllocation = 16, lockAllocation = 32, moveAllocation = 64, purgeableAllocation = 128 };
 
 typedef struct {
     Rect bounds;

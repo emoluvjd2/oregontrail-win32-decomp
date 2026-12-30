@@ -43,8 +43,7 @@ int TravelDay(struct Game *game, struct Event *event, void *journal)
         rain = 50;
         break;
     }
-    if (game->weather == STORM || game->weather == HAIL ||
-        game->weather == BLIZZARD || gxGetRandom(2)) {
+    if (game->weather == STORM || game->weather == HAIL || game->weather == BLIZZARD || gxGetRandom(2)) {
         game->weather = gxGetRandom(3);
         game->temperature = Temperature(game);
         if (Precipitation(game)) {
@@ -69,8 +68,7 @@ int TravelDay(struct Game *game, struct Event *event, void *journal)
     }
     game->rain = game->rain * 9 / 10 + rain;
     game->snow = game->snow * 97 / 100 + snow;
-    if (game->snow > 0 &&
-        (game->temperature >= 3 || game->weather == VERY_RAINY)) {
+    if (game->snow > 0 && (game->temperature >= 3 || game->weather == VERY_RAINY)) {
         game->rain += 50;
         if (game->snow < 500)
             game->snow = 0;
@@ -128,8 +126,7 @@ int TravelDay(struct Game *game, struct Event *event, void *journal)
     game->hardship = (game->hardship - 1) / 2;
     if (exposure > 0 || !game->food)
         game->hardship++;
-    game->health = game->health * 9 / 10 + temperatureStress + exposure
-                 + hunger + fatigue + game->hardship + sick + game->healthPenalty;
+    game->health = game->health * 9 / 10 + temperatureStress + exposure + hunger + fatigue + game->hardship + sick + game->healthPenalty;
     game->food -= (3 - game->rations) * (PARTY_SIZE - dead);
     if (game->food < 0)
         game->food = 0;
@@ -156,8 +153,7 @@ int TravelDay(struct Game *game, struct Event *event, void *journal)
         else
             normalMiles = 12;
         /* Four oxen, two pace units, ten health points and clear ground. */
-        miles = team * normalMiles *
-                (game->pace + 2) * strength * snowFactor / 320000L;
+        miles = team * normalMiles * (game->pace + 2) * strength * snowFactor / 320000L;
         game->distance += miles;
     }
     return report;
@@ -325,8 +321,7 @@ int SevereWeather(struct Game *game, struct Event *event)
 {
     /* The original tests both weather thresholds. VERY_RAINY
        already covers the higher values, including VERY_SNOWY. */
-    if ((game->weather >= VERY_RAINY || game->weather >= VERY_SNOWY ||
-         game->temperature <= 1) && gxGetRandom(100) < 15) {
+    if ((game->weather >= VERY_RAINY || game->weather >= VERY_SNOWY || game->temperature <= 1) && gxGetRandom(100) < 15) {
         if (game->temperature <= 1) {
             DelayTravel(1, game);
             game->weather = BLIZZARD;
@@ -490,8 +485,7 @@ int Accident(struct Game *game, struct Event *event)
 {
     int choice;
 
-    if ((game->landmark <= FORT_HALL && gxGetRandom(100) < 4) ||
-        (game->landmark > FORT_HALL && gxGetRandom(100) < 7)) {
+    if ((game->landmark <= FORT_HALL && gxGetRandom(100) < 4) || (game->landmark > FORT_HALL && gxGetRandom(100) < 7)) {
         choice = gxGetRandom(3);
         switch (choice) {
         case 0:
@@ -605,10 +599,18 @@ int FindOrLoseSupplies(struct Game *game, struct Event *event)
         } else {
             supply = gxGetRandom(4);
             switch (supply) {
-            case 0: available = game->oxen;     break;
-            case 1: available = game->clothing; break;
-            case 2: available = game->bullets;  break;
-            case 3: available = game->food;     break;
+            case 0:
+                available = game->oxen;
+                break;
+            case 1:
+                available = game->clothing;
+                break;
+            case 2:
+                available = game->bullets;
+                break;
+            case 3:
+                available = game->food;
+                break;
             }
             if (available > 0) {
                 if (available > 100)

@@ -15,12 +15,28 @@
 BOOL CALLBACK RiverMethodExpDlgProc(HWND, UINT, WPARAM, LPARAM);
 
 enum {
-    kRiverDescription = 4450, kFord = 4456, kCaulk, kFerry, kGuide, kWait,
-    kFirstExplanation = 4461, kLastExplanation = 4465,
-    kExplain = 305, kRiverHelp = 238,
-    kFordUp = 0x280b, kFordDown, kCaulkUp = 0x280e, kCaulkDown,
-    kFerryUp = 0x2811, kFerryDown, kGuideUp = 0x2814, kGuideDown,
-    kWaitUp = 0x2824, kWaitDown, kExplainUp = 0x2808, kExplainDown
+    kRiverDescription = 4450,
+    kFord = 4456,
+    kCaulk,
+    kFerry,
+    kGuide,
+    kWait,
+    kFirstExplanation = 4461,
+    kLastExplanation = 4465,
+    kExplain = 305,
+    kRiverHelp = 238,
+    kFordUp = 0x280b,
+    kFordDown,
+    kCaulkUp = 0x280e,
+    kCaulkDown,
+    kFerryUp = 0x2811,
+    kFerryDown,
+    kGuideUp = 0x2814,
+    kGuideDown,
+    kWaitUp = 0x2824,
+    kWaitDown,
+    kExplainUp = 0x2808,
+    kExplainDown
 };
 
 // Member names and order follow the Win16 debug records.
@@ -85,14 +101,7 @@ BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
         centerPt.x = CenterX(parentRect);
         centerPt.y = CenterY(parentRect);
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x - Width(dlgRect) / 2,
-            centerPt.y - Height(dlgRect) / 2,
-            Width(dlgRect),
-            Height(dlgRect),
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x - Width(dlgRect) / 2, centerPt.y - Height(dlgRect) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
 
         // The description and five methods share a range of control IDs.
         // Explain and Cancel have their own IDs outside that range.
@@ -101,7 +110,7 @@ BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
         MapDlgControl(hDlg, kExplain, dlgXUnit, dlgYUnit);
         MapDlgControl(hDlg, BTN_CANCEL, dlgXUnit, dlgYUnit);
 
-        dlgInfo->which = (short *)lParam;
+        dlgInfo->which = (short*)lParam;
 
         dlgInfo->fordUp.LoadRes(Main::hInstance, kFordUp);
         dlgInfo->fordDown.LoadRes(Main::hInstance, kFordDown);
@@ -136,17 +145,11 @@ BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
 
         for (i = kFord; i <= kWait; ++i)
             ResizeControl(hDlg, i, dlgInfo->fordUp.width, dlgInfo->fordUp.height);
-        ResizeControl(
-            hDlg, kExplain, dlgInfo->explainUp.width, dlgInfo->explainUp.height);
-        ResizeControl(
-            hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
+        ResizeControl(hDlg, kExplain, dlgInfo->explainUp.width, dlgInfo->explainUp.height);
+        ResizeControl(hDlg, BTN_CANCEL, dlgInfo->cancelUp.width, dlgInfo->cancelUp.height);
 
         memset(text, 0, sizeof(text));
-        LoadStringA(
-            Main::hSuppInst,
-            CLandmark::landmark->GetName(),
-            text,
-            sizeof text - 1);
+        LoadStringA(Main::hSuppInst, CLandmark::landmark->GetName(), text, sizeof text - 1);
         SetWindowTextA(hDlg, text);
         return 0;
     }
@@ -313,12 +316,7 @@ BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
             EndDialog(hDlg, 1);
             break;
         case kExplain:
-            DialogBoxParamA(
-                Main::hInstance,
-                MAKEINTRESOURCE(kRiverHelp),
-                hDlg,
-                (DLGPROC)RiverMethodExpDlgProc,
-                0);
+            DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(kRiverHelp), hDlg, (DLGPROC)RiverMethodExpDlgProc, 0);
             break;
         case BTN_CANCEL:
             *dlgInfo->which = -1;
@@ -329,7 +327,6 @@ BOOL CALLBACK RiverMethodDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPa
         }
         return 1;
     }
-
     }
 
     return 0;
@@ -443,14 +440,7 @@ BOOL CALLBACK RiverMethodExpDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM 
         centerPt.x = CenterX(parentRect);
         centerPt.y = CenterY(parentRect);
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x - Width(dlgRect) / 2,
-            centerPt.y - Height(dlgRect) / 2,
-            Width(dlgRect),
-            Height(dlgRect),
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x - Width(dlgRect) / 2, centerPt.y - Height(dlgRect) / 2, Width(dlgRect), Height(dlgRect), SWP_NOZORDER);
 
         // These static controls explain fording, caulking, the ferry, hiring a
         // guide and waiting. Scale the text before fitting OK to its bitmap.

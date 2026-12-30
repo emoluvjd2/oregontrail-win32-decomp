@@ -36,14 +36,13 @@ CRandomEvent::CRandomEvent(unsigned int eventid)
 {
     HGLOBAL hEvent;
     HRSRC evres;
-    const BYTE *lpEvent;
+    const BYTE* lpEvent;
     DWORD rsize;
 
-    evres = FindResource(Main::hSuppInst, MAKEINTRESOURCE(eventid),
-                         MAKEINTRESOURCE(1000));
+    evres = FindResource(Main::hSuppInst, MAKEINTRESOURCE(eventid), MAKEINTRESOURCE(1000));
     rsize = sizeof(CRandomEvent) - sizeof(void*);
     hEvent = LoadResource(Main::hSuppInst, evres);
-    lpEvent = (const BYTE *)LockResource(hEvent);
+    lpEvent = (const BYTE*)LockResource(hEvent);
     memcpy(&reserved, lpEvent, rsize);
     FreeResource(hEvent);
 }
@@ -78,10 +77,8 @@ void CRandomEvent::CopyDefaults()
     CurrentEvent::currentevent.digiID = soundeffect;
     CurrentEvent::currentevent.midiID = midisound;
     unsigned int id = eventID;
-    CurrentEvent::currentevent.summary =
-        CUserMessage::usermessage.GetFinishedMessage(secondperson);
-    CurrentEvent::currentevent.logsummary =
-        CUserMessage::usermessage.GetFinishedMessage(firstperson);
+    CurrentEvent::currentevent.summary = CUserMessage::usermessage.GetFinishedMessage(secondperson);
+    CurrentEvent::currentevent.logsummary = CUserMessage::usermessage.GetFinishedMessage(firstperson);
     CurrentEvent::currentevent.eventnamestring = id + 600;
 }
 
@@ -89,8 +86,7 @@ void CRandomEvent::CopyDefaults()
 inline void CRandomEvent::TellTheUser()
 {
     if (CUserGame::usergame->PeopleCount() > 0 || eventID == kPartyDeathEvent)
-        SendMessageA(CurrentEvent::mainwind, OTM_TRAIL_EVENT, eventID,
-                     (LPARAM)&CurrentEvent::currentevent);
+        SendMessageA(CurrentEvent::mainwind, OTM_TRAIL_EVENT, eventID, (LPARAM)&CurrentEvent::currentevent);
 }
 
 void CRandomEvent::SetPending(int state)
@@ -106,7 +102,7 @@ void CRandomEvent::DoEvent()
 
 // Once the names are passed to wsprintf, its result can occupy the same space.
 union DrowningMessage {
-    char *drownednames[event_party_size];
+    char* drownednames[event_party_size];
     char msg[120];
 };
 
@@ -128,8 +124,7 @@ void CBlizzard::DoEvent()
     DoDelay(1);
     CUserMessage::usermessage.FillInMessage(720);
     CUserGame::usergame->Weather = blizzard;
-    CUserGame::usergame->Accumsnow =
-        static_cast<short>(CUserGame::usergame->Accumsnow + 800);
+    CUserGame::usergame->Accumsnow = static_cast<short>(CUserGame::usergame->Accumsnow + 800);
 
     TellTheUser();
 }
@@ -188,23 +183,15 @@ void CDeadOx::DoEvent()
         CUserGame::usergame->WagonCondition |= needox;
     }
 
-    if (CUserGame::usergame->PeopleCount() > 0 ||
-        eventID == kPartyDeathEvent) {
-        SendMessageA(
-            CurrentEvent::mainwind,
-            OTM_TRAIL_EVENT,
-            static_cast<unsigned short>(eventID),
-            (LPARAM)&CurrentEvent::currentevent);
+    if (CUserGame::usergame->PeopleCount() > 0 || eventID == kPartyDeathEvent) {
+        SendMessageA(CurrentEvent::mainwind, OTM_TRAIL_EVENT, static_cast<unsigned short>(eventID), (LPARAM)&CurrentEvent::currentevent);
     }
 }
 
 class CWellAgain : public CRandomEvent {
 public:
     int people[event_party_size];
-    CWellAgain(unsigned int id) : CRandomEvent(id)
-    {
-        memset(people, 0, sizeof people);
-    }
+    CWellAgain(unsigned int id) : CRandomEvent(id) { memset(people, 0, sizeof people); }
     virtual void SetPending(int state);
     virtual void DoEvent();
 };
@@ -235,10 +222,7 @@ void CWellAgain::DoEvent()
 class CEatAnOx : public CRandomEvent {
 public:
     int oktoask;
-    CEatAnOx(unsigned int id) : CRandomEvent(id)
-    {
-        oktoask = 1;
-    }
+    CEatAnOx(unsigned int id) : CRandomEvent(id) { oktoask = 1; }
     virtual void DoEvent();
 };
 
@@ -254,24 +238,15 @@ void CEatAnOx::DoEvent()
     if (!oktoask || CUserGame::usergame->Bullets)
         return;
 
-    LoadStringA(
-        Main::hInstance,
-        900 + (CUserGame::usergame->GetOxen() > 1),
-        temp,
-        sizeof temp - 1);
-    wsprintfA(
-        partname,
-        "%d %s",
-        CUserGame::usergame->GetOxen(),
-        temp);
+    LoadStringA(Main::hInstance, 900 + (CUserGame::usergame->GetOxen() > 1), temp, sizeof temp - 1);
+    wsprintfA(partname, "%d %s", CUserGame::usergame->GetOxen(), temp);
 
     CUserMessage::usermessage.SetSupply(partname);
     CUserMessage::usermessage.FillInMessage(716);
     CurrentEvent::currentevent.answer = kAskYesNo;
     TellTheUser();
 
-    if (CurrentEvent::currentevent.answer == IDYES ||
-        CurrentEvent::currentevent.answer == IDOK) {
+    if (CurrentEvent::currentevent.answer == IDYES || CurrentEvent::currentevent.answer == IDOK) {
         DoDelay(1);
         yield = 175 + random(100);
         CUserGame::usergame->SetPerishableFood(yield);
@@ -288,10 +263,7 @@ void CEatAnOx::DoEvent()
 class CDeath : public CRandomEvent {
 public:
     int drownedfolk[event_party_size];
-    CDeath(unsigned int id) : CRandomEvent(id)
-    {
-        memset(drownedfolk, 0, sizeof drownedfolk);
-    }
+    CDeath(unsigned int id) : CRandomEvent(id) { memset(drownedfolk, 0, sizeof drownedfolk); }
     virtual void SetPending(int state);
     virtual void DoEvent();
 };
@@ -314,8 +286,7 @@ void CDeath::DoEvent()
 
     do {
         if (*pending != 0) {
-            *name_cursor =
-                CUserGame::usergame->name[static_cast<short>(i)];
+            *name_cursor = CUserGame::usergame->name[static_cast<short>(i)];
             ++name_cursor;
             ++drownedcount;
         }
@@ -326,56 +297,26 @@ void CDeath::DoEvent()
     if (drownedcount != 0) {
         switch (drownedcount) {
         case 1:
-            wsprintfA(
-                message.msg,
-                OT_TEXT_DROWN_ONE,
-                message.drownednames[0]);
+            wsprintfA(message.msg, OT_TEXT_DROWN_ONE, message.drownednames[0]);
             break;
         case 2:
-            wsprintfA(
-                message.msg,
-                OT_TEXT_DROWN_TWO,
-                message.drownednames[0],
-                message.drownednames[1]);
+            wsprintfA(message.msg, OT_TEXT_DROWN_TWO, message.drownednames[0], message.drownednames[1]);
             break;
         case 3:
-            wsprintfA(
-                message.msg,
-                OT_TEXT_DROWN_THREE,
-                message.drownednames[0],
-                message.drownednames[1],
-                message.drownednames[2]);
+            wsprintfA(message.msg, OT_TEXT_DROWN_THREE, message.drownednames[0], message.drownednames[1], message.drownednames[2]);
             break;
         case 4:
-            wsprintfA(
-                message.msg,
-                OT_TEXT_DROWN_FOUR,
-                message.drownednames[0],
-                message.drownednames[1],
-                message.drownednames[2],
-                message.drownednames[3]);
+            wsprintfA(message.msg, OT_TEXT_DROWN_FOUR, message.drownednames[0], message.drownednames[1], message.drownednames[2], message.drownednames[3]);
             break;
         case 5:
-            wsprintfA(
-                message.msg,
-                OT_TEXT_DROWN_FIVE,
-                message.drownednames[0],
-                message.drownednames[1],
-                message.drownednames[2],
-                message.drownednames[3],
-                message.drownednames[4]);
+            wsprintfA(message.msg, OT_TEXT_DROWN_FIVE, message.drownednames[0], message.drownednames[1], message.drownednames[2], message.drownednames[3], message.drownednames[4]);
             break;
         }
 
         strcpy(CUserMessage::usermessage.message2ndPerson, message.msg);
-        strcpy(
-            CUserMessage::usermessage.message1stPerson,
-            "");
+        strcpy(CUserMessage::usermessage.message1stPerson, "");
 
-        memset(
-            drownedfolk,
-            0,
-            sizeof(drownedfolk));
+        memset(drownedfolk, 0, sizeof(drownedfolk));
     }
 
     CopyDefaults();
@@ -384,8 +325,7 @@ void CDeath::DoEvent()
     TellTheUser();
 
     // A death lets the party reconsider a previous refusal to use an ox for food.
-    CEatAnOx* slaughter = static_cast<CEatAnOx*>(
-        CRandomEvent::events[kEatAnOxEvent]);
+    CEatAnOx* slaughter = static_cast<CEatAnOx*>(CRandomEvent::events[kEatAnOxEvent]);
     slaughter->oktoask = 1;
 }
 
@@ -431,8 +371,7 @@ public:
 void CFoundFruit::DoEvent()
 {
     short newfood = 20;
-    short totalfood = static_cast<short>(
-        CUserGame::usergame->Food + CUserGame::usergame->PerishableFood);
+    short totalfood = static_cast<short>(CUserGame::usergame->Food + CUserGame::usergame->PerishableFood);
 
     CopyDefaults();
     if (totalfood + newfood > 2000) {
@@ -474,8 +413,7 @@ void CSickOx::DoEvent()
     short* sick_flag;
 
     if (CUserGame::usergame->Oxen != 0) {
-        if (CUserGame::usergame->Occupation == farmer &&
-            static_cast<short>(random(2)) != 0) {
+        if (CUserGame::usergame->Occupation == farmer && static_cast<short>(random(2)) != 0) {
             return;
         }
 
@@ -509,8 +447,7 @@ void CThunderstorm::DoEvent()
     CopyDefaults();
     DoDelay(1);
     CUserGame::usergame->Weather = thunderstorm;
-    CUserGame::usergame->Accumrain =
-        static_cast<short>(CUserGame::usergame->Accumrain + 100);
+    CUserGame::usergame->Accumrain = static_cast<short>(CUserGame::usergame->Accumrain + 100);
     CUserMessage::usermessage.FillInMessage(746);
 
     TellTheUser();
@@ -544,24 +481,19 @@ void CAbandonedWagon::DoEvent()
     CSupplyList* slist = new CSupplyList;
 
     if (random(2) != 0) {
-        slist->sl[3] =
-            static_cast<short>(random(3) + 1);
+        slist->sl[3] = static_cast<short>(random(3) + 1);
     }
     if (random(2) != 0) {
-        slist->sl[4] =
-            static_cast<short>(random(3) + 1);
+        slist->sl[4] = static_cast<short>(random(3) + 1);
     }
     if (random(2) != 0) {
-        slist->sl[5] =
-            static_cast<short>(random(3) + 1);
+        slist->sl[5] = static_cast<short>(random(3) + 1);
     }
     if (random(2) != 0) {
-        slist->sl[2] =
-            static_cast<short>(random(21) + 20);
+        slist->sl[2] = static_cast<short>(random(21) + 20);
     }
     if (random(2) != 0) {
-        slist->sl[1] =
-            static_cast<short>(random(3) + 1);
+        slist->sl[1] = static_cast<short>(random(3) + 1);
     }
 
     CopyDefaults();
@@ -602,8 +534,7 @@ public:
 // A broken arm takes 28 to 33 days to heal. Keep any longer recovery already in progress.
 void CBrokenArm::DoEvent()
 {
-    int vic =
-        CUserGame::usergame->GetVictim();
+    int vic = CUserGame::usergame->GetVictim();
     short downtime;
     short* recovery_slot;
 
@@ -630,8 +561,7 @@ public:
 // A broken leg has its own injury code and message.
 void CBrokenLeg::DoEvent()
 {
-    int vic =
-        CUserGame::usergame->GetVictim();
+    int vic = CUserGame::usergame->GetVictim();
     short downtime;
     short* recovery_slot;
 
@@ -653,10 +583,7 @@ void CBrokenLeg::DoEvent()
 // repair selects the next group of messages for using a spare or losing the part.
 const int kRepairSuccess = 771, kUseSpare = 772, kNoSpare = 773, kAskRepair = 774;
 
-short FixWagonPart(
-    CRandomEvent* e,
-    short spares,
-    unsigned short brokepart)
+short FixWagonPart(CRandomEvent* e, short spares, unsigned short brokepart)
 {
     // Declining the repair skips three strings in the result table.
     int result_text_id = 3;
@@ -667,12 +594,10 @@ short FixWagonPart(
     e->TellTheUser();
 
     short chanceoffixing = 0;
-    if (CurrentEvent::currentevent.answer == IDYES ||
-        CurrentEvent::currentevent.answer == IDOK) {
+    if (CurrentEvent::currentevent.answer == IDYES || CurrentEvent::currentevent.answer == IDOK) {
         e->DoDelay(1);
         result_text_id = 0;
-        if (CUserGame::usergame->Occupation == blacksmith ||
-            CUserGame::usergame->Occupation == carpenter) {
+        if (CUserGame::usergame->Occupation == blacksmith || CUserGame::usergame->Occupation == carpenter) {
             chanceoffixing = 75;
         } else {
             chanceoffixing = 50;
@@ -703,11 +628,9 @@ public:
 
 void CBrokenAxle::DoEvent()
 {
-    LoadStringA(Main::hInstance, 908,
-        partname, sizeof partname - 1);
+    LoadStringA(Main::hInstance, 908, partname, sizeof partname - 1);
     CUserMessage::usermessage.SetSupply(partname);
-    CUserGame::usergame->SetAxles(FixWagonPart(
-        this, CUserGame::usergame->GetAxles(), needaxle));
+    CUserGame::usergame->SetAxles(FixWagonPart(this, CUserGame::usergame->GetAxles(), needaxle));
 }
 
 class CBrokenTongue : public CRandomEvent {
@@ -718,11 +641,9 @@ public:
 
 void CBrokenTongue::DoEvent()
 {
-    LoadStringA(Main::hInstance, 910,
-        partname, sizeof partname - 1);
+    LoadStringA(Main::hInstance, 910, partname, sizeof partname - 1);
     CUserMessage::usermessage.SetSupply(partname);
-    CUserGame::usergame->SetTongues(FixWagonPart(
-        this, CUserGame::usergame->GetTongues(), needtongue));
+    CUserGame::usergame->SetTongues(FixWagonPart(this, CUserGame::usergame->GetTongues(), needtongue));
 }
 
 class CBrokenWheel : public CRandomEvent {
@@ -733,11 +654,9 @@ public:
 
 void CBrokenWheel::DoEvent()
 {
-    LoadStringA(Main::hInstance, 906,
-        partname, sizeof partname - 1);
+    LoadStringA(Main::hInstance, 906, partname, sizeof partname - 1);
     CUserMessage::usermessage.SetSupply(partname);
-    CUserGame::usergame->SetWheels(FixWagonPart(
-        this, CUserGame::usergame->GetWheels(), needwheel));
+    CUserGame::usergame->SetWheels(FixWagonPart(this, CUserGame::usergame->GetWheels(), needwheel));
 }
 
 class CHail : public CRandomEvent {
@@ -752,8 +671,7 @@ void CHail::DoEvent()
     CopyDefaults();
     DoDelay(1);
     CUserGame::usergame->Weather = hail;
-    CUserGame::usergame->Accumrain =
-        static_cast<short>(CUserGame::usergame->Accumrain + 50);
+    CUserGame::usergame->Accumrain = static_cast<short>(CUserGame::usergame->Accumrain + 50);
     CUserMessage::usermessage.FillInMessage(778);
 
     TellTheUser();
@@ -881,16 +799,13 @@ void CLostPerson::DoEvent()
     short vic;
 
     CopyDefaults();
-    vic =
-        CUserGame::usergame->GetVictim();
+    vic = CUserGame::usergame->GetVictim();
     if (vic != 0) {
         CUserMessage::usermessage.SetEntity(&CUserGame::usergame->name[vic][0]);
 
-        DoDelay(
-            static_cast<short>(random(5) + 1));
+        DoDelay(static_cast<short>(random(5) + 1));
 
-        CUserMessage::usermessage.FillInMessage(
-            random(3) + 792);
+        CUserMessage::usermessage.FillInMessage(random(3) + 792);
 
         TellTheUser();
     }
@@ -929,11 +844,7 @@ void CNoGrass::DoEvent()
     if (CUserGame::usergame->Oxen != 0) {
         CopyDefaults();
 
-        LoadStringA(
-            Main::hInstance,
-            (CUserGame::usergame->Oxen > 1) + 900,
-            oxstr,
-            sizeof oxstr - 1);
+        LoadStringA(Main::hInstance, (CUserGame::usergame->Oxen > 1) + 900, oxstr, sizeof oxstr - 1);
 
         CUserMessage::usermessage.SetSupply(oxstr);
         CUserMessage::usermessage.FillInMessage(800);
@@ -972,8 +883,7 @@ void CSnakeBite::DoEvent()
     short* recovery_slot;
 
     CopyDefaults();
-    vic =
-        CUserGame::usergame->GetVictim();
+    vic = CUserGame::usergame->GetVictim();
     downtime = static_cast<short>(random(4) + 9);
     member_index32 = vic;
     CUserGame::usergame->healthcondition[member_index32] = snake_bite;
@@ -1021,26 +931,16 @@ void CSpoiledMeat::DoEvent()
     short spoils = static_cast<short>((CUserGame::usergame->PerishableFood * 10) / 100);
 
     if (spoils != 0) {
-        short remaining_hunting_food =
-            static_cast<short>(CUserGame::usergame->PerishableFood - spoils);
+        short remaining_hunting_food = static_cast<short>(CUserGame::usergame->PerishableFood - spoils);
         if (CUserGame::usergame->Food + remaining_hunting_food > 2000) {
-            CUserGame::usergame->PerishableFood =
-                static_cast<short>(2000 - CUserGame::usergame->Food);
+            CUserGame::usergame->PerishableFood = static_cast<short>(2000 - CUserGame::usergame->Food);
         } else {
             CUserGame::usergame->PerishableFood = remaining_hunting_food;
         }
 
         CopyDefaults();
-        LoadStringA(
-            Main::hInstance,
-            (spoils > 1) + 912,
-            temp,
-            sizeof temp - 1);
-        wsprintfA(
-            foodstr,
-            "%d %s",
-            static_cast<int>(spoils),
-            temp);
+        LoadStringA(Main::hInstance, (spoils > 1) + 912, temp, sizeof temp - 1);
+        wsprintfA(foodstr, "%d %s", static_cast<int>(spoils), temp);
         CUserMessage::usermessage.SetSupply(foodstr);
         CUserMessage::usermessage.FillInMessage(816);
 
@@ -1105,8 +1005,7 @@ void CSickPerson::DoEvent()
         already_ill = 1;
         // A fort only counts after arrival. While still on the road the
         // party must rely on the leader being a doctor.
-        if (CUserGame::usergame->MilesToNext != 0 ||
-            CLandmark::landmark->GetLandmarkType() != 2) {
+        if (CUserGame::usergame->MilesToNext != 0 || CLandmark::landmark->GetLandmarkType() != 2) {
             AtFort = 0;
         } else {
             AtFort = 1;
@@ -1114,8 +1013,7 @@ void CSickPerson::DoEvent()
 
         // Only companions can be saved here. A broken leg or arm gives a
         // 50 percent chance, compared with 30 percent for other conditions.
-        if (vic != 0 &&
-            (AtFort != 0 || CUserGame::usergame->Occupation == doctor)) {
+        if (vic != 0 && (AtFort != 0 || CUserGame::usergame->Occupation == doctor)) {
             if (old_illness == 7 || old_illness == 8) {
                 chanceofsaving = 50;
             } else {
@@ -1135,19 +1033,15 @@ void CSickPerson::DoEvent()
                 }
 
                 {
-                    short updated_recovery_days =
-                        static_cast<short>(
-                            random(3) + vic);
-                    CUserGame::usergame->healthcounter[member_index] =
-                        updated_recovery_days;
+                    short updated_recovery_days = static_cast<short>(random(3) + vic);
+                    CUserGame::usergame->healthcounter[member_index] = updated_recovery_days;
                 }
                 return;
             }
         }
     } else {
         *illness_slot = disease;
-        CUserGame::usergame->healthcounter[member_index] =
-            static_cast<short>(random(3) + 9);
+        CUserGame::usergame->healthcounter[member_index] = static_cast<short>(random(3) + 9);
     }
 
     if (already_ill != 0) {
@@ -1166,8 +1060,7 @@ void CSickPerson::DoEvent()
         }
     }
 
-    CUserMessage::usermessage.FillInMessage(
-        strid);
+    CUserMessage::usermessage.FillInMessage(strid);
 
     if (already_ill != 0) {
         // The pending death event takes over the announcement. Returning
@@ -1194,43 +1087,33 @@ void CThief::DoEvent()
     CSupplyList* slist = new CSupplyList;
 
     switch (static_cast<short>(random(4))) {
-    case 0:
-        {
-            short* stolen_oxen = slist->sl;
-            *stolen_oxen =
-                static_cast<short>(random(
-                    CUserGame::usergame->Oxen) + 1);
-            item = 0;
-            if (random(4) == 0) {
-                CUserGame::usergame->SickOx = 0;
-            }
-            if (CUserGame::usergame->Oxen == *stolen_oxen) {
-                CUserGame::usergame->SickOx = 0;
-                CUserGame::usergame->WagonCondition |= needox;
-            }
+    case 0: {
+        short* stolen_oxen = slist->sl;
+        *stolen_oxen = static_cast<short>(random(CUserGame::usergame->Oxen) + 1);
+        item = 0;
+        if (random(4) == 0) {
+            CUserGame::usergame->SickOx = 0;
         }
-        break;
+        if (CUserGame::usergame->Oxen == *stolen_oxen) {
+            CUserGame::usergame->SickOx = 0;
+            CUserGame::usergame->WagonCondition |= needox;
+        }
+    } break;
 
-    case 1:
-        {
-            short amount =
-                static_cast<short>(random(
-                    CUserGame::usergame->Clothing) + 1);
-            slist->sl[1] = amount;
-            item = 1;
-        }
-        break;
+    case 1: {
+        short amount = static_cast<short>(random(CUserGame::usergame->Clothing) + 1);
+        slist->sl[1] = amount;
+        item = 1;
+    } break;
 
     case 2:
         item = 2;
-        slist->sl[2] =
-            static_cast<short>(random(100) + 1);
+        slist->sl[2] = static_cast<short>(random(100) + 1);
         break;
 
     case 3:
         item = 6;
-        slist->sl[6] =
-            static_cast<short>(random(100) + 1);
+        slist->sl[6] = static_cast<short>(random(100) + 1);
         break;
     }
 
@@ -1238,8 +1121,7 @@ void CThief::DoEvent()
     // If the chosen item was already gone, steal whole dollars instead.
     if (slist->SomethingThere() == 0) {
         item = 7;
-        slist->sl[7] =
-            static_cast<short>(random(100) + 1);
+        slist->sl[7] = static_cast<short>(random(100) + 1);
         slist->TakeFromWagon();
         // The game refunds one dollar if the new balance is under a dollar.
         if (CUserGame::usergame->Money < 100) {
@@ -1253,16 +1135,8 @@ void CThief::DoEvent()
 
     if (thwarted == 0) {
         CopyDefaults();
-        LoadStringA(
-            Main::hInstance,
-            (slist->sl[item] > 1) + 900 + item * 2,
-            itemname,
-            sizeof itemname - 1);
-        wsprintfA(
-            ItemAndQty,
-            "%d %s",
-            static_cast<int>(slist->sl[item]),
-            itemname);
+        LoadStringA(Main::hInstance, (slist->sl[item] > 1) + 900 + item * 2, itemname, sizeof itemname - 1);
+        wsprintfA(ItemAndQty, "%d %s", static_cast<int>(slist->sl[item]), itemname);
         CUserMessage::usermessage.SetSupply(ItemAndQty);
         CUserMessage::usermessage.FillInMessage(824);
         TellTheUser();
@@ -1284,34 +1158,22 @@ void CWagonFire::DoEvent()
     CSupplyList* slist = new CSupplyList;
 
     if (random(2) != 0) {
-        slist->sl[3] =
-            static_cast<short>(random(
-                CUserGame::usergame->GetWheels() + 1));
+        slist->sl[3] = static_cast<short>(random(CUserGame::usergame->GetWheels() + 1));
     }
     if (random(2) != 0) {
-        slist->sl[6] =
-            static_cast<short>(random(
-                CUserGame::usergame->GetTotalFood() + 1));
+        slist->sl[6] = static_cast<short>(random(CUserGame::usergame->GetTotalFood() + 1));
     }
     if (random(2) != 0) {
-        slist->sl[4] =
-            static_cast<short>(random(
-                CUserGame::usergame->GetAxles() + 1));
+        slist->sl[4] = static_cast<short>(random(CUserGame::usergame->GetAxles() + 1));
     }
     if (random(2) != 0) {
-        slist->sl[5] =
-            static_cast<short>(random(
-                CUserGame::usergame->GetTongues() + 1));
+        slist->sl[5] = static_cast<short>(random(CUserGame::usergame->GetTongues() + 1));
     }
     if (random(2) != 0) {
-        slist->sl[2] =
-            static_cast<short>(random(
-                CUserGame::usergame->GetBullets() + 1));
+        slist->sl[2] = static_cast<short>(random(CUserGame::usergame->GetBullets() + 1));
     }
     if (random(2) != 0) {
-        slist->sl[1] =
-            static_cast<short>(random(
-                CUserGame::usergame->GetClothing() + 1));
+        slist->sl[1] = static_cast<short>(random(CUserGame::usergame->GetClothing() + 1));
     }
 
     CopyDefaults();
@@ -1468,11 +1330,9 @@ void DaysEvents()
         SetEvent(kIndianHelpEvent);
     }
 
-    if (CUserGame::usergame->MilesToNextLandmark() > 0 ||
-        CLandmark::landmark->GetLandmarkType() != fort) {
+    if (CUserGame::usergame->MilesToNextLandmark() > 0 || CLandmark::landmark->GetLandmarkType() != fort) {
         int month = CUserGame::usergame->SimTime.GetMonth();
-        if (month >= may && month <= september &&
-            random(scale) < fruitChance) {
+        if (month >= may && month <= september && random(scale) < fruitChance) {
             SetEvent(kFoundFruitEvent);
         }
     }
@@ -1485,15 +1345,12 @@ void DaysEvents()
 
     weather = CUserGame::usergame->GetWeather();
     temperature = CUserGame::usergame->GetTemperature();
-    if (weather == veryrainy || weather == snowy || weather == verysnowy ||
-        weather == thunderstorm || weather == blizzard || weather == hail ||
-        temperature == cold || temperature == verycold) {
+    if (weather == veryrainy || weather == snowy || weather == verysnowy || weather == thunderstorm || weather == blizzard || weather == hail || temperature == cold
+        || temperature == verycold) {
         // Even a stopped wagon consumes this storm roll.
         if (random(scale) < stormChance && !WagonStopped) {
-            if (CUserGame::usergame->GetAccumrain() < 5 &&
-                CUserGame::usergame->GetAccumsnow() == 0 &&
-                CUserGame::usergame->GetNextLandmark() > fort_kearney &&
-                CUserGame::usergame->GetNextLandmark() <= snake_river) {
+            if (CUserGame::usergame->GetAccumrain() < 5 && CUserGame::usergame->GetAccumsnow() == 0 && CUserGame::usergame->GetNextLandmark() > fort_kearney
+                && CUserGame::usergame->GetNextLandmark() <= snake_river) {
                 SetEvent(kDustStormEvent);
             } else {
                 if (temperature == verycold || temperature == cold) {
@@ -1506,16 +1363,14 @@ void DaysEvents()
         }
     }
 
-    if (CRandomEvent::events[kDustStormEvent]->GetPending() != 0 ||
-        CRandomEvent::events[kBlizzardEvent]->GetPending() != 0 ||
-        CRandomEvent::events[kThunderstormEvent]->GetPending() != 0) {
+    if (CRandomEvent::events[kDustStormEvent]->GetPending() != 0 || CRandomEvent::events[kBlizzardEvent]->GetPending() != 0
+        || CRandomEvent::events[kThunderstormEvent]->GetPending() != 0) {
         StormPending = 1;
     } else {
         StormPending = 0;
     }
 
-    if (!StormPending && !WagonStopped &&
-        random(scale) < fogOrHailChance) {
+    if (!StormPending && !WagonStopped && random(scale) < fogOrHailChance) {
         if (temperature < veryhot && !AfterFortHall) {
             SetEvent(kFogEvent);
         }
@@ -1569,12 +1424,10 @@ void DaysEvents()
             chanceofbreak = 500;
         }
 
-        if (!BrokenPart &&
-            random(scale) < (short)chanceofbreak) {
+        if (!BrokenPart && random(scale) < (short)chanceofbreak) {
             BreakAPart();
         }
-        if (CRandomEvent::events[kSickOxEvent]->GetPending() == 0 &&
-            random(scale) < (short)chanceofbreak) {
+        if (CRandomEvent::events[kSickOxEvent]->GetPending() == 0 && random(scale) < (short)chanceofbreak) {
             SetEvent(kSickOxEvent);
         }
     }
@@ -1601,8 +1454,7 @@ void DaysEvents()
         }
     }
 
-    if (CUserGame::usergame->GetAccumrain() <= 10 &&
-        random(scale) < dryCampChance) {
+    if (CUserGame::usergame->GetAccumrain() <= 10 && random(scale) < dryCampChance) {
         if (random(scale) < 400) {
             SetEvent(kNoGrassEvent);
         } else if (random(scale) < 400) {
@@ -1612,8 +1464,7 @@ void DaysEvents()
         }
     }
 
-    if (CUserGame::usergame->MilesToNextLandmark() > 0 ||
-        CLandmark::landmark->GetLandmarkType() != fort) {
+    if (CUserGame::usergame->MilesToNextLandmark() > 0 || CLandmark::landmark->GetLandmarkType() != fort) {
         // At a fort the party skips this illness roll. Elsewhere the
         // risk rises in steps of one chance in sixty.
         int sicknessChance = CUserGame::usergame->GetGroupHealth() / 15 + 1;
@@ -1634,8 +1485,7 @@ int GenerateRandomEvents(HWND hwnd, unsigned int time)
     CurrentEvent::mainwind = hwnd;
     for (short i = kPartyDeathEvent; i <= kSickPersonEvent; ++i) {
         if (CRandomEvent::events[i]->GetPending() && CRandomEvent::events[i]->GetTime() == time) {
-            if (!CRandomEvent::events[i]->IsTravelEvent() ||
-                (!IsAtLandmark() && !CUserGame::usergame->GetWagonCondition())) {
+            if (!CRandomEvent::events[i]->IsTravelEvent() || (!IsAtLandmark() && !CUserGame::usergame->GetWagonCondition())) {
                 CurrentEvent::currentevent.extralines = 0;
                 didevent = 1;
                 CRandomEvent::events[i]->DoEvent();

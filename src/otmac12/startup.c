@@ -13,14 +13,12 @@
 enum { maxPlayers = 32, maxListings = 60, maxWagons = 30, broadcast = 255 };
 enum { lobbyPacket = 6, listingLifetime = 2250, announcementTimeout = 300 };
 /* Announcement states are unsigned bytes in the lobby packet. */
-#define idle 0U
-#define leaving 1U
+#define idle          0U
+#define leaving       1U
 #define choosingParty 2U
-#define outfitting 3U
+#define outfitting    3U
 #define readyToTravel 4U
-enum { continueButton = 1, leaderField = 2,
-       firstCompanion = 3, backdrop = 7, occupationList, helpButton,
-       firstPortrait = 13 };
+enum { continueButton = 1, leaderField = 2, firstCompanion = 3, backdrop = 7, occupationList, helpButton, firstPortrait = 13 };
 enum { occupationBanker = 0, suggestedNames = 3006, gameMenu = 1001 };
 
 /* The 118-byte broadcast carries seven quantities and five names.
@@ -78,16 +76,14 @@ void InitJournal(void);
 void LoadConfiguration(void);
 void PktAddFilter(unsigned char kind, void (*receive)(Ptr));
 void RemoveHandler(unsigned char kind);
-long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
-                 short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 void ReceiveLobby(Ptr bytes);
 pascal void CopyString(const unsigned char *source, unsigned char *destination);
 pascal Boolean SameString(const unsigned char *first, const unsigned char *second);
 
 void QueueAction(ItemAction action);
 void CloseAction(ItemAction action);
-void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem,
-                   short restrictEntry, short digits, short fields, short mode);
+void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem, short restrictEntry, short digits, short fields, short mode);
 void ClearDialogKeys(void);
 void SetItemAlignment(ItemHandle item, short index, short value);
 void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
@@ -231,8 +227,7 @@ void ReceiveLobby(Ptr bytes)
     update = (LobbyMessage *)(bytes + sizeof(Fragment));
     slot = -1;
     for (i = 0; i < lobbyCount; ++i) {
-        if (header->source == listings[i].sender &&
-            header->sourceRoute == listings[i].route) {
+        if (header->source == listings[i].sender && header->sourceRoute == listings[i].route) {
             slot = i;
             break;
         }
@@ -296,8 +291,7 @@ void ReceiveLobby(Ptr bytes)
             slot = -1;
             party = game->records;
             for (i = 0; i < game->count; ++i, ++party) {
-                if (header->source == party->recipient &&
-                    header->sourceRoute == party->route) {
+                if (header->source == party->recipient && header->sourceRoute == party->route) {
                     slot = i;
                     break;
                 }

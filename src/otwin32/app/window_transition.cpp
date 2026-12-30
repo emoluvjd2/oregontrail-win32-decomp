@@ -16,8 +16,7 @@
 // The hunters can lose meat twice, first to the carrying limit and then
 // to the wagon's food limit. In messages that show both weights, @S is
 // the amount shot and @N is the amount that made it into the wagon.
-void MainWindow::BuildHuntResultsMsg(
-    HuntResultsInfo* outcome)
+void MainWindow::BuildHuntResultsMsg(HuntResultsInfo* outcome)
 {
     char first_text[200];
     char second_text[200];
@@ -37,13 +36,8 @@ void MainWindow::BuildHuntResultsMsg(
     if (poundsKept == poundsShot) {
         memset(first_text, 0, sizeof(first_text));
         itoa(poundsKept, first_text, 10);
-        int pounds_string_id =
-            outcome->poundsAccumulated == 1 ? POUND : POUNDS;
-        LoadStringA(
-            Main::hInstance,
-            pounds_string_id,
-            first_text + strlen(first_text),
-            sizeof(first_text) - strlen(first_text));
+        int pounds_string_id = outcome->poundsAccumulated == 1 ? POUND : POUNDS;
+        LoadStringA(Main::hInstance, pounds_string_id, first_text + strlen(first_text), sizeof(first_text) - strlen(first_text));
         CUserMessage::usermessage.SetSupply(first_text);
         CUserMessage::usermessage.FillInMessage(kAllMeatLoaded);
         return;
@@ -53,20 +47,12 @@ void MainWindow::BuildHuntResultsMsg(
     if (outcome->poundsCarriedBack == poundsKept) {
         memset(first_text, 0, sizeof(first_text));
         itoa(poundsShot, first_text, 10);
-        LoadStringA(
-            Main::hInstance,
-            POUNDS,
-            first_text + strlen(first_text),
-            sizeof(first_text) - strlen(first_text));
+        LoadStringA(Main::hInstance, POUNDS, first_text + strlen(first_text), sizeof(first_text) - strlen(first_text));
         CUserMessage::usermessage.SetSupply(first_text);
 
         memset(second_text, 0, sizeof(second_text));
         itoa(outcome->poundsAccumulated, second_text, 10);
-        LoadStringA(
-            Main::hInstance,
-            POUNDS,
-            second_text + strlen(second_text),
-            sizeof(second_text) - strlen(second_text));
+        LoadStringA(Main::hInstance, POUNDS, second_text + strlen(second_text), sizeof(second_text) - strlen(second_text));
         CUserMessage::usermessage.SetEntity(second_text);
 
         if (CUserGame::usergame->PeopleCount() > 1) {
@@ -82,23 +68,14 @@ void MainWindow::BuildHuntResultsMsg(
     if (poundsKept != 0) {
         memset(first_text, 0, sizeof(first_text));
         itoa(poundsShot, first_text, 10);
-        LoadStringA(
-            Main::hInstance,
-            POUNDS,
-            first_text + strlen(first_text),
-            sizeof(first_text) - strlen(first_text));
+        LoadStringA(Main::hInstance, POUNDS, first_text + strlen(first_text), sizeof(first_text) - strlen(first_text));
         CUserMessage::usermessage.SetSupply(first_text);
 
         memset(second_text, 0, sizeof(second_text));
         poundsKept = outcome->poundsAccumulated;
-        int pounds_string_id =
-            poundsKept == 1 ? POUND : POUNDS;
+        int pounds_string_id = poundsKept == 1 ? POUND : POUNDS;
         itoa(poundsKept, second_text, 10);
-        LoadStringA(
-            Main::hInstance,
-            pounds_string_id,
-            second_text + strlen(second_text),
-            sizeof(second_text) - strlen(second_text));
+        LoadStringA(Main::hInstance, pounds_string_id, second_text + strlen(second_text), sizeof(second_text) - strlen(second_text));
         CUserMessage::usermessage.SetEntity(second_text);
 
         if (CUserGame::usergame->PeopleCount() > 1) {
@@ -113,11 +90,7 @@ void MainWindow::BuildHuntResultsMsg(
     // The wagon was already full. Report only the original yield.
     memset(first_text, 0, sizeof(first_text));
     itoa(poundsShot, first_text, 10);
-    LoadStringA(
-        Main::hInstance,
-        POUNDS,
-        first_text + strlen(first_text),
-        sizeof(first_text) - strlen(first_text));
+    LoadStringA(Main::hInstance, POUNDS, first_text + strlen(first_text), sizeof(first_text) - strlen(first_text));
     CUserMessage::usermessage.SetSupply(first_text);
     CUserMessage::usermessage.FillInMessage(kWagonFull);
 }
@@ -155,11 +128,7 @@ set_default_command:
     }
 
 send_message:
-    return WinHelpA(
-        hWnd,
-        Main::helpFilePath,
-        HELP_CONTEXT,
-        topic);
+    return WinHelpA(hWnd, Main::helpFilePath, HELP_CONTEXT, topic);
 }
 
 // Yes opens the save dialog. Both Yes and No clear the pending flag,
@@ -168,14 +137,8 @@ int MainWindow::CheckGameSave()
 {
     int finishExit = 1;
 
-    if (appState == kTravelState &&
-        Main::newGameData != 0) {
-        int retval = DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_CHECK_SAVE_GAME),
-            hWnd,
-            (DLGPROC)CheckGameSaveDlgProc,
-            0);
+    if (appState == kTravelState && Main::newGameData != 0) {
+        int retval = DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_CHECK_SAVE_GAME), hWnd, (DLGPROC)CheckGameSaveDlgProc, 0);
 
         if (retval == BTN_YES) {
             SaveGame(hWnd);
@@ -194,11 +157,7 @@ int MainWindow::CheckGameSave()
 int MainWindow::CheckLogSave()
 {
     if (Main::newLogData != 0) {
-        if (MessageBoxA(
-                hWnd,
-                OT_TEXT_SAVE_JOURNAL,
-                "Game Over",
-                MB_YESNO) == IDYES) {
+        if (MessageBoxA(hWnd, OT_TEXT_SAVE_JOURNAL, "Game Over", MB_YESNO) == IDYES) {
             ExportLog(hWnd);
             Main::newLogData = 0;
             return 1;
@@ -223,8 +182,7 @@ void MainWindow::CheckVideoMode()
 
     ScreenMode::video_256 = 1;
     tempDC = GetDC(hWnd);
-    if (GetDeviceCaps(tempDC, BITSPIXEL) != ScreenMode::kBitsPerPixel ||
-        (GetDeviceCaps(tempDC, RASTERCAPS) & RC_PALETTE) == 0) {
+    if (GetDeviceCaps(tempDC, BITSPIXEL) != ScreenMode::kBitsPerPixel || (GetDeviceCaps(tempDC, RASTERCAPS) & RC_PALETTE) == 0) {
         ScreenMode::video_256 = 0;
     }
     ReleaseDC(hWnd, tempDC);

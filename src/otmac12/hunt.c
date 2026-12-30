@@ -20,9 +20,21 @@ enum { changeButton = 1, finishButton, fieldItem };
 enum { markerSound = 9002, hitSound, emptySound, introSound = 9007 };
 enum { scenerySheet = 9160, firstAnimalSheet, colorScenerySheet = 19160, firstColorAnimalSheet };
 enum { sceneryFrames = 20, maxAttempts = 20, maxActiveAnimals = 2, maxHits = 4 };
-enum { fortKearney = 2, chimneyRock, fortLaramie, independenceRock, southPass,
-       fortBridger, greenRiver, sodaSprings, fortHall, snakeRiver, fortBoise,
-       blueMountains, fortWallaWalla };
+enum {
+    fortKearney = 2,
+    chimneyRock,
+    fortLaramie,
+    independenceRock,
+    southPass,
+    fortBridger,
+    greenRiver,
+    sodaSprings,
+    fortHall,
+    snakeRiver,
+    fortBoise,
+    blueMountains,
+    fortWallaWalla
+};
 
 Model *displayGame;
 unsigned char localSlot;
@@ -48,13 +60,10 @@ typedef struct {
     void (*signalProc)(short);
 } Animator;
 
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode);
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode);
 void CloseAnimator(Animator *animator);
 void DisposeImages(ImageListHandle list);
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *));
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *));
 void ShiftSprite(SpriteState *sprite, short ticks, short dx, short dy);
 void ShowSprite(SpriteState *sprite);
 void HideSprite(SpriteState *sprite);
@@ -62,8 +71,7 @@ void UnlinkSprite(Animator *animator, SpriteState *sprite);
 SpriteState *InsertSprite(Animator *animator, SpriteState *sprite, short index);
 SpriteState *AppendSprite(Animator *animator, SpriteState *sprite);
 short GameRandom(short limit);
-long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
-                 short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 void QueueAction(ItemAction action);
 void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void StartTimer(ItemHandle item, unsigned long interval);
@@ -184,9 +192,17 @@ void OrderHuntSprite(Animator *animator, SpriteState *sprite);
 /* Add the species to the weighted draw for this part of the trail.
    MPW C keeps the additions at the sites in the seasonal tests. */
 #define ADD_SPECIES(index, chance) \
-    do { animalChance[index] = chance; huntChanceTotal += chance; ++kinds; } while (0)
+    do { \
+        animalChance[index] = chance; \
+        huntChanceTotal += chance; \
+        ++kinds; \
+    } while (0)
 #define DROP_SPECIES(index) \
-    do { huntChanceTotal -= animalChance[index]; animalChance[index] = 0; --kinds; } while (0)
+    do { \
+        huntChanceTotal -= animalChance[index]; \
+        animalChance[index] = 0; \
+        --kinds; \
+    } while (0)
 
 /* Use the season and landmark to choose scenery and eligible species.
    Eliminate species at random until two remain. Their weights then
@@ -491,11 +507,9 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
             if (animalChance[i]) {
                 huntLoaded[i + 1] = true;
                 reflectImage = false;
-                animalSheets[i].right = OpenImages(i + firstAnimalSheet, i + firstColorAnimalSheet, 0,
-                                                  animalFrameCount[i] + 1, displayDepth);
+                animalSheets[i].right = OpenImages(i + firstAnimalSheet, i + firstColorAnimalSheet, 0, animalFrameCount[i] + 1, displayDepth);
                 reflectImage = true;
-                animalSheets[i].left = OpenImages(i + firstAnimalSheet, i + firstColorAnimalSheet, 0,
-                                                 animalFrameCount[i] + 1, displayDepth);
+                animalSheets[i].left = OpenImages(i + firstAnimalSheet, i + firstColorAnimalSheet, 0, animalFrameCount[i] + 1, displayDepth);
                 reflectImage = false;
             }
         }
@@ -746,13 +760,11 @@ void AddAnimal(void)
     last = animalFrameCount[species] - animalEndFrames[species];
     fromLeft = GameRandom(2);
     if (fromLeft) {
-        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].right,
-                              animalMasks[species].right, animalFrameCount[species] + 1, -1);
+        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].right, animalMasks[species].right, animalFrameCount[species] + 1, -1);
         x = 9 - (sprite->current.destination.right - sprite->current.destination.left);
         sprite->dx = animalStep[species];
     } else {
-        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].left,
-                              animalMasks[species].left, animalFrameCount[species] + 1, -1);
+        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].left, animalMasks[species].left, animalFrameCount[species] + 1, -1);
         x = 503;
         sprite->dx = -animalStep[species];
     }
@@ -794,8 +806,7 @@ void MoveAnimal(SpriteState *sprite)
         return;
     }
     if (sprite->dx < 0) {
-        if (sprite->current.position.h <=
-            9 - (sprite->current.destination.right - sprite->current.destination.left)) {
+        if (sprite->current.position.h <= 9 - (sprite->current.destination.right - sprite->current.destination.left)) {
             sprite->remove = 1;
             --animalCount;
         }
@@ -805,8 +816,7 @@ void MoveAnimal(SpriteState *sprite)
     }
 
     /* Only turn while the sprite fits entirely inside the play area. */
-    if (GameRandom(100) < 2 && sprite->current.destination.left >= 9 &&
-        sprite->current.destination.right <= 503) {
+    if (GameRandom(100) < 2 && sprite->current.destination.left >= 9 && sprite->current.destination.right <= 503) {
         sprite->dx = -sprite->dx;
         species = sprite->kind - firstAnimalKind;
         first = 0;
@@ -854,8 +864,7 @@ void StartHuntMarker(Point where)
            step per 20 pixels. A nearer click needs no intermediate step. */
         markerTicks = (width > height ? width : height) / 20;
         ShiftSprite(marker, 0, 256 - marker->current.position.h, 228 - marker->current.position.v);
-        ShiftSprite(marker, markerTicks, where.h - marker->current.position.h,
-                    where.v - marker->current.position.v);
+        ShiftSprite(marker, markerTicks, where.h - marker->current.position.h, where.v - marker->current.position.v);
         ShowSprite(marker);
         markerActive = true;
     } else {
@@ -891,8 +900,7 @@ void MoveHuntMarker(SpriteState *marker)
         species = -1;
         while (sprite) {
             if (sprite != marker) {
-                if ((sprite->kind < 0 || sprite->kind == 2) &&
-                        PtInRect(marker->current.position, &sprite->current.destination)) {
+                if ((sprite->kind < 0 || sprite->kind == 2) && PtInRect(marker->current.position, &sprite->current.destination)) {
                     if (sprite->kind < 0) {
                         species = sprite->kind - firstAnimalKind;
                         /* Rabbit and squirrel keep their chance of reappearing.

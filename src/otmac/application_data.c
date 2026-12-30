@@ -8,26 +8,28 @@
 
 /* The sample width selects the row, with row zero unused. At three
    bits per sample, for example, eight values fill three bytes. */
-short fieldMask[8] = {0, 1, 3, 7, 15, 31, 63, 127};
-short bytesPerGroup[8] = {0, 1, 1, 3, 1, 5, 3, 7};
-short fieldsPerGroup[8] = {0, 8, 4, 8, 2, 8, 4, 8};
+short fieldMask[8] = { 0, 1, 3, 7, 15, 31, 63, 127 };
+short bytesPerGroup[8] = { 0, 1, 1, 3, 1, 5, 3, 7 };
+short fieldsPerGroup[8] = { 0, 8, 4, 8, 2, 8, 4, 8 };
 short fieldByte[8][8] = {
-    {0}, {0}, {0},
-    {0, 0, 0, 1, 1, 1, 2, 2},
-    {0},
-    {0, 0, 1, 1, 2, 3, 3, 4},
-    {0, 0, 1, 2},
-    {0, 0, 1, 2, 3, 4, 5, 6}
+    { 0 },
+    { 0 },
+    { 0 },
+    { 0, 0, 0, 1, 1, 1, 2, 2 },
+    { 0 },
+    { 0, 0, 1, 1, 2, 3, 3, 4 },
+    { 0, 0, 1, 2 },
+    { 0, 0, 1, 2, 3, 4, 5, 6 }
 };
 short fieldShift[8][8] = {
-    {0},
-    {0, 1, 2, 3, 4, 5, 6, 7},
-    {0, 2, 4, 6},
-    {0, 3, 6, 1, 4, 7, 2, 5},
-    {0, 4},
-    {0, 5, 2, 7, 4, 1, 6, 3},
-    {0, 6, 4, 2},
-    {0, 7, 6, 5, 4, 3, 2, 1}
+    { 0 },
+    { 0, 1, 2, 3, 4, 5, 6, 7 },
+    { 0, 2, 4, 6 },
+    { 0, 3, 6, 1, 4, 7, 2, 5 },
+    { 0, 4 },
+    { 0, 5, 2, 7, 4, 1, 6, 3 },
+    { 0, 6, 4, 2 },
+    { 0, 7, 6, 5, 4, 3, 2, 1 }
 };
 unsigned char paletteCount;
 unsigned char paletteIndex[256];
@@ -87,7 +89,9 @@ Str31 talkLine2;
 /* These are two views of the same CD addresses. The fifth status
    name begins at the " to " string. Its bytes can also reach the
    empty string and part of the last dialog parameter. */
-WagonText wagonText = {{{"\p", "\p", "\p", "\p"}, "\p to ", "\p", "\p"}};
+WagonText wagonText = {
+    { { "\p", "\p", "\p", "\p" }, "\p to ", "\p", "\p" }
+};
 unsigned short memberConditions[5];
 unsigned short statusSupplies[8];
 short statusOccupation;
@@ -110,7 +114,7 @@ short displayedWeather;
 /* The thermometer has five equal steps. The timer repaints only
    when the saved model's temperature changes. */
 short displayedTemperature;
-RGBColor thermometerColor = {0xff00, 0, 0x0700};
+RGBColor thermometerColor = { 0xff00, 0, 0x0700 };
 
 /* Network lobby. */
 LobbyEntry listings[60];
@@ -199,10 +203,10 @@ unsigned long raftNextTick;
 ImageListHandle raftImages;
 ImageListHandle rightImages;
 ImageListHandle leftImages;
-RGBColor raftWater = {0, 0, 0xff00};
-RGBColor raftSky = {0x2600, 0xc900, 0xff00};
-RGBColor raftBorder = {0xff00, 0xf66d, 0x8997};
-RGBColor raftPanel = {0xff00, 0xf66d, 0x8997};
+RGBColor raftWater = { 0, 0, 0xff00 };
+RGBColor raftSky = { 0x2600, 0xc900, 0xff00 };
+RGBColor raftBorder = { 0xff00, 0xf66d, 0x8997 };
+RGBColor raftPanel = { 0xff00, 0xf66d, 0x8997 };
 
 /* Party names and control images. */
 unsigned char memberSpace[4] = "\p ";
@@ -254,25 +258,25 @@ short fruitLandmark;
 unsigned char crossingDeath;
 
 /* Calendar and climate by zone. */
-signed char monthDays[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+signed char monthDays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 short precipitation[6][12] = {
-    { 39,  42,  78,  99, 144, 144, 117, 120, 126,  90,  57,  45},
-    { 15,  15,  30,  63,  90,  99,  81,  66,  48,  30,  15,  15},
-    { 15,  15,  27,  48,  63,  39,  30,  18,  27,  27,  21,  15},
-    { 15,  21,  36,  69,  75,  39,  24,  15,  33,  42,  24,  18},
-    { 45,  39,  39,  36,  36,  27,   9,   9,  18,  30,  39,  42},
-    {171, 123, 108,  69,  63,  48,  15,  30,  51,  99, 162, 192}
+    {  39,  42,  78, 99, 144, 144, 117, 120, 126, 90,  57,  45 },
+    {  15,  15,  30, 63,  90,  99,  81,  66,  48, 30,  15,  15 },
+    {  15,  15,  27, 48,  63,  39,  30,  18,  27, 27,  21,  15 },
+    {  15,  21,  36, 69,  75,  39,  24,  15,  33, 42,  24,  18 },
+    {  45,  39,  39, 36,  36,  27,   9,   9,  18, 30,  39,  42 },
+    { 171, 123, 108, 69,  63,  48,  15,  30,  51, 99, 162, 192 }
 };
 
 /* Each weather zone has twelve monthly values, January first.
    Precipitation is a threshold on a roll from 0 through 999. */
 signed char temperatures[6][12] = {
-    { 19,  23,  33,  46,  55,  65,  70,  68,  60,  49,  35,  24},
-    { 13,  18,  26,  39,  49,  59,  65,  63,  53,  41,  27,  17},
-    { 13,  17,  22,  32,  42,  52,  61,  59,  48,  37,  23,  16},
-    { 10,  14,  22,  33,  42,  51,  59,  57,  47,  36,  21,  11},
-    { 20,  26,  32,  40,  48,  55,  64,  62,  53,  42,  30,  22},
-    { 28,  33,  36,  41,  47,  51,  56,  56,  53,  44,  36,  31}
+    { 19, 23, 33, 46, 55, 65, 70, 68, 60, 49, 35, 24 },
+    { 13, 18, 26, 39, 49, 59, 65, 63, 53, 41, 27, 17 },
+    { 13, 17, 22, 32, 42, 52, 61, 59, 48, 37, 23, 16 },
+    { 10, 14, 22, 33, 42, 51, 59, 57, 47, 36, 21, 11 },
+    { 20, 26, 32, 40, 48, 55, 64, 62, 53, 42, 30, 22 },
+    { 28, 33, 36, 41, 47, 51, 56, 56, 53, 44, 36, 31 }
 };
 unsigned char modelInitSecond[12] = "\pModelInit2";
 unsigned char modelInitFirst[12] = "\pModelInit1";
@@ -443,9 +447,7 @@ ImageRecord *paletteSource;
 
 /* Display converts pairs of indexed pixels to a packed four-bit image.
  * The first lookup supplies the high nibble, the second the low nibble. */
-unsigned char paletteToNibble[256] = {
-    CD_PALETTE(paletteToNibble)
-};
+unsigned char paletteToNibble[256] = { CD_PALETTE(paletteToNibble) };
 unsigned char convertError[14] = "\pPMap256To16";
 unsigned char imageError[14] = "\pImagToBitMap";
 
@@ -583,36 +585,61 @@ short trailSceneFrames[trailStopCount] = { 0, 13, 13, 1, 2, 3, 4, 5, 6, 13, 7, 8
 
 /* The first leg leads to the Kansas River. Zero denotes no alternate. */
 LegLength legMiles[trailStopCount] = {
-    {102, 0}, {83, 0}, {119, 0}, {250, 0}, {86, 0}, {190, 0},
-    {102, 0}, {57, 125}, {162, 0}, {144, 0}, {57, 0}, {182, 0},
-    {114, 0}, {160, 0}, {55, 125}, {120, 0}, {100, 0}
+    { 102,   0 },
+    {  83,   0 },
+    { 119,   0 },
+    { 250,   0 },
+    {  86,   0 },
+    { 190,   0 },
+    { 102,   0 },
+    {  57, 125 },
+    { 162,   0 },
+    { 144,   0 },
+    {  57,   0 },
+    { 182,   0 },
+    { 114,   0 },
+    { 160,   0 },
+    {  55, 125 },
+    { 120,   0 },
+    { 100,   0 }
 };
 LegLength mapSteps[trailStopCount] = {
-    {4, 0}, {12, 0}, {7, 0}, {22, 0}, {6, 0}, {15, 0},
-    {6, 0}, {8, 3}, {4, 0}, {7, 8}, {4, 0}, {14, 0},
-    {8, 0}, {11, 0}, {8, 12}, {7, 0}, {10, 7}
+    {  4,  0 },
+    { 12,  0 },
+    {  7,  0 },
+    { 22,  0 },
+    {  6,  0 },
+    { 15,  0 },
+    {  6,  0 },
+    {  8,  3 },
+    {  4,  0 },
+    {  7,  8 },
+    {  4,  0 },
+    { 14,  0 },
+    {  8,  0 },
+    { 11,  0 },
+    {  8, 12 },
+    {  7,  0 },
+    { 10,  7 }
 };
-long startingCash[8] = {
-    160000, 80000, 80000, 120000, 40000, 120000, 80000, 40000
-};
+long startingCash[8] = { 160000, 80000, 80000, 120000, 40000, 120000, 80000, 40000 };
 
 /* Cents per selling unit. The first percentage applies to the
    starting location, before the first landmark is reached. */
 /* Fresh food has no selling price. SetupTrade reads this eighth entry. */
-unsigned short basePrices[8] = {2000, 1000, 200, 1000, 1000, 1000, 20};
-unsigned char storePercent[] = {
-    100, 100, 100, 125, 125, 150, 150, 150, 175,
-    175, 175, 200, 200, 225, 250, 250, 250, 250
+unsigned short basePrices[8] = { 2000, 1000, 200, 1000, 1000, 1000, 20 };
+unsigned char storePercent[] = { 100, 100, 100, 125, 125, 150, 150, 150, 175, 175, 175, 200, 200, 225, 250, 250, 250, 250 };
+SupplyLimits supplyLimits = {
+    { 40, 50, 1980, 3, 3, 3, 2000, 1000 }
 };
-SupplyLimits supplyLimits = {{40, 50, 1980, 3, 3, 3, 2000, 1000}};
 short talkSlots[maxRecords];
 
 /* Player preferences and text styles. */
 short configMode;
 ConfigSettings settings;
-ItemStyle welcomeStyle = {6322, bold, srcOr, 14, 0};
-ItemStyle lossStyle = {6322, normal, srcOr, 12, 0};
-ItemStyle helpStyle = {6322, bold, srcOr, 12, 0};
+ItemStyle welcomeStyle = { 6322, bold, srcOr, 14, 0 };
+ItemStyle lossStyle = { 6322, normal, srcOr, 12, 0 };
+ItemStyle helpStyle = { 6322, bold, srcOr, 12, 0 };
 
 /* File and picture operations. */
 Boolean guardHeap;
@@ -650,7 +677,7 @@ unsigned char exportResourceError[16] = "\pSaveGameGetRes";
 
 /* STR# 3005 lists the eight occupations in this order. Store twice
    the bonus so that half points can be rounded up using integers. */
-short occupationBonus[8] = {2, 4, 4, 2, 6, 3, 5, 7};
+short occupationBonus[8] = { 2, 4, 4, 2, 6, 3, 5, 7 };
 long endingScore;
 unsigned long pictureEndTick;
 short deathDelay;
@@ -694,7 +721,7 @@ Boolean colorDisplay;
 GDHandle displayDevice;
 short displayDepth = 1;
 RGBColor panelOrange = { 0xf500, 0x9600, 0x1a00 };
-RGBColor displayColor = {0xff00, 0xf66d, 0x8997};
+RGBColor displayColor = { 0xff00, 0xf66d, 0x8997 };
 
 /* Dialog editing and saved bindings. */
 
@@ -839,7 +866,7 @@ unsigned char pageNumberSpace[4] = "\p  ";
 /* Animation graphics state. */
 CGrafPtr savedWorld;
 GDHandle savedScreen;
-RGBColor surfaceColor = {0xff00, 0xf66d, 0x8997};
+RGBColor surfaceColor = { 0xff00, 0xf66d, 0x8997 };
 unsigned char commandError[10] = "\pScriptor";
 
 /* Both error sites carry a separate copy of this routine's name. */

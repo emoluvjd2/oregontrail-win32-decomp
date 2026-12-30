@@ -94,23 +94,9 @@ struct RiverCrossClass {
 
     AnimationObject* objects[num_river_objects];
 
-    int SetupAniObject(
-        HINSTANCE hInstance,
-        const void* resID,
-        AnimationObject* aniObj,
-        HGLOBAL* hbits,
-        void* bits,
-        int width,
-        int height,
-        int x,
-        int y,
-        int frameCount,
-        int aniID);
+    int SetupAniObject(HINSTANCE hInstance, const void* resID, AnimationObject* aniObj, HGLOBAL* hbits, void* bits, int width, int height, int x, int y, int frameCount, int aniID);
 
-    RiverCrossClass(
-        HWND hDlg,
-        short p_method,
-        short p_outcome);
+    RiverCrossClass(HWND hDlg, short p_method, short p_outcome);
 
     void MoveDebris(unsigned long tics);
     void MoveFerryBreak(unsigned long tics);

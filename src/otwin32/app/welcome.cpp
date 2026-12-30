@@ -33,7 +33,7 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     case WM_PAINT:
         Main::working = 1;
         SetCursor(LoadCursor(0, IDC_WAIT));
-        dlgInfo = (WelcomeDlgInfo *)GetWindowLong(hDlg, DWL_USER);
+        dlgInfo = (WelcomeDlgInfo*)GetWindowLong(hDlg, DWL_USER);
         if (GetUpdateRect(hDlg, &updateRect, FALSE)) {
             hDC = BeginPaint(hDlg, &ps);
             SelectPalette(hDC, Main::hPal, 0);
@@ -177,17 +177,12 @@ BOOL CALLBACK WelcomeDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 // Only the CD edition loads the Play and Stop button images.
 void InitWelcomeDlg(HWND hDlg)
 {
-    enum {
-        kWelcomeBackground = 1201,
-        kWelcomeHeading = 1203,
-        kWelcomeIntro, kWelcomeJourney, kWelcomeParty,
-        kGoodLuck
-    };
+    enum { kWelcomeBackground = 1201, kWelcomeHeading = 1203, kWelcomeIntro, kWelcomeJourney, kWelcomeParty, kGoodLuck };
 
     int dlgXUnit, dlgYUnit;
     RECT parentRect;
     POINT pt;
-    WelcomeDlgInfo *dlgInfo;
+    WelcomeDlgInfo* dlgInfo;
 
     SendMessage(hDlg, WM_SETFONT, (WPARAM)Main::hFont, TRUE);
     GetClientRect(GetParent(hDlg), &parentRect);
@@ -197,8 +192,7 @@ void InitWelcomeDlg(HWND hDlg)
     // the panel still use the dialog template units.
     pt.x = parentRect.left + 10;
     pt.y = parentRect.top + 10;
-    SetWindowPos(hDlg, 0, pt.x, pt.y, parentRect.right - parentRect.left - 20,
-                 parentRect.bottom - parentRect.top - 20, SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, pt.x, pt.y, parentRect.right - parentRect.left - 20, parentRect.bottom - parentRect.top - 20, SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
     // Dialog 212 places five blocks of text above the four buttons.
@@ -214,8 +208,7 @@ void InitWelcomeDlg(HWND hDlg)
 
     dlgInfo = new WelcomeDlgInfo;
     if (!dlgInfo) {
-        MessageBox(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC,
-                   "WelcomeDlgProc", MB_OK);
+        MessageBox(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WelcomeDlgProc", MB_OK);
         PostQuitMessage(0);
         return;
     }

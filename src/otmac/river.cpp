@@ -6,15 +6,28 @@ enum RiverLandmark { KansasRiver = 0, BigBlueRiver = 1, GreenRiver = 8, SnakeRiv
 
 // Model 2c9c selects the four crossings. The helper at 2dbc computes both
 // dimensions. At other landmarks the caller leaves the previous values alone.
-void UpdateRiver(int landmark, std::uint16_t accumulatedRain, RiverDimensions& river)
+void UpdateRiver(int landmark, std::uint16_t accumulatedRain, RiverDimensions &river)
 {
     int depth, width;
     switch (landmark) {
-    case KansasRiver:  depth = 2;  width = 600;  break;
-    case BigBlueRiver: depth = 2;  width = 220;  break;
-    case GreenRiver:   depth = 40; width = 400;  break;
-    case SnakeRiver:   depth = 12; width = 1000; break;
-    default: return;
+    case KansasRiver:
+        depth = 2;
+        width = 600;
+        break;
+    case BigBlueRiver:
+        depth = 2;
+        width = 220;
+        break;
+    case GreenRiver:
+        depth = 40;
+        width = 400;
+        break;
+    case SnakeRiver:
+        depth = 12;
+        width = 1000;
+        break;
+    default:
+        return;
     }
 
     river.depthHalfFeet = static_cast<std::uint8_t>(depth + accumulatedRain / 25);
@@ -34,8 +47,7 @@ bool RiverChoiceAvailable(int landmark, RiverChoice choice)
 
 // River 013c. Ford has no minimum depth. A shallow ferry warning takes
 // precedence over the cost warning.
-RiverNotice CheckRiverChoice(RiverChoice choice, const RiverDimensions& river,
-                             std::int32_t cents, std::int16_t clothing)
+RiverNotice CheckRiverChoice(RiverChoice choice, const RiverDimensions &river, std::int32_t cents, std::int16_t clothing)
 {
     switch (choice) {
     case RiverChoice::Caulk:
@@ -66,17 +78,24 @@ int GetRiverDifficulty(int landmark, std::uint16_t accumulatedRain, std::int16_t
 {
     int base = fallbackBase;
     switch (landmark) {
-    case KansasRiver:  base = 300; break;
-    case BigBlueRiver: base = 200; break;
-    case GreenRiver:   base = 500; break;
-    case 9:            base = 700; break;
+    case KansasRiver:
+        base = 300;
+        break;
+    case BigBlueRiver:
+        base = 200;
+        break;
+    case GreenRiver:
+        base = 500;
+        break;
+    case 9:
+        base = 700;
+        break;
     }
     return (base + accumulatedRain) / 100;
 }
 
 // River 0e86 and 0330. Call after the dialog accepts a crossing.
-CrossingResult CrossRiver(RiverChoice choice, int landmark, const RiverDimensions& river,
-                          std::uint16_t accumulatedRain, std::int16_t fallbackBase, RandomDraw& draw)
+CrossingResult CrossRiver(RiverChoice choice, int landmark, const RiverDimensions &river, std::uint16_t accumulatedRain, std::int16_t fallbackBase, RandomDraw &draw)
 {
     // The payment loop at 0e1e ends with the count of eight supply entries.
     if (choice == RiverChoice::Ferry || choice == RiverChoice::Guide)
@@ -106,7 +125,7 @@ CrossingResult CrossRiver(RiverChoice choice, int landmark, const RiverDimension
         if (difficulty > 5 && draw(100) < (difficulty > 10 ? 10 : 5))
             outcome = RiverOutcome::Tipped;
     }
-    return {choice, outcome, difficulty};
+    return { choice, outcome, difficulty };
 }
 
-}  // namespace otmac
+} // namespace otmac

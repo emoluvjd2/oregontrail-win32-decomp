@@ -33,23 +33,9 @@ struct DIBObj {
 
     int Display(void* hDC, int xOffset = 0, int yOffset = 0);
 
-    int LoadDIB(
-        void* hInstance,
-        short resID,
-        short ix,
-        short iy,
-        short iwidth,
-        short iheight);
-    int LoadDIB(
-        void* hInstance,
-        unsigned short resID,
-        short ix,
-        short iy,
-        short iwidth,
-        short iheight);
-    int LoadRes(
-        void* hInstance,
-        short resID);
+    int LoadDIB(void* hInstance, short resID, short ix, short iy, short iwidth, short iheight);
+    int LoadDIB(void* hInstance, unsigned short resID, short ix, short iy, short iwidth, short iheight);
+    int LoadRes(void* hInstance, short resID);
 };
 
 // OTCTRL.CPP. Panel and bitmap resources use signed 16-bit coordinates.

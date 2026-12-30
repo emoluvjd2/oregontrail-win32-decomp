@@ -45,8 +45,7 @@ int CrossRiver(struct Game *game, int method, int depth)
     switch (method) {
     case FORD:
         if (depth < DEEP_WATER) {
-            if ((game->landmark == GREEN_RIVER || game->landmark == SNAKE_RIVER) &&
-                gxGetRandom(100) < 16)
+            if ((game->landmark == GREEN_RIVER || game->landmark == SNAKE_RIVER) && gxGetRandom(100) < 16)
                 result = TIPPED;
             else if (gxGetRandom(100) < 40)
                 result = STUCK;
@@ -61,15 +60,13 @@ int CrossRiver(struct Game *game, int method, int depth)
         break;
     case FERRY:
         if (depth >= DEEP_WATER) {
-            if ((current > 10 && gxGetRandom(100) < 10) ||
-                (current > 5 && current <= 10 && gxGetRandom(100) < 5))
+            if ((current > 10 && gxGetRandom(100) < 10) || (current > 5 && current <= 10 && gxGetRandom(100) < 5))
                 result = TIPPED;
         }
         break;
     case HIRE_GUIDE:
         if (depth < DEEP_WATER) {
-            if ((game->landmark == GREEN_RIVER || game->landmark == SNAKE_RIVER) &&
-                gxGetRandom(1000) < 32)
+            if ((game->landmark == GREEN_RIVER || game->landmark == SNAKE_RIVER) && gxGetRandom(1000) < 32)
                 result = TIPPED;
             else if (gxGetRandom(100) < 8)
                 result = STUCK;
@@ -192,19 +189,15 @@ int LoseSupplies(struct Game *game, struct Game *lost, int chance)
 
 /* The scene is assembled in memory. Each moving piece has a copy of
    the picture under it for erasing the previous frame. */
-#define SAVE_BACKGROUND(item, image) \
-    gxVirtualVirtual(image, (item)->x, (item)->y, \
-                (item)->x + (item)->width - 1, (item)->y + (item)->height - 1, \
-                (item)->background, 0, 0, gxSET)
-#define RESTORE_BACKGROUND(item, image) \
-    gxVirtualVirtual((item)->background, 0, 0, (item)->width - 1, (item)->height - 1, \
-                image, (item)->oldX, (item)->oldY, gxSET)
+#define SAVE_BACKGROUND(item, image) gxVirtualVirtual(image, (item)->x, (item)->y, (item)->x + (item)->width - 1, (item)->y + (item)->height - 1, (item)->background, 0, 0, gxSET)
+#define RESTORE_BACKGROUND(item, image) gxVirtualVirtual((item)->background, 0, 0, (item)->width - 1, (item)->height - 1, image, (item)->oldX, (item)->oldY, gxSET)
 
 /* Rotate the water colors in 256-color mode, including during pauses. */
-#define CYCLE_WATER(timer) do { \
-    if (screenDepth == 8) \
-        CyclePalette(&(timer), 120, 113, 121, 0); \
-} while (0)
+#define CYCLE_WATER(timer) \
+    do { \
+        if (screenDepth == 8) \
+            CyclePalette(&(timer), 120, 113, 121, 0); \
+    } while (0)
 
 enum { SCENE_X = 116, SCENE_Y = 32 };
 enum { FAR_BANK, NEAR_BANK };
@@ -264,7 +257,7 @@ int AnimateCrossing(int method, int result)
     /* Move out from shore. The fording wagon sinks lower into the
        water as its wheels leave the bank. */
     cycle = gxGetTime();
-    start = gxGetTime();   /* Reset again before the midstream pause. */
+    start = gxGetTime(); /* Reset again before the midstream pause. */
     done = 0;
     do {
         CYCLE_WATER(cycle);
@@ -468,17 +461,14 @@ int DrawCrossing(struct Sprite **items, int number, int count, struct GXImage *i
         items[number]->frame = 0;
 
     for (i = 0; i < count; i++) {
-        if (items[i]->active == 1 &&
-            items[i]->x + items[i]->width - 1 >= left && items[i]->x <= right &&
-            items[i]->y + items[i]->height - 1 >= top && items[i]->y <= bottom)
+        if (items[i]->active == 1 && items[i]->x + items[i]->width - 1 >= left && items[i]->x <= right && items[i]->y + items[i]->height - 1 >= top && items[i]->y <= bottom)
             order[i] = items[i]->number;
     }
     for (i = 0; i < count; i++) {
         if (order[i] > -1)
             RESTORE_BACKGROUND(items[i], image);
     }
-    gxVirtualVirtual(image, left, top, right, bottom, items[number]->background,
-                0, 0, gxSET);
+    gxVirtualVirtual(image, left, top, right, bottom, items[number]->background, 0, 0, gxSET);
 
     /* As in DrawSprites, saved retains its value for the entire pass. */
     for (i = 0; i < count - 1; i++) {
@@ -487,8 +477,7 @@ int DrawCrossing(struct Sprite **items, int number, int count, struct GXImage *i
             if (order[i] == -1) {
                 order[i] = order[i + j];
                 order[i + j] = saved;
-            } else if (order[i + j] > -1 &&
-                       items[order[i]]->layer > items[order[i + j]]->layer) {
+            } else if (order[i + j] > -1 && items[order[i]]->layer > items[order[i + j]]->layer) {
                 order[i] = order[i + j];
                 order[i + j] = saved;
             }
@@ -496,8 +485,7 @@ int DrawCrossing(struct Sprite **items, int number, int count, struct GXImage *i
     }
     for (i = 0; i < count; i++) {
         if (order[i] > -1)
-            fxImageVirtual(items[order[i]]->sprites[items[order[i]]->frame],
-                            image, items[order[i]]->x, items[order[i]]->y);
+            fxImageVirtual(items[order[i]]->sprites[items[order[i]]->frame], image, items[order[i]]->x, items[order[i]]->y);
     }
     items[number]->oldX = left;
     items[number]->oldY = top;

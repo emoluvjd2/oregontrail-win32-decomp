@@ -47,13 +47,10 @@ typedef struct {
     void (*signalProc)(short);
 } Animator;
 
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode);
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode);
 void CloseAnimator(Animator *animator);
 void DisposeImages(ImageListHandle list);
-void SetFrameRange(SpriteState *sprite, short first, short current, short last,
-                   void (*frameProc)(SpriteState *));
+void SetFrameRange(SpriteState *sprite, short first, short current, short last, void (*frameProc)(SpriteState *));
 void ShiftSprite(SpriteState *sprite, short ticks, short dx, short dy);
 void ShowSprite(SpriteState *sprite);
 void HideSprite(SpriteState *sprite);
@@ -61,8 +58,7 @@ void UnlinkSprite(Animator *animator, SpriteState *sprite);
 SpriteState *InsertSprite(Animator *animator, SpriteState *sprite, short index);
 SpriteState *AppendSprite(Animator *animator, SpriteState *sprite);
 short GameRandom(short limit);
-long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
-                 short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 void QueueAction(ItemAction action);
 void SetDPItem(ItemHandle item, short index, ItemAction handler, unsigned long message);
 void StartTimer(ItemHandle item, unsigned long interval);
@@ -323,8 +319,7 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
                     raftNextTick = TickCount() + 3;
                     /* One chance in forty, or always if the water is empty.
                        Leave the last stretch clear for the landing. */
-                    if ((GameRandom(40) == 7 || !rockCount) && !rockCooldown &&
-                        raftTicks > clearRun && rockCount < rockLimit) {
+                    if ((GameRandom(40) == 7 || !rockCount) && !rockCooldown && raftTicks > clearRun && rockCount < rockLimit) {
                         rockCooldown = rockInterval;
                         CreateRock();
                     }
@@ -600,8 +595,8 @@ Boolean RockHitsRaft(SpriteState *sprite)
         return false;
     TEST_RAFT_BAND(210, 217, 21, 41, 16, 36, 26, 46)
     TEST_RAFT_BAND(218, 222, 12, 40, 17, 45, 23, 49)
-    TEST_RAFT_BAND(222, 240,  8, 48, 11, 50, 13, 53)
-    TEST_RAFT_BAND(240, 253,  6, 58,  5, 57,  5, 57)
+    TEST_RAFT_BAND(222, 240, 8, 48, 11, 50, 13, 53)
+    TEST_RAFT_BAND(240, 253, 6, 58, 5, 57, 5, 57)
     return false;
 }
 
@@ -772,8 +767,7 @@ void LoseRaftMembers(short chance)
             --raftParty.living;
         }
     }
-    if (raftParty.living == 1 && raftParty.healthCondition[0] != dead &&
-        GameRandom(100) < chance) {
+    if (raftParty.living == 1 && raftParty.healthCondition[0] != dead && GameRandom(100) < chance) {
         raftDamage.drowned[0] = true;
         raftParty.healthCondition[0] = dead;
         raftDrowned[0] = true;

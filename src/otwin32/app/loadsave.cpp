@@ -33,13 +33,7 @@ int LoadGame(HWND hwnd)
 
     // Start in the directory of the last game. The file dialog should
     // leave the application's working directory alone.
-    GetPrivateProfileStringA(
-        "Game Configuration",
-        "Game Dir",
-        "",
-        szDirName,
-        256,
-        Main::iniFileName);
+    GetPrivateProfileStringA("Game Configuration", "Game Dir", "", szDirName, 256, Main::iniFileName);
 
     szFile[0] = 0;
     ofn.lStructSize = sizeof(ofn);
@@ -55,9 +49,7 @@ int LoadGame(HWND hwnd)
     ofn.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR | OFN_HIDEREADONLY;
 
     if (GetOpenFileNameA(&ofn)) {
-        hf = CreateFileA(
-            ofn.lpstrFile,
-            GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_READONLY, 0);
+        hf = CreateFileA(ofn.lpstrFile, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_READONLY, 0);
         LPCSTR openError = OT_TEXT_UNREADABLE_SAVE;
         if (hf != INVALID_HANDLE_VALUE) {
             // Start with a fresh game, then read the saved record directly
@@ -82,41 +74,25 @@ int LoadGame(HWND hwnd)
 
             // Rebuild the landmark data from the saved route before GameOK
             // checks the record. A rejected file leaves a new game in memory.
-            CLandmark::landmark->InitData(
-                CUserGame::usergame->GetNextLandmark());
+            CLandmark::landmark->InitData(CUserGame::usergame->GetNextLandmark());
 
             retval = 1;
             if (CUserGame::usergame->GameOK() == 0) {
-                MessageBoxA(
-                    0,
-                    OT_TEXT_INVALID_SAVE,
-                    "The Oregon Trail",
-                    0);
+                MessageBoxA(0, OT_TEXT_INVALID_SAVE, "The Oregon Trail", 0);
                 delete CUserGame::usergame;
                 CUserGame::usergame = new CUserGame;
                 return 0;
             } else {
-                strncpy(
-                    currentgamename,
-                    ofn.lpstrFileTitle,
-                    MAX_PATH);
+                strncpy(currentgamename, ofn.lpstrFileTitle, MAX_PATH);
                 // nFileOffset points to the file name. Cut off the preceding
                 // separator to remember only the directory for the next load.
                 szFile[ofn.nFileOffset - 1] = 0;
                 if (strcmp(szFile, szDirName) != 0) {
-                    WritePrivateProfileStringA(
-                        "Game Configuration",
-                        "Game Dir",
-                        szFile,
-                        Main::iniFileName);
+                    WritePrivateProfileStringA("Game Configuration", "Game Dir", szFile, Main::iniFileName);
                 }
             }
         } else {
-            MessageBoxA(
-                0,
-                openError,
-                "The Oregon Trail",
-                0);
+            MessageBoxA(0, openError, "The Oregon Trail", 0);
             return 0;
         }
     }
@@ -154,24 +130,14 @@ int checkdiskspace(char drive, long need)
     root[2] = '\\';
     root[3] = '\0';
 
-    if (!GetDiskFreeSpaceA(
-            root,
-            &sectorsPerCluster,
-            &bytesPerSector,
-            &freeClusters,
-            &totalClusters)) {
+    if (!GetDiskFreeSpaceA(root, &sectorsPerCluster, &bytesPerSector, &freeClusters, &totalClusters)) {
         printf(OT_TEXT_SPACE_ERROR);
         exit(1);
     }
 
-    if (static_cast<long>(freeClusters * bytesPerSector *
-         sectorsPerCluster) < need) {
+    if (static_cast<long>(freeClusters * bytesPerSector * sectorsPerCluster) < need) {
         MessageBeep(MB_ICONEXCLAMATION);
-        MessageBoxA(
-            0,
-            OT_TEXT_DISK_FULL,
-            "Disk Full",
-            MB_ICONEXCLAMATION);
+        MessageBoxA(0, OT_TEXT_DISK_FULL, "Disk Full", MB_ICONEXCLAMATION);
         return 0;
     }
 
@@ -192,13 +158,7 @@ int SaveGame(HWND hwnd)
     retval = 0;
     memset(&ofn, 0, sizeof(ofn));
 
-    GetPrivateProfileStringA(
-        "Game Configuration",
-        "Game Dir",
-        "",
-        szDirName,
-        256,
-        Main::iniFileName);
+    GetPrivateProfileStringA("Game Configuration", "Game Dir", "", szDirName, 256, Main::iniFileName);
 
     szFile[0] = 0;
     ofn.hwndOwner = hwnd;
@@ -212,8 +172,7 @@ int SaveGame(HWND hwnd)
     ofn.lpstrDefExt = "GAM";
     ofn.lpstrTitle = OT_TEXT_SAVE_TITLE;
     strcpy(szFile, currentgamename);
-    ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR |
-        OFN_HIDEREADONLY | OFN_NOREADONLYRETURN;
+    ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR | OFN_HIDEREADONLY | OFN_NOREADONLYRETURN;
 
     if (GetSaveFileNameA(&ofn) != 0) {
         HANDLE hf;
@@ -237,14 +196,7 @@ int SaveGame(HWND hwnd)
             ext = ofn.lpstrFile + ofn.nFileExtension;
         }
 
-        hf = CreateFileA(
-            ofn.lpstrFile,
-            GENERIC_WRITE,
-            0,
-            0,
-            CREATE_ALWAYS,
-            FILE_ATTRIBUTE_NORMAL,
-            0);
+        hf = CreateFileA(ofn.lpstrFile, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
 
         if (hf != INVALID_HANDLE_VALUE) {
             WriteFile(hf, CUserGame::usergame, sizeof(*CUserGame::usergame), &bytesWritten, 0);
@@ -266,11 +218,7 @@ int SaveGame(HWND hwnd)
 
         szFile[ofn.nFileOffset - 1] = 0;
         if (strcmp(szFile, szDirName) != 0) {
-            WritePrivateProfileStringA(
-                "Game Configuration",
-                "Game Dir",
-                szFile,
-                Main::iniFileName);
+            WritePrivateProfileStringA("Game Configuration", "Game Dir", szFile, Main::iniFileName);
         }
     }
 
@@ -295,13 +243,7 @@ int ExportLog(HWND hwnd)
     retval = 0;
     memset(&ofn, 0, sizeof(ofn));
 
-    GetPrivateProfileStringA(
-        "Game Configuration",
-        "Game Dir",
-        "",
-        szDirName,
-        256,
-        Main::iniFileName);
+    GetPrivateProfileStringA("Game Configuration", "Game Dir", "", szDirName, 256, Main::iniFileName);
 
     szFile[0] = 0;
     ofn.hwndOwner = hwnd;
@@ -314,8 +256,7 @@ int ExportLog(HWND hwnd)
     ofn.lpstrInitialDir = szDirName;
     ofn.lpstrDefExt = "TXT";
     ofn.lpstrTitle = OT_TEXT_EXPORT_TITLE;
-    ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR |
-        OFN_HIDEREADONLY | OFN_NOREADONLYRETURN;
+    ofn.Flags = OFN_PATHMUSTEXIST | OFN_OVERWRITEPROMPT | OFN_NOCHANGEDIR | OFN_HIDEREADONLY | OFN_NOREADONLYRETURN;
 
     if (GetSaveFileNameA(&ofn) != 0) {
         textlen = GetLogSize();
@@ -333,14 +274,7 @@ int ExportLog(HWND hwnd)
             ext = ofn.lpstrFile + ofn.nFileExtension;
         }
 
-        hf = CreateFileA(
-            ofn.lpstrFile,
-            GENERIC_WRITE,
-            0,
-            0,
-            CREATE_ALWAYS,
-            FILE_ATTRIBUTE_NORMAL,
-            0);
+        hf = CreateFileA(ofn.lpstrFile, GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);
 
         if (hf != INVALID_HANDLE_VALUE) {
             if (LogClass::hLogBuf != 0) {

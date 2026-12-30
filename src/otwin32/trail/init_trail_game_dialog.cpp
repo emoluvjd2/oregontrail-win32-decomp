@@ -20,9 +20,7 @@ int TravelClass::atLandmark;
 // TRAVEL.CPP clears shutDown on entry to TravelClass::Init (Win16 26:1f26).
 static int shutDown;
 
-void TravelClass::Init(
-        HMODULE module,
-        HWND dialog)
+void TravelClass::Init(HMODULE module, HWND dialog)
 {
     HMODULE resource_module = module;
     HWND owner_dialog = dialog;
@@ -33,25 +31,10 @@ void TravelClass::Init(
     tics = 1;
     SoundState::midi_playing = 0;
 
-    trailLog =
-        new LogClass(
-            resource_module,
-            owner_dialog,
-            (const char*)0x0fa1);
-    landmarkDisplay =
-        new LandmarkDisplay(
-            resource_module,
-            owner_dialog,
-            (const char*)0x0fa0);
-    map =
-        new MapClass(
-            resource_module,
-            (const char*)0x0fa2);
-    trottyOx =
-        new TrottyOxClass(
-            resource_module,
-            owner_dialog,
-            (const char*)0x0fa7);
+    trailLog = new LogClass(resource_module, owner_dialog, (const char*)0x0fa1);
+    landmarkDisplay = new LandmarkDisplay(resource_module, owner_dialog, (const char*)0x0fa0);
+    map = new MapClass(resource_module, (const char*)0x0fa2);
+    trottyOx = new TrottyOxClass(resource_module, owner_dialog, (const char*)0x0fa7);
     riverCrossing = 0;
 
     background.LoadRes(Main::hInstance, 0x2714);
@@ -133,50 +116,35 @@ void TravelClass::Init(
     SetDlgControl(owner_dialog, ID_GUIDE, 5, 0x060);
     SetDlgControl(owner_dialog, ID_STATUS, 5, 0x0b4);
     if (CUserGame::usergame->Rations == 0) {
-        SetDlgControl(
-            owner_dialog, ID_FILLING, 5, 0x108);
+        SetDlgControl(owner_dialog, ID_FILLING, 5, 0x108);
     } else if (CUserGame::usergame->Rations == 1) {
-        SetDlgControl(
-            owner_dialog, ID_MEAGER, 5, 0x108);
+        SetDlgControl(owner_dialog, ID_MEAGER, 5, 0x108);
     } else {
-        SetDlgControl(
-            owner_dialog, ID_BARE_BONES, 5, 0x108);
+        SetDlgControl(owner_dialog, ID_BARE_BONES, 5, 0x108);
     }
     SetDlgControl(owner_dialog, ID_STORE, 5, 0x15c);
     SetDlgControl(owner_dialog, ID_TRADE, 0x23e, 0x00c);
     SetDlgControl(owner_dialog, ID_TALK, 0x23e, 0x060);
     SetDlgControl(owner_dialog, ID_REST, 0x23e, 0x0b4);
     if (CUserGame::usergame->Pace == 0) {
-        SetDlgControl(
-            owner_dialog, ID_STEADY, 0x23e, 0x108);
+        SetDlgControl(owner_dialog, ID_STEADY, 0x23e, 0x108);
     } else if (CUserGame::usergame->Pace == 1) {
-        SetDlgControl(
-            owner_dialog, ID_STRENUOUS, 0x23e, 0x108);
+        SetDlgControl(owner_dialog, ID_STRENUOUS, 0x23e, 0x108);
     } else {
-        SetDlgControl(
-            owner_dialog, ID_GRUELING, 0x23e, 0x108);
+        SetDlgControl(owner_dialog, ID_GRUELING, 0x23e, 0x108);
     }
     SetDlgControl(owner_dialog, ID_HUNT, 0x23e, 0x15c);
     SetDlgControl(owner_dialog, ID_CONTINUE, 0x043, 0x0d2);
     SetDlgControl(owner_dialog, ID_TIMEOUT, 0x0d8, 0x0d2);
 
-    conditionsPanel.LoadRes(
-        resource_module,
-        MAKEINTRESOURCE(0x0faa));
+    conditionsPanel.LoadRes(resource_module, MAKEINTRESOURCE(0x0faa));
 
     // The twelve weather pictures use the same panel coordinates.
     int frame_index = 0;
-    DIBObj* frame =
-        &weatherDIBs[0];
+    DIBObj* frame = &weatherDIBs[0];
     do {
         frame->LoadRes(resource_module, 0x109a);
-        frame->LoadDIB(
-            resource_module,
-            static_cast<unsigned short>(frame_index + 0x3cf1),
-            0,
-            0,
-            0,
-            0);
+        frame->LoadDIB(resource_module, static_cast<unsigned short>(frame_index + 0x3cf1), 0, 0, 0, 0);
         ++frame;
         ++frame_index;
     } while (frame_index < 12);
@@ -196,8 +164,7 @@ void TravelClass::Init(
     if (CUserGame::usergame->MilesToNext == 0) {
         atLandmark = 1;
         if (Main::musicOn != 0 && simState != simmoving) {
-            landmarkDisplay->
-                PlayTune(owner_dialog);
+            landmarkDisplay->PlayTune(owner_dialog);
         }
     } else {
         atLandmark = 0;
@@ -206,18 +173,13 @@ void TravelClass::Init(
     timeOfDay = 0;
     UpdateTicCounts();
 
-    landmarkDisplay->
-        Set(
-            CLandmark::landmark->GetSceneID(),
-            (CLandmark::landmark->landmarkID + 0x0d) * 0x10,
-            0);
+    landmarkDisplay->Set(CLandmark::landmark->GetSceneID(), (CLandmark::landmark->landmarkID + 0x0d) * 0x10, 0);
 
     trottyOx->SetLandmark(Main::hSuppInst, CLandmark::landmark->littlebmp);
 
     UpdateConditions(owner_dialog);
 
-    trailLog->AddEntry(
-            CUserMessage::usermessage.message1stPerson);
+    trailLog->AddEntry(CUserMessage::usermessage.message1stPerson);
 
     // The guide book and status dialogs have no callbacks yet.
     // Start the 50 ms timer with no callback so Windows posts WM_TIMER.
@@ -231,22 +193,10 @@ void TravelClass::Init(
     // have their own dimensions and are resized again below.
     int control_id = ID_CONTINUE;
     do {
-        ResizeControl(
-            owner_dialog,
-            control_id,
-            traveling->dropBtnUp.width,
-            traveling->dropBtnUp.height);
+        ResizeControl(owner_dialog, control_id, traveling->dropBtnUp.width, traveling->dropBtnUp.height);
         ++control_id;
     } while (control_id <= ID_HUNT);
 
-    ResizeControl(
-        owner_dialog,
-        ID_CONTINUE,
-        traveling->continueBtnUp.width,
-        traveling->continueBtnUp.height);
-    ResizeControl(
-        owner_dialog,
-        ID_TIMEOUT,
-        traveling->timeoutBtnUp.width,
-        traveling->timeoutBtnUp.height);
+    ResizeControl(owner_dialog, ID_CONTINUE, traveling->continueBtnUp.width, traveling->continueBtnUp.height);
+    ResizeControl(owner_dialog, ID_TIMEOUT, traveling->timeoutBtnUp.width, traveling->timeoutBtnUp.height);
 }

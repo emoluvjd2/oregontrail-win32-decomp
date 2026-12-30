@@ -33,15 +33,13 @@ Model *game;
 Model *displayGame;
 enum { maxPlayers = maxRecords, broadcast = 255 };
 unsigned char sender;
-long SendMessage(unsigned char kind, unsigned char recipient,
-                 void *data, short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, void *data, short length, Boolean flag);
 
 typedef struct {
     unsigned short year;
     unsigned char month, day, event, detail;
 } DatedEvent;
-void SendPartyEvent(unsigned char recipient, unsigned char kind,
-                    unsigned char detail, unsigned char first);
+void SendPartyEvent(unsigned char recipient, unsigned char kind, unsigned char detail, unsigned char first);
 
 enum { safe, swamped, tipped, stuckInMud, wetSupplies };
 
@@ -120,8 +118,7 @@ void DrawStatus(ItemHandle item, Boolean full);
 unsigned long MonitorStatus(ItemHandle item, ItemEvent *event);
 short deathDelay;
 unsigned long DeathAction(ItemHandle item, ItemEvent *event);
-void SetItemPicture(ItemHandle item, short index, short monoID, short colorID,
-                    short frame, short depth, Boolean now);
+void SetItemPicture(ItemHandle item, short index, short monoID, short colorID, short frame, short depth, Boolean now);
 unsigned long DisplayPicture(ItemHandle item, ItemEvent *event);
 void BroadcastTrailAction(unsigned char action, unsigned char detail);
 unsigned long ShowTrail(ItemHandle item, ItemEvent *event);
@@ -177,8 +174,7 @@ typedef struct {
 } TradeNotice;
 short resumedJournal;
 void RestoreDialogKeys(void);
-void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem,
-                   short restrictEntry, short digits, short fields, short mode);
+void SetDialogKeys(ItemHandle item, short button, short accept, short cancelItem, short restrictEntry, short digits, short fields, short mode);
 unsigned long StoreHelp(ItemHandle item, ItemEvent *event);
 unsigned short basePrices[supplyCount];
 pascal void StringToNum(const unsigned char *text, long *number);
@@ -311,10 +307,7 @@ typedef struct {
 } MapStep;
 typedef MapStep **MapPath;
 
-enum {
-    firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch,
-    dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal
-};
+enum { firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch, dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal };
 
 MapPath mapPaths[8];
 
@@ -348,7 +341,7 @@ void CyclePictureColors(void)
         if (now >= slowColorTick) {
             first = pictureColors[0].rgb;
             for (i = 1; i < 9; ++i)
-                pictureColors[i-1].rgb = pictureColors[i].rgb;
+                pictureColors[i - 1].rgb = pictureColors[i].rgb;
             pictureColors[8].rgb = first;
             SetEntries(-1, 8, pictureColors);
             slowColorTick = TickCount() + 6;
@@ -357,7 +350,7 @@ void CyclePictureColors(void)
         if (now >= fastColorTick) {
             first = pictureColors[9].rgb;
             for (i = 10; i < 18; ++i)
-                pictureColors[i-1].rgb = pictureColors[i].rgb;
+                pictureColors[i - 1].rgb = pictureColors[i].rgb;
             pictureColors[17].rgb = first;
             SetEntries(-1, 17, pictureColors);
             fastColorTick = TickCount() + 2;
@@ -685,69 +678,135 @@ void ChoosePage(void)
     secondFork = displayGame->routeChoice & 2;
     if (displayGame->legLength - displayGame->milesLeft != displayGame->legLength) {
         switch (landmark) {
-        case -1: pageNumber = 33; break;
-        case 0: pageNumber = 33; break;
-        case 1: pageNumber = 37; break;
-        case 2: pageNumber = 7; break;
-        case 3: pageNumber = 26; break;
-        case 4: pageNumber = 13; break;
-        case 5: pageNumber = 27; break;
-        case 6: pageNumber = 34; break;
-        case 7: pageNumber = 54; break;
+        case -1:
+            pageNumber = 33;
+            break;
+        case 0:
+            pageNumber = 33;
+            break;
+        case 1:
+            pageNumber = 37;
+            break;
+        case 2:
+            pageNumber = 7;
+            break;
+        case 3:
+            pageNumber = 26;
+            break;
+        case 4:
+            pageNumber = 13;
+            break;
+        case 5:
+            pageNumber = 27;
+            break;
+        case 6:
+            pageNumber = 34;
+            break;
+        case 7:
+            pageNumber = 54;
+            break;
         case 8:
             if (firstFork)
                 pageNumber = 54;
             else
                 pageNumber = 24;
             break;
-        case 9: pageNumber = 32; break;
-        case 10: pageNumber = 53; break;
-        case 11: pageNumber = 25; break;
-        case 12: pageNumber = 52; break;
-        case 13: pageNumber = 23; break;
-        case 14: pageNumber = 30; break;
+        case 9:
+            pageNumber = 32;
+            break;
+        case 10:
+            pageNumber = 53;
+            break;
+        case 11:
+            pageNumber = 25;
+            break;
+        case 12:
+            pageNumber = 52;
+            break;
+        case 13:
+            pageNumber = 23;
+            break;
+        case 14:
+            pageNumber = 30;
+            break;
         case 15:
             if (secondFork)
                 pageNumber = 30;
             else
                 pageNumber = 28;
             break;
-        case 16: pageNumber = 17; break;
-        default: pageNumber = 1;
+        case 16:
+            pageNumber = 17;
+            break;
+        default:
+            pageNumber = 1;
         }
     } else {
         /* On arrival use the destination page. The next leg starts at
            this same page, so each fork appears one case earlier here. */
         switch (landmark) {
-        case -1: pageNumber = 33; break;
-        case 0: pageNumber = 37; break;
-        case 1: pageNumber = 7; break;
-        case 2: pageNumber = 26; break;
-        case 3: pageNumber = 13; break;
-        case 4: pageNumber = 27; break;
-        case 5: pageNumber = 34; break;
-        case 6: pageNumber = 54; break;
+        case -1:
+            pageNumber = 33;
+            break;
+        case 0:
+            pageNumber = 37;
+            break;
+        case 1:
+            pageNumber = 7;
+            break;
+        case 2:
+            pageNumber = 26;
+            break;
+        case 3:
+            pageNumber = 13;
+            break;
+        case 4:
+            pageNumber = 27;
+            break;
+        case 5:
+            pageNumber = 34;
+            break;
+        case 6:
+            pageNumber = 54;
+            break;
         case 7:
             if (firstFork)
                 pageNumber = 54;
             else
                 pageNumber = 24;
             break;
-        case 8: pageNumber = 32; break;
-        case 9: pageNumber = 53; break;
-        case 10: pageNumber = 25; break;
-        case 11: pageNumber = 52; break;
-        case 12: pageNumber = 23; break;
-        case 13: pageNumber = 30; break;
+        case 8:
+            pageNumber = 32;
+            break;
+        case 9:
+            pageNumber = 53;
+            break;
+        case 10:
+            pageNumber = 25;
+            break;
+        case 11:
+            pageNumber = 52;
+            break;
+        case 12:
+            pageNumber = 23;
+            break;
+        case 13:
+            pageNumber = 30;
+            break;
         case 14:
             if (secondFork)
                 pageNumber = 30;
             else
                 pageNumber = 28;
             break;
-        case 15: pageNumber = 17; break;
-        case 16: pageNumber = 61; break;
-        default: pageNumber = 1;
+        case 15:
+            pageNumber = 17;
+            break;
+        case 16:
+            pageNumber = 61;
+            break;
+        default:
+            pageNumber = 1;
         }
     }
 }
@@ -1269,7 +1328,7 @@ unsigned long ChooseRestoredWagon(ItemHandle item, ItemEvent *event)
                 game->flags = trainActive;
                 CopyModel(game, displayGame);
                 CopyModel(game, savedGame);
-            lastModelTime = 0;
+                lastModelTime = 0;
                 ResumeJourney();
             }
             break;
@@ -1420,19 +1479,31 @@ short CompletedMapSteps(short leg, short path)
     steps = 0;
     first = -1;
     switch (leg) {
-    case 0: case 1: case 2: case 3: case 4: case 5: case 6:
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
         if (path == firstStretch)
             first = 0;
         break;
-    case 7: case 8: case 9:
+    case 7:
+    case 8:
+    case 9:
         if (path == greenRiverCutoff || path == fortBridgerRoute)
             first = 7;
         break;
-    case 10: case 11: case 12: case 13:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
         if (path == middleStretch)
             first = 10;
         break;
-    case 14: case 15:
+    case 14:
+    case 15:
         if (path == dallesCutoff || path == fortWallaWallaRoute)
             first = 14;
         break;
@@ -1759,8 +1830,7 @@ void FinishRafting(void)
     if (raftParty.living)
         QueueAction(RaftLanding);
     else {
-        SendMessage(2, displayGame->host,
-                    &raftDamage, sizeof(raftDamage), true);
+        SendMessage(2, displayGame->host, &raftDamage, sizeof(raftDamage), true);
         CloseAction(RaftDialog);
         effect = GetResource('snd ', 9006);
         if (effect)
@@ -1781,8 +1851,7 @@ unsigned long ChooseRations(ItemHandle item, ItemEvent *event)
     case clickItem:
         if (event->detail.where.h == 4)
             QueueAction(RationsHelp);
-        else if (event->detail.where.h + rationButtonOffset
-                 == displayGame->records[displayGame->slots[localSlot]].rations)
+        else if (event->detail.where.h + rationButtonOffset == displayGame->records[displayGame->slots[localSlot]].rations)
             QueueAction(SameRations);
         else {
             ChangeRations(event->detail.where.h + rationButtonOffset);
@@ -2128,16 +2197,14 @@ unsigned long MonitorStatus(ItemHandle item, ItemEvent *event)
             StartTimer(item, 15);
             if (displayGame->slots[localSlot] != 255)
                 CopyModel(displayGame, savedGame);
-            SetItemPicture((**item).parent, 2, 5600, 15600,
-                           savedGame->weather, displayDepth, true);
+            SetItemPicture((**item).parent, 2, 5600, 15600, savedGame->weather, displayDepth, true);
         }
         break;
     case tickItem:
         if (statusSerial != modelUpdates) {
             statusSerial = modelUpdates;
             if (displayGame->weather != savedGame->weather) {
-                SetItemPicture((**item).parent, 2, 5600, 15600,
-                               displayGame->weather, displayDepth, true);
+                SetItemPicture((**item).parent, 2, 5600, 15600, displayGame->weather, displayDepth, true);
             }
             if (displayGame->slots[localSlot] != 255 && displayGame->flags != 0)
                 CopyModel(displayGame, savedGame);
@@ -2802,19 +2869,28 @@ void SetupTrade(void)
             if (!quantity) {
                 done = 1;
                 switch (wantedItem) {
-                case oxen: maximum = 2; break;
-                case clothes: maximum = 3; break;
-                case ammunition: maximum = 20; break;
+                case oxen:
+                    maximum = 2;
+                    break;
+                case clothes:
+                    maximum = 3;
+                    break;
+                case ammunition:
+                    maximum = 20;
+                    break;
                 case wheels:
                 case axles:
-                case tongues: maximum = 1; break;
-                case food: maximum = 100; break;
-                case cash: maximum = 5;
+                case tongues:
+                    maximum = 1;
+                    break;
+                case food:
+                    maximum = 100;
+                    break;
+                case cash:
+                    maximum = 5;
                 }
-                if (held[oxen] <= 5 && held[clothes] <= 5 && held[ammunition] <= 20 &&
-                    held[wheels] <= 1 && held[axles] <= 1 && held[tongues] <= 1 &&
-                    held[food] <= 100 && held[cash] <= 1000 &&
-                    wantedQuantity <= maximum) {
+                if (held[oxen] <= 5 && held[clothes] <= 5 && held[ammunition] <= 20 && held[wheels] <= 1 && held[axles] <= 1 && held[tongues] <= 1 && held[food] <= 100
+                    && held[cash] <= 1000 && wantedQuantity <= maximum) {
                     payment = noItem;
                 } else
                     payment = noItem;
@@ -2954,16 +3030,14 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
             result = dealReady;
             switch (wantedItem) {
             case oxen:
-                if (displayGame->records[displayGame->slots[localSlot]].supplies[oxen] +
-                    wantedQuantity * 2 > supplyLimits[oxen])
+                if (displayGame->records[displayGame->slots[localSlot]].supplies[oxen] + wantedQuantity * 2 > supplyLimits[oxen])
                     result = noRoomForOffer;
                 break;
             case cash:
             case noItem:
                 break;
             default:
-                if (displayGame->records[displayGame->slots[localSlot]].supplies[wantedItem] +
-                    wantedQuantity > supplyLimits[wantedItem])
+                if (displayGame->records[displayGame->slots[localSlot]].supplies[wantedItem] + wantedQuantity > supplyLimits[wantedItem])
                     result = noRoomForOffer;
             }
             if (result == dealReady) {

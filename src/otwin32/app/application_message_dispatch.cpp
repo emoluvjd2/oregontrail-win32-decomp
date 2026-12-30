@@ -31,10 +31,7 @@ GameDialog ScoreDlgProc;
 
 enum { kHuntLimit = 200, kSoloHuntLimit = 100 };
 
-long MainWindow::LocalWndProc(
-        unsigned int iMessage,
-        unsigned int wParam,
-        long lParam)
+long MainWindow::LocalWndProc(unsigned int iMessage, unsigned int wParam, long lParam)
 {
     switch (iMessage) {
     default:
@@ -54,9 +51,7 @@ long MainWindow::LocalWndProc(
             RECT rect;
             GetWindowRect(hWnd, &rect);
             if (IsIconic(hWnd) == 0) {
-                SaveLastDlgLoc(
-                    "Oregon Trail Window",
-                    &rect);
+                SaveLastDlgLoc("Oregon Trail Window", &rect);
             }
         }
         WinHelpA(hWnd, 0, 2, 0);
@@ -79,13 +74,8 @@ long MainWindow::LocalWndProc(
                 } else {
                     CloseMidi();
                 }
-            } else if (IsWindow(Main::hNonModalDlg) != 0 &&
-                IsIconic(hWnd) == 0) {
-                PostMessageA(
-                    Main::hNonModalDlg,
-                    OTM_RESTART_TIMER,
-                    0,
-                    0);
+            } else if (IsWindow(Main::hNonModalDlg) != 0 && IsIconic(hWnd) == 0) {
+                PostMessageA(Main::hNonModalDlg, OTM_RESTART_TIMER, 0, 0);
             }
         }
         return 0;
@@ -103,30 +93,17 @@ long MainWindow::LocalWndProc(
     case WM_ACTIVATEAPP:
         if (IsWindow(Main::hNonModalDlg) != 0) {
             if (wParam == 0) {
-                PostMessageA(
-                    Main::hNonModalDlg,
-                    OTM_PAUSE_AUDIO,
-                    0,
-                    0);
+                PostMessageA(Main::hNonModalDlg, OTM_PAUSE_AUDIO, 0, 0);
             } else if (IsIconic(hWnd) == 0) {
                 UnrealizeObject(Main::hPal);
-                InvalidateRect(
-                    Main::hNonModalDlg,
-                    0,
-                    1);
-                PostMessageA(
-                    Main::hNonModalDlg,
-                    OTM_RESTART_TIMER,
-                    0,
-                    0);
+                InvalidateRect(Main::hNonModalDlg, 0, 1);
+                PostMessageA(Main::hNonModalDlg, OTM_RESTART_TIMER, 0, 0);
             }
         }
         return 0;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working,
-            (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_SYSCOMMAND:
         if (wParam == SC_CLOSE) {
@@ -142,20 +119,19 @@ long MainWindow::LocalWndProc(
         }
         // A handled system close falls through to the ordinary command route.
 
-    case WM_COMMAND:
-        {
-            unsigned short command = static_cast<unsigned short>(wParam);
-            if (command >= IDM_NEWGAME && command <= IDM_EXIT) {
-                ProcessFileMenu(wParam, lParam);
-            } else if (command >= IDM_UNDO && command <= IDM_DELETE) {
-                ProcessEditMenu(wParam, static_cast<unsigned int>(lParam));
-            } else if (command >= IDM_INTRODUCTION && command <= IDM_HUNT) {
-                ProcessGameMenu(wParam, lParam);
-            } else if (command >= IDM_HLPCONTENTS && command <= IDM_ABOUT) {
-                ProcessHelpMenu(wParam, lParam);
-            }
-            return 0;
+    case WM_COMMAND: {
+        unsigned short command = static_cast<unsigned short>(wParam);
+        if (command >= IDM_NEWGAME && command <= IDM_EXIT) {
+            ProcessFileMenu(wParam, lParam);
+        } else if (command >= IDM_UNDO && command <= IDM_DELETE) {
+            ProcessEditMenu(wParam, static_cast<unsigned int>(lParam));
+        } else if (command >= IDM_INTRODUCTION && command <= IDM_HUNT) {
+            ProcessGameMenu(wParam, lParam);
+        } else if (command >= IDM_HLPCONTENTS && command <= IDM_ABOUT) {
+            ProcessHelpMenu(wParam, lParam);
         }
+        return 0;
+    }
 
     case WM_TIMER:
         if (wParam == kSplashTimer) {
@@ -180,46 +156,34 @@ long MainWindow::LocalWndProc(
         // Win32 zero-extends the high word before comparing against -1.
         // This leaves the original menu dismissal branch unreachable.
         if (lParam == 0 && static_cast<unsigned short>(wParam >> 16) == -1) {
-            if (IsWindow(Main::hNonModalDlg) != 0 &&
-                IsIconic(Main::hNonModalDlg) == 0) {
-                PostMessageA(
-                    Main::hNonModalDlg,
-                    OTM_MENU_CLOSE,
-                    0,
-                    0);
+            if (IsWindow(Main::hNonModalDlg) != 0 && IsIconic(Main::hNonModalDlg) == 0) {
+                PostMessageA(Main::hNonModalDlg, OTM_MENU_CLOSE, 0, 0);
             }
             return 1;
         }
 
         if (Main::hNonModalDlg != 0) {
-            PostMessageA(
-                Main::hNonModalDlg,
-                OTM_PAUSE,
-                0,
-                0);
+            PostMessageA(Main::hNonModalDlg, OTM_PAUSE, 0, 0);
         }
         SetMenus((HMENU)lParam);
         return 0;
 
     case WM_PALETTECHANGED:
-        if (hWnd == (HWND)wParam ||
-             Main::hNonModalDlg ==
-                (HWND)wParam) {
+        if (hWnd == (HWND)wParam || Main::hNonModalDlg == (HWND)wParam) {
             return 0;
         }
 
         // A palette change in another window also requires realization here.
-    case WM_QUERYNEWPALETTE:
-        {
-            HDC hDC = GetDC(hWnd);
-            SelectPalette(hDC, Main::hPal, 0);
-            unsigned int num_changed = RealizePalette(hDC);
-            ReleaseDC(hWnd, hDC);
-            if (num_changed != 0) {
-                InvalidateRect(hWnd, 0, 1);
-            }
-            return num_changed;
+    case WM_QUERYNEWPALETTE: {
+        HDC hDC = GetDC(hWnd);
+        SelectPalette(hDC, Main::hPal, 0);
+        unsigned int num_changed = RealizePalette(hDC);
+        ReleaseDC(hWnd, hDC);
+        if (num_changed != 0) {
+            InvalidateRect(hWnd, 0, 1);
         }
+        return num_changed;
+    }
 
     case OTM_SHOW_TITLE:
         CleanupChildren();
@@ -228,12 +192,7 @@ long MainWindow::LocalWndProc(
         Main::newGameData = 0;
         Main::newLogData = 0;
         nonModalDlgProcInst = TitleDlgProc;
-        CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(0x00d3),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            appState);
+        CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0x00d3), hWnd, (DLGPROC)nonModalDlgProcInst, appState);
         appState = kTitleState;
         return 0;
 
@@ -247,12 +206,7 @@ long MainWindow::LocalWndProc(
         CLandmark::landmark->InitData(0);
         appState = kWelcomeState;
         nonModalDlgProcInst = WelcomeDlgProc;
-        CreateDialogParamA(
-            Main::hSuppInst,
-            MAKEINTRESOURCE(0x00d4),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            (LPARAM)CUserGame::usergame);
+        CreateDialogParamA(Main::hSuppInst, MAKEINTRESOURCE(0x00d4), hWnd, (DLGPROC)nonModalDlgProcInst, (LPARAM)CUserGame::usergame);
         return 0;
 
     case OTM_CHOOSE_PARTY:
@@ -260,36 +214,21 @@ long MainWindow::LocalWndProc(
         appState = kWhoAmIState;
         CUserGame::usergame->InitNames();
         nonModalDlgProcInst = WhoAmIDlgProc;
-        CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(0x00d5),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            0);
+        CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0x00d5), hWnd, (DLGPROC)nonModalDlgProcInst, 0);
         return 0;
 
     case OTM_CHOOSE_START_DATE:
         CleanupChildren();
         appState = kStartDateState;
         nonModalDlgProcInst = StartDateDlgProc;
-        CreateDialogParamA(
-            Main::hSuppInst,
-            MAKEINTRESOURCE(0x00d6),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            0);
+        CreateDialogParamA(Main::hSuppInst, MAKEINTRESOURCE(0x00d6), hWnd, (DLGPROC)nonModalDlgProcInst, 0);
         return 0;
 
     case OTM_SHOW_STORE:
         CleanupChildren();
         appState = kStoreState;
         nonModalDlgProcInst = StoreDlgProc;
-        CreateDialogParamA(
-            Main::hSuppInst,
-            MAKEINTRESOURCE(0x00d7),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            firstShop);
+        CreateDialogParamA(Main::hSuppInst, MAKEINTRESOURCE(0x00d7), hWnd, (DLGPROC)nonModalDlgProcInst, firstShop);
         return 0;
 
     case OTM_SHOW_TRAIL:
@@ -297,24 +236,14 @@ long MainWindow::LocalWndProc(
         appState = kTravelState;
         firstShop = 0;
         nonModalDlgProcInst = TravelDlgProc;
-        CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(0x00d8),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            0);
+        CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0x00d8), hWnd, (DLGPROC)nonModalDlgProcInst, 0);
         return 0;
 
     case OTM_START_HUNT: {
         appState = kHuntState;
         CleanupChildren();
         nonModalDlgProcInst = (DialogProc)HuntDlgProc;
-        HWND hDlg = CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_HUNT),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            appState != kTravelState);
+        HWND hDlg = CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(DLG_HUNT), hWnd, (DLGPROC)nonModalDlgProcInst, appState != kTravelState);
         if (hDlg != 0) {
             PostMessageA(hDlg, OTM_START_HUNT, 0, 0);
         }
@@ -325,11 +254,9 @@ long MainWindow::LocalWndProc(
         HuntResultsInfo* hr = (HuntResultsInfo*)lParam;
         hr->poundsCarriedBack = hr->poundsShot;
 
-        if (CUserGame::usergame->PeopleCount() > 1 &&
-            hr->poundsCarriedBack > kHuntLimit) {
+        if (CUserGame::usergame->PeopleCount() > 1 && hr->poundsCarriedBack > kHuntLimit) {
             hr->poundsCarriedBack = kHuntLimit;
-        } else if (CUserGame::usergame->PeopleCount() == 1 &&
-                   hr->poundsCarriedBack > kSoloHuntLimit) {
+        } else if (CUserGame::usergame->PeopleCount() == 1 && hr->poundsCarriedBack > kSoloHuntLimit) {
             hr->poundsCarriedBack = kSoloHuntLimit;
         }
 
@@ -341,12 +268,7 @@ long MainWindow::LocalWndProc(
             hr->poundsAccumulated = foodmax - CUserGame::usergame->GetTotalFood();
         }
 
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_HUNT_RESULTS),
-            hWnd,
-            (DLGPROC)HuntResultsDlgProc,
-            lParam);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_HUNT_RESULTS), hWnd, (DLGPROC)HuntResultsDlgProc, lParam);
 
         // Read the result and current journey again after the modal dialog.
         CUserGame::usergame->SetBullets(CUserGame::usergame->GetBullets() - hr->bulletsUsed);
@@ -364,12 +286,7 @@ long MainWindow::LocalWndProc(
         CleanupChildren();
         appState = kRaftState;
         nonModalDlgProcInst = RaftDlgProc;
-        HWND hDlg = CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_RAFT),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            0);
+        HWND hDlg = CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(DLG_RAFT), hWnd, (DLGPROC)nonModalDlgProcInst, 0);
         if (hDlg != 0) {
             PostMessageA(hDlg, OTM_START_RAFTING, 0, 0);
         }
@@ -397,48 +314,27 @@ long MainWindow::LocalWndProc(
     case OTM_ARRIVE_IN_VALLEY:
         CleanupChildren();
         appState = kWillametteValleyState;
-        nonModalDlgProcInst =
-            WillVallDlgProc;
-        CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(0x00db),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            0);
+        nonModalDlgProcInst = WillVallDlgProc;
+        CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0x00db), hWnd, (DLGPROC)nonModalDlgProcInst, 0);
         return 0;
 
     case OTM_SHOW_VALLEY_SUMMARY:
         CleanupChildren();
         appState = kScoreState;
-        nonModalDlgProcInst =
-            ScoreDlgProc;
-        CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(0x00dc),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            0);
+        nonModalDlgProcInst = ScoreDlgProc;
+        CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0x00dc), hWnd, (DLGPROC)nonModalDlgProcInst, 0);
         return 0;
 
     case OTM_SHOW_DEATH:
         CleanupChildren();
         nonModalDlgProcInst = (DialogProc)DeathDlgProc;
-        CreateDialogParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(0x00dd),
-            hWnd,
-            (DLGPROC)nonModalDlgProcInst,
-            appState);
+        CreateDialogParamA(Main::hInstance, MAKEINTRESOURCE(0x00dd), hWnd, (DLGPROC)nonModalDlgProcInst, appState);
         appState = kDeathState;
         return 0;
 
     case OTM_REFRESH_LEGENDS:
         if (appState == kTitleState || appState == kScoreState) {
-            SendMessageA(
-                Main::hNonModalDlg,
-                OTM_REFRESH_LEGENDS,
-                0,
-                0);
+            SendMessageA(Main::hNonModalDlg, OTM_REFRESH_LEGENDS, 0, 0);
         }
         return 0;
     }

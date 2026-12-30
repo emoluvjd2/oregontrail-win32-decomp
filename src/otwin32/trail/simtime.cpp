@@ -9,14 +9,10 @@
 #include "landmark.h"
 
 // The two calendars share February's length. NextDay changes it at New Year.
-short monthdays[12] = {
-    31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31
-};
+short monthdays[12] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
 
 // Each landmark applies its own markup to these starting prices in cents.
-long CLandmark::basecosts[8] = {
-    oxcost, clothescost, bulletcost, wheelcost, axlecost, tonguecost, foodcost, dollarcost
-};
+long CLandmark::basecosts[8] = { oxcost, clothescost, bulletcost, wheelcost, axlecost, tonguecost, foodcost, dollarcost };
 
 // GameOK checks these three fields before accepting a saved journey.
 static char GameFormatVersion[] = "1.0";

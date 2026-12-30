@@ -7,8 +7,7 @@
    Each transparent pixel (palette index 0) preserves the destination.
    Widths 1 through 459 have defined entries in the Mac dispatch table.
    The Mac counts down the whole 16-bit height until it reaches zero. */
-pascal void MaskRows(Ptr source, Ptr dest, short srcStride, short dstStride,
-                     short width, short height)
+pascal void MaskRows(Ptr source, Ptr dest, short srcStride, short dstStride, short width, short height)
 {
     unsigned short rows = height;
     short x;
@@ -26,8 +25,7 @@ pascal void MaskRows(Ptr source, Ptr dest, short srcStride, short dstStride,
 
 /* The two images can have different row padding. Copy only the visible
    bytes, then advance each pointer by its own stride. */
-pascal void CopyRows(Ptr source, Ptr dest, short srcStride, short dstStride,
-                     short width, short height)
+pascal void CopyRows(Ptr source, Ptr dest, short srcStride, short dstStride, short width, short height)
 {
     unsigned short rows = height;
     short x;
@@ -110,8 +108,7 @@ static void PlanSpan(RowSpan *span, BitMap *map, Rect *area, short depth)
 /* Use the destination depth for both surfaces. The source rectangle
    fixes the starting point. Its far edge and the optional mask region
    do not change the copy size in this routine. */
-pascal void TransferBits(BitMap *source, BitMap *dest, Rect *from, Rect *to,
-                         short mode, RgnHandle mask)
+pascal void TransferBits(BitMap *source, BitMap *dest, Rect *from, Rect *to, short mode, RgnHandle mask)
 {
     /* Kept in the public signature for QuickDraw callers. */
 #pragma unused(mask)
@@ -134,8 +131,7 @@ pascal void TransferBits(BitMap *source, BitMap *dest, Rect *from, Rect *to,
         clip = (**qd.thePort->clipRgn).rgnBBox;
     /* Test separation before clipping. DrawSprites can leave a dirty
        rectangle of zero width inside another sprite at a port edge. */
-    if (clip.left >= area.right || clip.top >= area.bottom ||
-        clip.right <= area.left || clip.bottom <= area.top)
+    if (clip.left >= area.right || clip.top >= area.bottom || clip.right <= area.left || clip.bottom <= area.top)
         return;
     ClipBox(&area, &clip);
     if (area.bottom <= area.top)
@@ -145,8 +141,7 @@ pascal void TransferBits(BitMap *source, BitMap *dest, Rect *from, Rect *to,
     PlanSpan(&span, dest, &area, depth);
     srcBit = (from->left - source->bounds.left + area.left - to->left) * depth;
     dstBit = (area.left - dest->bounds.left) * depth;
-    srcRow = StartOfRun(source, from->top - source->bounds.top + area.top - to->top,
-                        srcBit >> 4);
+    srcRow = StartOfRun(source, from->top - source->bounds.top + area.top - to->top, srcBit >> 4);
 
     mode &= 3;
     shift = (dstBit & 15) - (srcBit & 15);

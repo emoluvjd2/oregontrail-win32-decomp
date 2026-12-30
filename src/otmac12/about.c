@@ -4,13 +4,9 @@
 
 #pragma segment About
 
-enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13,
-       escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30,
-       downKey = 31, deleteKey = 127 };
-enum { aboutDialog = 2001, nameDialog = 2006, unlockDialog = 2007,
-       startupDialog = 2101, colorPicture = 10256, startupTicks = 120 };
-enum { systemMachineNames = -16395, machineNames = 2110, processorNames = 2111,
-       creditsNames = 2003, systemLabels = 2112, aboutStrings = 2113 };
+enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13, escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30, downKey = 31, deleteKey = 127 };
+enum { aboutDialog = 2001, nameDialog = 2006, unlockDialog = 2007, startupDialog = 2101, colorPicture = 10256, startupTicks = 120 };
+enum { systemMachineNames = -16395, machineNames = 2110, processorNames = 2111, creditsNames = 2003, systemLabels = 2112, aboutStrings = 2113 };
 /* MECC 4 ends in a four-byte tag. The first three bytes spell ORG
    and the last byte distinguishes the two recognized formats. */
 enum { registrationID = 4, personalizedCopy = 'ORG\220', anonymousCopy = 'ORG\326' };
@@ -23,9 +19,9 @@ typedef struct {
 
 /* Low-memory globals for the current app, click interval and heap. */
 #define CurApName ((unsigned char *)0x0910)
-#define DblTime (*(long *)0x02f0)
+#define DblTime   (*(long *)0x02f0)
 #define ApplLimit (*(Ptr *)0x0130)
-#define ApplZone (*(Ptr *)0x02aa)
+#define ApplZone  (*(Ptr *)0x02aa)
 
 void CenterDialog(DialogPtr dialog);
 void CenterDialogBounds(Rect *bounds);
@@ -567,8 +563,7 @@ pascal Boolean FilterNameField(DialogPtr dialog, EventRecord *event, short *item
             event->message = backspaceKey;
             return false;
         }
-        if (c == backspaceKey || c == tabKey || c == leftKey ||
-            c == rightKey || c == upKey || c == downKey)
+        if (c == backspaceKey || c == tabKey || c == leftKey || c == rightKey || c == upKey || c == downKey)
             return false;
 
         edit = ((DialogPeek)dialog)->textH;
@@ -616,8 +611,7 @@ void Personalize(void)
     volume.volumeParam.ioVRefNum = applicationVolume;
     error = PBGetVInfo(&volume, false);
     /* Check both the physical and software lock bits. */
-    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80)
-        + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
+    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80) + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
     file.fileParam.ioCompletion = 0;
     file.fileParam.ioVRefNum = applicationVolume;
     file.fileParam.ioFVersNum = 0;
@@ -693,8 +687,7 @@ unsigned long ParseHex(const unsigned char *text)
 void FormatHex(long value, Str255 text)
 {
     short i;
-    char digits[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+    char digits[] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
 
     text[0] = 8;
     for (i = text[0]; i >= 1; --i) {
@@ -802,14 +795,12 @@ pascal Boolean FilterUnlockDialog(DialogPtr dialog, EventRecord *event, short *i
             return false;
         }
     }
-    if ((event->what == keyDown || event->what == autoKey)
-        && ((DialogPeek)dialog)->editField + 1 == 10) {
+    if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == 10) {
         if (c == escapeKey || c == deleteKey) {
             event->message = backspaceKey;
             return false;
         }
-        if (c == backspaceKey || c == tabKey || c == leftKey ||
-            c == rightKey || c == upKey || c == downKey)
+        if (c == backspaceKey || c == tabKey || c == leftKey || c == rightKey || c == upKey || c == downKey)
             return false;
 
         edit = ((DialogPeek)dialog)->textH;

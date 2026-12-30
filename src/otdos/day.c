@@ -43,8 +43,7 @@ int ShowBurial(void);
 int SeparateItems(char *text, int *started, int *remaining);
 int WrapJournal(void *journal, char *text, int style);
 
-int AdvanceDay(struct Game *game, long *lastDay, void *journal,
-               int *mourning, struct GXImage *weather)
+int AdvanceDay(struct Game *game, long *lastDay, void *journal, int *mourning, struct GXImage *weather)
 {
     struct Event event;
     int days[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
@@ -289,8 +288,7 @@ int AdvanceDay(struct Game *game, long *lastDay, void *journal,
         if (!picture)
             picture = game->weather;
         grDisplayMouse(grHIDE);
-        gxVirtualDisplay(weather, picture * WEATHER_WIDTH, 0,
-                       400, 100, 438, 147, 0);
+        gxVirtualDisplay(weather, picture * WEATHER_WIDTH, 0, 400, 100, 438, 147, 0);
         grDisplayMouse(grSHOW);
         *lastDay = gxGetTime();
         return 1;
@@ -525,9 +523,7 @@ int ReportIllness(struct Game *game, struct Event *event, void *journal, char *t
         break;
     case DEATH:
         /* All three editions test exhaustion twice here. */
-        if (event->detail == EXHAUSTION || event->detail == FEVER ||
-            event->detail == EXHAUSTION || event->detail == BROKEN_ARM ||
-            event->detail == BROKEN_LEG)
+        if (event->detail == EXHAUSTION || event->detail == FEVER || event->detail == EXHAUSTION || event->detail == BROKEN_ARM || event->detail == BROKEN_LEG)
             strcat(text, OT_EVENT_DIED);
         else
             strcat(text, death[event->detail]);

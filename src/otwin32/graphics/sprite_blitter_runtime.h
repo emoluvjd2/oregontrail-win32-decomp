@@ -56,19 +56,11 @@ struct AnimationObject {
 
     AnimationObject();
     ~AnimationObject();
-    void DrawAnimationObject(
-        void* screen_hDC,
-        Image* background,
-        const void* offscreen);
+    void DrawAnimationObject(void* screen_hDC, Image* background, const void* offscreen);
     void InitFrameBits();
     short GetPixel(short x_pos, short y_pos) const;
-    void ClearOffscreen(
-        Image* background,
-        unsigned char* offscreen);
-    void CopyObject(
-        AnimationObject* ani,
-        unsigned char* offscreen,
-        Image* background);
+    void ClearOffscreen(Image* background, unsigned char* offscreen);
+    void CopyObject(AnimationObject* ani, unsigned char* offscreen, Image* background);
 };
 #pragma pack(pop)
 

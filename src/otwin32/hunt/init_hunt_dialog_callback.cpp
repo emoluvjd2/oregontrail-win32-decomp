@@ -8,22 +8,11 @@
 #include "../app/application_messages.h"
 #include "../app/oregon.h"
 
-enum {
-    kMenuOpen = WM_USER + 100,
-    kAppInactive = WM_USER + 101,
-    kMenuClose = WM_USER + 102,
-    kAppActive = WM_USER + 103
-};
+enum { kMenuOpen = WM_USER + 100, kAppInactive = WM_USER + 101, kMenuClose = WM_USER + 102, kAppActive = WM_USER + 103 };
 
-enum {
-    kHuntCursor = 0x20,
-    kArrowCursor = 0x40
-};
+enum { kHuntCursor = 0x20, kArrowCursor = 0x40 };
 
-enum {
-    kHuntRight = HUNT_BACK_X + HUNT_BACK_WIDTH - 1,
-    kHuntBottom = HUNT_BACK_Y + HUNT_BACK_HEIGHT - 1
-};
+enum { kHuntRight = HUNT_BACK_X + HUNT_BACK_WIDTH - 1, kHuntBottom = HUNT_BACK_Y + HUNT_BACK_HEIGHT - 1 };
 
 static inline void RedrawSprites(Hunt* hunting)
 {
@@ -159,11 +148,8 @@ BOOL CALLBACK HuntDlgProc(HWND hDlg, UINT iMessage, WPARAM wParam, LPARAM lParam
             if (hunting->background != 0) {
                 delete hunting->background;
             }
-            hunting->background = new Image(
-                static_cast<HINSTANCE>(Main::hSuppInst),
-                HUNT_BACK_WIDTH,
-                HUNT_BACK_HEIGHT,
-                (LPCSTR)(hunting->hunt_background + hunting->background_frame));
+            hunting->background
+                = new Image(static_cast<HINSTANCE>(Main::hSuppInst), HUNT_BACK_WIDTH, HUNT_BACK_HEIGHT, (LPCSTR)(hunting->hunt_background + hunting->background_frame));
             hunting->background->DrawImage(hunting->huntDC, HUNT_BACK_X, HUNT_BACK_Y);
             for (int slot = 0; slot < max_objects; ++slot) {
                 hunting->object[slot]->status = hunt_unused;

@@ -2,15 +2,7 @@
 #include "../constant.h"
 
 // USERGAME.CPP. Wagon weight in pounds, including the empty wagon.
-enum {
-    EmptyWagon = 500,
-    ClothesWeight = 3,
-    RoundsPerBox = 20,
-    BoxWeight = 2,
-    WheelWeight = 40,
-    AxleWeight = 70,
-    TongueWeight = 50
-};
+enum { EmptyWagon = 500, ClothesWeight = 3, RoundsPerBox = 20, BoxWeight = 2, WheelWeight = 40, AxleWeight = 70, TongueWeight = 50 };
 
 // Drop Supplies counts a partial box. Only complete boxes add weight here.
 static inline short FullBoxes(short rounds)
@@ -22,9 +14,8 @@ static inline short FullBoxes(short rounds)
 short CUserGame::GetWagonWeight() const
 {
     const int boxes = FullBoxes(GetBullets());
-    return EmptyWagon + GetClothing() * ClothesWeight + boxes * BoxWeight +
-           GetWheels() * WheelWeight + GetAxles() * AxleWeight +
-           GetTongues() * TongueWeight + GetFood() + GetPerishableFood();
+    return EmptyWagon + GetClothing() * ClothesWeight + boxes * BoxWeight + GetWheels() * WheelWeight + GetAxles() * AxleWeight + GetTongues() * TongueWeight + GetFood()
+        + GetPerishableFood();
 }
 
 // Four consecutive labels start with Light. A wagon right at a limit

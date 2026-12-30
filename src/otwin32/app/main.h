@@ -28,7 +28,7 @@ public:
     static int newGameData;
     static int newLogData;
     static int working;
-    static char* helpFilePath;  // Win95 only. Name inferred from WinHelp calls.
+    static char* helpFilePath; // Win95 only. Name inferred from WinHelp calls.
     static int cdROMversion;
     static int MessageLoop();
 };

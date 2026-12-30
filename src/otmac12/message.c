@@ -34,8 +34,7 @@ Model *displayGame;
 
 enum { broadcast = 255 };
 
-long SendMessage(unsigned char kind, unsigned char recipient, short route,
-                 void *data, short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 
 typedef struct {
     unsigned short year;
@@ -48,15 +47,24 @@ unsigned char localSlot;
    Some lists have a second version for another wagon's point of view.
    The trade and departure messages choose the wording by role. */
 enum {
-    journalWords = 1500, storyText = 1501,
-    eventText = 1502, supplyText = 1503,
-    noteText = 1504, tradeText = 1505,
-    proposalText = 1506, decisionText = 1507,
-    alternateEventText = 1522, alternateSupplyText = 1523,
-    alternateTradeText = 1525, alternateProposalText = 1526,
-    landmarkNames = 3002, paceNames = 3009,
-    rationNames = 3010, supplyNames = 3011,
-    monthNames = 3014, otherWagonDelays = 3019,
+    journalWords = 1500,
+    storyText = 1501,
+    eventText = 1502,
+    supplyText = 1503,
+    noteText = 1504,
+    tradeText = 1505,
+    proposalText = 1506,
+    decisionText = 1507,
+    alternateEventText = 1522,
+    alternateSupplyText = 1523,
+    alternateTradeText = 1525,
+    alternateProposalText = 1526,
+    landmarkNames = 3002,
+    paceNames = 3009,
+    rationNames = 3010,
+    supplyNames = 3011,
+    monthNames = 3014,
+    otherWagonDelays = 3019,
     localWagonDelays = 3020
 };
 enum { otherWagonNoteOffset = 20 };
@@ -114,58 +122,58 @@ unsigned char *NextMsg(unsigned char *message);
    MPW C stores one Pascal string at each use. */
 
 /* Journal events, possessions and party names. */
-#define lossCountKey "\p^7"
-#define membersEnding "\ps "
-#define oneEnding "\p "
-#define pluralKey "\p^5"
-#define yourWagon "\pyour"
+#define lossCountKey     "\p^7"
+#define membersEnding    "\ps "
+#define oneEnding        "\p "
+#define pluralKey        "\p^5"
+#define yourWagon        "\pyour"
 #define possessiveEnding "\p\325s"
-#define ownerKey "\p^6"
-#define partKey "\p^2"
-#define rationKey "\p^5"
-#define stopKey "\p^5"
-#define resumeKey "\p^6"
-#define resumedCountKey "\p^5"
-#define startKey "\p^6"
+#define ownerKey         "\p^6"
+#define partKey          "\p^2"
+#define rationKey        "\p^5"
+#define stopKey          "\p^5"
+#define resumeKey        "\p^6"
+#define resumedCountKey  "\p^5"
+#define startKey         "\p^6"
 #define startingCountKey "\p^5"
-#define vanishedKey "\p^6"
+#define vanishedKey      "\p^6"
 
 /* Date punctuation. */
 #define dateBullet "\p\245 "
-#define dateComma "\p, "
-#define dateEnd "\p \245"
+#define dateComma  "\p, "
+#define dateEnd    "\p \245"
 
 /* Proposals and notes to other wagons. */
-#define daysKey "\p^5"
-#define paceKey "\p^5"
-#define groupKey "\p^5"
-#define leaveKey "\p^6"
-#define ruleKey "\p^5"
-#define itemsKey "\p^2"
+#define daysKey      "\p^5"
+#define paceKey      "\p^5"
+#define groupKey     "\p^5"
+#define leaveKey     "\p^6"
+#define ruleKey      "\p^5"
+#define itemsKey     "\p^2"
 #define recipientKey "\p^5"
-#define numberKey "\p^5"
-#define noteKey "\p^1"
+#define numberKey    "\p^5"
+#define noteKey      "\p^1"
 
 /* Trading, crossings and decisions. */
-#define firstKey "\p^0"
-#define secondKey "\p^3"
-#define requestedKey "\p^2"
-#define paymentKey "\p^4"
-#define weightKey "\p^5"
-#define trainKey "\p^0"
-#define crossingKey "\p^5"
-#define durationKey "\p^5"
-#define speedKey "\p^5"
-#define captainKey "\p^6"
+#define firstKey      "\p^0"
+#define secondKey     "\p^3"
+#define requestedKey  "\p^2"
+#define paymentKey    "\p^4"
+#define weightKey     "\p^5"
+#define trainKey      "\p^0"
+#define crossingKey   "\p^5"
+#define durationKey   "\p^5"
+#define speedKey      "\p^5"
+#define captainKey    "\p^6"
 #define governmentKey "\p^5"
 
 /* Names of members and wagons. */
-#define leaderKey "\p^0"
+#define leaderKey    "\p^0"
 #define companionKey "\p^0"
-#define wagonKey "\p^0"
-#define personKey "\p^0"
-#define localKey "\p^6"
-#define otherKey "\p^6"
+#define wagonKey     "\p^0"
+#define personKey    "\p^0"
+#define localKey     "\p^6"
+#define otherKey     "\p^6"
 
 void ExportMessages(TEHandle edit);
 
@@ -217,8 +225,7 @@ typedef struct {
 } Proposal;
 
 void JournalProposal(Str255 text, unsigned char *entry);
-void FormatMessage(ItemHandle item, unsigned char *entry, short index,
-                   short *line, Message *message);
+void FormatMessage(ItemHandle item, unsigned char *entry, short index, short *line, Message *message);
 
 typedef struct {
     unsigned char kind, action, choice, reserved;
@@ -236,8 +243,7 @@ short resumedJournal;
 
 GrafPtr trailPort;
 
-Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry,
-                  short *index, short *line, Message *message);
+Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry, short *index, short *line, Message *message);
 void ReadRange(ItemHandle item, short first, short stop, Message *destination, short *count);
 void ReadFollowing(ItemHandle item, short stop, Message *last, Message *destination, short *count);
 void InitJournalPanel(ItemHandle item);
@@ -409,8 +415,7 @@ unsigned long JournalPanel(ItemHandle item, ItemEvent *event)
            record before formatting the final export. */
         if (displayGame->slots[localSlot] == 255) {
             displayGame->slots[localSlot] = savedGame->slots[localSlot];
-            displayGame->records[displayGame->slots[localSlot]] =
-                savedGame->records[savedGame->slots[localSlot]];
+            displayGame->records[displayGame->slots[localSlot]] = savedGame->records[savedGame->slots[localSlot]];
         }
         if (modelText)
             ExportMessages(modelText);
@@ -635,8 +640,7 @@ void UpdateJournal(ItemHandle item)
         if (secondQueue.start != secondQueue.next)
             ProcessJournal(&secondQueue);
         if (item)
-            AppendEntries(item, journalState.changes.messageCount - (oldCount - journalState.changes.discardedEntries),
-                          oldEnd - journalState.changes.discardedBytes);
+            AppendEntries(item, journalState.changes.messageCount - (oldCount - journalState.changes.discardedEntries), oldEnd - journalState.changes.discardedBytes);
     }
 }
 
@@ -776,8 +780,7 @@ void DrawJournal(ItemHandle item, short start, short stop)
             }
             MoveTo(pen.h + (part == 0 ? 0 : 12), pen.v);
             TextFace(message->face);
-            DrawText(message->text, message->lineStart[part],
-                     message->lineStart[part + 1] - message->lineStart[part]);
+            DrawText(message->text, message->lineStart[part], message->lineStart[part + 1] - message->lineStart[part]);
             pen.v += lineHeight;
         }
     }
@@ -787,8 +790,7 @@ void DrawJournal(ItemHandle item, short start, short stop)
 /* A day heading with no visible events can be deferred. If a
    visible entry arrives for that day, return the heading first
    and leave the entry for the caller's next pass. */
-Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry,
-                  short *index, short *line, Message *message)
+Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry, short *index, short *line, Message *message)
 {
     Boolean visible;
 
@@ -953,21 +955,17 @@ void ScrollJournal(ItemHandle item, short old, short next)
             count = 0;
             ReadRange(item, next, first, incoming, &count);
             kept = cacheEntries <= count + visibleCount ? cacheEntries : count + visibleCount;
-            BlockMove((Ptr)visibleEntries, (Ptr)&visibleEntries[count],
-                      (kept - count) * sizeof(Message));
+            BlockMove((Ptr)visibleEntries, (Ptr)&visibleEntries[count], (kept - count) * sizeof(Message));
             BlockMove((Ptr)incoming, (Ptr)visibleEntries, count * sizeof(Message));
             visibleCount = kept;
         } else {
-            ReadFollowing(item, next + pageLines, &visibleEntries[visibleCount - 1],
-                          incoming, &count);
+            ReadFollowing(item, next + pageLines, &visibleEntries[visibleCount - 1], incoming, &count);
             if (cacheEntries < visibleCount + count) {
                 excess = visibleCount + count - cacheEntries;
                 visibleCount -= excess;
-                BlockMove((Ptr)&visibleEntries[excess], (Ptr)visibleEntries,
-                          visibleCount * sizeof(Message));
+                BlockMove((Ptr)&visibleEntries[excess], (Ptr)visibleEntries, visibleCount * sizeof(Message));
             }
-            BlockMove((Ptr)incoming, (Ptr)&visibleEntries[visibleCount],
-                      count * sizeof(Message));
+            BlockMove((Ptr)incoming, (Ptr)&visibleEntries[visibleCount], count * sizeof(Message));
             visibleCount += count;
         }
     }
@@ -1030,8 +1028,7 @@ void FollowJournal(ItemHandle item)
 
 /* Format an entry for either the journal panel or export. The panel
    also needs the first line, line breaks and emphasis for each row. */
-void FormatMessage(ItemHandle item, unsigned char *entry, short index,
-                   short *line, Message *message)
+void FormatMessage(ItemHandle item, unsigned char *entry, short index, short *line, Message *message)
 {
     enum { firstStory = 0 };
     unsigned char *text;
@@ -1047,10 +1044,26 @@ void FormatMessage(ItemHandle item, unsigned char *entry, short index,
         JournalEvent(text, entry);
         if (localSlot == ((unsigned char)entry[1] & slotMask)) {
             switch (*entry) {
-            case 23: case 24: case 26: case 27: case 29:
-            case 34: case 35: case 37: case 38: case 39:
-            case 40: case 41: case 42: case 53: case 54:
-            case 55: case 56: case 57: case 58: case 59:
+            case 23:
+            case 24:
+            case 26:
+            case 27:
+            case 29:
+            case 34:
+            case 35:
+            case 37:
+            case 38:
+            case 39:
+            case 40:
+            case 41:
+            case 42:
+            case 53:
+            case 54:
+            case 55:
+            case 56:
+            case 57:
+            case 58:
+            case 59:
                 message->face = bold;
                 break;
             }
@@ -1059,7 +1072,9 @@ void FormatMessage(ItemHandle item, unsigned char *entry, short index,
         JournalSupplies(text, entry);
         if (localSlot == ((unsigned char)entry[1] & slotMask)) {
             switch (*entry) {
-            case 64: case 65: case 66:
+            case 64:
+            case 65:
+            case 66:
                 message->face = bold;
                 break;
             }
@@ -1111,9 +1126,7 @@ Boolean SkipMessage(unsigned char *entry)
         }
         return true;
     }
-    if ((*entry >= 63U && *entry <= 69U && *entry != 65) ||
-        *entry == 25 || *entry == 20 || *entry == 36 ||
-        *entry == 43 || *entry == 105) {
+    if ((*entry >= 63U && *entry <= 69U && *entry != 65) || *entry == 25 || *entry == 20 || *entry == 36 || *entry == 43 || *entry == 105) {
         return !(localSlot == ((unsigned char)entry[1] & slotMask));
     }
     if (*entry >= 106U && *entry <= 109U && (unsigned char)entry[1] == 130) {
@@ -1123,9 +1136,8 @@ Boolean SkipMessage(unsigned char *entry)
        other wagons. The rest are visible to the pair involved. */
     if (*entry >= 70U && *entry <= 84U) {
         pair = (WagonPair *)entry;
-        if (*entry == 71 || *entry == 72 ||
-            (*entry == 80 && pair->first != localSlot && pair->second != localSlot) ||
-            (*entry != 80 && (pair->first == localSlot || pair->second == localSlot)))
+        if (*entry == 71 || *entry == 72 || (*entry == 80 && pair->first != localSlot && pair->second != localSlot)
+            || (*entry != 80 && (pair->first == localSlot || pair->second == localSlot)))
             return false;
         return true;
     }
@@ -1268,9 +1280,7 @@ void JournalEvent(Str255 text, unsigned char *entry)
             GetIndString(text, alternateEventText, *entry - 19);
             InsertLeader(text, entry[1], true);
         }
-    } else if ((*entry >= 26U && *entry <= 29U) ||
-               (*entry >= 36U && *entry <= 42U) ||
-               (*entry >= 52U && *entry <= 59U)) {
+    } else if ((*entry >= 26U && *entry <= 29U) || (*entry >= 36U && *entry <= 42U) || (*entry >= 52U && *entry <= 59U)) {
         GetIndString(text, eventText, *entry - 19);
         if (*entry == 53) {
             /* Drowning reports count people instead of naming one. */
@@ -1446,8 +1456,7 @@ void JournalSupplies(Str255 text, unsigned char *entry)
         GetIndString(conjunction, journalWords, 5);
         InsertString(conjunction, items, comma);
     }
-    if (localSlot != ((unsigned char)entry[1] & slotMask) ||
-        (items[0] == 0 && (*entry == 63 || *entry == 66))) {
+    if (localSlot != ((unsigned char)entry[1] & slotMask) || (items[0] == 0 && (*entry == 63 || *entry == 66))) {
         GetIndString(text, alternateSupplyText, *entry - 62);
         InsertLeader(text, (unsigned char)entry[1], true);
     } else {
@@ -1666,8 +1675,7 @@ void InsertMember(Str255 text, unsigned char detail)
             LeaderName(person, localSlot);
             ReplaceString(leaderKey, text, person);
         } else
-            ReplaceString(companionKey, text,
-                    displayGame->records[displayGame->slots[localSlot]].names[member - 1]);
+            ReplaceString(companionKey, text, displayGame->records[displayGame->slots[localSlot]].names[member - 1]);
     } else {
         GetIndString(person, journalWords, 1);
         LeaderName(leader, slot);

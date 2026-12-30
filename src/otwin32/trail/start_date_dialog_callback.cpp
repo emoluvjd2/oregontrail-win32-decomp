@@ -49,9 +49,7 @@ BOOL CALLBACK StartDateDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lPara
         return TRUE;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working,
-            (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_DRAWITEM: {
         DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
@@ -236,8 +234,7 @@ void InitStartDateDlg(HWND hDlg)
     GetClientRect(GetParent(hDlg), &parentRect);
     pt.x = parentRect.left + 10;
     pt.y = parentRect.top + 10;
-    SetWindowPos(hDlg, 0, pt.x, pt.y, parentRect.right - parentRect.left - 20,
-                 parentRect.bottom - parentRect.top - 20, SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, pt.x, pt.y, parentRect.right - parentRect.left - 20, parentRect.bottom - parentRect.top - 20, SWP_NOZORDER);
 
     dlgXUnit = LOWORD(GetDialogBaseUnits());
     dlgYUnit = HIWORD(GetDialogBaseUnits());
@@ -260,10 +257,7 @@ void InitStartDateDlg(HWND hDlg)
 
     dlgInfo = new StartDateDlgInfo;
     if (dlgInfo == 0) {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_DIALOG_ALLOC,
-            "StartDateDlgProc", MB_OK);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "StartDateDlgProc", MB_OK);
         PostQuitMessage(0);
         return;
     }

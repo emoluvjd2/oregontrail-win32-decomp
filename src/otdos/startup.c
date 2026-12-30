@@ -1,4 +1,7 @@
 /* DOS startup, driver selection and cleanup. */
+/* The formatter is off for this file. It cannot follow the built-in assembler, or braces
+   that open in one #if branch and close in another. */
+/* clang-format off */
 #include <dir.h>
 #include <dos.h>
 #include <stdio.h>

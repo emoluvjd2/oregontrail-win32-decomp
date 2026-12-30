@@ -120,8 +120,7 @@ pascal long PageCDEF(short variant, ControlHandle control, short message, long p
             width = ctl->contrlRect.right - ctl->contrlRect.left;
             height = ctl->contrlRect.bottom - ctl->contrlRect.top;
             /* Split the rectangle on the same diagonal as the page fold. */
-            if (hit.h - ctl->contrlRect.left + ctl->contrlRect.bottom - hit.v <
-                (width + height) / 2)
+            if (hit.h - ctl->contrlRect.left + ctl->contrlRect.bottom - hit.v < (width + height) / 2)
                 part = kLowerLeft;
             else
                 part = kUpperRight;
@@ -308,8 +307,7 @@ pascal long IndexCDEF(short variant, ControlHandle control, short message, long 
         break;
 
     case testCntl:
-        if (ctl->contrlHilite != kDisabled && ptinrect((Point *)&param, &bounds) &&
-            ptinrect((Point *)&param, &ctl->contrlRect))
+        if (ctl->contrlHilite != kDisabled && ptinrect((Point *)&param, &bounds) && ptinrect((Point *)&param, &ctl->contrlRect))
             part = inButton;
         break;
 

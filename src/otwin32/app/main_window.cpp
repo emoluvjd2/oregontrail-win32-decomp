@@ -83,27 +83,15 @@ void DisplayIdent(HDC dc)
         // The second call passes a color where Windows expects a mode.
         // Both calls use SetBkMode in the shipped game.
         SetBkMode(device_context, RGB(255, 255, 255));
-        TextOutA(
-            device_context,
-            320,
-            315,
-            "Licensed to:",
-            12);
-        TextOutA(
-            device_context,
-            320,
-            340,
-            licensed_name,
-            strlen(licensed_name));
+        TextOutA(device_context, 320, 315, "Licensed to:", 12);
+        TextOutA(device_context, 320, 340, licensed_name, strlen(licensed_name));
     }
 }
 
 // OREGON.CPP, lines 1610-1641.
 // Post the requested editing command to the current edit control if its
 // window still exists.
-int MainWindow::ProcessEditMenu(
-    unsigned int menuItem,
-    unsigned int lParam)
+int MainWindow::ProcessEditMenu(unsigned int menuItem, unsigned int lParam)
 {
     if (IsWindow(hEditBox) == 0) {
         return 0;
@@ -155,9 +143,7 @@ int MainWindow::ProcessFileMenu(unsigned int menuItem, long lParam)
             PostMessageA(hWnd, OTM_SHOW_VALLEY_SUMMARY, 0, 0);
             return 0;
         }
-        if (appState == kDeathState ||
-            appState == kWillametteValleyState ||
-            appState == kScoreState) {
+        if (appState == kDeathState || appState == kWillametteValleyState || appState == kScoreState) {
             CheckLogSave();
         }
         // Prepare the journal before opening the file picker. This clears
@@ -222,17 +208,13 @@ int MainWindow::ProcessFileMenu(unsigned int menuItem, long lParam)
             return 0;
         }
         if (CheckGameSave() != 0) {
-            if (appState == kDeathState ||
-                appState == kWillametteValleyState ||
-                appState == kScoreState) {
+            if (appState == kDeathState || appState == kWillametteValleyState || appState == kScoreState) {
                 CheckLogSave();
             }
             DestroyWindow(hWnd);
             return 0;
         }
-        if (appState == kDeathState ||
-            appState == kWillametteValleyState ||
-            appState == kScoreState) {
+        if (appState == kDeathState || appState == kWillametteValleyState || appState == kScoreState) {
             CheckLogSave();
         }
         break;
@@ -245,26 +227,17 @@ int MainWindow::ProcessFileMenu(unsigned int menuItem, long lParam)
 
 BOOL CALLBACK SimSpeedDlgProc(HWND, UINT, WPARAM, LPARAM);
 BOOL CALLBACK HuntTimeDlgProc(HWND, UINT, WPARAM, LPARAM);
-long __stdcall IntroDlgProc(
-    HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
+long __stdcall IntroDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 BOOL CALLBACK LegendDlgProc(HWND, UINT, WPARAM, LPARAM);
-BOOL __stdcall AboutDlgProc(
-    HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
+BOOL __stdcall AboutDlgProc(HWND hDlg, unsigned int iMsg, unsigned int wParam, long lParam);
 
 // Route game settings and dialogs. After the speed dialog closes, notify
 // the current modeless window even if the player canceled.
-int MainWindow::ProcessGameMenu(
-    unsigned int menuItem,
-    long lParam)
+int MainWindow::ProcessGameMenu(unsigned int menuItem, long lParam)
 {
     switch (LOWORD(menuItem)) {
     case IDM_INTRODUCTION:
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_INTRODUCTION),
-            hWnd,
-            (DLGPROC)IntroDlgProc,
-            0);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_INTRODUCTION), hWnd, (DLGPROC)IntroDlgProc, 0);
         return 0;
 
     case IDM_MUSIC:
@@ -278,49 +251,28 @@ int MainWindow::ProcessGameMenu(
     case IDM_CLEARLIST:
         // The score editor decides which entries to remove. Opening it
         // leaves the saved list intact until the player confirms.
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_LEGENDS),
-            hWnd,
-            (DLGPROC)LegendDlgProc,
-            0);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_LEGENDS), hWnd, (DLGPROC)LegendDlgProc, 0);
         return 0;
 
     case IDM_SIMULATION:
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_SIMSPEED),
-            hWnd,
-            (DLGPROC)SimSpeedDlgProc,
-            0);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_SIMSPEED), hWnd, (DLGPROC)SimSpeedDlgProc, 0);
         // The modal dialog returns zero on Cancel. This notification still
         // asks the active screen to use the current speed.
         if (IsWindow(Main::hNonModalDlg) != 0) {
-            PostMessageA(
-                Main::hNonModalDlg,
-                OTM_SIM_SPEED,
-                0,
-                0);
+            PostMessageA(Main::hNonModalDlg, OTM_SIM_SPEED, 0, 0);
             return 0;
         }
         break;
 
     case IDM_HUNT:
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_HUNTTIME),
-            hWnd,
-            (DLGPROC)HuntTimeDlgProc,
-            0);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_HUNTTIME), hWnd, (DLGPROC)HuntTimeDlgProc, 0);
     }
 
     return 0;
 }
 
 // Route the help commands to WinHelp or open the game's About dialog.
-int MainWindow::ProcessHelpMenu(
-    unsigned int menuItem,
-    long lParam)
+int MainWindow::ProcessHelpMenu(unsigned int menuItem, long lParam)
 {
     switch (LOWORD(menuItem)) {
     case IDM_HLPCONTENTS:
@@ -336,12 +288,7 @@ int MainWindow::ProcessHelpMenu(
         return 0;
 
     case IDM_ABOUT:
-        DialogBoxParamA(
-            Main::hInstance,
-            MAKEINTRESOURCE(DLG_ABOUT),
-            hWnd,
-            (DLGPROC)AboutDlgProc,
-            0);
+        DialogBoxParamA(Main::hInstance, MAKEINTRESOURCE(DLG_ABOUT), hWnd, (DLGPROC)AboutDlgProc, 0);
         break;
     }
 

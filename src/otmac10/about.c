@@ -5,12 +5,8 @@
 
 #pragma segment About
 
-enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13,
-       escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30,
-       downKey = 31, deleteKey = 127 };
-enum { aboutDialog = 2001, colorPicture = 10256,
-       machineNames = 2000, processorNames = 2001,
-       creditsNames = 2003, systemLabels = 2004, applicationStrings = 3000 };
+enum { enterKey = 3, backspaceKey = 8, tabKey = 9, returnKey = 13, escapeKey = 27, leftKey = 28, rightKey = 29, upKey = 30, downKey = 31, deleteKey = 127 };
+enum { aboutDialog = 2001, colorPicture = 10256, machineNames = 2000, processorNames = 2001, creditsNames = 2003, systemLabels = 2004, applicationStrings = 3000 };
 enum { registrationID = 4, personalizedCopy = 0xe3, anonymousCopy = 0x2f };
 enum { sharedApplicationFlag = 0x0040 };
 
@@ -22,18 +18,18 @@ typedef struct {
 
 /* Low-memory globals for the current app, click interval and heap. */
 #define CurApName ((unsigned char *)0x0910)
-#define DblTime (*(long *)0x02f0)
+#define DblTime   (*(long *)0x02f0)
 #define ApplLimit (*(Ptr *)0x0130)
-#define ApplZone (*(Ptr *)0x02aa)
+#define ApplZone  (*(Ptr *)0x02aa)
 
 /* Standard item text and errors specific to owner registration. */
 #define registrationCaption DISK_MESSAGE(registrationCaption)
-#define getUserError "\pGetUserInfo"
-#define releaseUserError DISK_MESSAGE(releaseUserError)
-#define getVersionError "GetVersNumber"
+#define getUserError        "\pGetUserInfo"
+#define releaseUserError    DISK_MESSAGE(releaseUserError)
+#define getVersionError     "GetVersNumber"
 #define releaseVersionError DISK_MESSAGE(releaseVersionError)
-#define changeKeyError DISK_MESSAGE(changeKeyError)
-#define updateKeyError DISK_MESSAGE(updateKeyError)
+#define changeKeyError      DISK_MESSAGE(changeKeyError)
+#define updateKeyError      DISK_MESSAGE(updateKeyError)
 
 void CenterDialog(DialogPtr dialog);
 void CenterDialogBounds(Rect *bounds);
@@ -316,7 +312,7 @@ void GetVersNumber(Str255 text)
         return;
     }
     if (resource) {
-        version = (StringPtr)&(*resource)[6];
+        version = (StringPtr) & (*resource)[6];
         CopyString(version, text);
     }
     ReleaseResource(resource);
@@ -620,8 +616,7 @@ void Personalize(void)
     volume.volumeParam.ioVRefNum = applicationVolume;
     error = PBGetVInfo(&volume, false);
     /* Check both the physical and software lock bits. */
-    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80)
-        + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
+    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80) + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
     file.fileParam.ioCompletion = 0;
     file.fileParam.ioVRefNum = applicationVolume;
     file.fileParam.ioFVersNum = 0;
@@ -744,8 +739,7 @@ pascal Boolean FilterNameField(DialogPtr dialog, EventRecord *event, short *item
             event->message = backspaceKey;
             return false;
         }
-        if (c == backspaceKey || c == tabKey || c == leftKey ||
-            c == rightKey || c == upKey || c == downKey)
+        if (c == backspaceKey || c == tabKey || c == leftKey || c == rightKey || c == upKey || c == downKey)
             return false;
 
         edit = ((DialogPeek)dialog)->textH;
@@ -861,21 +855,18 @@ pascal Boolean FilterUnlockDialog(DialogPtr dialog, EventRecord *event, short *i
             return false;
         }
     }
-    if ((event->what == keyDown || event->what == autoKey)
-        && ((DialogPeek)dialog)->editField + 1 == 6) {
+    if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == 6) {
         if (c == escapeKey || c == deleteKey) {
             event->message = backspaceKey;
             return false;
         }
-        if (c == backspaceKey || c == tabKey || c == leftKey ||
-            c == rightKey || c == upKey || c == downKey)
+        if (c == backspaceKey || c == tabKey || c == leftKey || c == rightKey || c == upKey || c == downKey)
             return false;
 
         edit = ((DialogPeek)dialog)->textH;
         length = (**edit).teLength - ((**edit).selEnd - (**edit).selStart);
         /* The original field accepts uppercase G as well as A through F. */
-        valid = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'G')
-            || (c >= 'a' && c <= 'f');
+        valid = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'G') || (c >= 'a' && c <= 'f');
         if (length < 8 && valid) {
             c = (c >= 'a' && c <= 'z') ? c - ('a' - 'A') : c;
             TEKey(c, edit);
@@ -923,8 +914,7 @@ Boolean ValidateResponse(const unsigned char *challenge, const unsigned char *en
 void FormatHex(long value, Str255 text)
 {
     short i;
-    char digits[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+    char digits[] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
 
     text[0] = 8;
     for (i = text[0]; i >= 1; --i) {
@@ -958,8 +948,8 @@ static void RegistrationResponse(const unsigned char *challenge, Str255 text)
     signed char *p;
     Str255 prefix, result;
     long table[2][6] = {
-        {0xea, 0xae, 0xba, 0xab, 0xac, 0xca},
-        {0xae, 0xea, 0xab, 0xba, 0xca, 0xac}
+        { 0xea, 0xae, 0xba, 0xab, 0xac, 0xca },
+        { 0xae, 0xea, 0xab, 0xba, 0xca, 0xac }
     };
 
     prefix[0] = 2;

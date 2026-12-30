@@ -10,10 +10,7 @@
 enum { request, emptyRequest, offer, unavailable, overLimit };
 enum { goodsGroup = 1, cancel = 9, ask = 10, quantityField = 20 };
 enum { accept = 1 };
-enum {
-    OXEN, CLOTHES, BULLETS, WHEELS, AXLES, TONGUES, FOOD, DOLLARS,
-    GOOD_COUNT
-};
+enum { OXEN, CLOTHES, BULLETS, WHEELS, AXLES, TONGUES, FOOD, DOLLARS, GOOD_COUNT };
 enum { TRADE_MAX_OXEN = 20, TRADE_MAX_BULLETS = 1980 };
 
 /* Play resets the radio selection at the start of a journey. The
@@ -24,18 +21,15 @@ static int give;
 static long quantity;
 static int want;
 
-int ChooseTrade(struct Input *input, struct Dialog **panel,
-                void *journal, struct Game *game);
+int ChooseTrade(struct Input *input, struct Dialog **panel, void *journal, struct Game *game);
 int CheckTrade(struct Game *game, int item, long amount, char *message);
-int FindOffer(struct Game *game, int item, long amount,
-              int *costItem, long *cost, long *stock);
+int FindOffer(struct Game *game, int item, long amount, int *costItem, long *cost, long *stock);
 int ShowTrader(void);
 int TradeWarning(char *message);
 int AppendGoods(char *message, int item, long amount);
 int TradeText(char *message, int startX, int startY);
 
-int ChooseTrade(struct Input *input, struct Dialog **panel,
-                void *journal, struct Game *game)
+int ChooseTrade(struct Input *input, struct Dialog **panel, void *journal, struct Game *game)
 {
     int done = 0, choice;
     long stock;
@@ -63,8 +57,7 @@ int ChooseTrade(struct Input *input, struct Dialog **panel,
                         if (gxGetRandom(100) > 50)
                             stage = unavailable;
                         else
-                            stage = FindOffer(game, want, quantity,
-                                              &give, &payment, &stock);
+                            stage = FindOffer(game, want, quantity, &give, &payment, &stock);
                         ShowTrader();
                     }
                     switch (stage) {
@@ -122,24 +115,56 @@ int ChooseTrade(struct Input *input, struct Dialog **panel,
                     AddJournal(game, journal, message, 0);
 
                     switch (want) {
-                    case OXEN:    game->oxen += quantity; break;
-                    case CLOTHES: game->clothing += quantity; break;
-                    case BULLETS: game->bullets += quantity; break;
-                    case WHEELS:  game->wheels += quantity; break;
-                    case AXLES:   game->axles += quantity; break;
-                    case TONGUES: game->tongues += quantity; break;
-                    case FOOD:    game->food += quantity; break;
-                    case DOLLARS: game->money += quantity; break;
+                    case OXEN:
+                        game->oxen += quantity;
+                        break;
+                    case CLOTHES:
+                        game->clothing += quantity;
+                        break;
+                    case BULLETS:
+                        game->bullets += quantity;
+                        break;
+                    case WHEELS:
+                        game->wheels += quantity;
+                        break;
+                    case AXLES:
+                        game->axles += quantity;
+                        break;
+                    case TONGUES:
+                        game->tongues += quantity;
+                        break;
+                    case FOOD:
+                        game->food += quantity;
+                        break;
+                    case DOLLARS:
+                        game->money += quantity;
+                        break;
                     }
                     switch (give) {
-                    case OXEN:    game->oxen -= payment; break;
-                    case CLOTHES: game->clothing -= payment; break;
-                    case BULLETS: game->bullets -= payment; break;
-                    case WHEELS:  game->wheels -= payment; break;
-                    case AXLES:   game->axles -= payment; break;
-                    case TONGUES: game->tongues -= payment; break;
-                    case FOOD:    game->food -= payment; break;
-                    case DOLLARS: game->money -= payment; break;
+                    case OXEN:
+                        game->oxen -= payment;
+                        break;
+                    case CLOTHES:
+                        game->clothing -= payment;
+                        break;
+                    case BULLETS:
+                        game->bullets -= payment;
+                        break;
+                    case WHEELS:
+                        game->wheels -= payment;
+                        break;
+                    case AXLES:
+                        game->axles -= payment;
+                        break;
+                    case TONGUES:
+                        game->tongues -= payment;
+                        break;
+                    case FOOD:
+                        game->food -= payment;
+                        break;
+                    case DOLLARS:
+                        game->money -= payment;
+                        break;
                     }
                 }
             }
@@ -171,20 +196,14 @@ int CloseTrade(struct Dialog *panel)
 
 /* Prices are cents per unit. A dollar stays worth 100 cents even as
    the cost of all other goods rises farther along the trail. */
-int FindOffer(struct Game *game, int item, long amount,
-              int *costItem, long *cost, long *stock)
+int FindOffer(struct Game *game, int item, long amount, int *costItem, long *cost, long *stock)
 {
     int i, done, adjustment;
     long wantedPrice, offeredPrice, units;
     int result = offer;
     int available[GOOD_COUNT], owned[GOOD_COUNT];
-    long price[GOOD_COUNT] = {
-        2000, 1000, 10, 1000, 1000, 1000, 20, 100
-    };
-    long percent[18] = {
-        100, 100, 100, 125, 125, 150, 150, 150, 175,
-        175, 175, 200, 200, 225, 250, 250, 250, 250
-    };
+    long price[GOOD_COUNT] = { 2000, 1000, 10, 1000, 1000, 1000, 20, 100 };
+    long percent[18] = { 100, 100, 100, 125, 125, 150, 150, 150, 175, 175, 175, 200, 200, 225, 250, 250, 250, 250 };
 
     done = 0;
     owned[OXEN] = game->oxen;
@@ -217,8 +236,7 @@ int FindOffer(struct Game *game, int item, long amount,
         *cost = units * adjustment / 100;
         if (*cost < 1)
             *cost = 1;
-        if (owned[*costItem] > *cost ||
-            (*costItem != OXEN && owned[*costItem] == *cost)) {
+        if (owned[*costItem] > *cost || (*costItem != OXEN && owned[*costItem] == *cost)) {
             done = 1;
             if (*costItem != DOLLARS)
                 *stock = owned[*costItem];
@@ -295,10 +313,18 @@ int AppendGoods(char *message, int item, long amount)
         strcpy(text, goods[item]);
         if (amount > 1) {
             switch (item) {
-            case OXEN:    strcat(text, "en"); break;
-            case CLOTHES: strcpy(text, OT_TRADE_CLOTHING); break;
-            case FOOD:    strcpy(text, OT_TRADE_FOOD); break;
-            default:      strcat(text, "s"); break;
+            case OXEN:
+                strcat(text, "en");
+                break;
+            case CLOTHES:
+                strcpy(text, OT_TRADE_CLOTHING);
+                break;
+            case FOOD:
+                strcpy(text, OT_TRADE_FOOD);
+                break;
+            default:
+                strcat(text, "s");
+                break;
             }
         }
     }
@@ -353,12 +379,24 @@ int CheckTrade(struct Game *game, int item, long amount, char *message)
         full = game->oxen + amount > TRADE_MAX_OXEN;
         strcpy(message, OT_TRADE_GRASS);
         break;
-    case CLOTHES: full = game->clothing + amount > MAX_CLOTHING; break;
-    case BULLETS: full = game->bullets + amount > TRADE_MAX_BULLETS; break;
-    case WHEELS:  full = game->wheels + amount > MAX_PARTS; break;
-    case AXLES:   full = game->axles + amount > MAX_PARTS; break;
-    case TONGUES: full = game->tongues + amount > MAX_PARTS; break;
-    case FOOD:    full = game->food + amount > MAX_FOOD; break;
+    case CLOTHES:
+        full = game->clothing + amount > MAX_CLOTHING;
+        break;
+    case BULLETS:
+        full = game->bullets + amount > TRADE_MAX_BULLETS;
+        break;
+    case WHEELS:
+        full = game->wheels + amount > MAX_PARTS;
+        break;
+    case AXLES:
+        full = game->axles + amount > MAX_PARTS;
+        break;
+    case TONGUES:
+        full = game->tongues + amount > MAX_PARTS;
+        break;
+    case FOOD:
+        full = game->food + amount > MAX_FOOD;
+        break;
     }
     return full;
 }

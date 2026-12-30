@@ -10,6 +10,7 @@ const int maxepitaph = 45;
 class CGrave {
     short zone, lastlandmark, nextlandmark, milestonext;
     char name[namelength], epitaph[maxepitaph];
+
 public:
     int seen;
     CGrave();
@@ -23,7 +24,13 @@ public:
     static CGrave* grave;
 };
 
-inline void CGrave::GetName(char* buf) { strcpy(buf, name); }
-inline void CGrave::GetEpitaph(char* buf) { strcpy(buf, epitaph); }
+inline void CGrave::GetName(char* buf)
+{
+    strcpy(buf, name);
+}
+inline void CGrave::GetEpitaph(char* buf)
+{
+    strcpy(buf, epitaph);
+}
 
 #endif

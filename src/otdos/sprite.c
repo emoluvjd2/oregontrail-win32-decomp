@@ -7,8 +7,7 @@ enum { PLANES = 4, PIXELS_PER_BYTE = 8 };
 
 /* Copy one byte per pixel. The CD paints columns from right to left
    here, even when the source sprite is facing right. */
-void CopyHunt256(struct GXImage *image, struct HuntItem *item,
-                 int x, int y, int height, int width, int transparent)
+void CopyHunt256(struct GXImage *image, struct HuntItem *item, int x, int y, int height, int width, int transparent)
 {
     int left, top, sourceX, sourceY;
     unsigned columns, rows, row;
@@ -70,8 +69,7 @@ void CopyHunt256(struct GXImage *image, struct HuntItem *item,
    only its low byte is compared with the source pixel.
    The destination stores each line in four adjacent bit planes.
    The most significant bit in each byte is the leftmost pixel. */
-void CopyHunt16(struct GXImage *image, struct HuntItem *item,
-                int x, int y, int height, int width, int transparent)
+void CopyHunt16(struct GXImage *image, struct HuntItem *item, int x, int y, int height, int width, int transparent)
 {
     int left, top, sourceX, sourceY;
     unsigned columns, rows, row, column;

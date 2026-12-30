@@ -16,8 +16,7 @@ int DrawField(struct Control *field)
     grDisplayMouse(grHIDE);
     grSetColor(colors[field->ink]);
     grSetFillStyle(grFSOLID, colors[field->paper], grOPAQUE);
-    grDrawRect(field->x, field->y, field->x + field->width,
-          field->y + field->height, grFILL | grOUTLINE);
+    grDrawRect(field->x, field->y, field->x + field->width, field->y + field->height, grFILL | grOUTLINE);
 
     txSetFont(fonts[field->font]);
     txSetAlign(txLEFT, txTOP);
@@ -142,9 +141,7 @@ int InsertChar(struct Control *field, char key)
     char *text = field->content.text;
 
     /* The original numeric check includes the colon after '9'. */
-    if (key > 31 && strlen(text) < field->limit &&
-        ((field->scan == NUMERIC && key >= '0' && key <= ':') ||
-         field->scan != NUMERIC)) {
+    if (key > 31 && strlen(text) < field->limit && ((field->scan == NUMERIC && key >= '0' && key <= ':') || field->scan != NUMERIC)) {
         if (field->accept) {
             if (field->accept(key, field)) {
                 for (i = field->limit - 1; i > field->cursor; i--)
@@ -173,8 +170,7 @@ char *FieldText(int number, struct Dialog *dialog)
     int i;
 
     for (i = 0; i < dialog->controlCount; i++)
-        if (dialog->controls[i]->kind == EDIT_FIELD &&
-            dialog->controls[i]->number == number)
+        if (dialog->controls[i]->kind == EDIT_FIELD && dialog->controls[i]->number == number)
             return dialog->controls[i]->content.text;
     return NULL;
 }
@@ -185,8 +181,7 @@ int SetFieldText(int number, struct Dialog *dialog, char *text)
     int i;
 
     for (i = 0; i < dialog->controlCount; i++)
-        if (dialog->controls[i]->kind == EDIT_FIELD &&
-            dialog->controls[i]->number == number) {
+        if (dialog->controls[i]->kind == EDIT_FIELD && dialog->controls[i]->number == number) {
             strcpy(dialog->controls[i]->content.text, text);
             dialog->controls[i]->cursor = strlen(text);
         }
@@ -199,8 +194,7 @@ int ShowField(int number, struct Dialog *dialog)
     int i;
 
     for (i = 0; i < dialog->controlCount; i++)
-        if (dialog->controls[i]->kind == EDIT_FIELD &&
-            dialog->controls[i]->number == number)
+        if (dialog->controls[i]->kind == EDIT_FIELD && dialog->controls[i]->number == number)
             DrawField(dialog->controls[i]);
     return 0;
 }
@@ -215,8 +209,7 @@ int BlinkCursor(struct Dialog *dialog)
 
     if (gxElapsedTime(lastBlink) >= BLINK_MS) {
         for (i = 0; i < dialog->controlCount; i++) {
-            if (dialog->controls[i]->kind == EDIT_FIELD &&
-                dialog->controls[i]->active == 1) {
+            if (dialog->controls[i]->kind == EDIT_FIELD && dialog->controls[i]->active == 1) {
                 field = dialog->controls[i];
                 text = field->content.text;
                 txSetFont(fonts[field->font]);
@@ -244,15 +237,13 @@ int BlinkCursor(struct Dialog *dialog)
                 grSetLineStyle(grLSOLID, 1);
                 grSetColor(colors[field->paper]);
                 grDisplayMouse(grHIDE);
-                grDrawLine(x + INSET, field->y + 1, x + INSET,
-                       field->y + field->height - INSET);
+                grDrawLine(x + INSET, field->y + 1, x + INSET, field->y + field->height - INSET);
                 grDisplayMouse(grSHOW);
                 start = gxGetTime();
                 while (gxElapsedTime(start) < BLINK_MS)
                     ;
                 grDisplayMouse(grHIDE);
-                grDrawLine(x + INSET, field->y + 1, x + INSET,
-                       field->y + field->height - INSET);
+                grDrawLine(x + INSET, field->y + 1, x + INSET, field->y + field->height - INSET);
                 grDisplayMouse(grSHOW);
                 grSetOp(gxSET);
                 lastBlink = gxGetTime();
@@ -264,14 +255,12 @@ int BlinkCursor(struct Dialog *dialog)
 }
 
 /* A field may supply a further test for typed characters. */
-int SetFieldFilter(int number, struct Dialog *dialog,
-                   int (*accept)(int key, struct Control *field))
+int SetFieldFilter(int number, struct Dialog *dialog, int (*accept)(int key, struct Control *field))
 {
     int i;
 
     for (i = 0; i < dialog->controlCount; i++)
-        if (dialog->controls[i]->kind == EDIT_FIELD &&
-            dialog->controls[i]->number == number)
+        if (dialog->controls[i]->kind == EDIT_FIELD && dialog->controls[i]->number == number)
             dialog->controls[i]->accept = accept;
     return 0;
 }

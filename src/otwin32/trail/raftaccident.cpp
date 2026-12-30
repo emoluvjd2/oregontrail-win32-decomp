@@ -10,11 +10,11 @@
 enum { ox, clothes, bullet, wheel, axle, tongue, food, dollar, people };
 const int peoplemax = 5, secondperson = 0;
 
-char *raftaccident()
+char* raftaccident()
 {
     short i;
     char drowned[12];
-    CSupplyList *slist = new CSupplyList;
+    CSupplyList* slist = new CSupplyList;
 
     for (i = 0; i < CUserGame::usergame->GetOxen(); ++i) {
         if (random(100) < 40)

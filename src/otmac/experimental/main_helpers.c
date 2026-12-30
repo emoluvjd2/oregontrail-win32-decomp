@@ -17,8 +17,7 @@ pascal void CopyString(const unsigned char *source, unsigned char *destination)
 
 /* Start is the number of characters left unchanged. Expand the
    suffix first when growing, or move it last when shrinking. */
-pascal void EditString(Str255 text, unsigned char start, unsigned char length,
-                       ConstStr255Param replacement)
+pascal void EditString(Str255 text, unsigned char start, unsigned char length, ConstStr255Param replacement)
 {
     short change, suffix, count;
     unsigned char *from, *to;
@@ -53,8 +52,7 @@ pascal void EditString(Str255 text, unsigned char start, unsigned char length,
 /* The third argument is the final index, so a row ends after its
    last field. Each group starts on a byte boundary. Within a group
    the two tables select a little-endian pair and its bit offset. */
-pascal void UnpackFields(const unsigned char *input, unsigned char *output,
-                         unsigned short lastIndex, unsigned short bits)
+pascal void UnpackFields(const unsigned char *input, unsigned char *output, unsigned short lastIndex, unsigned short bits)
 {
     unsigned char *end = output + lastIndex;
     unsigned char mask = unpackTables.mask[bits];
@@ -82,9 +80,7 @@ pascal void UnpackFields(const unsigned char *input, unsigned char *output,
    minus one. Otherwise repeat one group of run bytes. Finish the
    current packet before checking the output length. Only the packet
    start uses a signed word offset. The last argument is unused. */
-pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *output,
-                                 unsigned short count, unsigned short run,
-                                 unsigned short previous)
+pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *output, unsigned short count, unsigned short run, unsigned short previous)
 {
     unsigned char *end = output + (short)count;
     unsigned short consumed = 0;
@@ -113,9 +109,7 @@ pascal unsigned short UnpackRuns(const unsigned char *input, unsigned char *outp
 /* Continue a palette index whenever the current field is all ones.
    Start a fresh sum for each output byte and allow 8-bit wraparound.
    Every input lookup uses the signed low word of the byte count. */
-pascal unsigned short ExpandPaletteIndices(const unsigned char *input,
-                                          unsigned char *output, unsigned short count,
-                                          unsigned short bits, const unsigned char *palette)
+pascal unsigned short ExpandPaletteIndices(const unsigned char *input, unsigned char *output, unsigned short count, unsigned short bits, const unsigned char *palette)
 {
     unsigned short consumed = 0;
     short i = 0;

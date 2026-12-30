@@ -18,8 +18,7 @@ FILE *OpenWithRetry(char *path, char *mode, int sharing);
 #endif
 
 enum { travelSpeed = 1, huntDuration, legendList };
-enum { exportButton = 10, saveButton, creditsButton, exitButton, quitButton,
-       doneButton, removeButton, resetButton, cancelButton, helpButton = 5000 };
+enum { exportButton = 10, saveButton, creditsButton, exitButton, quitButton, doneButton, removeButton, resetButton, cancelButton, helpButton = 5000 };
 enum { saveBeforeExit = 101, cancelExit = 103 };
 enum { BACK_TO_MENU = -1, RESUME, RETURN_TO_DOS };
 

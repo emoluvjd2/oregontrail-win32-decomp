@@ -58,8 +58,7 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         return TRUE;
 
     case WM_SETCURSOR:
-        return SelectDialogCursor(
-            Main::working, (HWND)wParam);
+        return SelectDialogCursor(Main::working, (HWND)wParam);
 
     case WM_DRAWITEM: {
         DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
@@ -118,7 +117,6 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
             break;
         }
         return TRUE;
-
     }
 
     case WM_INITDIALOG:
@@ -134,12 +132,10 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
             centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
             centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
             ClientToScreen(GetParent(hDlg), &centerPt);
-            SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-                         centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-                         dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+            SetWindowPos(hDlg, NULL, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+                dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         } else {
-            SetWindowPos(hDlg, NULL, newRect.left, newRect.top,
-                         dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
+            SetWindowPos(hDlg, NULL, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
         }
 
         for (i = kFillingUpDIB; i <= kBareLabel; ++i)
@@ -149,9 +145,7 @@ BOOL CALLBACK ChangeRationsDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM l
         dlgInfo = new RationsDlgInfo;
         if (!dlgInfo) {
             // Both dialogs reuse the Trail Divides caption on allocation failure.
-            MessageBoxA(GetParent(hDlg),
-                        OT_TEXT_LOCAL_ALLOC_PERIOD,
-                        "Trail Divides", MB_OK);
+            MessageBoxA(GetParent(hDlg), OT_TEXT_LOCAL_ALLOC_PERIOD, "Trail Divides", MB_OK);
             PostQuitMessage(0);
             // The original falls through to the initialization below.
         }

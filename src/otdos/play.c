@@ -20,11 +20,7 @@ int tradeSelection;
 #include "game.h"
 #include "options.h"
 
-enum {
-    NO_PANEL, PACE_PANEL, RATIONS_PANEL, REST_PANEL, TALK_PANEL,
-    STATUS_PANEL, TRAVELING, TRADE_PANEL, WARNING_PANEL, RIVER_PANEL,
-    GUIDE_PANEL, EXIT_PANEL
-};
+enum { NO_PANEL, PACE_PANEL, RATIONS_PANEL, REST_PANEL, TALK_PANEL, STATUS_PANEL, TRAVELING, TRADE_PANEL, WARNING_PANEL, RIVER_PANEL, GUIDE_PANEL, EXIT_PANEL };
 enum { TIPPED, STUCK, SANK, SUPPLIES_WET, SAFE };
 enum { WAGON_TIPPED = 10, WAGON_SANK = 11 };
 enum { GRASS = 168, SKY = 228, ALERT_COLOR = 3, PAUSE_COLOR = 1 };
@@ -88,22 +84,13 @@ int ClosePanel(void)
 
 enum { MAP_LEFT = 116, MAP_RIGHT = 377, APPROACH_MILES = 63 };
 enum { LANDMARK_WIDTH = 118, LANDMARK_HEIGHT = 30, SCROLL_WIDTH = 525 };
-enum { FIRST_STOP, FORT_KEARNEY = 3, FORT_BRIDGER = 8, FORT_BOISE = 13,
-       FORT_WALLA_WALLA = 15 };
+enum { FIRST_STOP, FORT_KEARNEY = 3, FORT_BRIDGER = 8, FORT_BOISE = 13, FORT_WALLA_WALLA = 15 };
 enum { NEW_GAME = 2, OPEN_GAME = 1 };
-enum {
-    MAP_BUTTON = 10, GUIDE_BUTTON, STATUS_BUTTON, RATIONS_BUTTON, STORE_BUTTON,
-    TRADE_BUTTON, TALK_BUTTON, REST_BUTTON, PACE_BUTTON, HUNT_BUTTON,
-    GO_BUTTON, OPTIONS_BUTTON
-};
+enum { MAP_BUTTON = 10, GUIDE_BUTTON, STATUS_BUTTON, RATIONS_BUTTON, STORE_BUTTON, TRADE_BUTTON, TALK_BUTTON, REST_BUTTON, PACE_BUTTON, HUNT_BUTTON, GO_BUTTON, OPTIONS_BUTTON };
 enum { ON_TRAIL, RELOAD_TRAIL, AFTER_HUNT, AFTER_PURCHASE };
 enum { WAGON_FULL, CARRY_LIMIT, BROUGHT_ALL };
 enum { TAKE_TRAIL = 1, RAFT = 3, CROSS_RIVER, NEED_CLOTHES, NEED_TOLL, NEED_FARE };
-enum {
-    NO_STORE, BAD_WEATHER, NEAR_TOWN, OUT_OF_OXEN, BROKEN_WAGON,
-    OX_SICK, CROSSED, NO_BULLETS, WAGON_STUCK, WAGON_WET,
-    NO_CLOTHES = 12, NO_TOLL, NO_FARE
-};
+enum { NO_STORE, BAD_WEATHER, NEAR_TOWN, OUT_OF_OXEN, BROKEN_WAGON, OX_SICK, CROSSED, NO_BULLETS, WAGON_STUCK, WAGON_WET, NO_CLOTHES = 12, NO_TOLL, NO_FARE };
 enum { LOST_PASSENGER = 1, LOST_LEADER = 2 };
 enum { SAVE_AND_EXIT = 1, CANCEL_EXIT = 3 };
 
@@ -113,15 +100,11 @@ int LoadGame(struct Game *game, char *path);
 int Store(int starting, struct Game *game);
 int Temperature(struct Game *game);
 void ShowJournal(struct Dialog *panel, int number);
-int HuntingOutcome(struct Dialog **panel, int bullets, int shot,
-                   int carried, int result);
+int HuntingOutcome(struct Dialog **panel, int bullets, int shot, int carried, int result);
 int ShowLandmark(int landmark);
-int DrawMap(struct Game *game, struct Animation **wagon,
-            struct GXImage *hills, int hillX, struct GXImage *trail, int trailX,
-            struct GXImage *landmarks, int *row, int *landmarkX);
-void DrawLandscape(struct Game *game, struct Animation **wagon,
-                   struct GXImage *hills, int hillX, struct GXImage *trail, int trailX,
-                   struct GXImage *landmarks, int *row, int *landmarkX);
+int DrawMap(struct Game *game, struct Animation **wagon, struct GXImage *hills, int hillX, struct GXImage *trail, int trailX, struct GXImage *landmarks, int *row, int *landmarkX);
+void DrawLandscape(
+    struct Game *game, struct Animation **wagon, struct GXImage *hills, int hillX, struct GXImage *trail, int trailX, struct GXImage *landmarks, int *row, int *landmarkX);
 int DrawRoute(long distance, int route);
 int OpenGuide(struct Dialog **panel, int landmark);
 int ShowStatus(struct Game *game);
@@ -133,41 +116,32 @@ int OpenPace(struct Dialog **panel);
 int OpenRiver(struct Dialog **panel, struct Game *game, int *depth);
 int ShowBurial(void);
 int OpenExitDialog(struct Dialog **panel);
-int RiverChoice(struct Input *input, struct Dialog **panel,
-                struct Game *game, int *method, void *journal);
+int RiverChoice(struct Input *input, struct Dialog **panel, struct Game *game, int *method, void *journal);
 int CrossRiver(struct Game *game, int method, int depth);
 int CheckWarning(struct Input *input, struct Dialog *panel);
-int ChoosePace(struct Input *input, struct Dialog **panel,
-               struct Game *game, void *journal);
-int ChooseRations(struct Input *input, struct Dialog **panel,
-                  struct Game *game, void *journal);
+int ChoosePace(struct Input *input, struct Dialog **panel, struct Game *game, void *journal);
+int ChooseRations(struct Input *input, struct Dialog **panel, struct Game *game, void *journal);
 int ChooseRest(struct Input *input, struct Dialog **panel, struct Game *game);
-int ChooseTrade(struct Input *input, struct Dialog **panel,
-                void *journal, struct Game *game);
+int ChooseTrade(struct Input *input, struct Dialog **panel, void *journal, struct Game *game);
 int GuideChoice(struct Input *input, struct Dialog **panel);
 int ExitChoice(struct Input *input, struct Dialog *dialog);
 
 int PlayGame(struct Game *game);
-int LoadScenery(struct GXImage **wagonImage, struct GXImage **hills,
-                struct GXImage **grass, struct GXImage **landmarks,
-                struct GXImage **weather, int *count, struct Animation **wagon);
+int LoadScenery(
+    struct GXImage **wagonImage, struct GXImage **hills, struct GXImage **grass, struct GXImage **landmarks, struct GXImage **weather, int *count, struct Animation **wagon);
 int LandmarkMileage(int route, int landmark);
 int DrawDay(struct Game *game);
 int PlayLandmarkMusic(int landmark);
 int DrawReadings(struct Game *game);
-int CloseTrail(struct Dialog *controls, struct GXImage *grass, struct GXImage *landmarks,
-               struct GXImage *hills, struct GXImage *wagonImage, struct GXImage *weather,
-               struct Animation **wagon, int count, struct Dialog *journal);
-int FreeScenery(struct GXImage *grass, struct GXImage *landmarks,
-                struct GXImage *hills, struct GXImage *wagonImage,
-                struct GXImage *weather, struct Animation **wagon, int count);
-int ReportCrossing(int method, void *journal, struct Game *game, int depth,
-                   int result, struct Dialog **message);
+int CloseTrail(struct Dialog *controls, struct GXImage *grass, struct GXImage *landmarks, struct GXImage *hills, struct GXImage *wagonImage, struct GXImage *weather,
+    struct Animation **wagon, int count, struct Dialog *journal);
+int FreeScenery(struct GXImage *grass, struct GXImage *landmarks, struct GXImage *hills, struct GXImage *wagonImage, struct GXImage *weather, struct Animation **wagon, int count);
+int ReportCrossing(int method, void *journal, struct Game *game, int depth, int result, struct Dialog **message);
 int FormatDate(struct Game *game, char *text);
 
 /* A distance equal to the next landmark's mileage means we have
    arrived. The journey advances to the next stop on departure. */
-#define AT_STOP(n) (LandmarkMileage(game->route, (n)) == game->distance)
+#define AT_STOP(n)  (LandmarkMileage(game->route, (n)) == game->distance)
 #define AT_LANDMARK AT_STOP(game->landmark)
 
 #define RESET_PALETTE() \
@@ -239,7 +213,7 @@ int PlayGame(struct Game *game)
             FreeMemory(path);
         } else
 #endif
-            i = EXIT_GAME;
+        i = EXIT_GAME;
         break;
     default:
         i = choice;
@@ -335,8 +309,7 @@ int PlayGame(struct Game *game)
         grClearEvents();
         LoadScenery(&wagonImage, &hills, &grass, &landmarks, &weather, &count, wagon);
         if (loaded) {
-            if (LandmarkMileage(game->route, game->landmark) - APPROACH_MILES <
-                game->distance) {
+            if (LandmarkMileage(game->route, game->landmark) - APPROACH_MILES < game->distance) {
                 landmarkX = wagon[0]->x - 120;
                 landmarkX -= LandmarkMileage(game->route, game->landmark) - game->distance;
             }
@@ -391,8 +364,7 @@ int PlayGame(struct Game *game)
                 PlayLandmarkMusic(game->landmark);
                 showingPicture = 1;
             } else {
-                DrawMap(game, wagon, hills, hillX, grass, grassX,
-                        landmarks, row, &landmarkX);
+                DrawMap(game, wagon, hills, hillX, grass, grassX, landmarks, row, &landmarkX);
                 showingPicture = 0;
             }
             panelType = NO_PANEL;
@@ -416,8 +388,7 @@ int PlayGame(struct Game *game)
                 showingPicture = 0;
                 redraw = 0;
                 DrawReadings(game);
-                DrawMap(game, wagon, hills, hillX, grass, grassX,
-                        landmarks, row, &landmarkX);
+                DrawMap(game, wagon, hills, hillX, grass, grassX, landmarks, row, &landmarkX);
             }
 
             /* The grass scrolls faster than the distant hills. The wagon
@@ -482,8 +453,7 @@ int PlayGame(struct Game *game)
                     ClosePanel();
                     if (drowned == LOST_LEADER) {
                         done = DIED;
-                        CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                   weather, wagon, count, journal);
+                        CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                         choice = 0;
                     }
                     stopped = game->stopped;
@@ -504,8 +474,7 @@ int PlayGame(struct Game *game)
                     case MAP_BUTTON:
                         if (!AT_LANDMARK) {
                             if (panelType || showingPicture == 1) {
-                                DrawMap(game, wagon, hills, hillX, grass, grassX,
-                                        landmarks, row, &landmarkX);
+                                DrawMap(game, wagon, hills, hillX, grass, grassX, landmarks, row, &landmarkX);
                                 showingPicture = 0;
                                 panelType = NO_PANEL;
                             }
@@ -517,8 +486,7 @@ int PlayGame(struct Game *game)
                                 PlayLandmarkMusic(game->landmark);
                                 showingPicture = 1;
                             } else {
-                                DrawMap(game, wagon, hills, hillX, grass, grassX,
-                                        landmarks, row, &landmarkX);
+                                DrawMap(game, wagon, hills, hillX, grass, grassX, landmarks, row, &landmarkX);
                                 showingPicture = 0;
                             }
                             panelType = NO_PANEL;
@@ -542,13 +510,10 @@ int PlayGame(struct Game *game)
                     case STORE_BUTTON:
                         /* Only the starting town and the forts have stores.
                            Record the difference in supplies on returning. */
-                        if (AT_STOP(FIRST_STOP) || AT_STOP(FORT_KEARNEY) ||
-                            AT_STOP(FORT_LARAMIE) || AT_STOP(FORT_BRIDGER) ||
-                            AT_STOP(FORT_HALL) || AT_STOP(FORT_BOISE) ||
-                            AT_STOP(FORT_WALLA_WALLA)) {
+                        if (AT_STOP(FIRST_STOP) || AT_STOP(FORT_KEARNEY) || AT_STOP(FORT_LARAMIE) || AT_STOP(FORT_BRIDGER) || AT_STOP(FORT_HALL) || AT_STOP(FORT_BOISE)
+                            || AT_STOP(FORT_WALLA_WALLA)) {
                             RESET_PALETTE();
-                            CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                       weather, wagon, count, journal);
+                            CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                             before = AllocateMemory(sizeof(*before));
                             before->tongues = game->tongues;
                             before->wheels = game->wheels;
@@ -603,12 +568,9 @@ int PlayGame(struct Game *game)
                         if (!AT_LANDMARK && game->bullets && game->weather < STORM) {
                             grSetMouseStyle(grCTIME, colors[WHITE]);
                             AddJournal(game, journal, OT_TRAIL_HUNT, style);
-                            CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                       weather, wagon, count, journal);
+                            CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                             bullets = game->bullets;
-                            shot = Hunt(&game->bullets, game->month, game->weather,
-                                        game->snow > 0, game->lastHunt, game->distance,
-                                        game->landmark - 1, settings.huntingSeconds);
+                            shot = Hunt(&game->bullets, game->month, game->weather, game->snow > 0, game->lastHunt, game->distance, game->landmark - 1, settings.huntingSeconds);
                             game->lastHunt = game->distance;
 
                             /* One person can bring back 100 pounds. Two or
@@ -658,8 +620,7 @@ int PlayGame(struct Game *game)
                         if (drowned) {
                             if (drowned == LOST_LEADER) {
                                 done = DIED;
-                                CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                           weather, wagon, count, journal);
+                                CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                             } else {
                                 panelType = NO_PANEL;
                                 ShowBurial();
@@ -710,8 +671,7 @@ int PlayGame(struct Game *game)
                                         landmarkX = 0;
                                     }
                                     DrawReadings(game);
-                                    DrawMap(game, wagon, hills, hillX, grass, grassX,
-                                            landmarks, row, &landmarkX);
+                                    DrawMap(game, wagon, hills, hillX, grass, grassX, landmarks, row, &landmarkX);
                                     showingPicture = 0;
                                 }
                             } else {
@@ -732,8 +692,7 @@ int PlayGame(struct Game *game)
                         break;
                     case OPTIONS_BUTTON:
                         RESET_PALETTE();
-                        CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                   weather, wagon, count, journal);
+                        CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                         i = Options(0, game);
                         reload = RELOAD_TRAIL;
                         if (i == BACK_TO_MENU)
@@ -746,8 +705,7 @@ int PlayGame(struct Game *game)
                         grDisplayMouse(grHIDE);
                         grSetFillStyle(grFSOLID, colors[BROWN], grOPAQUE);
                         grDrawRect(MAP_LEFT, 33, MAP_RIGHT, 232, grFILL);
-                        DrawLandscape(game, wagon, hills, hillX, grass, grassX,
-                                      landmarks, row, &landmarkX);
+                        DrawLandscape(game, wagon, hills, hillX, grass, grassX, landmarks, row, &landmarkX);
                         grDisplayMouse(grSHOW);
                         showingPicture = 0;
                         panelType = EXIT_PANEL;
@@ -788,8 +746,7 @@ int PlayGame(struct Game *game)
                             ShowWarning(&panel, NO_TOLL, game, towns[game->landmark]);
                             break;
                         case RAFT:
-                            CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                       weather, wagon, count, journal);
+                            CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                             done = RAFTING;
                             break;
                         case TAKE_TRAIL:
@@ -816,8 +773,7 @@ int PlayGame(struct Game *game)
                                 AddJournal(game, journal, OT_TRAIL_GUIDE, style);
                                 break;
                             }
-                            FreeScenery(grass, landmarks, hills, wagonImage,
-                                         weather, wagon, count);
+                            FreeScenery(grass, landmarks, hills, wagonImage, weather, wagon, count);
                             CloseDialog(controls);
                             CloseDialog(journal);
                             crossing = CrossRiver(game, method, depth);
@@ -826,14 +782,12 @@ int PlayGame(struct Game *game)
                             ShowJournal(journal, JOURNAL_LIST);
                             SetButton(RATIONS_BUTTON, game->rations, controls);
                             SetButton(PACE_BUTTON, game->pace, controls);
-                            LoadScenery(&wagonImage, &hills, &grass, &landmarks,
-                                        &weather, &count, wagon);
+                            LoadScenery(&wagonImage, &hills, &grass, &landmarks, &weather, &count, wagon);
                             panelType = WARNING_PANEL;
                             switch (crossing) {
                             case TIPPED:
                             case SANK:
-                                drowned = ReportCrossing(method, journal, game,
-                                                         depth, crossing, &panel);
+                                drowned = ReportCrossing(method, journal, game, depth, crossing, &panel);
                                 break;
                             case STUCK:
                                 ShowWarning(&panel, WAGON_STUCK, game, towns[game->landmark]);
@@ -860,8 +814,7 @@ int PlayGame(struct Game *game)
                         if (drowned) {
                             if (drowned == LOST_LEADER) {
                                 done = DIED;
-                                CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                           weather, wagon, count, journal);
+                                CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                             } else {
                                 panelType = NO_PANEL;
                                 ShowBurial();
@@ -965,40 +918,28 @@ int PlayGame(struct Game *game)
                         DrawRoute(game->distance, game->route);
                     if (game->condition[0] == DEAD) {
                         done = DIED;
-                        CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                   weather, wagon, count, journal);
+                        CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                     } else if (AT_STOP(END_OF_TRAIL)) {
                         done = ARRIVED;
-                        CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                   weather, wagon, count, journal);
+                        CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                     }
                     if (!done) {
-                        if ((game->brokenPart || !game->oxen ||
-                             (game->oxen == 1 && game->sickOx)) && !game->rest)
+                        if ((game->brokenPart || !game->oxen || (game->oxen == 1 && game->sickOx)) && !game->rest)
                             game->stopped = 1;
 
                         /* Scroll the next landmark into the scene once
                            the party is close enough to see it. */
-                        if (!game->stopped && !game->delay && !game->rest &&
-                            LandmarkMileage(game->route, game->landmark) -
-                            APPROACH_MILES < game->distance) {
+                        if (!game->stopped && !game->delay && !game->rest && LandmarkMileage(game->route, game->landmark) - APPROACH_MILES < game->distance) {
                             if (miles < 1)
                                 miles = 1;
-                            if (1000L * (2L << (2 - settings.travelSpeed)) / miles <
-                                gxElapsedTime(lastLandmark)) {
+                            if (1000L * (2L << (2 - settings.travelSpeed)) / miles < gxElapsedTime(lastLandmark)) {
                                 lastLandmark = gxGetTime();
                                 grDisplayMouse(grHIDE);
                                 if (landmarkX < MAP_LEFT)
-                                    gxVirtualDisplay(landmarks, MAP_LEFT - landmarkX - 1,
-                                                   row[game->landmark] * LANDMARK_HEIGHT,
-                                                   MAP_LEFT, 75, LANDMARK_WIDTH - 1 -
-                                                   (MAP_LEFT - landmarkX) + MAP_LEFT,
-                                                   104, 0);
+                                    gxVirtualDisplay(landmarks, MAP_LEFT - landmarkX - 1, row[game->landmark] * LANDMARK_HEIGHT, MAP_LEFT, 75,
+                                        LANDMARK_WIDTH - 1 - (MAP_LEFT - landmarkX) + MAP_LEFT, 104, 0);
                                 else
-                                    gxVirtualDisplay(landmarks, 0,
-                                                   row[game->landmark] * LANDMARK_HEIGHT,
-                                                   landmarkX, 75, landmarkX +
-                                                   LANDMARK_WIDTH - 1, 104, 0);
+                                    gxVirtualDisplay(landmarks, 0, row[game->landmark] * LANDMARK_HEIGHT, landmarkX, 75, landmarkX + LANDMARK_WIDTH - 1, 104, 0);
                                 grDisplayMouse(grSHOW);
                                 landmarkX += 3;
                                 if (wagon[0]->x - 120 <= landmarkX)
@@ -1022,8 +963,7 @@ int PlayGame(struct Game *game)
                         }
                         if (newDay)
                             DrawDay(game);
-                        if (game->stopped && panelType != WARNING_PANEL &&
-                            panelType != RIVER_PANEL) {
+                        if (game->stopped && panelType != WARNING_PANEL && panelType != RIVER_PANEL) {
                             SetButton(GO_BUTTON, 1, controls);
                             ShowDialog(controls);
                             DrawReadings(game);
@@ -1047,8 +987,7 @@ int PlayGame(struct Game *game)
                                 redraw = 0;
                             }
                         } else {
-                            CloseTrail(controls, grass, landmarks, hills, wagonImage,
-                                       weather, wagon, count, journal);
+                            CloseTrail(controls, grass, landmarks, hills, wagonImage, weather, wagon, count, journal);
                             if (i == SAVE_AND_EXIT)
                                 SaveJourney(game);
                             RESET_PALETTE();
@@ -1112,9 +1051,7 @@ int PlayLandmarkMusic(int landmark)
 }
 
 /* The animation points into the wagon image, so release it first. */
-int FreeScenery(struct GXImage *grass, struct GXImage *landmarks,
-                struct GXImage *hills, struct GXImage *wagonImage,
-                struct GXImage *weather, struct Animation **wagon, int count)
+int FreeScenery(struct GXImage *grass, struct GXImage *landmarks, struct GXImage *hills, struct GXImage *wagonImage, struct GXImage *weather, struct Animation **wagon, int count)
 {
     gxDestroyVirtual(weather);
     FreeMemory(weather);
@@ -1131,9 +1068,8 @@ int FreeScenery(struct GXImage *grass, struct GXImage *landmarks,
 }
 
 /* Leave the trail screen without losing the party or journal entries. */
-int CloseTrail(struct Dialog *controls, struct GXImage *grass, struct GXImage *landmarks,
-               struct GXImage *hills, struct GXImage *wagonImage, struct GXImage *weather,
-               struct Animation **wagon, int count, struct Dialog *journal)
+int CloseTrail(struct Dialog *controls, struct GXImage *grass, struct GXImage *landmarks, struct GXImage *hills, struct GXImage *wagonImage, struct GXImage *weather,
+    struct Animation **wagon, int count, struct Dialog *journal)
 {
     if (CheckMidiIn()) {
         MidiStop();
@@ -1268,8 +1204,7 @@ int LandmarkMileage(int route, int landmark)
 
 /* A tipped or sunken wagon can lose passengers as well as goods.
    The loss record has the same fields as a saved game. */
-int ReportCrossing(int method, void *journal, struct Game *game, int depth,
-                   int result, struct Dialog **message)
+int ReportCrossing(int method, void *journal, struct Game *game, int depth, int result, struct Dialog **message)
 {
     int i, drowned, warning = 2;
     struct Game *lost;
@@ -1352,9 +1287,8 @@ int ReportCrossing(int method, void *journal, struct Game *game, int depth,
         return 0;
 }
 
-int LoadScenery(struct GXImage **wagonImage, struct GXImage **hills,
-                struct GXImage **grass, struct GXImage **landmarks,
-                struct GXImage **weather, int *count, struct Animation **wagon)
+int LoadScenery(
+    struct GXImage **wagonImage, struct GXImage **hills, struct GXImage **grass, struct GXImage **landmarks, struct GXImage **weather, int *count, struct Animation **wagon)
 {
     /* The animation file gives the frames within the wagon picture. */
     LoadImage(wagonImage, "WAGONS.PCC");

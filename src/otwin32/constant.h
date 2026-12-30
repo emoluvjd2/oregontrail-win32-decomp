@@ -153,7 +153,6 @@ const int people = 8;
 
 // The Windows sprite sheets skip the chicken column. The two releases
 // use the same order with different integer widths for their local tables.
-#define HUNT_ANIMAL_ORDER \
-    { rabbit, squirrel, tumbleweed, buffalo, deer, pronghorn, elk, bear, goose, mallard }
+#define HUNT_ANIMAL_ORDER { rabbit, squirrel, tumbleweed, buffalo, deer, pronghorn, elk, bear, goose, mallard }
 
 #endif

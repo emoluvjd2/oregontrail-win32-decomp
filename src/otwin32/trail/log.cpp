@@ -52,11 +52,7 @@ void DeleteGlobalLogBuf()
 // LOG.CPP. Edit control subclass (Win16 17:00a7).
 FARPROC DefEditWndProc;
 
-LRESULT CALLBACK LogWndProc(
-    HWND hWnd,
-    UINT iMessage,
-    WPARAM wParam,
-    LPARAM lParam)
+LRESULT CALLBACK LogWndProc(HWND hWnd, UINT iMessage, WPARAM wParam, LPARAM lParam)
 {
     const int MODIFIED = EN_JOURNAL_MODIFIED;
     int id;
@@ -67,18 +63,10 @@ LRESULT CALLBACK LogWndProc(
             Main::newLogData = 1;
             Main::newGameData = 1;
             id = GetDlgCtrlID(hWnd);
-            PostMessageA(
-                GetParent(hWnd),
-                WM_COMMAND,
-                MAKEWPARAM(id, MODIFIED),
-                (LPARAM)hWnd);
+            PostMessageA(GetParent(hWnd), WM_COMMAND, MAKEWPARAM(id, MODIFIED), (LPARAM)hWnd);
         } else {
             // The original reads id here even though only the modified branch sets it.
-            PostMessageA(
-                GetParent(hWnd),
-                WM_COMMAND,
-                MAKEWPARAM(id, EN_KILLFOCUS),
-                (LPARAM)hWnd);
+            PostMessageA(GetParent(hWnd), WM_COMMAND, MAKEWPARAM(id, EN_KILLFOCUS), (LPARAM)hWnd);
         }
         break;
 
@@ -91,12 +79,7 @@ LRESULT CALLBACK LogWndProc(
         break;
     }
 
-    return CallWindowProcA(
-        DefEditWndProc,
-        hWnd,
-        iMessage,
-        wParam,
-        lParam);
+    return CallWindowProcA(DefEditWndProc, hWnd, iMessage, wParam, lParam);
 }
 
 // LOG.CPP lines 124-177. A new date starts a separate journal heading.
@@ -172,19 +155,11 @@ int LogClass::HandleOverflow()
     return 0;
 }
 
-LogClass::LogClass(
-    HMODULE p_hInstance,
-    HWND p_hParent,
-    LPCSTR p_res)
+LogClass::LogClass(HMODULE p_hInstance, HWND p_hParent, LPCSTR p_res)
 {
-    HGLOBAL hGlobal = LoadResource(p_hInstance,
-        FindResourceA(p_hInstance, p_res, MAKEINTRESOURCE(RT_LOG)));
+    HGLOBAL hGlobal = LoadResource(p_hInstance, FindResourceA(p_hInstance, p_res, MAKEINTRESOURCE(RT_LOG)));
     if (hGlobal == 0) {
-        MessageBoxA(
-            p_hParent,
-            OT_TEXT_JOURNAL_RESOURCE,
-            "LogClass constructor",
-            0);
+        MessageBoxA(p_hParent, OT_TEXT_JOURNAL_RESOURCE, "LogClass constructor", 0);
         return;
     }
 
@@ -201,37 +176,16 @@ LogClass::LogClass(
 
     BoxHeight = logRes->height - 6;
 
-    hLogWnd =
-        (hLogBox = CreateWindowExA(
-            0,
-            "edit",
-            0,
-            WS_CHILD | WS_VSCROLL | ES_WANTRETURN | ES_AUTOVSCROLL | ES_MULTILINE,
-            logRes->x + 3,
-            logRes->y + 3,
-            logRes->width - 6,
-            BoxHeight,
-            p_hParent,
-            (HMENU)(int)logRes->id,
-            (HMODULE)Main::hInstance,
-            0));
+    hLogWnd = (hLogBox = CreateWindowExA(0, "edit", 0, WS_CHILD | WS_VSCROLL | ES_WANTRETURN | ES_AUTOVSCROLL | ES_MULTILINE, logRes->x + 3, logRes->y + 3, logRes->width - 6,
+                   BoxHeight, p_hParent, (HMENU)(int)logRes->id, (HMODULE)Main::hInstance, 0));
     if (hLogBox == 0) {
-        MessageBoxA(
-            p_hParent,
-            OT_TEXT_JOURNAL_WINDOW,
-            "LogClass constructor",
-            0);
+        MessageBoxA(p_hParent, OT_TEXT_JOURNAL_WINDOW, "LogClass constructor", 0);
         FreeResource(hGlobal);
         return;
     } else {
-        SendMessageA(
-            hLogBox,
-            WM_SETFONT,
-            (WPARAM)Main::hSmallFont,
-            0);
+        SendMessageA(hLogBox, WM_SETFONT, (WPARAM)Main::hSmallFont, 0);
 
-        LPCSTR logEntries =
-            (LPCSTR)GlobalLock(hLogEntries);
+        LPCSTR logEntries = (LPCSTR)GlobalLock(hLogEntries);
         SetWindowTextA(hLogBox, logEntries);
 
         // EM_GETHANDLE returns the edit buffer handle. A zero result keeps
@@ -243,13 +197,9 @@ LogClass::LogClass(
 
         SendMessageA(hLogBox, EM_LIMITTEXT, 0x7cff, 0);
 
-        DefEditWndProc =
-            (FARPROC)GetWindowLongA(hLogBox, GWL_WNDPROC);
+        DefEditWndProc = (FARPROC)GetWindowLongA(hLogBox, GWL_WNDPROC);
         NewWndProcInst = (LONG)LogWndProc;
-        SetWindowLongA(
-            hLogBox,
-            GWL_WNDPROC,
-            (LONG)LogWndProc);
+        SetWindowLongA(hLogBox, GWL_WNDPROC, (LONG)LogWndProc);
 
         ResetCaret();
     }

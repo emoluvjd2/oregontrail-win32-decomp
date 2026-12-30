@@ -56,8 +56,7 @@ const int kDay = 559, kLost = 561, kIs = 564, kHas = 567;
 const int kJournalClosing = 832;
 
 // A negative voice makes the first message load its pronoun strings.
-CUserMessage::CUserMessage()
-    : currentvoice(-1), EndOfJournal(0)
+CUserMessage::CUserMessage() : currentvoice(-1), EndOfJournal(0)
 {
 }
 
@@ -197,7 +196,7 @@ char* CUserMessage::FillInMessage(int strid)
 
             case 'H':
                 arglist[i] = hasword;
-            verb_added:
+verb_added:
                 ++i;
                 break;
             }
@@ -206,10 +205,7 @@ char* CUserMessage::FillInMessage(int strid)
             *ws++ = 's';
         }
 
-        wvsprintf(
-            voice == secondperson ? message2ndPerson : message1stPerson,
-            formatstr,
-            (va_list)arglist);
+        wvsprintf(voice == secondperson ? message2ndPerson : message1stPerson, formatstr, (va_list)arglist);
         AnsiUpperBuff(voice == secondperson ? message2ndPerson : message1stPerson, 1);
     }
 

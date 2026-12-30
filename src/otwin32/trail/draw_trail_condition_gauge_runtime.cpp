@@ -33,35 +33,22 @@ void TravelClass::DisplayTherm(HDC dc)
     {
         pen = CreatePen(PS_SOLID, 2, PALETTEINDEX(41));
         old_pen = static_cast<HPEN>(SelectObject(dc, pen));
-        MoveToEx(
-            dc,
-            CenterX(thermDIB.rect.left, thermDIB.rect.right) - 1,
-            thermDIB.rect.top + 45,
-            0);
+        MoveToEx(dc, CenterX(thermDIB.rect.left, thermDIB.rect.right) - 1, thermDIB.rect.top + 45, 0);
         // Screen coordinates increase downward. Subtract the column height
         // from the bulb position to find the upper endpoint.
         marker_delta = 45 - CUserGame::usergame->Temperature * 5;
-        LineTo(
-            dc,
-            CenterX(thermDIB.rect.left, thermDIB.rect.right) - 1,
-            thermDIB.rect.top + marker_delta);
+        LineTo(dc, CenterX(thermDIB.rect.left, thermDIB.rect.right) - 1, thermDIB.rect.top + marker_delta);
         SelectObject(dc, old_pen);
         DeleteObject(pen);
     }
 
-    old_font = static_cast<HFONT>(SelectObject(
-        dc,
-        Main::hSmallFont));
+    old_font = static_cast<HFONT>(SelectObject(dc, Main::hSmallFont));
     SetBkMode(dc, TRANSPARENT);
     SetTextAlign(dc, TA_CENTER);
 
     memset(condition_text, 0, sizeof(condition_text));
 
-    LoadStringA(
-        static_cast<HINSTANCE>(Main::hInstance),
-        0x80 + CUserGame::usergame->Temperature,
-        condition_text,
-        sizeof(condition_text) - 1);
+    LoadStringA(static_cast<HINSTANCE>(Main::hInstance), 0x80 + CUserGame::usergame->Temperature, condition_text, sizeof(condition_text) - 1);
 
     // The old caption can be wider than the new one. Clear the margins
     // on both sides before drawing the centered replacement.
@@ -69,10 +56,7 @@ void TravelClass::DisplayTherm(HDC dc)
     label_rect.top = thermDIB.rect.bottom + 5;
     label_rect.right = thermDIB.rect.right + 15;
     label_rect.bottom = thermDIB.rect.bottom + 22;
-    FillRect(
-        dc,
-        &label_rect,
-        static_cast<HBRUSH>(Main::hBackBrush));
+    FillRect(dc, &label_rect, static_cast<HBRUSH>(Main::hBackBrush));
 
     condition = CUserGame::usergame->Temperature;
     old_color = GetTextColor(dc);
@@ -92,12 +76,7 @@ void TravelClass::DisplayTherm(HDC dc)
         SetTextColor(dc, RGB(0, 0, 255));
     }
 
-    TextOutA(
-        dc,
-        CenterX(label_rect.left, label_rect.right),
-        label_rect.top,
-        condition_text,
-        strlen(condition_text));
+    TextOutA(dc, CenterX(label_rect.left, label_rect.right), label_rect.top, condition_text, strlen(condition_text));
     SetTextColor(dc, old_color);
     SelectObject(dc, old_font);
 }

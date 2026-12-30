@@ -88,13 +88,7 @@ int LegendList::Load()
     LegendEntry* entry;
     int i;
 
-    GetPrivateProfileStringA(
-        iniSectionName,
-        "number",
-        defaultNum,
-        numLegendsStr,
-        3,
-        Main::iniFileName);
+    GetPrivateProfileStringA(iniSectionName, "number", defaultNum, numLegendsStr, 3, Main::iniFileName);
 
     if (strcmp(numLegendsStr, defaultNum) == 0) {
         Restore();
@@ -110,13 +104,7 @@ int LegendList::Load()
             entry = entries;
             do {
                 itoa(i, iniEntryName + 6, 10);
-                if (GetPrivateProfileStringA(
-                        iniSectionName,
-                        iniEntryName,
-                        "error",
-                        entry->name,
-                        sizeof(LegendEntry),
-                        Main::iniFileName) == 0) {
+                if (GetPrivateProfileStringA(iniSectionName, iniEntryName, "error", entry->name, sizeof(LegendEntry), Main::iniFileName) == 0) {
                     retval = 0;
                 }
                 ++entry;
@@ -131,8 +119,7 @@ int LegendList::Load()
 int LegendList::Restore()
 {
     // The resource holds ten complete name/score pairs, without a count.
-    HRSRC hResource = FindResourceA(
-        Main::hInstance, MAKEINTRESOURCE(1111), MAKEINTRESOURCE(2004));
+    HRSRC hResource = FindResourceA(Main::hInstance, MAKEINTRESOURCE(1111), MAKEINTRESOURCE(2004));
     HGLOBAL hGlobal = LoadResource(Main::hInstance, hResource);
     if (hResource != 0 && hGlobal != 0) {
         memcpy(entries, LockResource(hGlobal), sizeof(entries));
@@ -158,11 +145,7 @@ void LegendList::Save()
     memcpy(str, OT_TEXT_LEGEND_COLUMNS, 31);
 
     itoa(numLegends, str, 10);
-    WritePrivateProfileStringA(
-        sectionName,
-        "number",
-        str,
-        Main::iniFileName);
+    WritePrivateProfileStringA(sectionName, "number", str, Main::iniFileName);
 
     i = 0;
     if (numLegends > i) {
@@ -173,11 +156,7 @@ void LegendList::Save()
             strncpy(str, entry->name, LEGEND_NAME_LEN);
             ++entry;
             strncat(str, entry[-1].score, LEGEND_SCORE_LEN);
-            WritePrivateProfileStringA(
-                sectionName,
-                entryName,
-                str,
-                Main::iniFileName);
+            WritePrivateProfileStringA(sectionName, entryName, str, Main::iniFileName);
             ++i;
         } while (i < numLegends);
     }
@@ -224,9 +203,7 @@ void DrawLegendItem(HWND hDlg, DRAWITEMSTRUCT* di)
 
     SetTextColor(di->hDC, oldText);
     SetBkColor(di->hDC, oldBack);
-    EnableWindow(
-        GetDlgItem(hDlg, BTN_REMOVE),
-        SendMessageA(di->hwndItem, LB_GETSELCOUNT, 0, 0) > 0);
+    EnableWindow(GetDlgItem(hDlg, BTN_REMOVE), SendMessageA(di->hwndItem, LB_GETSELCOUNT, 0, 0) > 0);
 }
 
 // Keep the scores in the dialog's LegendList. The list box holds empty
@@ -243,29 +220,17 @@ void InitLegendDlg(HWND hDlg)
 
     GetWindowRect(hDlg, &dlgRect);
     GetClientRect(GetParent(hDlg), &parentRect);
-    centerPt.x = parentRect.left +
-        (parentRect.right - parentRect.left) / 2;
-    centerPt.y = parentRect.top +
-        (parentRect.bottom - parentRect.top) / 2;
+    centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+    centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
     ClientToScreen(GetParent(hDlg), &centerPt);
-    SetWindowPos(
-        hDlg,
-        0,
-        centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-        centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-        dlgRect.right - dlgRect.left,
-        dlgRect.bottom - dlgRect.top,
-        SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+        dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
     legendList = new LegendList;
     if (legendList != 0) {
         legendList->Load();
     } else {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_LEGEND_ALLOC,
-            "",
-            0);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_LEGEND_ALLOC, "", 0);
     }
     SetWindowLongA(hDlg, DWL_USER, (long)legendList);
 
@@ -275,22 +240,10 @@ void InitLegendDlg(HWND hDlg)
     // Allow ten pixels on each side inside the frame. Measure the ten
     // rows in the current font so their height follows the text.
     SIZE listSize;
-    listSize.cx = (dlgRect.right - dlgRect.left) -
-        2 * (10 + GetSystemMetrics(SM_CXDLGFRAME));
+    listSize.cx = (dlgRect.right - dlgRect.left) - 2 * (10 + GetSystemMetrics(SM_CXDLGFRAME));
     listSize.cy = LEGEND_MAX * tm.tmHeight;
-    HWND hListBox = CreateWindowExA(
-        0,
-        "LISTBOX",
-        "",
-        WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | LBS_OWNERDRAWFIXED | LBS_MULTIPLESEL,
-        10,
-        10,
-        listSize.cx,
-        listSize.cy,
-        hDlg,
-        (HMENU)ID_SCORE_LIST,
-        Main::hInstance,
-        0);
+    HWND hListBox = CreateWindowExA(0, "LISTBOX", "", WS_CHILD | WS_VISIBLE | WS_BORDER | WS_VSCROLL | LBS_OWNERDRAWFIXED | LBS_MULTIPLESEL, 10, 10, listSize.cx, listSize.cy, hDlg,
+        (HMENU)ID_SCORE_LIST, Main::hInstance, 0);
 
     // Each empty list item reserves an index. DrawLegendItem uses that
     // index to retrieve the corresponding name and score.
@@ -301,11 +254,7 @@ void InitLegendDlg(HWND hDlg)
 
 // Edit a temporary copy of the scores. Each deletion shifts the remaining
 // selected rows down one index. Only OK saves and refreshes the parent.
-BOOL CALLBACK LegendDlgProc(
-    HWND hDlg,
-    UINT iMsg,
-    WPARAM wParam,
-    LPARAM lParam)
+BOOL CALLBACK LegendDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
 {
     HWND hListBox;
     LegendList* legendList;
@@ -351,11 +300,7 @@ BOOL CALLBACK LegendDlgProc(
 
         case BTN_REMOVE: {
             hListBox = GetDlgItem(hDlg, ID_SCORE_LIST);
-            numSelected = (int)SendMessageA(
-                hListBox,
-                LB_GETSELITEMS,
-                10,
-                (long)selected);
+            numSelected = (int)SendMessageA(hListBox, LB_GETSELITEMS, 10, (long)selected);
             // The list box reports positions before any removals. Deleting row
             // three, for example, moves a later selection at row five to four.
             for (int i = 0; i < numSelected; ++i) {

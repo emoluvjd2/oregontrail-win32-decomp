@@ -155,10 +155,8 @@ short senderRoute;
 ItemStyle welcomeStyle;
 
 void BeginRafting(void);
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second);
-long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
-                 short length, Boolean flag);
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind, unsigned char detail, short first, short second);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 
 Boolean raftReported;
 
@@ -218,10 +216,7 @@ typedef struct {
 } MapStep;
 typedef MapStep **MapPath;
 
-enum {
-    firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch,
-    dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal
-};
+enum { firstStretch, greenRiverCutoff, fortBridgerRoute, middleStretch, dallesCutoff, fortWallaWallaRoute, finalAlternate, finalNormal };
 
 MapPath mapPaths[8];
 
@@ -246,8 +241,7 @@ void VisitStore(void)
     Boolean available;
 
     stop = displayGame->landmark + 1;
-    if (displayGame->milesLeft != 0 || (stop != 0 && stop != 3 && stop != 5
-        && stop != 8 && stop != 11 && stop != 13 && stop != 15))
+    if (displayGame->milesLeft != 0 || (stop != 0 && stop != 3 && stop != 5 && stop != 8 && stop != 11 && stop != 13 && stop != 15))
         available = false;
     else
         available = true;
@@ -372,8 +366,7 @@ pascal Boolean ExcludeFile(ParmBlkPtr file)
 {
     Boolean matches;
 
-    matches = file->fileParam.ioFlFndrInfo.fdType == 'ORDC' &&
-              file->fileParam.ioFlFndrInfo.fdCreator == 'ORGN';
+    matches = file->fileParam.ioFlFndrInfo.fdType == 'ORDC' && file->fileParam.ioFlFndrInfo.fdCreator == 'ORGN';
     return !matches;
 }
 
@@ -424,8 +417,7 @@ short OpenGameFile(void)
 
     attempts = maximumAttempts;
     while (attempts > 0) {
-        error = HOpen(journeyFile.vRefNum, journeyFile.parID, journeyFile.name,
-                      fsRdWrPerm, &gameFile);
+        error = HOpen(journeyFile.vRefNum, journeyFile.parID, journeyFile.name, fsRdWrPerm, &gameFile);
         if (!error)
             attempts = 0;
         else {
@@ -605,8 +597,7 @@ void GetFileLocation(SFReply *oldReply, StandardFileReply *reply)
     reply->sfGood = oldReply->good;
     reply->sfReplacing = oldReply->copy;
     reply->sfType = oldReply->fType;
-    error = GetWDInfo(oldReply->vRefNum, &reply->sfFile.vRefNum,
-                      &reply->sfFile.parID, &process);
+    error = GetWDInfo(oldReply->vRefNum, &reply->sfFile.vRefNum, &reply->sfFile.parID, &process);
     BlockMove((Ptr)oldReply->fName, (Ptr)reply->sfFile.name, oldReply->fName[0] + 1);
     reply->sfScript = -1;
     reply->sfFlags = 0;
@@ -884,20 +875,16 @@ void InstallAppleEvents(void)
 {
     OSErr error;
 
-    error = AEInstallEventHandler(kCoreEventClass, kAEOpenApplication,
-                                  (EventHandlerProcPtr)HandleOpenApplication, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEOpenApplication, (EventHandlerProcPtr)HandleOpenApplication, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments,
-                                  (EventHandlerProcPtr)HandleOpenDocuments, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments, (EventHandlerProcPtr)HandleOpenDocuments, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments,
-                                  (EventHandlerProcPtr)HandlePrintDocuments, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments, (EventHandlerProcPtr)HandlePrintDocuments, 0, false);
     if (error != noErr)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEQuitApplication,
-                                  (EventHandlerProcPtr)HandleQuitApplication, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEQuitApplication, (EventHandlerProcPtr)HandleQuitApplication, 0, false);
     if (error != noErr)
         CheckAppleError(error);
 }
@@ -922,8 +909,7 @@ OSErr CheckRequiredParameters(AppleEvent event)
     DescType type;
     Size size;
 
-    result = AEGetAttributePtr(&event, keyMissedKeywordAttr, typeWildCard,
-                               &type, 0, 0, &size);
+    result = AEGetAttributePtr(&event, keyMissedKeywordAttr, typeWildCard, &type, 0, 0, &size);
     if (result == errAEDescNotFound)
         return noErr;
     if (!result)
@@ -969,8 +955,7 @@ pascal OSErr HandleOpenDocuments(AppleEvent request, AppleEvent response, long r
         error = AECountItems(&documents, &count);
         i = 1;
         while (i <= count) {
-            error = AEGetNthPtr(&documents, i, typeFSS, &keyword, &type,
-                                (Ptr)&file, sizeof file, &size);
+            error = AEGetNthPtr(&documents, i, typeFSS, &keyword, &type, (Ptr)&file, sizeof file, &size);
             if (error != noErr)
                 CheckAppleError(error);
             error = HGetFInfo(file.vRefNum, file.parID, file.name, &info);
@@ -979,8 +964,7 @@ pascal OSErr HandleOpenDocuments(AppleEvent request, AppleEvent response, long r
                 /* A configuration supplied by the Finder replaces the temporary
                    default file created during startup. */
                 if (configCreated) {
-                    HDelete(configPath.vRefNum, configPath.parID,
-                            configPath.name);
+                    HDelete(configPath.vRefNum, configPath.parID, configPath.name);
                     configCreated = false;
                 }
                 configPath = file;
@@ -1063,16 +1047,21 @@ unsigned long TrailScene(ItemHandle item, ItemEvent *event)
             picture = trailSceneFrames[displayGame->landmark + 1];
             frame = picture % 2;
             picture /= 2;
-            SetItemPicture(item, 1, 5300 + picture, 15300 + picture,
-                           frame, displayDepth, false);
+            SetItemPicture(item, 1, 5300 + picture, 15300 + picture, frame, displayDepth, false);
             StartTimer(item, 4);
         }
         return DIALOG_RESOURCE(sceneStyle, 5300);
     case tickItem:
         if (!(**item).suspendCount && displayHasColorQD) {
             switch (trailSceneFrames[displayGame->landmark + 1]) {
-            case 3: case 4: case 5: case 7: case 9:
-            case 11: case 12: case 13:
+            case 3:
+            case 4:
+            case 5:
+            case 7:
+            case 9:
+            case 11:
+            case 12:
+            case 13:
                 CyclePictureColors();
             }
         }
@@ -1153,8 +1142,7 @@ unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
     case openItem:
         if (!(**item).data) {
             GetIndString(place, 3002, displayGame->landmark + 2);
-            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3
-                || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
+            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3 || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
                 ReplaceString(articleText, place, emptyArticle);
             ParamText(place, 0, 0, 0);
         } else
@@ -1162,7 +1150,7 @@ unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
         return DIALOG_RESOURCE(captionStyle, 5400);
     default:
         return 0;
-        break;  /* MPW keeps the unreachable success return below. */
+        break; /* MPW keeps the unreachable success return below. */
     }
     return 1;
 }
@@ -1181,8 +1169,7 @@ unsigned long MapPanel(ItemHandle item, ItemEvent *event)
         }
         return DIALOG_RESOURCE(mapStyle, 5200);
     case tickItem:
-        if (arrivedLandmark != displayGame->landmark && displayGame->milesLeft == 0
-            && displayGame->landmark < 16 && previousLandmark != displayGame->landmark) {
+        if (arrivedLandmark != displayGame->landmark && displayGame->milesLeft == 0 && displayGame->landmark < 16 && previousLandmark != displayGame->landmark) {
             arrivedLandmark = displayGame->landmark;
             OpenTrail();
         }
@@ -1300,8 +1287,7 @@ void OpenTrail(void)
         previousLandmark = -2;
     }
     QueueAction(RationsPanel);
-    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16
-        || previousLandmark == displayGame->landmark) {
+    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16 || previousLandmark == displayGame->landmark) {
         QueueAction(ShowTrail);
         QueueAction(MapPanel);
     } else if ((!FindAction(MapPanel) && !FindAction(TrailScene)) || FindAction(MapPanel)) {
@@ -1330,19 +1316,31 @@ short CompletedMapSteps(short leg, short path)
     steps = 0;
     first = -1;
     switch (leg) {
-    case 0: case 1: case 2: case 3: case 4: case 5: case 6:
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
         if (path == firstStretch)
             first = 0;
         break;
-    case 7: case 8: case 9:
+    case 7:
+    case 8:
+    case 9:
         if (path == greenRiverCutoff || path == fortBridgerRoute)
             first = 7;
         break;
-    case 10: case 11: case 12: case 13:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
         if (path == middleStretch)
             first = 10;
         break;
-    case 14: case 15:
+    case 14:
+    case 15:
         if (path == dallesCutoff || path == fortWallaWallaRoute)
             first = 14;
         break;

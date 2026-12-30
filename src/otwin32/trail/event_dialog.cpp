@@ -14,13 +14,7 @@
 #include "trail_event_dialog_runtime.h"
 #include "trail_event_table.h"
 
-enum EventControls {
-    kOK = 300,
-    kYes = 308,
-    kNo = 309,
-    kGuide = 314,
-    kEventText = 0x12c1
-};
+enum EventControls { kOK = 300, kYes = 308, kNo = 309, kGuide = 314, kEventText = 0x12c1 };
 
 struct EventDlgInfo {
     DIBObj yesUp;
@@ -51,8 +45,7 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
     RECT dlgRect;
     RECT rect;
     EventDlgInfo* dlgInfo;
-    switch (iMsg)
-    {
+    switch (iMsg) {
     case MM_MCINOTIFY:
         return FALSE;
     case WM_INITDIALOG:
@@ -65,8 +58,7 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         if (dlgInfo != NULL)
             delete dlgInfo;
         GetWindowRect(hDlg, &dlgRect);
-        if (Main::musicOn != 0)
-        {
+        if (Main::musicOn != 0) {
             if (Main::cdROMversion != 0)
                 CloseMCI();
             else
@@ -84,8 +76,7 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return TRUE;
     case WM_SETCURSOR:
         return SelectDialogCursor(Main::working, (HWND)wParam);
-    case WM_ERASEBKGND:
-    {
+    case WM_ERASEBKGND: {
         HDC hDC = (HDC)wParam;
         SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), FALSE);
         RealizePalette(hDC);
@@ -93,15 +84,14 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             FillRect(hDC, &rect, static_cast<HBRUSH>(Main::hBackBrush));
         return TRUE;
     }
-    case WM_CTLCOLORSTATIC:
-    {
+    case WM_CTLCOLORSTATIC: {
         HDC hDC = (HDC)wParam;
         SelectPalette(hDC, static_cast<HPALETTE>(Main::hPal), FALSE);
         RealizePalette(hDC);
         SetBkMode(hDC, TRANSPARENT);
         SetTextColor(hDC, RGB(0, 0, 0));
         SelectObject(hDC, Main::hSmallFont);
-        return (BOOL)static_cast<HBRUSH>(Main::hBackBrush);
+        return (BOOL) static_cast<HBRUSH>(Main::hBackBrush);
     }
     case WM_PAINT:
         Main::working = 1;
@@ -110,18 +100,15 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         Main::working = 0;
         SetCursor(LoadCursor(NULL, IDC_ARROW));
         return TRUE;
-    case WM_DRAWITEM:
-    {
+    case WM_DRAWITEM: {
         // dis identifies the button. DWL_USER points to its up and down bitmaps.
         DRAWITEMSTRUCT* dis = (LPDRAWITEMSTRUCT)lParam;
         dlgInfo = (EventDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
         SelectPalette(dis->hDC, static_cast<HPALETTE>(Main::hPal), FALSE);
         RealizePalette(dis->hDC);
-        switch (dis->itemAction)
-        {
+        switch (dis->itemAction) {
         case ODA_DRAWENTIRE:
-            switch (wParam)
-            {
+            switch (wParam) {
             case kOK:
                 dlgInfo->okUp.Display(dis->hDC);
                 break;
@@ -137,10 +124,8 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             }
             break;
         case ODA_SELECT:
-            if (dis->itemState & ODS_SELECTED)
-            {
-                switch (wParam)
-                {
+            if (dis->itemState & ODS_SELECTED) {
+                switch (wParam) {
                 case kOK:
                     dlgInfo->okDown.Display(dis->hDC);
                     break;
@@ -154,11 +139,8 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
                     dlgInfo->guideDown.Display(dis->hDC);
                     break;
                 }
-            }
-            else
-            {
-                switch (wParam)
-                {
+            } else {
+                switch (wParam) {
                 case kOK:
                     dlgInfo->okUp.Display(dis->hDC);
                     break;
@@ -178,8 +160,7 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
         return TRUE;
     }
     case WM_COMMAND:
-        switch (LOWORD(wParam))
-        {
+        switch (LOWORD(wParam)) {
         case kOK:
             if (CUserGame::usergame->PeopleCount() == 0)
                 PostMessageA(GetParent(hDlg), OTM_SHOW_DEATH, 0, 0);
@@ -195,9 +176,7 @@ BOOL CALLBACK EventDlgProc(HWND hDlg, UINT iMsg, WPARAM wParam, LPARAM lParam)
             EndDialog(hDlg, 1);
             break;
         case kGuide:
-            DialogBoxParamA(static_cast<HINSTANCE>(Main::hSuppInst), MAKEINTRESOURCE(250), hDlg,
-                            (DLGPROC)GuideDlgProc,
-                            CurrentEvent::currentevent.guidebookpage);
+            DialogBoxParamA(static_cast<HINSTANCE>(Main::hSuppInst), MAKEINTRESOURCE(250), hDlg, (DLGPROC)GuideDlgProc, CurrentEvent::currentevent.guidebookpage);
             break;
         }
         return TRUE;
@@ -225,28 +204,13 @@ void InitEventDlg(HWND hDlg)
     GetWindowRect(hDlg, &dlgRect);
     if (!GetLastDlgLoc(eventDialog, &newRect)) {
         GetClientRect(GetParent(hDlg), &parentRect);
-        centerPt.x = parentRect.left +
-            (parentRect.right - parentRect.left) / 2;
-        centerPt.y = parentRect.top +
-            (parentRect.bottom - parentRect.top) / 2;
+        centerPt.x = parentRect.left + (parentRect.right - parentRect.left) / 2;
+        centerPt.y = parentRect.top + (parentRect.bottom - parentRect.top) / 2;
         ClientToScreen(GetParent(hDlg), &centerPt);
-        SetWindowPos(
-            hDlg,
-            0,
-            centerPt.x + (dlgRect.left - dlgRect.right) / 2,
-            centerPt.y + (dlgRect.top - dlgRect.bottom) / 2,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, centerPt.x + (dlgRect.left - dlgRect.right) / 2, centerPt.y + (dlgRect.top - dlgRect.bottom) / 2, dlgRect.right - dlgRect.left,
+            dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     } else {
-        SetWindowPos(
-            hDlg,
-            0,
-            newRect.left,
-            newRect.top,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, newRect.left, newRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
     }
 
     MapDlgControl(hDlg, kEventText, dlgXUnit, dlgYUnit);
@@ -260,14 +224,7 @@ void InitEventDlg(HWND hDlg)
     if (CurrentEvent::currentevent.extralines > 0) {
         GetWindowRect(hDlg, &dlgRect);
         dlgRect.bottom += CurrentEvent::currentevent.extralines * 16;
-        SetWindowPos(
-            hDlg,
-            0,
-            dlgRect.left,
-            dlgRect.top,
-            dlgRect.right - dlgRect.left,
-            dlgRect.bottom - dlgRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(hDlg, 0, dlgRect.left, dlgRect.top, dlgRect.right - dlgRect.left, dlgRect.bottom - dlgRect.top, SWP_NOZORDER);
 
         GetClientRect(hDlg, &dlgRect);
         GetWindowRect(GetDlgItem(hDlg, kOK), &ctlRect);
@@ -277,34 +234,16 @@ void InitEventDlg(HWND hDlg)
         int btnHeight = ctlRect.bottom - ctlRect.top;
         ctlRect.top = (dlgRect.bottom - dlgRect.top) - btnHeight - 10;
         ctlRect.bottom = ctlRect.top + btnHeight;
-        SetWindowPos(
-            GetDlgItem(hDlg, kOK),
-            0,
-            ctlRect.left,
-            ctlRect.top,
-            ctlRect.right - ctlRect.left,
-            ctlRect.bottom - ctlRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(GetDlgItem(hDlg, kOK), 0, ctlRect.left, ctlRect.top, ctlRect.right - ctlRect.left, ctlRect.bottom - ctlRect.top, SWP_NOZORDER);
 
         GetWindowRect(GetDlgItem(hDlg, kEventText), &ctlRect);
         ScreenToClient(hDlg, (LPPOINT)&ctlRect.left);
         ScreenToClient(hDlg, (LPPOINT)&ctlRect.right);
         ctlRect.bottom = (dlgRect.bottom - dlgRect.top) - btnHeight - 15;
-        SetWindowPos(
-            GetDlgItem(hDlg, kEventText),
-            0,
-            ctlRect.left,
-            ctlRect.top,
-            ctlRect.right - ctlRect.left,
-            ctlRect.bottom - ctlRect.top,
-            SWP_NOZORDER);
+        SetWindowPos(GetDlgItem(hDlg, kEventText), 0, ctlRect.left, ctlRect.top, ctlRect.right - ctlRect.left, ctlRect.bottom - ctlRect.top, SWP_NOZORDER);
     }
 
-    LoadStringA(
-        (HINSTANCE)Main::hInstance,
-        CurrentEvent::currentevent.eventnamestring,
-        text,
-        sizeof text);
+    LoadStringA((HINSTANCE)Main::hInstance, CurrentEvent::currentevent.eventnamestring, text, sizeof text);
     SetWindowTextA(hDlg, text);
     SetWindowTextA(GetDlgItem(hDlg, kEventText), CurrentEvent::currentevent.summary);
 
@@ -330,9 +269,7 @@ void InitEventDlg(HWND hDlg)
 
     // The EXE resource sets the image rectangle. Zero dimensions preserve
     // that placement when loading the event artwork from the support DLL.
-    dlgInfo->image.LoadDIB(
-        Main::hSuppInst,
-        (unsigned short)CurrentEvent::currentevent.bigbmp, 0, 0, 0, 0);
+    dlgInfo->image.LoadDIB(Main::hSuppInst, (unsigned short)CurrentEvent::currentevent.bigbmp, 0, 0, 0, 0);
 
     SetWindowLongA(hDlg, DWL_USER, (LONG)dlgInfo);
     ResizeControl(hDlg, kOK, dlgInfo->okUp.width, dlgInfo->okUp.height);
@@ -365,12 +302,7 @@ void InitEventDlg(HWND hDlg)
         }
     } else if (Main::soundOn && CurrentEvent::currentevent.digiID) {
         sndPlaySoundA(0, 0);
-        hSoundRes = LoadResource(
-            (HINSTANCE)Main::hInstance,
-            FindResourceA(
-                (HINSTANCE)Main::hInstance,
-                (LPCSTR)CurrentEvent::currentevent.digiID,
-                RT_RCDATA));
+        hSoundRes = LoadResource((HINSTANCE)Main::hInstance, FindResourceA((HINSTANCE)Main::hInstance, (LPCSTR)CurrentEvent::currentevent.digiID, RT_RCDATA));
         if (hSoundRes != 0) {
             sndRes = (LPSTR)LockResource(hSoundRes);
             sndPlaySoundA(sndRes, SND_ASYNC | SND_MEMORY);
@@ -396,8 +328,7 @@ void PaintEventDlg(HWND hDlg)
     RealizePalette(hDC);
     EventDlgInfo* dlgInfo = (EventDlgInfo*)GetWindowLongA(hDlg, DWL_USER);
     dlgInfo->image.Display(hDC);
-    if (CurrentEvent::currentevent.eventID == kGraveSiteEvent)
-    {
+    if (CurrentEvent::currentevent.eventID == kGraveSiteEvent) {
         memset(text, 0, sizeof(text));
         strcpy(text, OT_TEXT_EPITAPH);
         CGrave::grave->GetName(text + strlen(text));

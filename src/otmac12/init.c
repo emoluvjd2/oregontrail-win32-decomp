@@ -26,9 +26,7 @@
 
 #pragma segment Init
 
-enum { applicationStrings = 3000, configFileName = 5, colorFile = 6,
-       colorInFolder = 7, cannotPrint = 8, applicationName = 10,
-       newerConfig = 11, invalidConfig = 12 };
+enum { applicationStrings = 3000, configFileName = 5, colorFile = 6, colorInFolder = 7, cannotPrint = 8, applicationName = 10, newerConfig = 11, invalidConfig = 12 };
 enum { configVersion = 1, configPacketBytes = 578, startupEffect = 9007 };
 enum { resourceMissing = 1, resourceChanged = 2 };
 enum { minimumSystem = 0x0602, firstGestaltSystem = 0x0605 };
@@ -369,15 +367,13 @@ void OpenStartupFiles(void)
             GetAppFiles(i, &file);
             ClrAppFiles(i);
             if (file.fType == 'ORCF') {
-                error = GetWDInfo(file.vRefNum, &configPath.vRefNum,
-                    &configPath.parID, &process);
+                error = GetWDInfo(file.vRefNum, &configPath.vRefNum, &configPath.parID, &process);
                 BlockMove(file.fName, configPath.name, file.fName[0] + 1);
                 break;
             }
             if (file.fType == 'WWDC' || file.fType == 'ORDC') {
                 ClrAppFiles(i);
-                error = GetWDInfo(file.vRefNum, &journeyFile.vRefNum,
-                    &journeyFile.parID, &process);
+                error = GetWDInfo(file.vRefNum, &journeyFile.vRefNum, &journeyFile.parID, &process);
                 BlockMove(file.fName, journeyFile.name, file.fName[0] + 1);
                 documentType = file.fType;
                 openSavedJourney = true;

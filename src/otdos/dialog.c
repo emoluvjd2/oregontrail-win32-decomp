@@ -10,14 +10,23 @@
 #include "sound.h"
 
 enum {
-    SKIP_LINE = 0, IMAGES = 1, FONTS = 2, DIALOG_NAMES = 3,
-    HEIGHT = 4, WIDTH = 5, LEFT = 6, TOP = 7,
+    SKIP_LINE = 0,
+    IMAGES = 1,
+    FONTS = 2,
+    DIALOG_NAMES = 3,
+    HEIGHT = 4,
+    WIDTH = 5,
+    LEFT = 6,
+    TOP = 7,
     LIST_ALIAS = 13,
-    BACKGROUND = 16, COMMENT = 17, TEXT_STYLE = 18,
-    MOVE_X = 19, MOVE_Y = 20
+    BACKGROUND = 16,
+    COMMENT = 17,
+    TEXT_STYLE = 18,
+    MOVE_X = 19,
+    MOVE_Y = 20
 };
 
-#define SEPARATORS " ,\t\n\r"
+#define SEPARATORS    " ,\t\n\r"
 #define NEXT_NUMBER() atoi(_fstrtok(NULL, SEPARATORS))
 
 /* Commands set the position, size and type style for all following
@@ -129,8 +138,7 @@ struct Dialog *LoadDialog(char *name)
             controls[controlCount]->frame = alignment;
             controls[controlCount]->kind = LABEL;
             value = _fstrtok(NULL, "\n\r");
-            controls[controlCount]->content.text =
-                AllocateMemory(strlen(value) + 1);
+            controls[controlCount]->content.text = AllocateMemory(strlen(value) + 1);
             strcpy(controls[controlCount]->content.text, value);
             controlCount++;
             break;
@@ -145,8 +153,7 @@ struct Dialog *LoadDialog(char *name)
             controls[controlCount]->paper = paper;
             controls[controlCount]->frame = alignment;
             controls[controlCount]->limit = NEXT_NUMBER();
-            controls[controlCount]->content.text =
-                AllocateMemory(controls[controlCount]->limit + 1);
+            controls[controlCount]->content.text = AllocateMemory(controls[controlCount]->limit + 1);
             text = controls[controlCount]->content.text;
             for (i = 0; i <= controls[controlCount]->limit; i++)
                 text[i] = '\0';
@@ -239,8 +246,7 @@ int CloseDialog(struct Dialog *dialog)
 
     if (dialog->controlCount) {
         for (i = 0; i < dialog->controlCount; i++) {
-            if (dialog->controls[i]->kind == LABEL ||
-                dialog->controls[i]->kind == EDIT_FIELD)
+            if (dialog->controls[i]->kind == LABEL || dialog->controls[i]->kind == EDIT_FIELD)
                 FreeMemory(dialog->controls[i]->content.text);
             FreeMemory(dialog->controls[i]);
         }
@@ -297,10 +303,21 @@ int ShowDialog(struct Dialog *dialog)
 
 /* BIOS scan codes are used for shortcuts as well as extended keys. */
 enum {
-    SCAN_ESC = 1, SCAN_BACKSPACE = 14, SCAN_TAB = 15, SCAN_Q = 16,
-    SCAN_E = 18, SCAN_ENTER = 28, SCAN_S = 31, SCAN_X = 45, SCAN_M = 50,
-    SCAN_F1 = 59, SCAN_UP = 72, SCAN_LEFT = 75, SCAN_RIGHT = 77,
-    SCAN_DOWN = 80, SCAN_DELETE = 83
+    SCAN_ESC = 1,
+    SCAN_BACKSPACE = 14,
+    SCAN_TAB = 15,
+    SCAN_Q = 16,
+    SCAN_E = 18,
+    SCAN_ENTER = 28,
+    SCAN_S = 31,
+    SCAN_X = 45,
+    SCAN_M = 50,
+    SCAN_F1 = 59,
+    SCAN_UP = 72,
+    SCAN_LEFT = 75,
+    SCAN_RIGHT = 77,
+    SCAN_DOWN = 80,
+    SCAN_DELETE = 83
 };
 enum { ALT_DOWN = 8, SCROLL_WIDTH = 15 };
 
@@ -317,10 +334,7 @@ int DialogChoice(struct Input *input, struct Dialog *dialog)
             int extraWidth;
             control = dialog->controls[i];
             extraWidth = control->kind == LIST_BOX ? SCROLL_WIDTH : 0;
-            if (input->curx >= control->x &&
-                input->curx < control->x + control->width + extraWidth &&
-                input->cury >= control->y &&
-                input->cury < control->y + control->height) {
+            if (input->curx >= control->x && input->curx < control->x + control->width + extraWidth && input->cury >= control->y && input->cury < control->y + control->height) {
                 switch (control->kind) {
                 case BUTTON:
                 case RADIO_BUTTON:
@@ -356,8 +370,7 @@ int DialogChoice(struct Input *input, struct Dialog *dialog)
         /* Give buttons first refusal of Alt shortcuts, Esc, Enter and F1. */
         if (input->ascii == '\r')
             input->scan = SCAN_ENTER;
-        if ((input->state & ALT_DOWN) || input->scan == SCAN_ESC ||
-            input->scan == SCAN_ENTER || input->scan == SCAN_F1) {
+        if ((input->state & ALT_DOWN) || input->scan == SCAN_ESC || input->scan == SCAN_ENTER || input->scan == SCAN_F1) {
             for (i = 0; i < dialog->controlCount; i++) {
                 control = dialog->controls[i];
                 switch (control->kind) {

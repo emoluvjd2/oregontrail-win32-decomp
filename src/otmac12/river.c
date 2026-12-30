@@ -20,8 +20,7 @@ enum { dead = 9, wagonReady = 8, partySize = 5 };
 enum { enterCrossing = 10, readyToCross = 15, buyGoods = 20, applyLosses = 60 };
 enum { drowningEvent = 53, trainDecision = 108, soloDecision, riverDecision = 130 };
 enum { trailFont = 6322, wagonCountSize = 14 };
-enum { riverChoices = 8070, tooShallow, ferryClosed, shortOfCash, shortOfClothes,
-       riverInstructions };
+enum { riverChoices = 8070, tooShallow, ferryClosed, shortOfCash, shortOfClothes, riverInstructions };
 enum { crossingTitle = 4, recoveredFirstLine, recoveredSecondLine, itemsLost, drownedSuffix };
 enum { riverImagesID = 5310, colorRiverImagesID = 15310, frameCount = 18 };
 enum { riverText = 3021, partyText = 1522, leaderDrowned = 25 };
@@ -55,9 +54,7 @@ typedef struct {
     void (*signalProc)(short);
 } Animator;
 
-SpriteState *CreateSprite(Animator *animator, short scriptID, short index,
-                          SpriteFrame *images, SpriteFrame *masks, short count,
-                          short transferMode);
+SpriteState *CreateSprite(Animator *animator, short scriptID, short index, SpriteFrame *images, SpriteFrame *masks, short count, short transferMode);
 void CloseAnimator(Animator *animator);
 void DisposeImages(ImageListHandle list);
 void ReleaseFrames(SpriteFrame *frames, short count);
@@ -68,8 +65,7 @@ void SetItemAlignment(ItemHandle item, short index, short value);
 short GameRandom(short limit);
 short CountFlags(const Model *model, short slot, unsigned char mask, unsigned char extraMask);
 void BroadcastPartyEvent(unsigned char event, unsigned char slot, unsigned char member, Boolean flag);
-long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data,
-                 short length, Boolean flag);
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag);
 void SendModelCommand(unsigned char command, unsigned char detail, long value, short extra);
 void QueueAction(ItemAction action);
 void CloseAction(ItemAction action);
@@ -198,8 +194,7 @@ unsigned long RiverDialog(ItemHandle item, ItemEvent *event)
                 return 1;
             }
         }
-        if (event->detail.where.h == guide &&
-            displayGame->records[displayGame->slots[localSlot]].supplies[clothes] < guideClothes) {
+        if (event->detail.where.h == guide && displayGame->records[displayGame->slots[localSlot]].supplies[clothes] < guideClothes) {
             QueueAction(GuideCost);
             return 1;
         }
@@ -289,8 +284,7 @@ void CrossRiver(void)
             /* The ferry can tip on a sufficiently difficult crossing.
                Difficulty 6 through 10 gives a 5 percent risk. Above 10
                the risk doubles. */
-            if ((difficulty > 10 && GameRandom(100) < 10)
-                || (difficulty > 5 && difficulty <= 10 && GameRandom(100) < 5)) {
+            if ((difficulty > 10 && GameRandom(100) < 10) || (difficulty > 5 && difficulty <= 10 && GameRandom(100) < 5)) {
                 crossingAnimation = tipped;
                 crossingResult = tipped;
             }
@@ -379,14 +373,12 @@ unsigned long AnimateRiver(ItemHandle item, ItemEvent *event)
             MakeMask(&riverFrames[9], &riverMasks[9]);
             MakeMask(&riverFrames[12], &riverMasks[12]);
             if (crossingAnimation == safe) {
-                CreateSprite(&riverAnimator, riverImagesID, 7 + offset,
-                             riverFrames, riverMasks, frameCount, -1);
+                CreateSprite(&riverAnimator, riverImagesID, 7 + offset, riverFrames, riverMasks, frameCount, -1);
                 CreateSprite(&riverAnimator, riverImagesID, 1, riverFrames, 0, frameCount, 0);
             } else {
                 for (i = 3; i <= 6; i++)
                     CreateSprite(&riverAnimator, riverImagesID, i, riverFrames, 0, frameCount, 0);
-                CreateSprite(&riverAnimator, riverImagesID, 10 + offset,
-                             riverFrames, riverMasks, frameCount, -1);
+                CreateSprite(&riverAnimator, riverImagesID, 10 + offset, riverFrames, riverMasks, frameCount, -1);
             }
             CreateSprite(&riverAnimator, riverImagesID, 2, riverFrames, 0, frameCount, 0);
             CreateSprite(&riverAnimator, riverImagesID, 0, riverFrames, 0, frameCount, 0);
@@ -492,10 +484,8 @@ unsigned long WaitForCrossing(ItemHandle item, ItemEvent *event)
         waitingCount = displayGame->count - readyCount;
         /* The five-second deadline applies only when the host has yet
            to mark this wagon ready. Other wagons may take longer. */
-        if (waitingCount == 0 ||
-            (TickCount() > crossingDeadline &&
-             !(displayGame->records[displayGame->slots[localSlot]].extraFlags & wagonReady)) ||
-            displayGame->host != crossingHost || displayGame->hostRoute != crossingRoute) {
+        if (waitingCount == 0 || (TickCount() > crossingDeadline && !(displayGame->records[displayGame->slots[localSlot]].extraFlags & wagonReady))
+            || displayGame->host != crossingHost || displayGame->hostRoute != crossingRoute) {
             DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
             CloseAction(WaitForCrossing);
             return 1;
@@ -725,10 +715,18 @@ short RiverDifficulty(void)
     short difficulty;
 
     switch (displayGame->landmark) {
-    case kansasRiver:  difficulty = 300; break;
-    case bigBlueRiver: difficulty = 200; break;
-    case greenRiver:   difficulty = 500; break;
-    case sodaSprings:  difficulty = 700; break;
+    case kansasRiver:
+        difficulty = 300;
+        break;
+    case bigBlueRiver:
+        difficulty = 200;
+        break;
+    case greenRiver:
+        difficulty = 500;
+        break;
+    case sodaSprings:
+        difficulty = 700;
+        break;
     }
     difficulty = (difficulty + displayGame->totalRain) / 100;
     return difficulty;

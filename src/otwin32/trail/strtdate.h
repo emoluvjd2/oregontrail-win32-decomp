@@ -7,18 +7,18 @@
 // STRTDATE.CPP. The month controls and their artwork have separate ID ranges.
 enum { kMarch = 0x582, kApril, kMay, kJune, kJuly, kAugust };
 
-#define kMarchUp          0x283d
-#define kMarchDown        0x283e
-#define kAprilUp          0x283f
-#define kAprilDown        0x2840
-#define kMayUp            0x2841
-#define kMayDown          0x2842
-#define kJuneUp           0x2843
-#define kJuneDown         0x2844
-#define kJulyUp           0x2845
-#define kJulyDown         0x2846
-#define kAugustUp         0x2847
-#define kAugustDown       0x2848
+#define kMarchUp    0x283d
+#define kMarchDown  0x283e
+#define kAprilUp    0x283f
+#define kAprilDown  0x2840
+#define kMayUp      0x2841
+#define kMayDown    0x2842
+#define kJuneUp     0x2843
+#define kJuneDown   0x2844
+#define kJulyUp     0x2845
+#define kJulyDown   0x2846
+#define kAugustUp   0x2847
+#define kAugustDown 0x2848
 
 struct StartDateDlgInfo {
     DIBObj playUp, playDown;

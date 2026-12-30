@@ -5,10 +5,7 @@
 
 /* The .CTR files in OREGON.GXL describe panels, labels and controls.
    DialogChoice returns a positive control number when an input is handled. */
-enum {
-    BUTTON = 8, RADIO_BUTTON = 9, LABEL = 10, EDIT_FIELD = 11,
-    RECTANGLE = 12, LIST_BOX = 14
-};
+enum { BUTTON = 8, RADIO_BUTTON = 9, LABEL = 10, EDIT_FIELD = 11, RECTANGLE = 12, LIST_BOX = 14 };
 
 /* The .CTR command numbers double as the control types in memory.
    Only the fields read by the corresponding drawing and input routines
@@ -16,22 +13,22 @@ enum {
 struct Control {
     int height, width;
     int x, y;
-    int frame;              /* Text uses this slot for justification. */
+    int frame; /* Text uses this slot for justification. */
     int image;
     int kind;
     int number;
-    int group;              /* Radio buttons within a group share a choice. */
-    int scan;               /* Button shortcut, edit mode or rectangle style. */
+    int group; /* Radio buttons within a group share a choice. */
+    int scan;  /* Button shortcut, edit mode or rectangle style. */
     int font;
-    int limit;              /* Character limit or number of list items. */
-    int cursor;             /* Character position or selected list row. */
-    int firstRow;           /* Index of the first visible list item. */
-    int scrollPosition;     /* Distance in pixels from the top of the track. */
-    int active;             /* Input focus for a field, display mode for a list. */
+    int limit;          /* Character limit or number of list items. */
+    int cursor;         /* Character position or selected list row. */
+    int firstRow;       /* Index of the first visible list item. */
+    int scrollPosition; /* Distance in pixels from the top of the track. */
+    int active;         /* Input focus for a field, display mode for a list. */
     int ink, paper;
     union {
-        char *text;        /* The dialog owns the label or edit buffer. */
-        char **items;      /* The caller owns the list of row strings. */
+        char *text;   /* The dialog owns the label or edit buffer. */
+        char **items; /* The caller owns the list of row strings. */
     } content;
     int (*accept)(int key, struct Control *field);
 };
@@ -69,8 +66,7 @@ int DrawList(struct Control *list, struct GXImage **images);
 int InsideList(struct Control *list);
 int TrackList(struct Control *list, struct GXImage **images);
 int ListArrow(struct Control *list);
-int TrackArrow(struct Control *list, struct GXImage **images,
-               int *lastVisibleRow, int arrow);
+int TrackArrow(struct Control *list, struct GXImage **images, int *lastVisibleRow, int arrow);
 int PressArrow(struct Control *list, struct GXImage **images, int arrow);
 int ReleaseArrow(struct Control *list, struct GXImage **images, int arrow);
 int DrawRows(struct Control *list);
@@ -98,8 +94,7 @@ int BlinkCursor(struct Dialog *dialog);
 int PreviousField(struct Dialog *dialog);
 int CursorLeft(struct Control *field);
 int ShowField(int number, struct Dialog *dialog);
-int SetFieldFilter(int number, struct Dialog *dialog,
-                   int (*accept)(int key, struct Control *field));
+int SetFieldFilter(int number, struct Dialog *dialog, int (*accept)(int key, struct Control *field));
 
 int DrawLabel(struct Control *label);
 int DrawRectangle(struct Control *rectangle);

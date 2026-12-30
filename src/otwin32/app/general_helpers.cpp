@@ -12,13 +12,10 @@
 //
 // Selects the busy cursor during state transitions, otherwise restores the
 // dialog class cursor and reports whether a valid cursor was available.
-int SelectDialogCursor(
-    int force_busy_cursor,
-    void* window)
+int SelectDialogCursor(int force_busy_cursor, void* window)
 {
     if (force_busy_cursor != 0) {
-        SetCursor(
-            LoadCursor(NULL, IDC_WAIT));
+        SetCursor(LoadCursor(NULL, IDC_WAIT));
         return 1;
     }
 

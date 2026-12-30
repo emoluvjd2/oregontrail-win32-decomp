@@ -119,8 +119,7 @@ void CUserGame::InitOccupation(short occupation)
     default:
         printf(OT_TEXT_INVALID_JOB);
     }
-    LoadString(Main::hInstance, firstOccupationName + occupation, (LPSTR)OccupationWord,
-               sizeof(OccupationWord));
+    LoadString(Main::hInstance, firstOccupationName + occupation, (LPSTR)OccupationWord, sizeof(OccupationWord));
 }
 
 // Choose distinct names before replacing the leader's name with the default.
@@ -184,13 +183,13 @@ short CUserGame::PeopleCount()
 }
 
 // Keep the WEATHER_1 resource locked while a game is active.
-static short *lpWeather;
+static short* lpWeather;
 static HGLOBAL hWeather;
 
 // The weather table pairs monthly temperatures with storm chances.
 void CUserGame::UpdateWeather()
 {
-    WeatherEffects effects = {0, 0};
+    WeatherEffects effects = { 0, 0 };
     short zone = CLandmark::landmark->GetZone();
     short ChangeWeather = (short)random(2);
     int weather = Weather;
@@ -211,8 +210,7 @@ void CUserGame::UpdateWeather()
     Temperature = (short)(t / 20);
     // The table holds six rows of monthly temperatures, then six rows
     // of precipitation chances per thousand, one row for each zone.
-    int precip =
-        lpWeather[6 * months + SimTime.month + zone_offset] > random(1000);
+    int precip = lpWeather[6 * months + SimTime.month + zone_offset] > random(1000);
 
     // Windows compares the raw monthly value plus the draw, before
     // division by 20. The Mac compares the resulting temperature band.
@@ -248,9 +246,7 @@ void CUserGame::UpdateWeather()
     // Keep 90 percent of the prior rain and 97 percent of the snow.
     // Temperatures above cool or heavy rain melt up to 500 snow units,
     // with ten units of meltwater contributing one unit of rain.
-    effects.rain =
-        (short)(effects.rain +
-                ((int)Accumrain * 9) / 10);
+    effects.rain = (short)(effects.rain + ((int)Accumrain * 9) / 10);
     Accumrain = effects.rain;
 
     {
@@ -265,8 +261,7 @@ void CUserGame::UpdateWeather()
                 meltedsnow = snow_cover;
             }
             Accumsnow = (short)(snow_cover - meltedsnow);
-            Accumrain =
-                (short)(effects.rain + meltedsnow / 10);
+            Accumrain = (short)(effects.rain + meltedsnow / 10);
         }
     }
 }
@@ -313,8 +308,7 @@ void CUserGame::UpdateMiles(int percentTraveled)
 
     percentTraveled = MilesToday * percentTraveled;
     TotalMiles = (short)(TotalMiles + (short)(percentTraveled / 100));
-    MilesToNext =
-        (short)(remaining_step + (short)(percentTraveled / -100));
+    MilesToNext = (short)(remaining_step + (short)(percentTraveled / -100));
 
     snoweffect = (short)(4000 - Accumsnow);
     if (snoweffect < 0) {
@@ -351,9 +345,7 @@ void CUserGame::UpdateMiles(int percentTraveled)
         safeweight = (short)(Oxen * 250);
     }
 
-    weighteffect =
-        (safeweight * 100) /
-        GetWagonWeight();
+    weighteffect = (safeweight * 100) / GetWagonWeight();
     if (weighteffect > kMaxWeightPercent) {
         weighteffect = kMaxWeightPercent;
     }
@@ -399,8 +391,7 @@ void CUserGame::UpdatePartyHealth()
     // Skip healthy (0) and dead (15) travelers. Count the sick before
     // advancing their timers, so the last day of an illness still counts.
     do {
-        if (healthcondition[i] != healthy &&
-            healthcondition[i] != kDead) {
+        if (healthcondition[i] != healthy && healthcondition[i] != kDead) {
             ++sickpeople;
             --healthcounter[i];
             if (healthcounter[i] <= 0) {
@@ -434,11 +425,7 @@ void CUserGame::UpdatePartyHealth()
     }
 
     if (PeopleCount() != 0) {
-        clothingeffect =
-            (short)(5 -
-                    Clothing /
-                        PeopleCount() -
-                    Temperature * 2);
+        clothingeffect = (short)(5 - Clothing / PeopleCount() - Temperature * 2);
     }
     if (clothingeffect < 0) {
         clothingeffect = 0;
@@ -452,21 +439,12 @@ void CUserGame::UpdatePartyHealth()
 
     // Inadequate clothing or an empty food supply adds one point to this
     // decaying factor, even when both shortages occur together.
-    unknownhealthfactor =
-        (short)((unknownhealthfactor - 1) / 2);
+    unknownhealthfactor = (short)((unknownhealthfactor - 1) / 2);
     if (clothingeffect != 0 || food_total == 0) {
         ++unknownhealthfactor;
     }
 
-    condition =
-        (short)(unknownhealthfactor +
-                (GroupHealth * 9) / 10 +
-                healthrisk +
-                foodeffect +
-                clothingeffect +
-                temperatureeffect +
-                paceeffect +
-                sickpeople);
+    condition = (short)(unknownhealthfactor + (GroupHealth * 9) / 10 + healthrisk + foodeffect + clothingeffect + temperatureeffect + paceeffect + sickpeople);
     GroupHealth = condition;
 
     // Both events can be pending on the same day. Capping the score
@@ -478,9 +456,7 @@ void CUserGame::UpdatePartyHealth()
         }
     }
 
-    if (GroupHealth > 130 &&
-        GetTotalFood() == 0 &&
-        Oxen != 0) {
+    if (GroupHealth > 130 && GetTotalFood() == 0 && Oxen != 0) {
         SetEvent(kEatAnOxEvent);
     }
 
@@ -599,9 +575,8 @@ void InitGameData()
     if (!CGrave::grave)
         CGrave::grave = new CGrave;
 
-    hWeather = LoadResource(Main::hInstance,
-        FindResource(Main::hInstance, "WEATHER_1", MAKEINTRESOURCE(1200)));
-    lpWeather = (short *)LockResource(hWeather);
+    hWeather = LoadResource(Main::hInstance, FindResource(Main::hInstance, "WEATHER_1", MAKEINTRESOURCE(1200)));
+    lpWeather = (short*)LockResource(hWeather);
     initevents();
 
     if (CUserGame::usergame)

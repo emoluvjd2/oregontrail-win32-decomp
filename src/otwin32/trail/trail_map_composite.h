@@ -14,7 +14,9 @@ struct PathPoint {
 struct MapClass {
     DIBObj* mapDIB;
     RaisedPanel* panel;
-    struct { long x, y; } pathStart;
+    struct {
+        long x, y;
+    } pathStart;
     int curPath;
     int curPoint;
     void* pathHandles[4];
@@ -31,6 +33,5 @@ struct MapClass {
     void Update(void* window, int mileMarker);
 };
 #pragma pack(pop)
-
 
 #endif

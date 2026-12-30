@@ -7,8 +7,8 @@
 
 // The CD loads both API addresses only once before processing messages.
 // Naming the two calls separately lets VC4 make the same choice.
-typedef BOOL (WINAPI *DialogMessageProc)(HWND, LPMSG);
-typedef BOOL (WINAPI *TranslateMessageProc)(const MSG*);
+typedef BOOL(WINAPI* DialogMessageProc)(HWND, LPMSG);
+typedef BOOL(WINAPI* TranslateMessageProc)(const MSG*);
 
 #include "main.h"
 
@@ -20,22 +20,18 @@ int Main::MessageLoop()
     while (GetMessageA(&message, 0, 0, 0)) {
         dispatch_to_dialog = IsDialogMessageA;
 
-        if (TranslateAcceleratorA(
-                message.hwnd, static_cast<HACCEL>(hAccelerators), &message)) {
+        if (TranslateAcceleratorA(message.hwnd, static_cast<HACCEL>(hAccelerators), &message)) {
             continue;
         }
 
         // A dialog can replace a later window while handling the message.
-        if (IsWindow(static_cast<HWND>(hNonModalDlg)) &&
-            dispatch_to_dialog(static_cast<HWND>(hNonModalDlg), &message)) {
+        if (IsWindow(static_cast<HWND>(hNonModalDlg)) && dispatch_to_dialog(static_cast<HWND>(hNonModalDlg), &message)) {
             continue;
         }
-        if (IsWindow(static_cast<HWND>(hNonModalChild1)) &&
-            dispatch_to_dialog(static_cast<HWND>(hNonModalChild1), &message)) {
+        if (IsWindow(static_cast<HWND>(hNonModalChild1)) && dispatch_to_dialog(static_cast<HWND>(hNonModalChild1), &message)) {
             continue;
         }
-        if (IsWindow(static_cast<HWND>(hNonModalChild2)) &&
-            dispatch_to_dialog(static_cast<HWND>(hNonModalChild2), &message)) {
+        if (IsWindow(static_cast<HWND>(hNonModalChild2)) && dispatch_to_dialog(static_cast<HWND>(hNonModalChild2), &message)) {
             continue;
         }
 

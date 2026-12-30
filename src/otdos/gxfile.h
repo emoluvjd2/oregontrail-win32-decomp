@@ -32,12 +32,9 @@ enum { gxGXL = 1 };
 enum { gxFIRST = 0, gxNEXT = 1 };
 /* A zero byte count selects the six directory entries in the archive
    record itself. A larger cache must hold whole 26-byte entries. */
-int far pascal gxOpenLib(int type, char *path, struct Archive *archive,
-                        char *cache, int cacheBytes);
+int far pascal gxOpenLib(int type, char *path, struct Archive *archive, char *cache, int cacheBytes);
 int far pascal gxCloseLib(struct Archive *archive);
-int far pascal gxFindFile(struct Archive *archive, char *name,
-                          struct ArchiveEntry *entry, int search);
-long far pascal gxLibBuffer(struct Archive *archive, char *name,
-                            long offset, unsigned bytes, void *buffer);
+int far pascal gxFindFile(struct Archive *archive, char *name, struct ArchiveEntry *entry, int search);
+long far pascal gxLibBuffer(struct Archive *archive, char *name, long offset, unsigned bytes, void *buffer);
 
 #endif

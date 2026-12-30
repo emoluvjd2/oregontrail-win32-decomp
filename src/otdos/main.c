@@ -189,8 +189,7 @@ int main(int argc, char **argv)
                     case rafting:
                         if (RaftRiver(game)) {
                             grDisplayMouse(grHIDE);
-                            grSetFillStyle(grFSOLID, colors[BROWN],
-                                           grOPAQUE);
+                            grSetFillStyle(grFSOLID, colors[BROWN], grOPAQUE);
                             grDrawRect(32, 32, 606, 447, grFILL);
                             txSetFont(fonts[2]);
                             txSetColor(colors[BLACK], colors[BROWN]);

@@ -63,8 +63,7 @@ void RemoveHandler(unsigned char kind)
     }
 }
 
-long SendMessage(unsigned char kind, unsigned char recipient, short route,
-                 void *data, short length, Boolean flag)
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag)
 {
     unsigned char flags = 0;
 
@@ -147,8 +146,7 @@ void DispatchMessages(VBLTask *task)
 
 /* Each fragment has a 16-byte header starting at serial. Only the
    payload counts against maxPayload. Return the first serial number. */
-long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data,
-                  short length, unsigned char flags, short route)
+long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data, short length, unsigned char flags, short route)
 {
     short parts;
     short part;
@@ -925,14 +923,12 @@ void ResumeTravel(long action, long detail)
     case 2:
         BroadcastTrailAction(2, 0);
         if (displayGame->milesLeft == 0) {
-            if (displayGame->landmark == 6 || displayGame->landmark == 13
-                || displayGame->landmark == 15) {
+            if (displayGame->landmark == 6 || displayGame->landmark == 13 || displayGame->landmark == 15) {
                 QueueAction(ChooseRoute);
                 break;
             }
-            if (displayGame->milesLeft == 0 && (displayGame->landmark == kansasRiver
-                || displayGame->landmark == bigBlueRiver || displayGame->landmark == greenRiver
-                || displayGame->landmark == snakeRiver)) {
+            if (displayGame->milesLeft == 0
+                && (displayGame->landmark == kansasRiver || displayGame->landmark == bigBlueRiver || displayGame->landmark == greenRiver || displayGame->landmark == snakeRiver)) {
                 QueueAction(RiverDialog);
                 break;
             }
@@ -1026,8 +1022,7 @@ unsigned long TravelBlocked(ItemHandle item, ItemEvent *event)
                             message = 7;
                         GetIndString(lower, 1500, 2);
                         CopyString(lower, subject);
-                        lower[1] = lower[1] >= 'A' && lower[1] <= 'Z'
-                            ? lower[1] + ('a' - 'A') : lower[1];
+                        lower[1] = lower[1] >= 'A' && lower[1] <= 'Z' ? lower[1] + ('a' - 'A') : lower[1];
                         GetIndString(reason, 3020, message);
                         ParamText(subject, lower, reason, 0);
                         break;
@@ -1092,7 +1087,7 @@ unsigned long ShowTrail(ItemHandle item, ItemEvent *event)
     return 0;
 }
 
-#define TRAIL_WIDTH(s) ((s)->current.destination.right - (s)->current.destination.left)
+#define TRAIL_WIDTH(s)  ((s)->current.destination.right - (s)->current.destination.left)
 #define TRAIL_HEIGHT(s) ((s)->current.destination.bottom - (s)->current.destination.top)
 
 /* The frame list contains the backdrop, two scrolling strips, wagon
@@ -1142,8 +1137,7 @@ unsigned long TrailAnimation(ItemHandle item, ItemEvent *event)
             sprite->moveDelay = 1;
             if (savedGame->landmark < 0 || paused || flagged)
                 x = 1000;
-            ShiftSprite(sprite, 0, 254 - x - sprite->current.position.h,
-                        y + 46 - sprite->current.position.v);
+            ShiftSprite(sprite, 0, 254 - x - sprite->current.position.h, y + 46 - sprite->current.position.v);
             ShowSprite(sprite);
 
             /* Pace changes how far the ground moves per step and how often
@@ -1304,8 +1298,7 @@ Boolean UpdateTrailColors(void)
 void ScrollTrailGround(SpriteState *sprite)
 {
     if (sprite->current.position.h >= 64)
-        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h,
-                    81 - sprite->current.position.v);
+        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h, 81 - sprite->current.position.v);
     if (AT_LANDMARK)
         sprite->moveDelay = 0;
     else {
@@ -1319,8 +1312,7 @@ void ScrollTrailGround(SpriteState *sprite)
 void ScrollTrailSky(SpriteState *sprite)
 {
     if (sprite->current.position.h >= 64)
-        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h,
-                    32 - sprite->current.position.v);
+        ShiftSprite(sprite, 0, -TRAIL_WIDTH(sprite) + 326 - sprite->current.position.h, 32 - sprite->current.position.v);
     if (AT_LANDMARK)
         sprite->moveDelay = 0;
     else
@@ -1363,8 +1355,7 @@ void AdvanceLandmark(SpriteState *sprite)
         SetSpriteFrame(sprite, trailSceneFrames[savedGame->landmark + 1] + 7);
         x = 254 - (savedGame->milesLeft * 3 + TRAIL_WIDTH(sprite));
         y = (35 - TRAIL_HEIGHT(sprite)) / 2;
-        ShiftSprite(sprite, 0, x - sprite->current.position.h,
-                    y + 46 - sprite->current.position.v);
+        ShiftSprite(sprite, 0, x - sprite->current.position.h, y + 46 - sprite->current.position.v);
         lastLandmarkX = -999;
     }
     if (savedGame->milesLeft != trailMiles) {
@@ -1532,8 +1523,7 @@ pascal Boolean FilterAboutDialog(DialogPtr dialog, EventRecord *event, short *it
                 StartEffect(2000);
             exposed = NewRgn();
             ScrollRect(&creditArea, 0, -1, exposed);
-            CopyBits(&creditSurface.port->portBits, &dialog->portBits,
-                     &creditSource, &creditDestination, srcCopy, 0);
+            CopyBits(&creditSurface.port->portBits, &dialog->portBits, &creditSource, &creditDestination, srcCopy, 0);
             /* After the last scan line, wrap the source rectangle back
                to the first row of the offscreen credits. */
             if (creditSource.bottom >= creditHeight) {
@@ -2038,8 +2028,7 @@ pascal Boolean FilterNameField(DialogPtr dialog, EventRecord *event, short *item
             event->message = backspaceKey;
             return false;
         }
-        if (c == backspaceKey || c == tabKey || c == leftKey ||
-            c == rightKey || c == upKey || c == downKey)
+        if (c == backspaceKey || c == tabKey || c == leftKey || c == rightKey || c == upKey || c == downKey)
             return false;
 
         edit = ((DialogPeek)dialog)->textH;
@@ -2087,8 +2076,7 @@ void Personalize(void)
     volume.volumeParam.ioVRefNum = applicationVolume;
     error = PBGetVInfo(&volume, false);
     /* Check both the physical and software lock bits. */
-    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80)
-        + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
+    diskLocked = ((volume.volumeParam.ioVAtrb & 0x80) + (volume.volumeParam.ioVAtrb & 0x8000)) > 0;
     file.fileParam.ioCompletion = 0;
     file.fileParam.ioVRefNum = applicationVolume;
     file.fileParam.ioFVersNum = 0;
@@ -2168,8 +2156,7 @@ unsigned long ParseHex(ConstStr255Param text)
 void FormatHex(long value, Str255 text)
 {
     short i;
-    char digits[] = {'0', '1', '2', '3', '4', '5', '6', '7',
-                     '8', '9', 'A', 'B', 'C', 'D', 'E', 'F'};
+    char digits[] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
 
     text[0] = 8;
     for (i = text[0]; i >= 1; --i) {
@@ -2278,14 +2265,12 @@ pascal Boolean FilterUnlockDialog(DialogPtr dialog, EventRecord *event, short *i
             return false;
         }
     }
-    if ((event->what == keyDown || event->what == autoKey)
-        && ((DialogPeek)dialog)->editField + 1 == 10) {
+    if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == 10) {
         if (c == escapeKey || c == deleteKey) {
             event->message = backspaceKey;
             return false;
         }
-        if (c == backspaceKey || c == tabKey || c == leftKey ||
-            c == rightKey || c == upKey || c == downKey)
+        if (c == backspaceKey || c == tabKey || c == leftKey || c == rightKey || c == upKey || c == downKey)
             return false;
 
         edit = ((DialogPeek)dialog)->textH;
@@ -2467,15 +2452,13 @@ void OpenStartupFiles(void)
             GetAppFiles(i, &file);
             ClrAppFiles(i);
             if (file.fType == 'CDCF') {
-                error = GetWDInfo(file.vRefNum, &configPath.vRefNum,
-                    &configPath.parID, &process);
+                error = GetWDInfo(file.vRefNum, &configPath.vRefNum, &configPath.parID, &process);
                 BlockMove(file.fName, configPath.name, file.fName[0] + 1);
                 break;
             }
             if (file.fType == 'WWDC' || file.fType == 'CDDC') {
                 ClrAppFiles(i);
-                error = GetWDInfo(file.vRefNum, &journeyFile.vRefNum,
-                    &journeyFile.parID, &process);
+                error = GetWDInfo(file.vRefNum, &journeyFile.vRefNum, &journeyFile.parID, &process);
                 BlockMove(file.fName, journeyFile.name, file.fName[0] + 1);
                 documentType = file.fType;
                 openSavedJourney = true;
@@ -2950,7 +2933,7 @@ void CyclePictureColors(void)
         if (now >= slowColorTick) {
             first = (**pictureColors).ctTable[0].rgb;
             for (i = 1; i < 9; ++i)
-                (**pictureColors).ctTable[i-1].rgb = (**pictureColors).ctTable[i].rgb;
+                (**pictureColors).ctTable[i - 1].rgb = (**pictureColors).ctTable[i].rgb;
             (**pictureColors).ctTable[8].rgb = first;
             changed = true;
             slowColorTick = TickCount() + 6;
@@ -2958,7 +2941,7 @@ void CyclePictureColors(void)
         if (now >= fastColorTick) {
             first = (**pictureColors).ctTable[9].rgb;
             for (i = 10; i < 18; ++i)
-                (**pictureColors).ctTable[i-1].rgb = (**pictureColors).ctTable[i].rgb;
+                (**pictureColors).ctTable[i - 1].rgb = (**pictureColors).ctTable[i].rgb;
             (**pictureColors).ctTable[17].rgb = first;
             changed = true;
             fastColorTick = TickCount() + 2;
@@ -3295,69 +3278,135 @@ void ChoosePage(void)
     secondFork = displayGame->routeChoice & 2;
     if (displayGame->legLength - displayGame->milesLeft != displayGame->legLength) {
         switch (landmark) {
-        case -1: pageNumber = 35; break;
-        case 0: pageNumber = 35; break;
-        case 1: pageNumber = 40; break;
-        case 2: pageNumber = 8; break;
-        case 3: pageNumber = 28; break;
-        case 4: pageNumber = 14; break;
-        case 5: pageNumber = 29; break;
-        case 6: pageNumber = 36; break;
-        case 7: pageNumber = 64; break;
+        case -1:
+            pageNumber = 35;
+            break;
+        case 0:
+            pageNumber = 35;
+            break;
+        case 1:
+            pageNumber = 40;
+            break;
+        case 2:
+            pageNumber = 8;
+            break;
+        case 3:
+            pageNumber = 28;
+            break;
+        case 4:
+            pageNumber = 14;
+            break;
+        case 5:
+            pageNumber = 29;
+            break;
+        case 6:
+            pageNumber = 36;
+            break;
+        case 7:
+            pageNumber = 64;
+            break;
         case 8:
             if (firstFork)
                 pageNumber = 64;
             else
                 pageNumber = 26;
             break;
-        case 9: pageNumber = 34; break;
-        case 10: pageNumber = 63; break;
-        case 11: pageNumber = 27; break;
-        case 12: pageNumber = 62; break;
-        case 13: pageNumber = 25; break;
-        case 14: pageNumber = 32; break;
+        case 9:
+            pageNumber = 34;
+            break;
+        case 10:
+            pageNumber = 63;
+            break;
+        case 11:
+            pageNumber = 27;
+            break;
+        case 12:
+            pageNumber = 62;
+            break;
+        case 13:
+            pageNumber = 25;
+            break;
+        case 14:
+            pageNumber = 32;
+            break;
         case 15:
             if (secondFork)
                 pageNumber = 32;
             else
                 pageNumber = 30;
             break;
-        case 16: pageNumber = 18; break;
-        default: pageNumber = 1;
+        case 16:
+            pageNumber = 18;
+            break;
+        default:
+            pageNumber = 1;
         }
     } else {
         /* On arrival use the destination page. The next leg starts at
            this same page, so each fork appears one case earlier here. */
         switch (landmark) {
-        case -1: pageNumber = 35; break;
-        case 0: pageNumber = 40; break;
-        case 1: pageNumber = 8; break;
-        case 2: pageNumber = 28; break;
-        case 3: pageNumber = 14; break;
-        case 4: pageNumber = 29; break;
-        case 5: pageNumber = 36; break;
-        case 6: pageNumber = 64; break;
+        case -1:
+            pageNumber = 35;
+            break;
+        case 0:
+            pageNumber = 40;
+            break;
+        case 1:
+            pageNumber = 8;
+            break;
+        case 2:
+            pageNumber = 28;
+            break;
+        case 3:
+            pageNumber = 14;
+            break;
+        case 4:
+            pageNumber = 29;
+            break;
+        case 5:
+            pageNumber = 36;
+            break;
+        case 6:
+            pageNumber = 64;
+            break;
         case 7:
             if (firstFork)
                 pageNumber = 64;
             else
                 pageNumber = 26;
             break;
-        case 8: pageNumber = 34; break;
-        case 9: pageNumber = 63; break;
-        case 10: pageNumber = 27; break;
-        case 11: pageNumber = 62; break;
-        case 12: pageNumber = 25; break;
-        case 13: pageNumber = 32; break;
+        case 8:
+            pageNumber = 34;
+            break;
+        case 9:
+            pageNumber = 63;
+            break;
+        case 10:
+            pageNumber = 27;
+            break;
+        case 11:
+            pageNumber = 62;
+            break;
+        case 12:
+            pageNumber = 25;
+            break;
+        case 13:
+            pageNumber = 32;
+            break;
         case 14:
             if (secondFork)
                 pageNumber = 32;
             else
                 pageNumber = 30;
             break;
-        case 15: pageNumber = 18; break;
-        case 16: pageNumber = 72; break;
-        default: pageNumber = 1;
+        case 15:
+            pageNumber = 18;
+            break;
+        case 16:
+            pageNumber = 72;
+            break;
+        default:
+            pageNumber = 1;
         }
     }
 }
@@ -3502,8 +3551,7 @@ unsigned long EventPicture(ItemHandle item, ItemEvent *event)
             else
                 PlayEffect(pictureSound);
             SetDPItem(item, 1, DrawEventPicture, 0);
-            SetItemPicture(item, 1, pictureBase + pictureSelection,
-                alternateBase + pictureSelection, 0, displayDepth, false);
+            SetItemPicture(item, 1, pictureBase + pictureSelection, alternateBase + pictureSelection, 0, displayDepth, false);
             StartTimer(item, 4);
             deathDelay = 0;
         }
@@ -4285,8 +4333,7 @@ void FinishRafting(void)
     if (raftParty.living)
         QueueAction(RaftLanding);
     else {
-        SendMessage(2, displayGame->host, displayGame->hostRoute,
-                    &raftDamage, sizeof(raftDamage), true);
+        SendMessage(2, displayGame->host, displayGame->hostRoute, &raftDamage, sizeof(raftDamage), true);
         CloseAction(RaftDialog);
         effect = GetResource('snd ', 9006);
         if (effect)
@@ -4309,8 +4356,7 @@ unsigned long ChooseRations(ItemHandle item, ItemEvent *event)
     case clickItem:
         if (event->detail.where.h == 4)
             QueueAction(RationsHelp);
-        else if ((short)(event->detail.where.h + rationButtonOffset)
-                 == displayGame->records[displayGame->slots[localSlot]].rations)
+        else if ((short)(event->detail.where.h + rationButtonOffset) == displayGame->records[displayGame->slots[localSlot]].rations)
             QueueAction(SameRations);
         else {
             ChangeRations((short)(event->detail.where.h + rationButtonOffset));
@@ -4684,8 +4730,7 @@ unsigned long MonitorStatus(ItemHandle item, ItemEvent *event)
             StartTimer(item, 15);
             if (displayGame->slots[localSlot] != 255)
                 CopyModel(displayGame, savedGame);
-            SetItemPicture((**item).parent, 2, 5600, 15600,
-                           savedGame->weather, displayDepth, true);
+            SetItemPicture((**item).parent, 2, 5600, 15600, savedGame->weather, displayDepth, true);
         }
         break;
     case tickItem:
@@ -4695,8 +4740,7 @@ unsigned long MonitorStatus(ItemHandle item, ItemEvent *event)
                 if (displayGame->weather == dustWeather)
                     SetItemPicture((**item).parent, 2, 20300, 20300, 0, displayDepth, true);
                 else
-                    SetItemPicture((**item).parent, 2, 5600, 15600,
-                                   displayGame->weather, displayDepth, true);
+                    SetItemPicture((**item).parent, 2, 5600, 15600, displayGame->weather, displayDepth, true);
             }
             if (displayGame->slots[localSlot] != 255 && displayGame->flags != 0)
                 CopyModel(displayGame, savedGame);
@@ -5395,20 +5439,31 @@ void SetupTrade(void)
             if (!quantity) {
                 done = 1;
                 switch (wantedItem) {
-                case oxen: maximum = 2; break;
-                case clothing: maximum = 3; break;
-                case bullets: maximum = 20; break;
+                case oxen:
+                    maximum = 2;
+                    break;
+                case clothing:
+                    maximum = 3;
+                    break;
+                case bullets:
+                    maximum = 20;
+                    break;
                 case wheels:
                 case axles:
-                case tongues: maximum = 1; break;
-                case food: maximum = 100; break;
-                case freshFood: maximum = 100; break;
-                case cash: maximum = 5;
+                case tongues:
+                    maximum = 1;
+                    break;
+                case food:
+                    maximum = 100;
+                    break;
+                case freshFood:
+                    maximum = 100;
+                    break;
+                case cash:
+                    maximum = 5;
                 }
-                if (held[oxen] <= 5 && held[clothing] <= 5 && held[bullets] <= 20 &&
-                    held[wheels] <= 1 && held[axles] <= 1 && held[tongues] <= 1 &&
-                    held[food] <= 100 && held[cash] <= 1000 && held[freshFood] <= 100 &&
-                    wantedQuantity <= maximum) {
+                if (held[oxen] <= 5 && held[clothing] <= 5 && held[bullets] <= 20 && held[wheels] <= 1 && held[axles] <= 1 && held[tongues] <= 1 && held[food] <= 100
+                    && held[cash] <= 1000 && held[freshFood] <= 100 && wantedQuantity <= maximum) {
                     payment = wantedItem;
                     quantity = wantedQuantity;
                 } else {
@@ -5513,8 +5568,7 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
                             GetIndString(number, 3011, portrait + 1);
                             AppendString(number, amount);
                         } else
-                            AppendSupply(amount, priceItem,
-                                displayGame->records[displayGame->slots[localSlot]].supplies[priceItem]);
+                            AppendSupply(amount, priceItem, displayGame->records[displayGame->slots[localSlot]].supplies[priceItem]);
                         NumToString(priceQuantity, priceAmount);
                         result = priceQuantity == 1 ? 8 : 0;
                         GetIndString(priceName, 3011, priceItem + result + 1);
@@ -5584,16 +5638,14 @@ unsigned long TradeAction(ItemHandle item, ItemEvent *event)
             result = dealReady;
             switch (wantedItem) {
             case oxen:
-                if (displayGame->records[displayGame->slots[localSlot]].supplies[oxen] +
-                    wantedQuantity * 2 > supplyLimits.count[oxen])
+                if (displayGame->records[displayGame->slots[localSlot]].supplies[oxen] + wantedQuantity * 2 > supplyLimits.count[oxen])
                     result = noRoomForOffer;
                 break;
             case cash:
             case noItem:
                 break;
             default:
-                if (displayGame->records[displayGame->slots[localSlot]].supplies[wantedItem] +
-                    wantedQuantity > ((unsigned short *)&supplyLimits)[wantedItem])
+                if (displayGame->records[displayGame->slots[localSlot]].supplies[wantedItem] + wantedQuantity > ((unsigned short *)&supplyLimits)[wantedItem])
                     result = noRoomForOffer;
             }
             if (result == dealReady) {
@@ -6060,8 +6112,7 @@ void VisitStore(void)
     Boolean available;
 
     stop = displayGame->landmark + 1;
-    if (displayGame->milesLeft != 0 || (stop != 0 && stop != 3 && stop != 5
-        && stop != 8 && stop != 11 && stop != 13 && stop != 15))
+    if (displayGame->milesLeft != 0 || (stop != 0 && stop != 3 && stop != 5 && stop != 8 && stop != 11 && stop != 13 && stop != 15))
         available = false;
     else
         available = true;
@@ -6184,8 +6235,7 @@ pascal Boolean ExcludeFile(ParmBlkPtr file)
 {
     Boolean matches;
 
-    matches = file->fileParam.ioFlFndrInfo.fdType == 'CDDC' &&
-              file->fileParam.ioFlFndrInfo.fdCreator == 'OTCD';
+    matches = file->fileParam.ioFlFndrInfo.fdType == 'CDDC' && file->fileParam.ioFlFndrInfo.fdCreator == 'OTCD';
     return !matches;
 }
 
@@ -6236,8 +6286,7 @@ short OpenGameFile(void)
 
     attempts = 10;
     while (attempts > 0) {
-        error = HOpen(journeyFile.vRefNum, journeyFile.parID, journeyFile.name,
-                      fsRdWrPerm, &gameFile);
+        error = HOpen(journeyFile.vRefNum, journeyFile.parID, journeyFile.name, fsRdWrPerm, &gameFile);
         if (!error)
             attempts = 0;
         else {
@@ -6415,8 +6464,7 @@ void GetFileLocation(SFReply *oldReply, StandardFileReply *reply)
     reply->sfGood = oldReply->good;
     reply->sfReplacing = oldReply->copy;
     reply->sfType = oldReply->fType;
-    error = GetWDInfo(oldReply->vRefNum, &reply->sfFile.vRefNum,
-                      &reply->sfFile.parID, &process);
+    error = GetWDInfo(oldReply->vRefNum, &reply->sfFile.vRefNum, &reply->sfFile.parID, &process);
     BlockMove((Ptr)oldReply->fName, (Ptr)reply->sfFile.name, oldReply->fName[0] + 1);
     reply->sfScript = -1;
     reply->sfFlags = 0;
@@ -6703,20 +6751,16 @@ void InstallAppleEvents(void)
 {
     OSErr error;
 
-    error = AEInstallEventHandler(kCoreEventClass, kAEOpenApplication,
-                                  (EventHandlerProcPtr)HandleOpenApplication, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEOpenApplication, (EventHandlerProcPtr)HandleOpenApplication, 0, false);
     if (error)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments,
-                                  (EventHandlerProcPtr)HandleOpenDocuments, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEOpenDocuments, (EventHandlerProcPtr)HandleOpenDocuments, 0, false);
     if (error)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments,
-                                  (EventHandlerProcPtr)HandlePrintDocuments, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEPrintDocuments, (EventHandlerProcPtr)HandlePrintDocuments, 0, false);
     if (error)
         CheckAppleError(error);
-    error = AEInstallEventHandler(kCoreEventClass, kAEQuitApplication,
-                                  (EventHandlerProcPtr)HandleQuitApplication, 0, false);
+    error = AEInstallEventHandler(kCoreEventClass, kAEQuitApplication, (EventHandlerProcPtr)HandleQuitApplication, 0, false);
     if (error)
         CheckAppleError(error);
 }
@@ -6742,8 +6786,7 @@ OSErr CheckRequiredParameters(AppleEvent event)
     DescType type;
     Size size;
 
-    result = AEGetAttributePtr(&event, keyMissedKeywordAttr, typeWildCard,
-                               &type, 0, 0, &size);
+    result = AEGetAttributePtr(&event, keyMissedKeywordAttr, typeWildCard, &type, 0, 0, &size);
     if (result == errAEDescNotFound)
         return noErr;
     if (!result)
@@ -6796,8 +6839,7 @@ pascal OSErr HandleOpenDocuments(const AppleEvent *event, AppleEvent *reply, lon
         error = AECountItems(&documents, &count);
         i = 1;
         while (i <= count) {
-            error = AEGetNthPtr(&documents, i, typeFSS, &keyword, &type,
-                                (Ptr)&file, sizeof file, &size);
+            error = AEGetNthPtr(&documents, i, typeFSS, &keyword, &type, (Ptr)&file, sizeof file, &size);
             if (error)
                 CheckAppleError(error);
             error = HGetFInfo(file.vRefNum, file.parID, file.name, &info);
@@ -6806,8 +6848,7 @@ pascal OSErr HandleOpenDocuments(const AppleEvent *event, AppleEvent *reply, lon
                 /* A configuration supplied by the Finder replaces the temporary
                    default file created during startup. */
                 if (configCreated) {
-                    HDelete(configPath.vRefNum, configPath.parID,
-                            configPath.name);
+                    HDelete(configPath.vRefNum, configPath.parID, configPath.name);
                     configCreated = false;
                 }
                 configPath = file;
@@ -6915,8 +6956,7 @@ unsigned long TrailScene(ItemHandle item, ItemEvent *event)
             else if (landmark != 12 && wet && snowy)
                 picture += 3;
             sceneSoundTime = TickCount() + 60;
-            SetItemPicture(item, 1, 5400 + picture, 15400 + picture,
-                           frame, displayDepth, false);
+            SetItemPicture(item, 1, 5400 + picture, 15400 + picture, frame, displayDepth, false);
             StartTimer(item, 4);
         }
         return DIALOG_RESOURCE(sceneStyle, 5300);
@@ -7008,8 +7048,7 @@ unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
     case openItem:
         if (!(**item).data) {
             GetIndString(place, 3002, displayGame->landmark + 2);
-            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3
-                || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
+            if (displayGame->landmark + 2 == 2 || displayGame->landmark + 2 == 3 || displayGame->landmark + 2 == 10 || displayGame->landmark + 2 == 13)
                 ReplaceString(articleText, place, emptyArticle);
             ParamText(place, 0, 0, 0);
         } else
@@ -7017,7 +7056,7 @@ unsigned long LandmarkCaption(ItemHandle item, ItemEvent *event)
         return DIALOG_RESOURCE(captionStyle, 5400);
     default:
         return 0;
-        break;  /* MPW keeps the unreachable success return below. */
+        break; /* MPW keeps the unreachable success return below. */
     }
     return 1;
 }
@@ -7036,8 +7075,7 @@ unsigned long MapPanel(ItemHandle item, ItemEvent *event)
         }
         return DIALOG_RESOURCE(mapStyle, 5200);
     case tickItem:
-        if (displayGame->landmark != arrivedLandmark && displayGame->milesLeft == 0
-            && displayGame->landmark < 16 && displayGame->landmark != previousLandmark) {
+        if (displayGame->landmark != arrivedLandmark && displayGame->milesLeft == 0 && displayGame->landmark < 16 && displayGame->landmark != previousLandmark) {
             arrivedLandmark = displayGame->landmark;
             OpenTrail();
         }
@@ -7155,8 +7193,7 @@ void OpenTrail(void)
         previousLandmark = -2;
     }
     QueueAction(RationsPanel);
-    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16
-        || displayGame->landmark == previousLandmark) {
+    if (displayGame->milesLeft != 0 || displayGame->landmark >= 16 || displayGame->landmark == previousLandmark) {
         QueueAction(ShowTrail);
         QueueAction(MapPanel);
     } else if ((!FindAction(MapPanel) && !FindAction(TrailScene)) || FindAction(MapPanel)) {
@@ -7186,19 +7223,31 @@ short CompletedMapSteps(short leg, long pathIndex)
     steps = 0;
     first = -1;
     switch (leg) {
-    case 0: case 1: case 2: case 3: case 4: case 5: case 6:
+    case 0:
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    case 6:
         if (path == firstStretch)
             first = 0;
         break;
-    case 7: case 8: case 9:
+    case 7:
+    case 8:
+    case 9:
         if (path == greenRiverCutoff || path == fortBridgerRoute)
             first = 7;
         break;
-    case 10: case 11: case 12: case 13:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
         if (path == middleStretch)
             first = 10;
         break;
-    case 14: case 15:
+    case 14:
+    case 15:
         if (path == dallesCutoff || path == fortWallaWallaRoute)
             first = 14;
         break;
@@ -7467,8 +7516,7 @@ unsigned long RaftLanding(ItemHandle item, ItemEvent *event)
                 DisposeRgn(empty);
             }
         } else {
-            SendMessage(2, displayGame->host, displayGame->hostRoute,
-                        &raftDamage, sizeof(raftDamage), true);
+            SendMessage(2, displayGame->host, displayGame->hostRoute, &raftDamage, sizeof(raftDamage), true);
             raftReported = true;
         }
         break;
@@ -7660,8 +7708,7 @@ unsigned long BuySupplies(ItemHandle item, ItemEvent *event)
                         purchase.cents = balance - party->cents;
                         purchase.slot = localSlot;
                         purchase.command = 20;
-                        SendMessage(2, displayGame->host, displayGame->hostRoute,
-                                    &purchase, sizeof(purchase), true);
+                        SendMessage(2, displayGame->host, displayGame->hostRoute, &purchase, sizeof(purchase), true);
                     }
                     OpenTrail();
                 }
@@ -7964,8 +8011,7 @@ void PrepareDisplay(void)
     imageBuffer = 0;
     imageBuffer = NewHandle(11000);
     if (hasColorQD) {
-        hasPaletteExtensions = NGetTrapAddress(0xab03, ToolTrap) !=
-                               NGetTrapAddress(_Unimplemented, ToolTrap);
+        hasPaletteExtensions = NGetTrapAddress(0xab03, ToolTrap) != NGetTrapAddress(_Unimplemented, ToolTrap);
         if (hasPaletteExtensions)
             secondBuffer = NewHandle(11000);
         else
@@ -7978,8 +8024,7 @@ void PrepareDisplay(void)
     ClearActions();
     ResetTimers();
     ChooseDisplay(0, &displayDevice, &displayDepth);
-    if (preferColor && hasColorQD && !hasPaletteExtensions &&
-            displayDepth > 1 && systemInfo.machineType != envSE30) {
+    if (preferColor && hasColorQD && !hasPaletteExtensions && displayDepth > 1 && systemInfo.machineType != envSE30) {
         GetIndString(text, 2049, 1);
         CautionMessage(text);
         preferColor = false;
@@ -8015,8 +8060,7 @@ void InitializeDisplay(GrafPtr window, Boolean color, Boolean center)
         top = (screen.bottom + screen.top - window->portRect.bottom + window->portRect.top) / 2;
         if (top > 20)
             top += 9;
-        MoveWindow(window, (screen.right + screen.left - window->portRect.right +
-                            window->portRect.left) / 2, top, false);
+        MoveWindow(window, (screen.right + screen.left - window->portRect.right + window->portRect.left) / 2, top, false);
     }
     ShowWindow(window);
     InvalRect(&(**displayDevice).gdRect);
@@ -8259,8 +8303,7 @@ void ChooseDisplay(Rect *area, GDHandle *device, short *depth)
         do {
             if (!area || SectRect(area, &(**current).gdRect, &overlap)) {
                 candidate = (**(**current).gdPMap).pixelSize;
-                if ((candidate != 2 && candidate > bits) ||
-                    (candidate == 1 && bits == 2)) {
+                if ((candidate != 2 && candidate > bits) || (candidate == 1 && bits == 2)) {
                     bits = candidate;
                     choice = current;
                 }
@@ -9046,8 +9089,7 @@ Rect GetItemBounds(ItemHandle item, unsigned short index)
 /* A zero mode installs the same bindings at both levels. A mode of
    -1 opens a nested dialog. Other modes edit only the active set.
    A -1 argument in any individual field leaves that field alone. */
-void SetDialogKeys(ItemHandle item, short button, short accept, short cancel,
-                   short restrictEntry, short digits, short fields, short mode)
+void SetDialogKeys(ItemHandle item, short button, short accept, short cancel, short restrictEntry, short digits, short fields, short mode)
 {
     if (mode == 0) {
         ClearDialogKeys();
@@ -9270,8 +9312,7 @@ void CloseChildren(ItemHandle item)
 /* Display requires overlap on both axes. Touching edges alone do not count. */
 Boolean RectsOverlap(const Rect *a, const Rect *b)
 {
-    if (a->left < b->right && b->left < a->right &&
-        a->top < b->bottom && b->top < a->bottom)
+    if (a->left < b->right && b->left < a->right && a->top < b->bottom && b->top < a->bottom)
         return true;
     return false;
 }
@@ -9497,9 +9538,7 @@ unsigned long PanelItem(ItemHandle item, ItemEvent *event)
            still be keeping the same child inactive. */
         under = (**(**item).parent).child;
         while (under) {
-            if (under != item && (**under).suspendCount &&
-                (((**item).kind >> 8) & 255) > (((**under).kind >> 8) & 255) &&
-                RectsOverlap(&(**item).bounds, &(**under).bounds)) {
+            if (under != item && (**under).suspendCount && (((**item).kind >> 8) & 255) > (((**under).kind >> 8) & 255) && RectsOverlap(&(**item).bounds, &(**under).bounds)) {
                 ResumeItem(under);
                 if (((**under).kind & 255) != ((**item).kind & 255) && !(**under).suspendCount) {
                     bounds = (**under).bounds;
@@ -9549,9 +9588,7 @@ unsigned long ControlItem(ItemHandle item, ItemEvent *event)
                 MoveControl(control, bounds.left, bounds.top);
                 SizeControl(control, bounds.right - bounds.left, bounds.bottom - bounds.top);
             } else
-                control = NewControl(qd.thePort, &(**item).bounds,
-                                     (StringPtr)event->detail.message, true,
-                                     0, 0, 1, (**item).kind & 3, 0);
+                control = NewControl(qd.thePort, &(**item).bounds, (StringPtr)event->detail.message, true, 0, 0, 1, (**item).kind & 3, 0);
             (**item).data = (Handle)control;
             HUnlock((Handle)item);
             UseItemStyle(0, &saved);
@@ -9643,8 +9680,7 @@ unsigned long EditItem(ItemHandle item, ItemEvent *event)
             HLock((Handle)item);
             /* Store just the characters. The handle size supplies the length
                when the inactive field is drawn with TextBox. */
-            PtrToHand((Ptr)event->detail.message + 1, &text,
-                      *(Ptr)event->detail.message & 255);
+            PtrToHand((Ptr)event->detail.message + 1, &text, *(Ptr)event->detail.message & 255);
             (**item).data = text;
             HUnlock((Handle)item);
         }
@@ -9856,8 +9892,7 @@ unsigned long WagonList(ItemHandle item, ItemEvent *event)
             view.right -= 15;
             InsetRect(&view, 1, 1);
             size.h = view.right - view.left;
-            list = LNew(&view, &cells, size, event->detail.where.v, qd.thePort,
-                        false, false, false, true);
+            list = LNew(&view, &cells, size, event->detail.where.v, qd.thePort, false, false, false, true);
             (**item).data = (Handle)list;
             (**list).selFlags = event->detail.where.h;
             first.h = first.v = 0;
@@ -10020,8 +10055,7 @@ unsigned long LabelItem(ItemHandle item, ItemEvent *event)
     case openItem:
         if (!(**item).data) {
             HLock((Handle)item);
-            PtrToHand((Ptr)event->detail.message + 1, &text,
-                      *(Ptr)event->detail.message & 255);
+            PtrToHand((Ptr)event->detail.message + 1, &text, *(Ptr)event->detail.message & 255);
             ReplaceParameters(text);
             (**item).data = text;
             HUnlock((Handle)item);
@@ -10295,8 +10329,7 @@ void SetItemAction(ItemHandle item, short index, ItemAction action)
 
 /* Replace the item's image list with a single frame. Active items can
    draw it immediately or wait for the next update. */
-void SetItemPicture(ItemHandle item, short index, short monoID, short colorID,
-                    short frame, short depth, Boolean now)
+void SetItemPicture(ItemHandle item, short index, short monoID, short colorID, short frame, short depth, Boolean now)
 {
     ImageListHandle images;
     Rect area;
@@ -10574,10 +10607,8 @@ void ReflectRows(unsigned char *pixels, long stride, long height, long depth, lo
     if (depth == 1 && !(reverseBits[1] | reverseBits[2])) {
         for (i = 0; i < 256; ++i) {
             value = i;
-            reverseBits[i] = ((value & 1) << 7) | ((value & 2) << 5) |
-                             ((value & 4) << 3) | ((value & 8) << 1) |
-                             ((value & 16) >> 1) | ((value & 32) >> 3) |
-                             ((value & 64) >> 5) | ((value & 128) >> 7);
+            reverseBits[i] = ((value & 1) << 7) | ((value & 2) << 5) | ((value & 4) << 3) | ((value & 8) << 1) | ((value & 16) >> 1) | ((value & 32) >> 3) | ((value & 64) >> 5)
+                | ((value & 128) >> 7);
         }
     }
 
@@ -11195,8 +11226,7 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
         AppendString(label, text);
         GetIndString(health, 3007, party->groupHealth / 35 + 1);
         for (i = 1; i <= health[0]; ++i)
-            health[i] = (health[i] >= 'A' && health[i] <= 'Z')
-                ? health[i] + ('a' - 'A') : health[i];
+            health[i] = (health[i] >= 'A' && health[i] <= 'Z') ? health[i] + ('a' - 'A') : health[i];
         ReplaceString(healthKey, text, health);
         FormatAmount(500 - party->groupHealth / 35 * 100, label);
         ReplaceString(survivorPointsKey, text, label);
@@ -11315,9 +11345,7 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
 
         /* The last three occupations have a half-unit bonus. */
         FormatAmount(occupationBonus[party->occupation] / 2, text);
-        if (party->occupation == occupationMerchant ||
-            party->occupation == occupationSaddlemaker ||
-            party->occupation == occupationTeacher)
+        if (party->occupation == occupationMerchant || party->occupation == occupationSaddlemaker || party->occupation == occupationTeacher)
             AppendString(halfBonus, text);
         DrawRightAligned(text, right, y);
         GetIndString(text, 3005, party->occupation + 1);
@@ -11375,8 +11403,7 @@ unsigned long DrawTrainScore(ItemHandle item, ItemEvent *event)
         left = (**item).bounds.right - 60;
         right = (**item).bounds.right;
         height = (**item).bounds.bottom - (**item).bounds.top;
-        y = (**item).bounds.top + font.leading + font.ascent
-          + (height - (displayGame->count + 3) * spacing + 4) / 2;
+        y = (**item).bounds.top + font.leading + font.ascent + (height - (displayGame->count + 3) * spacing + 4) / 2;
         GetPenState(&pen);
         digit = CharWidth('0');
         GetIndString(suffix, 3004, 7);
@@ -11455,8 +11482,7 @@ unsigned long DrawTrainSummary(ItemHandle item, ItemEvent *event)
         left = (**item).bounds.right - 60;
         right = (**item).bounds.right;
         height = (**item).bounds.bottom - (**item).bounds.top;
-        y = (**item).bounds.top + font.leading + font.ascent
-          + (height - 3 * spacing + 2) / 2;
+        y = (**item).bounds.top + font.leading + font.ascent + (height - 3 * spacing + 2) / 2;
         GetPenState(&pen);
         digit = CharWidth('0');
         total = TrainScore();
@@ -11532,8 +11558,7 @@ unsigned long TrainScorePanel(ItemHandle panel, ItemEvent *event)
                 for (firstLeader = 0; firstLeader < displayGame->slotCount; ++firstLeader)
                     if (displayGame->slots[firstLeader] != 255)
                         break;
-                if (displayGame->count == 1 || savedGame->captain == localSlot ||
-                    (savedGame->captain == 255 && firstLeader == localSlot))
+                if (displayGame->count == 1 || savedGame->captain == localSlot || (savedGame->captain == 255 && firstLeader == localSlot))
                     return DIALOG_RESOURCE(fullWindowStyle, 9120);
                 endingScore = 0;
                 return DIALOG_RESOURCE(fullWindowStyle, 9110);
@@ -11915,9 +11940,17 @@ void ToggleSound(void)
 /* Add the species to the weighted draw for this part of the trail.
    MPW C keeps the additions at the sites in the seasonal tests. */
 #define ADD_SPECIES(index, chance) \
-    do { animalChance[index] = chance; huntChanceTotal += chance; ++kinds; } while (0)
+    do { \
+        animalChance[index] = chance; \
+        huntChanceTotal += chance; \
+        ++kinds; \
+    } while (0)
 #define DROP_SPECIES(index) \
-    do { huntChanceTotal -= animalChance[index]; animalChance[index] = 0; --kinds; } while (0)
+    do { \
+        huntChanceTotal -= animalChance[index]; \
+        animalChance[index] = 0; \
+        --kinds; \
+    } while (0)
 
 void BeginHunt(void)
 {
@@ -12041,10 +12074,18 @@ void BeginHunt(void)
         /* Keep all four cases in the release switch table, even though
            the random limit normally allows only the first three. */
         switch (GameRandom(3)) {
-        case 0: huntScene = 4; break;
-        case 1: huntScene = 5; break;
-        case 2: huntScene = 8; break;
-        case 3: huntScene = 7; break;
+        case 0:
+            huntScene = 4;
+            break;
+        case 1:
+            huntScene = 5;
+            break;
+        case 2:
+            huntScene = 8;
+            break;
+        case 3:
+            huntScene = 7;
+            break;
         }
     }
     qd.randSeed = TickCount();
@@ -12066,9 +12107,7 @@ void BeginHunt(void)
         ADD_SPECIES(deer, 25);
     if (huntScene != 2 && huntScene != 6 && landmark <= 13)
         ADD_SPECIES(buffalo, 15);
-    if ((landmark >= 4 && landmark <= 6) ||
-        (landmark >= 7 && landmark <= 10) ||
-        (landmark >= 12 && landmark <= 14))
+    if ((landmark >= 4 && landmark <= 6) || (landmark >= 7 && landmark <= 10) || (landmark >= 12 && landmark <= 14))
         ADD_SPECIES(pronghorn, 20);
     if (landmark >= 7)
         ADD_SPECIES(elk, 15);
@@ -12363,8 +12402,7 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
             DisposeImages(huntBackground);
             huntBackground = 0;
         }
-        huntBackground = OpenImages(huntScene + 9200 + huntVariant,
-                                    huntScene + 19200 + huntVariant, 0, 1, displayDepth);
+        huntBackground = OpenImages(huntScene + 9200 + huntVariant, huntScene + 19200 + huntVariant, 0, 1, displayDepth);
         huntScenery = OpenImages(9160, 19160, 0, 20, displayDepth);
         for (i = 0; i < animalTypes; ++i) {
             if (animalChance[i]) {
@@ -12510,8 +12548,7 @@ unsigned long HuntPanel(ItemHandle item, ItemEvent *event)
                 huntLimits = (HuntScene **)GetResource('TERR', huntPicture + i);
                 DisposeImages(huntBackground);
                 huntBackground = 0;
-                huntBackground = OpenImages(huntScene + 9200 + huntVariant,
-                                            huntScene + 19200 + huntVariant, 0, 1, displayDepth);
+                huntBackground = OpenImages(huntScene + 9200 + huntVariant, huntScene + 19200 + huntVariant, 0, 1, displayDepth);
                 bounds = (**item).bounds;
                 bounds.bottom = 268;
                 ResetHunt();
@@ -12678,13 +12715,11 @@ void AddAnimal(void)
     if (!fromLeft && !(**huntLimits).enterRight)
         fromLeft = 1;
     if (fromLeft) {
-        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].right[0],
-                              animalMasks[species].right[0], animalFrameCount[species] + 1, -1);
+        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].right[0], animalMasks[species].right[0], animalFrameCount[species] + 1, -1);
         x = 9 - (sprite->current.destination.right - sprite->current.destination.left);
         sprite->dx = animalStep[species];
     } else {
-        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].left[0],
-                              animalMasks[species].left[0], animalFrameCount[species] + 1, -1);
+        sprite = CreateSprite(&huntAnimator, 0, 0, animalImages[species].left[0], animalMasks[species].left[0], animalFrameCount[species] + 1, -1);
         x = 503;
         sprite->dx = -animalStep[species];
     }
@@ -12770,7 +12805,8 @@ void AddAnimal(void)
             sprite->frameDelay = animalDelay[species]; \
             sprite->dx = sprite->stepOrFloor; \
             sprite->animalState = 0; \
-            if (atBoundary) turn = true; \
+            if (atBoundary) \
+                turn = true; \
         } \
     }
 
@@ -12882,8 +12918,7 @@ void MoveAnimal(SpriteState *sprite)
     }
     /* Reverse direction only when the entire animal is inside the
        play area. Switch the images and their masks together. */
-    if (turn && !sprite->animalState && sprite->current.destination.left >= 9 &&
-            sprite->current.destination.right <= 503) {
+    if (turn && !sprite->animalState && sprite->current.destination.left >= 9 && sprite->current.destination.right <= 503) {
         species = sprite->kind - firstAnimalKind;
         if (species <= pronghorn) {
             first = 0;
@@ -12933,8 +12968,7 @@ void StartHuntMarker(Point where)
             height = -height;
         markerTicks = (width > height ? width : height) / 20;
         ShiftSprite(marker, 0, 256 - marker->current.position.h, 228 - marker->current.position.v);
-        ShiftSprite(marker, markerTicks, where.h - marker->current.position.h,
-                    where.v - marker->current.position.v);
+        ShiftSprite(marker, markerTicks, where.h - marker->current.position.h, where.v - marker->current.position.v);
         ShowSprite(marker);
         markerActive = true;
     } else {
@@ -12972,8 +13006,7 @@ void MoveHuntMarker(SpriteState *marker)
     while (sprite) {
         if (sprite != marker) {
             species = sprite->kind - firstAnimalKind;
-            if (species != tumbleweed && (sprite->kind < 0 || sprite->kind == 2) &&
-                    PtInRect(marker->current.position, &sprite->current.destination)) {
+            if (species != tumbleweed && (sprite->kind < 0 || sprite->kind == 2) && PtInRect(marker->current.position, &sprite->current.destination)) {
                 if (sprite->kind < 0) {
                     /* Rabbit and squirrel keep their chance of reappearing.
                        For other species reduce both the weight in the draw and
@@ -13194,8 +13227,7 @@ unsigned long JournalPanel(ItemHandle item, ItemEvent *event)
            record before formatting the final export. */
         if (displayGame->slots[localSlot] == 255) {
             displayGame->slots[localSlot] = savedGame->slots[localSlot];
-            displayGame->records[displayGame->slots[localSlot]] =
-                savedGame->records[savedGame->slots[localSlot]];
+            displayGame->records[displayGame->slots[localSlot]] = savedGame->records[savedGame->slots[localSlot]];
         }
         if (modelText)
             ExportMessages(modelText);
@@ -13416,8 +13448,7 @@ void UpdateJournal(ItemHandle item)
         if (secondQueue.start != secondQueue.next)
             ProcessJournal(&secondQueue);
         if (item)
-            AppendEntries(item, journalState.changes.messageCount - (oldCount - journalState.changes.discardedEntries),
-                          oldEnd - journalState.changes.discardedBytes);
+            AppendEntries(item, journalState.changes.messageCount - (oldCount - journalState.changes.discardedEntries), oldEnd - journalState.changes.discardedBytes);
     }
 }
 
@@ -13555,8 +13586,7 @@ void DrawJournal(ItemHandle item, short start, short stop)
                 }
                 MoveTo(pen.h + (part == 0 ? 0 : 12), pen.v);
                 TextFace(message->face);
-                DrawText(message->text, message->lineStart[part],
-                         message->lineStart[part + 1] - message->lineStart[part]);
+                DrawText(message->text, message->lineStart[part], message->lineStart[part + 1] - message->lineStart[part]);
                 pen.v += lineHeight;
             }
         }
@@ -13567,8 +13597,7 @@ void DrawJournal(ItemHandle item, short start, short stop)
 /* A day heading with no visible events can be deferred. If a
    visible entry arrives for that day, return the heading first
    and leave the entry for the caller's next pass. */
-Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry,
-                  short *index, short *line, Message *message)
+Boolean ReadEntry(ItemHandle item, Boolean indexed, unsigned char **entry, short *index, short *line, Message *message)
 {
     Boolean visible;
 
@@ -13729,21 +13758,17 @@ void ScrollJournal(ItemHandle item, short old, short next)
             count = 0;
             ReadRange(item, next, first, incoming, &count);
             kept = cacheEntries <= count + visibleCount ? cacheEntries : count + visibleCount;
-            BlockMove((Ptr)visibleEntries, (Ptr)&visibleEntries[count],
-                      (kept - count) * sizeof(Message));
+            BlockMove((Ptr)visibleEntries, (Ptr)&visibleEntries[count], (kept - count) * sizeof(Message));
             BlockMove((Ptr)incoming, (Ptr)visibleEntries, count * sizeof(Message));
             visibleCount = kept;
         } else {
-            ReadFollowing(item, next + pageLines, &visibleEntries[visibleCount - 1],
-                          incoming, &count);
+            ReadFollowing(item, next + pageLines, &visibleEntries[visibleCount - 1], incoming, &count);
             if (cacheEntries < visibleCount + count) {
                 kept = visibleCount + count - cacheEntries;
                 visibleCount -= kept;
-                BlockMove((Ptr)&visibleEntries[kept], (Ptr)visibleEntries,
-                          visibleCount * sizeof(Message));
+                BlockMove((Ptr)&visibleEntries[kept], (Ptr)visibleEntries, visibleCount * sizeof(Message));
             }
-            BlockMove((Ptr)incoming, (Ptr)&visibleEntries[visibleCount],
-                      count * sizeof(Message));
+            BlockMove((Ptr)incoming, (Ptr)&visibleEntries[visibleCount], count * sizeof(Message));
             visibleCount += count;
         }
     }
@@ -13806,8 +13831,7 @@ void FollowJournal(ItemHandle item)
 
 /* Format an entry for either the journal panel or export. The panel
    also needs the first line, line breaks and emphasis for each row. */
-void FormatMessage(ItemHandle item, unsigned char *entry, short index,
-                   short *line, Message *message)
+void FormatMessage(ItemHandle item, unsigned char *entry, short index, short *line, Message *message)
 {
     enum { firstStory = 0 };
     unsigned char *text;
@@ -13823,10 +13847,26 @@ void FormatMessage(ItemHandle item, unsigned char *entry, short index,
         JournalEvent(text, entry);
         if ((entry[1] & 31) == localSlot) {
             switch (*entry) {
-            case 23: case 24: case 26: case 27: case 29:
-            case 34: case 35: case 37: case 38: case 39:
-            case 40: case 41: case 42: case 53: case 54:
-            case 55: case 56: case 57: case 58: case 59:
+            case 23:
+            case 24:
+            case 26:
+            case 27:
+            case 29:
+            case 34:
+            case 35:
+            case 37:
+            case 38:
+            case 39:
+            case 40:
+            case 41:
+            case 42:
+            case 53:
+            case 54:
+            case 55:
+            case 56:
+            case 57:
+            case 58:
+            case 59:
                 game->flags &= ~trainMoving;
                 message->face = bold;
                 break;
@@ -13836,7 +13876,9 @@ void FormatMessage(ItemHandle item, unsigned char *entry, short index,
         JournalSupplies(text, entry);
         if ((entry[1] & 31) == localSlot) {
             switch (*entry) {
-            case 64: case 65: case 66:
+            case 64:
+            case 65:
+            case 66:
                 game->flags &= ~trainMoving;
                 message->face = bold;
                 break;
@@ -13893,9 +13935,7 @@ Boolean SkipMessage(unsigned char *entry)
         }
         return true;
     }
-    if ((*entry >= 63 && *entry <= 69 && *entry != 65) ||
-        *entry == 25 || *entry == 20 || *entry == 36 ||
-        *entry == 43 || *entry == 105) {
+    if ((*entry >= 63 && *entry <= 69 && *entry != 65) || *entry == 25 || *entry == 20 || *entry == 36 || *entry == 43 || *entry == 105) {
         return !((entry[1] & 31) == localSlot);
     }
     if (*entry >= 106 && *entry <= 109 && entry[1] == 130) {
@@ -13905,9 +13945,8 @@ Boolean SkipMessage(unsigned char *entry)
        other wagons. The rest are visible to the pair involved. */
     if (*entry >= 70 && *entry <= 84) {
         pair = (WagonPair *)entry;
-        if (*entry == 71 || *entry == 72 ||
-            (*entry == 80 && pair->first != localSlot && pair->second != localSlot) ||
-            (*entry != 80 && (pair->first == localSlot || pair->second == localSlot)))
+        if (*entry == 71 || *entry == 72 || (*entry == 80 && pair->first != localSlot && pair->second != localSlot)
+            || (*entry != 80 && (pair->first == localSlot || pair->second == localSlot)))
             return false;
         return true;
     }
@@ -14052,9 +14091,7 @@ void JournalEvent(Str255 text, unsigned char *entry)
             GetIndString(text, 1522, *entry - 19);
             InsertLeader(text, entry[1], true);
         }
-    } else if ((*entry >= 26 && *entry <= 29) ||
-               (*entry >= 36 && *entry <= 42) ||
-               (*entry >= 52 && *entry <= 59)) {
+    } else if ((*entry >= 26 && *entry <= 29) || (*entry >= 36 && *entry <= 42) || (*entry >= 52 && *entry <= 59)) {
         GetIndString(text, 1502, *entry - 19);
         if (*entry == 53) {
             /* Drowning reports count people instead of naming one. */
@@ -14232,8 +14269,7 @@ void JournalSupplies(Str255 text, unsigned char *entry)
         GetIndString(conjunction, 1500, 5);
         InsertString(conjunction, items, comma);
     }
-    if ((entry[1] & 31) != localSlot ||
-        (items[0] == 0 && (*entry == 63 || *entry == 66))) {
+    if ((entry[1] & 31) != localSlot || (items[0] == 0 && (*entry == 63 || *entry == 66))) {
         GetIndString(text, 1523, *entry - 62);
         InsertLeader(text, entry[1], true);
     } else {
@@ -14457,8 +14493,7 @@ void InsertMember(Str255 text, unsigned char detail)
             LeaderName(person, localSlot);
             ReplaceString(leaderKey, text, person);
         } else
-            ReplaceString(companionKey, text,
-                    displayGame->records[displayGame->slots[localSlot]].names[member - 1]);
+            ReplaceString(companionKey, text, displayGame->records[displayGame->slots[localSlot]].names[member - 1]);
     } else {
         GetIndString(person, 1500, 1);
         LeaderName(leader, slot);
@@ -14605,10 +14640,8 @@ pascal Boolean FilterChangePassword(DialogPtr dialog, EventRecord *event, short 
     }
     if (DialogKey(dialog, event, item))
         return true;
-    if ((event->what == keyDown || event->what == autoKey)
-        && (((DialogPeek)dialog)->editField + 1 == 7 || ((DialogPeek)dialog)->editField + 1 == 6)) {
-        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey)
-            || (key >= leftKey && key <= downKey)) {
+    if ((event->what == keyDown || event->what == autoKey) && (((DialogPeek)dialog)->editField + 1 == 7 || ((DialogPeek)dialog)->editField + 1 == 6)) {
+        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey) || (key >= leftKey && key <= downKey)) {
             if (key == escapeKey || key == deleteKey) {
                 event->message = backspaceKey;
                 return false;
@@ -14624,8 +14657,7 @@ pascal Boolean FilterChangePassword(DialogPtr dialog, EventRecord *event, short 
             *item = 0;
             return true;
         }
-    } else if ((event->what == keyDown || event->what == autoKey)
-               && ((DialogPeek)dialog)->editField + 1 == 8) {
+    } else if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == 8) {
         if (key == escapeKey || key == deleteKey)
             key = backspaceKey;
         empty.top = empty.left = empty.bottom = empty.right = 0;
@@ -14874,8 +14906,7 @@ void FillLegendsList(ListHandle list)
 
 /* Reserve room on the right for the score. Shorten the name to fit the
    remaining width and invert the whole row when selected. */
-pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell,
-                       short offset, short length, ListHandle list)
+pascal void LegendCell(short message, Boolean selected, Rect *rect, Cell cell, short offset, short length, ListHandle list)
 {
 #pragma unused(cell)
     FontInfo font;
@@ -14957,8 +14988,7 @@ pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *ite
     handled = false;
     if (DialogKey(dialog, event, item))
         handled = true;
-    else if (!((**list).selFlags & lOnlyOne) && event->what == keyDown
-        && (event->message & charCodeMask) == 'a' && (event->modifiers & cmdKey) > 0) {
+    else if (!((**list).selFlags & lOnlyOne) && event->what == keyDown && (event->message & charCodeMask) == 'a' && (event->modifiers & cmdKey) > 0) {
         SetPt(&all, 0, 0);
         while (all.v < (**list).dataBounds.bottom) {
             LSetSelect(true, all, list);
@@ -15015,8 +15045,7 @@ pascal Boolean FilterLegendList(DialogPtr dialog, EventRecord *event, short *ite
 
 /* Attach a one-column list to a dialog item. When a custom row drawer is
    supplied, put its address in list definition resource 1. */
-ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll,
-                             char flags, long draw)
+ListHandle InstallLegendList(DialogPtr dialog, short item, Boolean scroll, char flags, long draw)
 {
     short kind;
     Handle handle;
@@ -15164,15 +15193,13 @@ pascal Boolean FilterPassword(DialogPtr dialog, EventRecord *event, short *item)
 
     if (DialogKey(dialog, event, item))
         return true;
-    if ((event->what == keyDown || event->what == autoKey)
-        && ((DialogPeek)dialog)->editField + 1 == passwordField) {
+    if ((event->what == keyDown || event->what == autoKey) && ((DialogPeek)dialog)->editField + 1 == passwordField) {
         key = charCodeMask & event->message;
-        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey)
-            || (key >= leftKey && key <= downKey)) {
+        if ((key >= '!' && key <= '~') || (key >= backspaceKey && key <= tabKey) || (key >= leftKey && key <= downKey)) {
             edit = ((DialogPeek)dialog)->textH;
             TESetSelect((**edit).selStart, (**edit).selEnd, passwordEdit);
             if (key >= ' ')
-                event->message = (signed char)'\245';  /* MacRoman bullet */
+                event->message = (signed char)'\245'; /* MacRoman bullet */
             if (key != tabKey && (key < leftKey || key > downKey))
                 TEKey(key, passwordEdit);
         } else {
@@ -15612,8 +15639,7 @@ void ModelIdle(void)
                        accumulated snow, while wet tests today's weather. */
                     snowy = displayGame->totalSnow > 0;
                     wet = displayGame->weather > 1;
-                    raining = displayGame->weather == rainWeather
-                           || displayGame->weather == downpour;
+                    raining = displayGame->weather == rainWeather || displayGame->weather == downpour;
                     currentEvent.flag = false;
                     currentEvent.selection = 255;
                     currentEvent.priority = false;
@@ -15664,11 +15690,21 @@ void ModelIdle(void)
                     case 37:
                         currentEvent.selection = 60;
                         switch (pendingEvents[i].first) {
-                        case 3: currentEvent.second = 19; break;
-                        case 4: currentEvent.second = 66; break;
-                        case 5: currentEvent.second = 16; break;
-                        case 6: currentEvent.second = 45; break;
-                        case 7: currentEvent.second = 21; break;
+                        case 3:
+                            currentEvent.second = 19;
+                            break;
+                        case 4:
+                            currentEvent.second = 66;
+                            break;
+                        case 5:
+                            currentEvent.second = 16;
+                            break;
+                        case 6:
+                            currentEvent.second = 45;
+                            break;
+                        case 7:
+                            currentEvent.second = 21;
+                            break;
                         }
                         currentEvent.sound = 4001;
                         break;
@@ -15689,20 +15725,36 @@ void ModelIdle(void)
                             if (snowFoodIndex > 2)
                                 snowFoodIndex = 1;
                             switch (snowFoodIndex) {
-                            case 1: currentEvent.selection = 32; break;
-                            case 2: currentEvent.selection = 34; break;
+                            case 1:
+                                currentEvent.selection = 32;
+                                break;
+                            case 2:
+                                currentEvent.selection = 34;
+                                break;
                             }
                         } else {
                             foodIndex++;
                             if (foodIndex > 6)
                                 foodIndex = 1;
                             switch (foodIndex) {
-                            case 1: currentEvent.selection = 28; break;
-                            case 2: currentEvent.selection = 29; break;
-                            case 3: currentEvent.selection = 30; break;
-                            case 4: currentEvent.selection = 31; break;
-                            case 5: currentEvent.selection = 33; break;
-                            case 6: currentEvent.selection = 35; break;
+                            case 1:
+                                currentEvent.selection = 28;
+                                break;
+                            case 2:
+                                currentEvent.selection = 29;
+                                break;
+                            case 3:
+                                currentEvent.selection = 30;
+                                break;
+                            case 4:
+                                currentEvent.selection = 31;
+                                break;
+                            case 5:
+                                currentEvent.selection = 33;
+                                break;
+                            case 6:
+                                currentEvent.selection = 35;
+                                break;
                             }
                         }
                         currentEvent.sound = 4000;
@@ -15884,10 +15936,26 @@ void ModelIdle(void)
                        picture or an empty selection. */
                     if (currentEvent.selection != 255) {
                         switch (currentEvent.event) {
-                        case sickOx: case deadOx: case brokenArm: case brokenLeg: case snakeBite:
-                        case wagonDisabled: case noOxen: case 37: case 38: case 39:
-                        case 40: case 41: case 42: case 53: case illnessDeath:
-                        case snakeDeath: case 56: case 57: case 58: case 59:
+                        case sickOx:
+                        case deadOx:
+                        case brokenArm:
+                        case brokenLeg:
+                        case snakeBite:
+                        case wagonDisabled:
+                        case noOxen:
+                        case 37:
+                        case 38:
+                        case 39:
+                        case 40:
+                        case 41:
+                        case 42:
+                        case 53:
+                        case illnessDeath:
+                        case snakeDeath:
+                        case 56:
+                        case 57:
+                        case 58:
+                        case 59:
                             chosenEvent = currentEvent;
                             chosenEvent.priority = true;
                             break;
@@ -16006,13 +16074,9 @@ Boolean CheckPartySupplies(void)
             if (!party->supplies[oxen])
                 return true;
             if (party->wagonFlags != 0) {
-                if ((party->wagonFlags & wagonShopping)
-                    || (party->wagonFlags & wagonBlocked)
-                    || (party->wagonFlags & wagonHunting)
-                    || ((party->wagonFlags & needOx) && !party->supplies[oxen])
-                    || ((party->wagonFlags & needWheel) && !party->supplies[wheels])
-                    || ((party->wagonFlags & needAxle) && !party->supplies[axles])
-                    || ((party->wagonFlags & needTongue) && !party->supplies[tongues]))
+                if ((party->wagonFlags & wagonShopping) || (party->wagonFlags & wagonBlocked) || (party->wagonFlags & wagonHunting)
+                    || ((party->wagonFlags & needOx) && !party->supplies[oxen]) || ((party->wagonFlags & needWheel) && !party->supplies[wheels])
+                    || ((party->wagonFlags & needAxle) && !party->supplies[axles]) || ((party->wagonFlags & needTongue) && !party->supplies[tongues]))
                     return true;
             }
         }
@@ -16046,8 +16110,7 @@ void ReceiveEvent(Ptr bytes)
 /* Message type 7 carries two bytes for the event and its detail,
    followed by two signed words. The recipient and route select who
    receives it. */
-void SendPartyEvent(unsigned char recipient, short route, unsigned char kind,
-                    unsigned char detail, short first, short second)
+void SendPartyEvent(unsigned char recipient, short route, unsigned char kind, unsigned char detail, short first, short second)
 {
     PartyEvent message;
 
@@ -16073,8 +16136,7 @@ void ReceiveModel(Ptr bytes)
         part = message->part - 1;
         receivedParts[part] = true;
         fragmentSerial[part] = message->serial;
-        BlockMove(bytes + sizeof(Fragment), (Ptr)incomingGame + part * maxPayload,
-                  message->length - sizeof(Fragment));
+        BlockMove(bytes + sizeof(Fragment), (Ptr)incomingGame + part * maxPayload, message->length - sizeof(Fragment));
 
         for (part = 0; part < message->fragments; ++part) {
             ready = receivedParts[part];
@@ -16165,7 +16227,7 @@ void ReceiveCommand(Ptr bytes)
         game->restDays = request->detail;
         game->flags |= trainResting;
         break;
-    case 20: {  /* Apply the signed changes from a purchase. */
+    case 20: { /* Apply the signed changes from a purchase. */
         short category;
         Purchase *purchase;
 
@@ -16189,8 +16251,7 @@ void ReceiveCommand(Ptr bytes)
             game->routeChoice = request->detail;
             if (game->milesLeft == 0) {
                 ++game->landmark;
-                if ((game->landmark == 7 && (game->routeChoice & 1))
-                    || (game->landmark == 14 && (game->routeChoice & 2))) {
+                if ((game->landmark == 7 && (game->routeChoice & 1)) || (game->landmark == 14 && (game->routeChoice & 2))) {
                     game->legLength = game->milesLeft = legMiles[game->landmark].alternate;
                     ++game->landmark;
                 } else
@@ -16198,18 +16259,16 @@ void ReceiveCommand(Ptr bytes)
             }
             game->flags |= trainMoving;
             dayTicks = 0;
-        } else if (game->milesLeft == 0 && (game->landmark == kansasRiver
-                   || game->landmark == bigBlueRiver || game->landmark == greenRiver
-                   || game->landmark == snakeRiver)) {
+        } else if (game->milesLeft == 0 && (game->landmark == kansasRiver || game->landmark == bigBlueRiver || game->landmark == greenRiver || game->landmark == snakeRiver)) {
             ++game->landmark;
             game->legLength = game->milesLeft = legMiles[game->landmark].normal;
         }
         break;
-    case 16:  /* Suspend movement during a hunt. */
+    case 16: /* Suspend movement during a hunt. */
         party->wagonFlags |= wagonHunting;
         game->flags &= ~trainMoving;
         break;
-    case 6:   /* Bring back fresh meat and charge for ammunition. */
+    case 6: /* Bring back fresh meat and charge for ammunition. */
         party->wagonFlags &= ~wagonHunting;
         party->supplies[freshFood] += request->detail;
         party->supplies[bullets] -= request->value;
@@ -16252,8 +16311,7 @@ void ReceiveCommand(Ptr bytes)
             default:
                 if (party->supplies[trade->offered] < trade->quantity)
                     result = missingOffer;
-                else if (other->supplies[trade->offered] + trade->quantity
-                         > ((unsigned short *)&supplyLimits)[trade->offered])
+                else if (other->supplies[trade->offered] + trade->quantity > ((unsigned short *)&supplyLimits)[trade->offered])
                     result = noRoomForOffer;
                 break;
             }
@@ -16282,8 +16340,7 @@ void ReceiveCommand(Ptr bytes)
                 default:
                     if (other->supplies[trade->wanted] < trade->price)
                         result = missingPayment;
-                    else if (party->supplies[trade->wanted] + trade->price
-                             > ((unsigned short *)&supplyLimits)[trade->wanted])
+                    else if (party->supplies[trade->wanted] + trade->price > ((unsigned short *)&supplyLimits)[trade->wanted])
                         result = noRoomForPayment;
                     else {
                         other->supplies[trade->wanted] -= trade->price;
@@ -16612,12 +16669,8 @@ void UpdateWagonWeights(void)
         index = game->slots[slot];
         if (index != 255) {
             party = &game->records[index];
-            party->weight = party->supplies[clothing] * 300 / 100
-                          + party->supplies[bullets] * 10 / 100
-                          + party->supplies[wheels] * 4000 / 100
-                          + party->supplies[axles] * 7000 / 100
-                          + party->supplies[tongues] * 5000 / 100
-                          + party->supplies[food] + party->supplies[freshFood] + 500;
+            party->weight = party->supplies[clothing] * 300 / 100 + party->supplies[bullets] * 10 / 100 + party->supplies[wheels] * 4000 / 100 + party->supplies[axles] * 7000 / 100
+                + party->supplies[tongues] * 5000 / 100 + party->supplies[food] + party->supplies[freshFood] + 500;
         }
     }
 }
@@ -16898,8 +16951,7 @@ void TravelDay(void)
             if (party->groupHealth > 139)
                 party->groupHealth = 139;
             for (member = 0; member < party->members; ++member) {
-                if (party->healthCondition[member] != healthyMember &&
-                    party->healthCondition[member] != dead) {
+                if (party->healthCondition[member] != healthyMember && party->healthCondition[member] != dead) {
                     sick++;
                     --party->recoveryDays[member];
                     if (party->recoveryDays[member] == 0) {
@@ -16916,8 +16968,7 @@ void TravelDay(void)
             else
                 temperatureRisk = game->temperature - 3;
             if (party->living > 0)
-                clothingRisk = 5 - game->temperature * 2
-                             - party->supplies[clothing] / party->living;
+                clothingRisk = 5 - game->temperature * 2 - party->supplies[clothing] / party->living;
             if (clothingRisk < 0)
                 clothingRisk = 0;
             if (party->supplies[food] + party->supplies[freshFood] > 0)
@@ -16929,9 +16980,7 @@ void TravelDay(void)
                 ++party->shortageCarryover;
             /* Shortages of clothing or food can affect later days. The
                event penalty applies only to this update. */
-            party->groupHealth = party->groupHealth * 9 / 10 + temperatureRisk
-                               + clothingRisk + foodRisk + paceRisk + party->shortageCarryover
-                               + sick + party->dailyHealthRisk;
+            party->groupHealth = party->groupHealth * 9 / 10 + temperatureRisk + clothingRisk + foodRisk + paceRisk + party->shortageCarryover + sick + party->dailyHealthRisk;
 
             /* One fifth of the meal comes from stores. Either stock can cover a deficit. */
             preserved = party->living * (3 - party->rations) / 5;
@@ -17008,8 +17057,7 @@ void TravelDay(void)
                 game->flags = trainFinished;
                 SendModel();
             } else {
-                if (game->landmark == kansasRiver || game->landmark == bigBlueRiver
-                    || game->landmark == greenRiver || game->landmark == snakeRiver)
+                if (game->landmark == kansasRiver || game->landmark == bigBlueRiver || game->landmark == greenRiver || game->landmark == snakeRiver)
                     SetRiverDimensions();
                 if (!resting)
                     BroadcastEventDetail(45, game->landmark + 1);
@@ -17132,8 +17180,7 @@ void BroadcastTrailEvent(unsigned char event)
 }
 
 /* Five bits identify the party slot and three identify the member. */
-void BroadcastPartyEvent(unsigned char event, unsigned char slot,
-                         unsigned char member, Boolean flag)
+void BroadcastPartyEvent(unsigned char event, unsigned char slot, unsigned char member, Boolean flag)
 {
     DatedEvent message;
 
@@ -17392,8 +17439,7 @@ void Illness(Record *party, short slot)
         party->healthCondition[member] = GameRandom(6) + 3;
         party->recoveryDays[member] = GameRandom(3) + 9;
         BroadcastPartyEvent(34 + party->healthCondition[member], slot, member, true);
-        SendPartyEvent(party->recipient, party->route, partyNotice, 37,
-                       party->healthCondition[member], 0);
+        SendPartyEvent(party->recipient, party->route, partyNotice, 37, party->healthCondition[member], 0);
     }
 }
 
@@ -17506,15 +17552,13 @@ void RandomEvents(void)
                 GatherFruit(party, slot);
         }
     }
-    if (game->weather == 4 || game->weather == 6
-        || (game->temperature <= 1 && GameRandom(100) < 15))
+    if (game->weather == 4 || game->weather == 6 || (game->temperature <= 1 && GameRandom(100) < 15))
         SevereWeather();
     if (GameRandom(100) < 6)
         FogOrHail();
     /* Reuse the completed loop index for the breakdown roll. */
     slot = GameRandom(100);
-    if ((game->landmark > snakeRiver && slot < 7)
-        || (game->landmark <= snakeRiver && slot < 4)) {
+    if ((game->landmark > snakeRiver && slot < 7) || (game->landmark <= snakeRiver && slot < 4)) {
         switch (GameRandom(3)) {
         case 0:
             BreakPart();
@@ -17539,14 +17583,24 @@ void RandomEvents(void)
         RoughTrail();
     if (!GameRandom(100)) {
         switch (GameRandom(3)) {
-        case 0: WagonFire(); break;
-        case 1: OxWanders(); break;
-        case 2: LoseMember(); break;
+        case 0:
+            WagonFire();
+            break;
+        case 1:
+            OxWanders();
+            break;
+        case 2:
+            LoseMember();
+            break;
         }
     }
     switch (GameRandom(100)) {
-    case 0: AbandonedWagon(); break;
-    case 1: Theft(); break;
+    case 0:
+        AbandonedWagon();
+        break;
+    case 1:
+        Theft();
+        break;
     }
     if (game->totalRain == 0 && GameRandom(2))
         CheckWaterAndGrass();
@@ -17654,8 +17708,7 @@ void SnowboundWagon(void)
    costs one day. */
 void SevereWeather(void)
 {
-    if (game->totalRain < 5 && game->totalSnow == 0
-        && displayGame->landmark >= 4 && displayGame->landmark < 12) {
+    if (game->totalRain < 5 && game->totalSnow == 0 && displayGame->landmark >= 4 && displayGame->landmark < 12) {
         DelayTravel(1);
         BroadcastTrailEvent(dustStorm);
         SendPartyEvent(broadcast, 0, partyNotice, dustStorm, 0, 0);
@@ -17696,8 +17749,7 @@ void Theft(void)
             else
                 lost[i] = GameRandom(party->supplies[i]) + 1;
             if (i == oxen) {
-                lost[oxen] = (party->supplies[oxen] + lost[oxen] + 1) / 2
-                              - (party->supplies[oxen] + 1) / 2;
+                lost[oxen] = (party->supplies[oxen] + lost[oxen] + 1) / 2 - (party->supplies[oxen] + 1) / 2;
                 if (lost[oxen] & 1)
                     --lost[oxen];
             }
@@ -17797,8 +17849,7 @@ void BeginRafting(void)
     DisableItem(menu, 4);
     raftDamage.slot = localSlot;
     raftDamage.command = 11;
-    SendMessage(2, displayGame->host, displayGame->hostRoute,
-                &raftDamage, sizeof(raftDamage), true);
+    SendMessage(2, displayGame->host, displayGame->hostRoute, &raftDamage, sizeof(raftDamage), true);
     raftParty = displayGame->records[displayGame->slots[localSlot]];
     for (i = 0; i < 5; ++i)
         raftDrowned[i] = false;
@@ -17957,8 +18008,7 @@ unsigned long RaftAction(ItemHandle item, ItemEvent *event)
                     if (displayDepth > 2)
                         --raftTicks;
                     raftNextTick = TickCount() + 3;
-                    if ((GameRandom(40) == 7 || !rockCount) && !rockCooldown &&
-                        raftTicks > 150 && rockCount < rockLimit) {
+                    if ((GameRandom(40) == 7 || !rockCount) && !rockCooldown && raftTicks > 150 && rockCount < rockLimit) {
                         rockCooldown = 20;
                         CreateRock();
                     }
@@ -18225,8 +18275,8 @@ Boolean RockHitsRaft(SpriteState *sprite)
         return false;
     TEST_RAFT_BAND(210, 217, 21, 41, 16, 36, 26, 46)
     TEST_RAFT_BAND(218, 222, 12, 40, 17, 45, 23, 49)
-    TEST_RAFT_BAND(222, 240,  8, 48, 11, 50, 13, 53)
-    TEST_RAFT_BAND(240, 253,  6, 58,  5, 57,  5, 57)
+    TEST_RAFT_BAND(222, 240, 8, 48, 11, 50, 13, 53)
+    TEST_RAFT_BAND(240, 253, 6, 58, 5, 57, 5, 57)
     return false;
 }
 
@@ -18394,8 +18444,7 @@ void LoseRaftMembers(short chance)
             --raftParty.living;
         }
     }
-    if (raftParty.living == 1 && raftParty.healthCondition[0] != dead &&
-        GameRandom(100) < chance) {
+    if (raftParty.living == 1 && raftParty.healthCondition[0] != dead && GameRandom(100) < chance) {
         raftDamage.drowned[0] = true;
         raftParty.healthCondition[0] = dead;
         raftDrowned[0] = true;
@@ -18588,8 +18637,7 @@ unsigned long RiverDialog(ItemHandle item, ItemEvent *event)
                 return 1;
             }
         }
-        if (event->detail.where.h == guide &&
-            displayGame->records[displayGame->slots[localSlot]].supplies[clothing] < guideClothes) {
+        if (event->detail.where.h == guide && displayGame->records[displayGame->slots[localSlot]].supplies[clothing] < guideClothes) {
             QueueAction(GuideCost);
             return 1;
         }
@@ -18673,8 +18721,7 @@ void CrossRiver(void)
         break;
     case ferry:
         if (depth >= 5) {
-            if ((difficulty > 10 && GameRandom(100) < 10)
-                || (difficulty > 5 && difficulty <= 10 && GameRandom(100) < 5)) {
+            if ((difficulty > 10 && GameRandom(100) < 10) || (difficulty > 5 && difficulty <= 10 && GameRandom(100) < 5)) {
                 crossingAnimation = tipped;
                 crossingResult = tipped;
             }
@@ -18801,9 +18848,8 @@ unsigned long AnimateRiver(ItemHandle item, ItemEvent *event)
                     } else if (riverStep == 67 && crossingAnimation == swamped) {
                         StopEffect();
                         PlayEffect(4014);
-                    } else if (!EffectBusy() && riverStep < 113 && riverStep > 15 &&
-                               !(crossingAnimation == tipped && riverStep > 52) &&
-                               !(crossingAnimation == swamped && riverStep > 67))
+                    } else if (!EffectBusy() && riverStep < 113 && riverStep > 15 && !(crossingAnimation == tipped && riverStep > 52)
+                        && !(crossingAnimation == swamped && riverStep > 67))
                         StartEffect(4009);
                     ++riverStep;
                 }
@@ -18897,10 +18943,8 @@ unsigned long WaitForCrossing(ItemHandle item, ItemEvent *event)
         waitingCount = displayGame->count - readyCount;
         /* The five-second deadline applies only when the host has yet
            to mark this wagon ready. Other wagons may take longer. */
-        if (waitingCount == 0 ||
-            (TickCount() > crossingDeadline &&
-             !(displayGame->records[displayGame->slots[localSlot]].extraFlags & 8)) ||
-            displayGame->host != crossingHost || displayGame->hostRoute != crossingRoute) {
+        if (waitingCount == 0 || (TickCount() > crossingDeadline && !(displayGame->records[displayGame->slots[localSlot]].extraFlags & 8)) || displayGame->host != crossingHost
+            || displayGame->hostRoute != crossingRoute) {
             DrawWagonCounts(readyCount, waitingCount, readyBounds, waitingBounds);
             CloseAction(WaitForCrossing);
             return 1;
@@ -19123,10 +19167,18 @@ short RiverDifficulty(void)
     short difficulty;
 
     switch (displayGame->landmark) {
-    case kansasRiver:  difficulty = 300; break;
-    case bigBlueRiver: difficulty = 200; break;
-    case greenRiver:   difficulty = 500; break;
-    case 9:            difficulty = 700; break;
+    case kansasRiver:
+        difficulty = 300;
+        break;
+    case bigBlueRiver:
+        difficulty = 200;
+        break;
+    case greenRiver:
+        difficulty = 500;
+        break;
+    case 9:
+        difficulty = 700;
+        break;
     }
     difficulty = (difficulty + displayGame->totalRain) / 100;
     return difficulty;
@@ -19400,8 +19452,7 @@ void ReceiveLobby(Ptr bytes)
     update = (LobbyMessage *)(bytes + sizeof(Fragment));
     slot = -1;
     for (i = 0; i < lobbyCount; ++i) {
-        if (header->source == listings[i].sender &&
-            header->sourceRoute == listings[i].route) {
+        if (header->source == listings[i].sender && header->sourceRoute == listings[i].route) {
             slot = i;
             break;
         }
@@ -19523,10 +19574,7 @@ unsigned long Welcome(ItemHandle item, ItemEvent *event)
 
 /* The sign-up form has five name fields starting with the leader.
    The four picture items start at firstPortrait. */
-enum {
-    continueButton = 1, leaderField, firstCompanion, backdrop = 7,
-    occupationList, helpButton, firstPortrait = 13
-};
+enum { continueButton = 1, leaderField, firstCompanion, backdrop = 7, occupationList, helpButton, firstPortrait = 13 };
 enum { suggestedNames = 3006 };
 
 /* Occupation radio buttons. The upper word gives the dialog style,
@@ -19804,7 +19852,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
         ++input;
         format = (header >> 6) & 3;
         switch (format) {
-        case 0:     /* signed palette deltas */
+        case 0: /* signed palette deltas */
             bits = (header >> 3) & 7;
             run = header & 7;
             samples = input[1] * 256 + input[0];
@@ -19827,7 +19875,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
             consumed = ApplyDeltas(values, dest, width, bits);
             ++row;
             break;
-        case 1:     /* each palette index starts at zero and may span several fields */
+        case 1: /* each palette index starts at zero and may span several fields */
             bits = (header >> 3) & 7;
             run = header & 7;
             samples = input[1] * 256 + input[0];
@@ -19850,7 +19898,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
             consumed = ExpandPaletteIndices(values, dest, width, bits, paletteIndex);
             ++row;
             break;
-        case 2:     /* packed palette indices */
+        case 2: /* packed palette indices */
             bits = (header >> 3) & 7;
             run = header & 7;
             data = input;
@@ -19873,7 +19921,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
                 dest[i] = paletteIndex[values[i]];
             ++row;
             break;
-        case 3:     /* whole rows and palette changes */
+        case 3: /* whole rows and palette changes */
             operation = (header >> 3) & 7;
             switch (operation) {
             case 0:
@@ -19972,8 +20020,7 @@ Ptr UnpackImage(Ptr source, Ptr pixels)
 
 /* Read a little-endian word even when the field fits one byte.
    The loop includes the sample at the supplied limit. */
-void ExpandSigned(const unsigned char *input, unsigned char *output,
-                  unsigned short limit, unsigned short bits)
+void ExpandSigned(const unsigned char *input, unsigned char *output, unsigned short limit, unsigned short bits)
 {
     unsigned long base, written, offset, mask, count, stride;
     unsigned long position[8], shift[8];
@@ -20011,8 +20058,7 @@ void ExpandSigned(const unsigned char *input, unsigned char *output,
 
 /* Both limits extend a signed delta into the next sample. Wrap
    the resulting index within this row's palette, then emit a pixel. */
-unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output,
-                           unsigned short width, unsigned short bits)
+unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output, unsigned short width, unsigned short bits)
 {
     signed char minimum;
     signed char maximum;
@@ -20050,8 +20096,7 @@ unsigned short ApplyDeltas(const unsigned char *input, unsigned char *output,
    Headers above 127 introduce literal bytes. Lower headers give the
    repeat count minus one, followed by a block width and its bytes.
    Input must expand to whole blocks. Return the source bytes consumed. */
-unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output,
-                            unsigned short length)
+unsigned short UnpackBlocks(const unsigned char *input, unsigned char *output, unsigned short length)
 {
     unsigned short written = 0;
     unsigned short consumed = 0;

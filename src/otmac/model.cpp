@@ -4,7 +4,7 @@ namespace otmac {
 
 // CODE 17:24ae. The Mac keeps February's table entry at 28 and tests
 // the year only when the new day exceeds that month's limit.
-void NextDay(GameDate& date, const MonthLengths& monthDays)
+void NextDay(GameDate &date, const MonthLengths &monthDays)
 {
     if (++date.day <= monthDays.at(date.month - 1))
         return;
@@ -26,8 +26,7 @@ static std::uint8_t WeatherZone(std::int8_t landmark)
 
 // CODE 17:25b0 to 2796 is part of the daily update at 2534.
 // Daily rain and snow persist until replaced or a fresh dry roll clears both.
-void UpdateWeather(TravelState& game, WeatherState& weather, const Temperatures& temperatures,
-                   const Precipitation& thresholds, RandomDraw& draw)
+void UpdateWeather(TravelState &game, WeatherState &weather, const Temperatures &temperatures, const Precipitation &thresholds, RandomDraw &draw)
 {
     const int pending = 0x80;
     if (weather.condition & pending) {
@@ -62,10 +61,8 @@ void UpdateWeather(TravelState& game, WeatherState& weather, const Temperatures&
         }
     }
 
-    weather.accumulatedRain = static_cast<std::uint16_t>(
-        weather.accumulatedRain * 9L / 10 + weather.rainToday);
-    weather.accumulatedSnow = static_cast<std::uint16_t>(
-        weather.accumulatedSnow * 97L / 100 + weather.snowToday);
+    weather.accumulatedRain = static_cast<std::uint16_t>(weather.accumulatedRain * 9L / 10 + weather.rainToday);
+    weather.accumulatedSnow = static_cast<std::uint16_t>(weather.accumulatedSnow * 97L / 100 + weather.snowToday);
 
     if (weather.accumulatedSnow && (weather.temperature >= 3 || weather.condition == VeryRainy)) {
         weather.accumulatedRain += 50;
@@ -75,7 +72,7 @@ void UpdateWeather(TravelState& game, WeatherState& weather, const Temperatures&
 }
 
 // CODE 17:2d5c. Each table entry is a threshold out of one thousand.
-bool RollPrecipitation(TravelState& game, const Precipitation& thresholds, RandomDraw& draw)
+bool RollPrecipitation(TravelState &game, const Precipitation &thresholds, RandomDraw &draw)
 {
     game.weatherZone = WeatherZone(game.landmark);
     const int roll = draw(1000);
@@ -84,7 +81,7 @@ bool RollPrecipitation(TravelState& game, const Precipitation& thresholds, Rando
 
 // CODE 17:2f20. The original reads the current game and climate table
 // through A5. The caller stores the result as the day's temperature.
-int RollTemperature(TravelState& game, const Temperatures& temperatures, RandomDraw& draw)
+int RollTemperature(TravelState &game, const Temperatures &temperatures, RandomDraw &draw)
 {
     game.weatherZone = WeatherZone(game.landmark);
     const int baseline = temperatures.at(game.weatherZone).at(game.date.month - 1);
@@ -92,8 +89,7 @@ int RollTemperature(TravelState& game, const Temperatures& temperatures, RandomD
 }
 
 // CODE 17:2f8a. A simple event carries just the date and its message index.
-void BroadcastTrailEvent(const GameDate& date, TrailEvent event,
-                         DatedEvent& message, SendMessage& send)
+void BroadcastTrailEvent(const GameDate &date, TrailEvent event, DatedEvent &message, SendMessage &send)
 {
     const int eventMessage = 0;
     const int broadcast = 255;
@@ -106,4 +102,4 @@ void BroadcastTrailEvent(const GameDate& date, TrailEvent event,
     send(eventMessage, broadcast, 0, message, sizeof(message), true);
 }
 
-}  // namespace otmac
+} // namespace otmac

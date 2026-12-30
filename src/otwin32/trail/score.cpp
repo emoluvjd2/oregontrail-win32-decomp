@@ -180,8 +180,7 @@ void InitScoreDlg(HWND hDlg)
     POINT pt;
     pt.x = parentRect.left + 10;
     pt.y = parentRect.top + 10;
-    SetWindowPos(hDlg, 0, pt.x, pt.y, Width(parentRect) - 20,
-                 Height(parentRect) - 20, SWP_NOZORDER);
+    SetWindowPos(hDlg, 0, pt.x, pt.y, Width(parentRect) - 20, Height(parentRect) - 20, SWP_NOZORDER);
     GetClientRect(hDlg, &parentRect);
 
     for (i = 7001; i <= kFinalScore; ++i) {
@@ -259,8 +258,7 @@ void InitScoreDlg(HWND hDlg)
     memset(text, 0, sizeof(text));
     itoa(CUserGame::usergame->PeopleCount(), text, 10);
     LoadStringA(Main::hInstance, 531, text + strlen(text), 99 - strlen(text));
-    LoadStringA(Main::hInstance, (short)CUserGame::usergame->GetGroupHealthID() + 176,
-                text + strlen(text), 99 - strlen(text));
+    LoadStringA(Main::hInstance, (short)CUserGame::usergame->GetGroupHealthID() + 176, text + strlen(text), 99 - strlen(text));
     LoadStringA(Main::hInstance, 532, text + strlen(text), 99 - strlen(text));
     itoa(peopleBonus, text + strlen(text), 10);
     strcat(text, "  =  ");
@@ -288,8 +286,7 @@ void InitScoreDlg(HWND hDlg)
     SetWindowTextA(GetDlgItem(hDlg, 7014), text);
 
     memset(text, 0, sizeof(text));
-    itoa(CUserGame::usergame->GetWheels() + CUserGame::usergame->GetAxles() + CUserGame::usergame->GetTongues(),
-          text, 10);
+    itoa(CUserGame::usergame->GetWheels() + CUserGame::usergame->GetAxles() + CUserGame::usergame->GetTongues(), text, 10);
     LoadStringA(Main::hInstance, 534, text + strlen(text), 99 - strlen(text));
     itoa(2, text + strlen(text), 10);
     strcat(text, "  =  ");
@@ -359,10 +356,7 @@ void InitScoreDlg(HWND hDlg)
 
     ScoreDlgInfo* dlgInfo = new ScoreDlgInfo;
     if (dlgInfo == 0) {
-        MessageBoxA(
-            GetParent(hDlg),
-            OT_TEXT_DIALOG_ALLOC,
-            "WillVallDlgProc", MB_OK);
+        MessageBoxA(GetParent(hDlg), OT_TEXT_DIALOG_ALLOC, "WillVallDlgProc", MB_OK);
         PostQuitMessage(0);
         return;
     }

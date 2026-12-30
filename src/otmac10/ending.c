@@ -14,10 +14,8 @@ enum { fileMenu = 1001, saveGame = 2, exportLog = 4, exitGame = 6 };
 enum { okButton = 1, continueButton = 2, nameField = 3, vacant = 255 };
 enum { scoreText = 3004, occupationNames = 3005, healthNames = 3007, monthNames = 3014 };
 enum { arrival = 9090, finalPicture = 9150, colorArrival = 19090, colorFinalPicture = 19150 };
-enum { recordIndividual = 9100, otherCaptain = 9110, recordTrain = 9120,
-       showIndividual = 9130, showTrain = 9140 };
-enum { wagonPoints = 50, yokePoints = 4, roundsPerPoint = 50,
-       poundsPerPoint = 25, centsPerPoint = 500, singularOffset = 7 };
+enum { recordIndividual = 9100, otherCaptain = 9110, recordTrain = 9120, showIndividual = 9130, showTrain = 9140 };
+enum { wagonPoints = 50, yokePoints = 4, roundsPerPoint = 50, poundsPerPoint = 25, centsPerPoint = 500, singularOffset = 7 };
 
 short deathNotice;
 short displayDepth;
@@ -233,8 +231,7 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
         AppendString(label, text);
         GetIndString(health, healthNames, party->groupHealth / 35 + 1);
         for (i = 1; i <= health[0]; ++i)
-            health[i] = (health[i] >= 'A' && health[i] <= 'Z')
-                ? health[i] + ('a' - 'A') : health[i];
+            health[i] = (health[i] >= 'A' && health[i] <= 'Z') ? health[i] + ('a' - 'A') : health[i];
         ReplaceString(healthKey, text, health);
         FormatAmount(500 - party->groupHealth / 35 * 100, label);
         ReplaceString(survivorPointsKey, text, label);
@@ -340,9 +337,7 @@ unsigned long DrawIndividualScore(ItemHandle item, ItemEvent *event)
 
         /* The last three occupations have a half-unit bonus. */
         FormatAmount(occupationBonus[party->occupation] / 2, text);
-        if (party->occupation == occupationMerchant ||
-            party->occupation == occupationSaddlemaker ||
-            party->occupation == occupationTeacher)
+        if (party->occupation == occupationMerchant || party->occupation == occupationSaddlemaker || party->occupation == occupationTeacher)
             AppendString(halfBonus, text);
         DrawRightAligned(text, right, y);
         GetIndString(text, occupationNames, party->occupation + 1);
@@ -400,8 +395,7 @@ unsigned long DrawTrainScore(ItemHandle item, ItemEvent *event)
         left = (**item).bounds.right - 60;
         right = (**item).bounds.right;
         height = (**item).bounds.bottom - (**item).bounds.top;
-        y = (**item).bounds.top + font.leading + font.ascent
-          + (height - spacing * (displayGame->count + 3) + 4) / 2;
+        y = (**item).bounds.top + font.leading + font.ascent + (height - spacing * (displayGame->count + 3) + 4) / 2;
         GetPenState(&pen);
         digit = CharWidth('0');
         GetIndString(suffix, scoreText, 7);
@@ -480,8 +474,7 @@ unsigned long DrawTrainSummary(ItemHandle item, ItemEvent *event)
         left = (**item).bounds.right - 60;
         right = (**item).bounds.right;
         height = (**item).bounds.bottom - (**item).bounds.top;
-        y = (**item).bounds.top + font.leading + font.ascent
-          + (height - 3 * spacing + 2) / 2;
+        y = (**item).bounds.top + font.leading + font.ascent + (height - 3 * spacing + 2) / 2;
         GetPenState(&pen);
         digit = CharWidth('0');
         total = TrainScore();
@@ -557,8 +550,7 @@ unsigned long TrainScorePanel(ItemHandle panel, ItemEvent *event)
                 for (firstLeader = 0; firstLeader < displayGame->slotCount; ++firstLeader)
                     if (displayGame->slots[firstLeader] != vacant)
                         break;
-                if (displayGame->count == 1 || savedGame->captain == localSlot ||
-                    (savedGame->captain == vacant && localSlot == firstLeader))
+                if (displayGame->count == 1 || savedGame->captain == localSlot || (savedGame->captain == vacant && localSlot == firstLeader))
                     return DIALOG_RESOURCE(fullWindowStyle, recordTrain);
                 endingScore = 0;
                 return DIALOG_RESOURCE(fullWindowStyle, otherCaptain);

@@ -12,22 +12,22 @@
 #include "river.h"
 #include "../audio/playback.h"
 
-#define RIVER_SINK_SOUND    20030
+#define RIVER_SINK_SOUND 20030
 
 // The wagon image depends on both the crossing method and its outcome.
-#define kFloat              20010
-#define kFloatTip           20011
-#define kFerry              20012
-#define kFerryBreak         20013
-#define kFord               20015
-#define kFordSink           20016
-#define kOxImage            20018
-#define kCornerImage        20019
-#define kBarrelImage        20020
-#define kHatImage           20021
-#define kRiverBackground    20022
-#define kNearBank           20023
-#define kFarBank            20024
+#define kFloat           20010
+#define kFloatTip        20011
+#define kFerry           20012
+#define kFerryBreak      20013
+#define kFord            20015
+#define kFordSink        20016
+#define kOxImage         20018
+#define kCornerImage     20019
+#define kBarrelImage     20020
+#define kHatImage        20021
+#define kRiverBackground 20022
+#define kNearBank        20023
+#define kFarBank         20024
 
 void RiverCrossClass::Animate(HDC hDC, unsigned long tics)
 {
@@ -122,12 +122,8 @@ void RiverCrossClass::MoveFerryBreak(unsigned long tics)
             sprite_x_value = *sprite_x;
             // Keep moving diagonally until the center of the ferry has passed
             // both midlines of the background.
-            if (((unsigned int)background->width >> 1 <
-                    (unsigned int)(sprite_width >> 1) +
-                        (int)sprite_x_value) ||
-                ((unsigned int)background->height >> 1 <
-                    (unsigned int)(primary_sprite->height >> 1) +
-                        (int)primary_sprite->y)) {
+            if (((unsigned int)background->width >> 1 < (unsigned int)(sprite_width >> 1) + (int)sprite_x_value)
+                || ((unsigned int)background->height >> 1 < (unsigned int)(primary_sprite->height >> 1) + (int)primary_sprite->y)) {
                 *sprite_x = (short)(sprite_x_value - 2);
                 --objects[crossing_obj]->y;
                 return;
@@ -144,16 +140,14 @@ void RiverCrossClass::MoveFerryBreak(unsigned long tics)
         } else {
             aftermath_sprite = objects[sinking_obj];
             if (aftermath_sprite->status == 1) {
-                aftermath_sprite->x =
-                    (short)(aftermath_sprite->x - 2);
+                aftermath_sprite->x = (short)(aftermath_sprite->x - 2);
                 --objects[sinking_obj]->y;
                 aftermath_sprite = objects[sinking_obj];
                 frame_limit = aftermath_sprite->total_frames;
                 frame = &aftermath_sprite->current_frame;
                 frame_value = *frame;
                 --frame_limit;
-                if ((int)frame_limit <=
-                    (int)frame_value) {
+                if ((int)frame_limit <= (int)frame_value) {
                     aftermath_sprite->SetStatus(0);
                     return;
                 }
@@ -205,12 +199,8 @@ void RiverCrossClass::MoveFloatTip(unsigned long tics)
             sprite_width = primary_sprite->width;
             sprite_field = &primary_sprite->x;
             sprite_x_value = *sprite_field;
-            if (((unsigned int)background->width >> 1 <
-                    (unsigned int)(sprite_width >> 1) +
-                        (int)sprite_x_value) ||
-                ((unsigned int)background->height >> 1 <
-                    (unsigned int)(primary_sprite->height >> 1) +
-                        (int)primary_sprite->y)) {
+            if (((unsigned int)background->width >> 1 < (unsigned int)(sprite_width >> 1) + (int)sprite_x_value)
+                || ((unsigned int)background->height >> 1 < (unsigned int)(primary_sprite->height >> 1) + (int)primary_sprite->y)) {
                 *sprite_field = (short)(sprite_x_value - 2);
                 sprite_field = &objects[crossing_obj]->y;
                 --*sprite_field;
@@ -250,22 +240,13 @@ void RiverCrossClass::MoveFordOK(unsigned long tics)
         objects[crossing_obj]->x -= 2;
         --objects[crossing_obj]->y;
 
-        if (objects[crossing_obj]->x +
-                objects[crossing_obj]->width >
-                background->width / 2 ||
-            objects[crossing_obj]->y +
-                objects[crossing_obj]->height >
-                background->height / 2) {
-            if (tics % fordTics == 0 &&
-                objects[crossing_obj]->current_frame < ford_phases - 1) {
-                objects[crossing_obj]->SetCurrentFrame(
-                    objects[crossing_obj]->current_frame + 1);
+        if (objects[crossing_obj]->x + objects[crossing_obj]->width > background->width / 2 || objects[crossing_obj]->y + objects[crossing_obj]->height > background->height / 2) {
+            if (tics % fordTics == 0 && objects[crossing_obj]->current_frame < ford_phases - 1) {
+                objects[crossing_obj]->SetCurrentFrame(objects[crossing_obj]->current_frame + 1);
             }
         } else {
-            if (tics % fordTics == 0 &&
-                objects[crossing_obj]->current_frame > 0) {
-                objects[crossing_obj]->SetCurrentFrame(
-                    objects[crossing_obj]->current_frame - 1);
+            if (tics % fordTics == 0 && objects[crossing_obj]->current_frame > 0) {
+                objects[crossing_obj]->SetCurrentFrame(objects[crossing_obj]->current_frame - 1);
             }
         }
     }
@@ -397,10 +378,7 @@ void RiverCrossClass::RefreshObject(HDC hDC, int obj)
 
 // Load the river banks and the wagon for this crossing. The original
 // oops flag requests the wreck and debris sprites for a failed crossing.
-RiverCrossClass::RiverCrossClass(
-    HWND hDlg,
-    short p_method,
-    short p_outcome)
+RiverCrossClass::RiverCrossClass(HWND hDlg, short p_method, short p_outcome)
 {
     int oops;
     LPCSTR crossRes;
@@ -421,8 +399,7 @@ RiverCrossClass::RiverCrossClass(
 
     hSoundRes = 0;
 
-    GetPaletteEntries(Main::hPal, ScreenMode::kWaterCycleStart,
-                      ScreenMode::kWaterColorCount, cycle);
+    GetPaletteEntries(Main::hPal, ScreenMode::kWaterCycleStart, ScreenMode::kWaterColorCount, cycle);
     outcome = p_outcome;
     // A guide uses the ford or float animation chosen by the model.
     if (p_method == guide) {
@@ -435,41 +412,21 @@ RiverCrossClass::RiverCrossClass(
         method = p_method;
     }
 
-    if (outcome == fordSink || outcome == fordTip ||
-        outcome == floatTip || outcome == ferryBreak)
+    if (outcome == fordSink || outcome == fordTip || outcome == floatTip || outcome == ferryBreak)
         oops = 1;
     else
         oops = 0;
 
     hoffscreen = GlobalAlloc(GMEM_ZEROINIT, max_buffer_size);
     offscreen = static_cast<unsigned char*>(GlobalLock(hoffscreen));
-    background = new Image(
-        Main::hInstance,
-        river_back_width, river_back_height,
-        MAKEINTRESOURCE(kRiverBackground));
+    background = new Image(Main::hInstance, river_back_width, river_back_height, MAKEINTRESOURCE(kRiverBackground));
 
     objects[right_bank_obj] = new AnimationObject;
-    SetupAniObject(
-        Main::hInstance,
-        MAKEINTRESOURCE(kNearBank),
-        objects[right_bank_obj],
-        &hrightBankBits,
-        rightBankBits,
-        bank_width, bank_height,
-        190, 103,
-        1, right_bank_id);
+    SetupAniObject(Main::hInstance, MAKEINTRESOURCE(kNearBank), objects[right_bank_obj], &hrightBankBits, rightBankBits, bank_width, bank_height, 190, 103, 1, right_bank_id);
     objects[right_bank_obj]->SetStatus(1);
 
     objects[left_bank_obj] = new AnimationObject;
-    SetupAniObject(
-        Main::hInstance,
-        MAKEINTRESOURCE(kFarBank),
-        objects[left_bank_obj],
-        &hleftBankBits,
-        leftBankBits,
-        bank_width, bank_height,
-        -230, -114,
-        1, left_bank_id);
+    SetupAniObject(Main::hInstance, MAKEINTRESOURCE(kFarBank), objects[left_bank_obj], &hleftBankBits, leftBankBits, bank_width, bank_height, -230, -114, 1, left_bank_id);
     if (oops != 0) {
         objects[left_bank_obj]->SetStatus(0);
     } else {
@@ -492,16 +449,7 @@ RiverCrossClass::RiverCrossClass(
 
     AnimationObject* wagon = new AnimationObject;
     objects[crossing_obj] = wagon;
-    SetupAniObject(
-        Main::hInstance,
-        crossRes,
-        wagon,
-        &hcrossBits,
-        crossBits,
-        wagon_width, wagon_height,
-        136, 71,
-        crossCount,
-        0);
+    SetupAniObject(Main::hInstance, crossRes, wagon, &hcrossBits, crossBits, wagon_width, wagon_height, 136, 71, crossCount, 0);
     objects[crossing_obj]->SetStatus(1);
 
     // Only a failed crossing needs the second sprite sheet.
@@ -520,90 +468,36 @@ RiverCrossClass::RiverCrossClass(
 
         AnimationObject* sinking = new AnimationObject;
         objects[sinking_obj] = sinking;
-        SetupAniObject(
-            Main::hInstance,
-            sinkRes,
-            sinking,
-            &hsinkBits,
-            sinkBits,
-            wagon_width, wagon_height,
-            136, 71,
-            sinkCount,
-            0);
+        SetupAniObject(Main::hInstance, sinkRes, sinking, &hsinkBits, sinkBits, wagon_width, wagon_height, 136, 71, sinkCount, 0);
         objects[sinking_obj]->SetStatus(0);
 
         objects[ox_obj] = new AnimationObject;
-        SetupAniObject(
-            Main::hInstance,
-            MAKEINTRESOURCE(kOxImage),
-            objects[ox_obj],
-            &hoxBits,
-            oxBits,
-            ox_width, ox_height,
-            0, 0, 1, 0);
+        SetupAniObject(Main::hInstance, MAKEINTRESOURCE(kOxImage), objects[ox_obj], &hoxBits, oxBits, ox_width, ox_height, 0, 0, 1, 0);
         objects[ox_obj]->SetStatus(0);
 
         objects[corner_obj] = new AnimationObject;
-        SetupAniObject(
-            Main::hInstance,
-            MAKEINTRESOURCE(kCornerImage),
-            objects[corner_obj],
-            &hcornerBits,
-            cornerBits,
-            corner_width, corner_height,
-            0, 0, 1, 0);
+        SetupAniObject(Main::hInstance, MAKEINTRESOURCE(kCornerImage), objects[corner_obj], &hcornerBits, cornerBits, corner_width, corner_height, 0, 0, 1, 0);
         objects[corner_obj]->SetStatus(0);
 
         objects[barrel_obj] = new AnimationObject;
-        SetupAniObject(
-            Main::hInstance,
-            MAKEINTRESOURCE(kBarrelImage),
-            objects[barrel_obj],
-            &hbarrelBits,
-            barrelBits,
-            barrel_width, barrel_height,
-            0, 0, 1, 0);
+        SetupAniObject(Main::hInstance, MAKEINTRESOURCE(kBarrelImage), objects[barrel_obj], &hbarrelBits, barrelBits, barrel_width, barrel_height, 0, 0, 1, 0);
         objects[barrel_obj]->SetStatus(0);
 
         objects[hat_obj] = new AnimationObject;
-        SetupAniObject(
-            Main::hInstance,
-            MAKEINTRESOURCE(kHatImage),
-            objects[hat_obj],
-            &hhatBits,
-            hatBits,
-            hat_width, hat_height,
-            0, 0, 1, 0);
+        SetupAniObject(Main::hInstance, MAKEINTRESOURCE(kHatImage), objects[hat_obj], &hhatBits, hatBits, hat_width, hat_height, 0, 0, 1, 0);
         objects[hat_obj]->SetStatus(0);
     }
 
     // Inset the text origin and leave a three-pixel margin on its size.
     memset(text, 0, sizeof(text));
-    RECT titleRect = {57, 176, 359, 200};
-    LoadStringA(
-        Main::hSuppInst,
-        CLandmark::landmark->GetName(),
-        text,
-        sizeof text - 1);
+    RECT titleRect = { 57, 176, 359, 200 };
+    LoadStringA(Main::hSuppInst, CLandmark::landmark->GetName(), text, sizeof text - 1);
     hLandmarkTitle = CreateWindowExA(
-        0,
-        "STATIC",
-        text,
-        WS_CHILD | SS_CENTER,
-        titleRect.left + 3,
-        titleRect.top + 3,
-        Width(titleRect) - 3,
-        Height(titleRect) - 3,
-        hDlg,
-        (HMENU)-1,
-        Main::hInstance,
-        0);
+        0, "STATIC", text, WS_CHILD | SS_CENTER, titleRect.left + 3, titleRect.top + 3, Width(titleRect) - 3, Height(titleRect) - 3, hDlg, (HMENU)-1, Main::hInstance, 0);
 
     if (Main::cdROMversion != 0 && Main::soundOn != 0) {
         static char crossing_wave[] = "crssingw.wav";
-        OpenMCI(
-            hDlg,
-            crossing_wave);
+        OpenMCI(hDlg, crossing_wave);
         PlayMCI();
     }
 }
@@ -675,20 +569,9 @@ RiverCrossClass::~RiverCrossClass()
 // Load the frame sheet into the sprite and return its resource handle
 // through hbits. River sprites treat palette index 23 as transparent.
 int RiverCrossClass::SetupAniObject(
-    HINSTANCE hInstance,
-    const void* resID,
-    AnimationObject* aniObj,
-    HGLOBAL* hbits,
-    void* bits,
-    int width,
-    int height,
-    int x,
-    int y,
-    int frameCount,
-    int aniID)
+    HINSTANCE hInstance, const void* resID, AnimationObject* aniObj, HGLOBAL* hbits, void* bits, int width, int height, int x, int y, int frameCount, int aniID)
 {
-    *hbits = LoadResource(hInstance,
-                          FindResourceA(hInstance, (LPCSTR)resID, RT_RCDATA));
+    *hbits = LoadResource(hInstance, FindResourceA(hInstance, (LPCSTR)resID, RT_RCDATA));
     if (!*hbits) {
         return 0;
     }
@@ -722,12 +605,8 @@ void RiverCrossClass::SinkSound()
         hSoundRes = 0;
     }
 
-    HRSRC resource_info = FindResourceA(
-        Main::hInstance,
-        MAKEINTRESOURCE(RIVER_SINK_SOUND),
-        RT_RCDATA);
-    hSoundRes =
-        LoadResource(Main::hInstance, resource_info);
+    HRSRC resource_info = FindResourceA(Main::hInstance, MAKEINTRESOURCE(RIVER_SINK_SOUND), RT_RCDATA);
+    hSoundRes = LoadResource(Main::hInstance, resource_info);
 
     if (Main::cdROMversion != 0) {
         CloseMCI();

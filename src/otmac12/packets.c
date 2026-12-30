@@ -64,8 +64,7 @@ void RemoveHandler(unsigned char kind)
     }
 }
 
-long SendMessage(unsigned char kind, unsigned char recipient, short route,
-                 void *data, short length, Boolean flag)
+long SendMessage(unsigned char kind, unsigned char recipient, short route, void *data, short length, Boolean flag)
 {
     unsigned char flags = 0;
 
@@ -146,8 +145,7 @@ void DispatchMessages(VBLTask *task)
 
 /* Each fragment has a 16-byte header starting at serial. Only the
    payload counts against maxPayload. Return the first serial number. */
-long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data,
-                  short length, unsigned char flags, short route)
+long QueueMessage(unsigned char kind, unsigned char recipient, Ptr data, short length, unsigned char flags, short route)
 {
     short parts;
     short part;
