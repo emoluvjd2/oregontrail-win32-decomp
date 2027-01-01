@@ -6,14 +6,15 @@ This is a reconstructed build procedure. The original MECC build scripts have no
 
 ## Guided build
 
-Double-click [BUILD.CMD](../../BUILD.CMD) in the repository root. Paste a file path at the prompt or drag the original file onto the script. From a Windows command prompt, you can also run the commands below. The first identifies a file without starting a build. The second identifies it and continues.
+Install MinGW-w64, which supplies GNU Make and `gcc`, and put its `bin` folder on PATH. Then open a command prompt or PowerShell in the repository root. The first command identifies a file without starting a build. The second identifies it and continues. Both ask for the path. The third gives it on the command line.
 
 ```bat
-BUILD.CMD --identify
-BUILD.CMD
+mingw32-make identify
+mingw32-make
+mingw32-make GAME="D:\OTWIN32\Oregon32.exe"
 ```
 
-The guide reads the file with Windows CertUtil and compares its SHA-256 with the [known editions](editions.txt). It never starts the original game. Several editions use the name `OREGON.EXE`. The Windows 3.1 files are identical on CDs 1.1 and 1.2, so either disc gives the same result.
+The [guide script](guide.cmd), which Make starts, reads the file with Windows CertUtil and compares its SHA-256 with the [known editions](editions.txt). It never starts the original game. Several editions use the name `OREGON.EXE`. The Windows 3.1 files are identical on CDs 1.1 and 1.2, so either disc gives the same result.
 
 | Choose this file | What happens next |
 | --- | --- |
@@ -22,8 +23,6 @@ The guide reads the file with Windows CertUtil and compares its SHA-256 with the
 | Either Windows game DLL | Only the selected DLL is built and compared. |
 | DOS Deluxe installed `OREGON.EXE` | The [DOS tools](../../src/otdos/README.md#compile-and-link) compile the diskette, retail CD or demo modules. For the retail CD the guide also locates Turbo Assembler 3.1. With the [sound kit](../../src/otdos/README.md#prepare-the-sound-interfaces) configured, the guide builds the [graphics libraries](../../src/genus/README.md), then links and compares the EXE. |
 | Mac application resource fork | Select the application file under `Macintosh/resource` in an extracted copy, or under the first disk’s `resource` folder. This fork contains the program. Its data fork is empty. All [four MPW kit folders](#macintosh) are needed. |
-
-Identification works with the standard Windows tools. To continue with a build, install MinGW-w64, which supplies GNU Make and `gcc`. If `mingw32-make.exe` is missing from PATH, the guide asks where you installed it. You can paste the path to the file or its folder.
 
 The guide asks for any missing tools for your edition. It checks for required files in each kit and lets you correct an incomplete path. These checks cannot confirm the version of every tool.
 
@@ -35,11 +34,11 @@ The guide reads tool paths from `local/otwin.local.mk` if present, otherwise fro
 
 ## Choose a game
 
-For unattended builds, run GNU Make from the repository root and [set your paths](../../src/README.MD#tool-paths) in `local/otwin.local.mk` or the older `a/otwin.local.mk`. You only need the tools for the target you select.
+For unattended builds, name a `TARGET`. Run GNU Make from the repository root and [set your paths](../../src/README.MD#tool-paths) in `local/otwin.local.mk` or the older `a/otwin.local.mk`. You only need the tools for the target you select.
 
-| Run after `mingw32-make -f MAKEFILE` | Original input | Output under `a/period/` |
+| Run after `mingw32-make` | Original input | Output under `a/period/` |
 | --- | --- | --- |
-| `TARGET=win32` (default) | Both files from `OTWIN32` | `win32/OREGON32.EXE` and `win32/OREGON32.DLL` |
+| `TARGET=win32` | Both files from `OTWIN32` | `win32/OREGON32.EXE` and `win32/OREGON32.DLL` |
 | `TARGET=win16` | Both files from `OTWIN` | `win16/exe/OREGON.EXE` and `win16/dll/OREGONSP.DLL` |
 | `TARGET=mac` | Raw CD application resource fork in `MAC_FORK` | `mac/mpw-*/` |
 | `TARGET=mac10`, `mac12` or `mac13` | Set the corresponding `MAC10_FORK`, `MAC12_FORK` or `MAC13_FORK` | `mac10/mpw-*/`, `mac12/mpw-*/` or `mac13/mpw-*/` |
@@ -65,8 +64,8 @@ PERIOD_OUT := local/period
 By default Make reads your media every time. To keep the original game files out of the compiler and linker stages, run these commands separately. Use the same target on both lines.
 
 ```bat
-mingw32-make -f MAKEFILE prepare TARGET=win32
-mingw32-make -f MAKEFILE TARGET=win32 PREPARED=1
+mingw32-make prepare TARGET=win32
+mingw32-make TARGET=win32 PREPARED=1
 ```
 
 The first command extracts the data into `a/inputs/win32`. The second reads those files and builds from the current source. It works with the disc removed. You can edit the source and repeat the second command without unpacking anything again. You still need the original files for the final comparison. A new `PERIOD_OUT` gives you a clean build without disturbing prepared inputs.
@@ -211,15 +210,11 @@ Macintosh/resource/Oregon Trail CD
 
 The builds above run the Borland and Apple tools in two small simulators that this repository compiles for itself. As a proof of concept, the same tools can also run in established emulators of the period's computers. This route is slower and needs more setup. Use it to confirm the results independently of our simulators.
 
-Set `EMULATED=1` before a guided build, or add it to a Make command.
+Add `EMULATED=1` to a Make command, guided or not.
 
 ```bat
-set EMULATED=1
-BUILD.CMD
-```
-
-```bat
-mingw32-make -f MAKEFILE TARGET=win16 COMPILER=bc31ide EMULATED=1
+mingw32-make EMULATED=1
+mingw32-make TARGET=win16 COMPILER=bc31ide EMULATED=1
 ```
 
 Windows 95 has no such route, because Visual C++ 4.0 already runs directly on Windows 11.
@@ -270,7 +265,7 @@ The emulated Mac and the simulated Mac agree closely. Apart from the four consta
 
 ## Compare the results
 
-[BUILD.CMD](../../BUILD.CMD) compares every file for you. After a command-line build, compare the output with your original yourself. Windows reports each byte that differs:
+The [guided build](#guided-build) compares every file for you. After a build with `TARGET`, compare the output with your original yourself. Windows reports each byte that differs:
 
 ```bat
 fc /b "Sample\Oregon Trail CD\OTWIN32\Oregon32.exe" a\period\win32\OREGON32.EXE

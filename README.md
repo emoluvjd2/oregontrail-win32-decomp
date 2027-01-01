@@ -18,7 +18,7 @@ This project reconstructs the source code for several releases of *The Oregon Tr
 | Macintosh diskette 1.2, two disks | [otmac12](src/otmac12/) | `mac12` | Application matches, with 31 copied addresses |
 | Mac demo 1.3 on the 1995 CD | [otmac12](src/otmac12/) | `mac13` | Application matches, with 21 copied addresses |
 
-Version numbers on the disc and inside the game can disagree. For example, the full Mac game on CD 1.1 calls itself CD 1.2. [BUILD.CMD](BUILD.CMD) identifies your copy by its contents.
+Version numbers on the disc and inside the game can disagree. For example, the full Mac game on CD 1.1 calls itself CD 1.2. The build identifies your copy by its contents.
 
 ## How to build
 
@@ -28,7 +28,7 @@ Version numbers on the disc and inside the game can disagree. For example, the f
 | --- | --- |
 | Windows 11, 64-bit | Older versions are untested. |
 | [Git for Windows](https://gitforwindows.org/) | Getting this repository. Its Bash and awk also run the Macintosh build and the one-time DOS sound setup. |
-| [MinGW-w64](https://www.mingw-w64.org/) | `mingw32-make` runs the build. `gcc`, from the same package, compiles its small helper programs. Every version except Windows 95 uses them. |
+| [MinGW-w64](https://www.mingw-w64.org/) | `mingw32-make` runs the build. `gcc`, from the same package, compiles its small helper programs. Every version except Windows 95 uses them. Put its `bin` folder on PATH. |
 | Your own copy of the game | Text, artwork and the final comparison |
 | The compilers that built the game | Microsoft Visual C++ 4.0 for Windows 95. Borland C++ 3.1 for DOS. Both of those and Borland C++ 5.0 for Windows 3.1. Apple MPW 3.1 and 3.2.3 for Macintosh. You need only the ones for your version. The table under [Steps](#steps) has the full list. |
 
@@ -36,9 +36,11 @@ The game and the compilers are not included. **Nothing else is needed:** no Pyth
 
 ### Steps
 
-1. Run `BUILD.CMD --identify` from a command prompt and give it your game file. It names the edition and lists the tools, and builds nothing.
-2. Double-click [BUILD.CMD](BUILD.CMD), or drag the game file onto it. It asks for any tool it cannot find.
-3. Look in the new folder under `local/builds/`. The script compares the finished file with your original and tells you if every byte matches.
+Open a command prompt or PowerShell in this folder.
+
+1. Run `mingw32-make identify` and paste the path to your game file. It names the edition and lists the tools, and builds nothing.
+2. Run `mingw32-make` and paste the path again. It asks for any tool it cannot find. To skip the first question, use `mingw32-make GAME="D:\OTWIN32\Oregon32.exe"`.
+3. Look in the new folder under `local/builds/`. The build compares the finished file with your original and tells you if every byte matches.
 
 | Version | File to choose | Compilers and libraries |
 | --- | --- | --- |
@@ -47,13 +49,13 @@ The game and the compilers are not included. **Nothing else is needed:** no Pyth
 | DOS, all three | The installed `OREGON.EXE` | Borland C++ 3.1 for DOS, Turbo Assembler 3.1, Microsoft Macro Assembler 6.11c and the [sound files](src/otdos/README.md#prepare-the-sound-interfaces). [Setup](src/otdos/README.md) |
 | Macintosh, all four | The application's [resource fork](tools/period/README.md#find-the-mac-application) | Apple's MPW 3.1 and 3.2.3 tools and the MacApp 3.0.1 library, from two Apple discs. [Setup](tools/period/README.md#macintosh) |
 
-For DOS, set the sound files up first. Without them the script compiles the game but cannot link an EXE. It builds the [graphics libraries](src/genus/) from source the first time.
+For DOS, set the sound files up first. Without them the build compiles the game but cannot link an EXE. It builds the [graphics libraries](src/genus/) from source the first time.
 
-You can also [build from the command line](tools/period/README.md#choose-a-game) with Make. Save your [tool paths](src/README.MD#tool-paths) in `local/otwin.local.mk` so you only enter them once.
+To build without any questions, [name a target](tools/period/README.md#choose-a-game), for example `mingw32-make TARGET=dos30`. Save your [tool paths](src/README.MD#tool-paths) in `local/otwin.local.mk` so you only enter them once.
 
 ### Macintosh
 
-A classic Mac application also records details of the computer that saved it, such as memory addresses. BUILD.CMD [simulates that Mac](tools/period/mac/native/README.md) directly on Windows. **No Macintosh ROM, system disk or emulated Mac is needed.** Some versions ask for one more file.
+A classic Mac application also records details of the computer that saved it, such as memory addresses. The build [simulates that Mac](tools/period/mac/native/README.md) directly on Windows. **No Macintosh ROM, system disk or emulated Mac is needed.** Some versions ask for one more file.
 
 | Version | Also needs |
 | --- | --- |

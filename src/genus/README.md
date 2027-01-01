@@ -18,7 +18,7 @@ The libraries Genus sold had more modules. The games do not contain the others, 
 
 ## Build the libraries
 
-[BUILD.CMD](../../BUILD.CMD) does this for you the first time you link a DOS game. To run the step alone, set the tools in `local/otwin.local.mk` and run Make from the project root.
+The [guided build](../../tools/period/README.md#guided-build) does this for you the first time you link a DOS game. To run the step alone, set the tools in `local/otwin.local.mk` and run Make from the project root.
 
 ```make
 DOS_MASM := local/toolchains/masm611/ML.EXE
@@ -27,7 +27,7 @@ DOS_TLIB := local/toolchains/bc31/BIN/TLIB.EXE
 ```
 
 ```bat
-mingw32-make -f MAKEFILE genus
+mingw32-make genus
 ```
 
 The five `.LIB` files go to `local/genus/`, where the DOS build looks for them. Add `GENUS_OUT=local/another-folder` to put them elsewhere. The [build script](../../tools/period/dos/genus.cmd) needs no game file.

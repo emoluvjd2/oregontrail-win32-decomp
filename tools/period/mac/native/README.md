@@ -23,7 +23,7 @@ There is nothing to set up. The first Mac build compiles the C files in this fol
 
 ## Build
 
-Give [BUILD.CMD](../../../../BUILD.CMD) the application's resource fork. It reports a byte-for-byte match when it finishes.
+Run `mingw32-make` in the repository root and give it the application's resource fork. It reports a byte-for-byte match when it finishes.
 
 - **CD:** keep the resource forks from the disc in their original folders. The build reads the icon positions of the neighboring files and the sounds in `Oregon Data/Oregon Sound 5`.
 - **Diskette 1.0:** the guide also asks for the diskette image and for the resource fork of *Oregon Color*, from diskette 1.2 or the demo. The image supplies the Finder details. The color file's last contents stayed in the Mac's disk buffer when the game was saved. Set `MAC10_HFS` and `MAC10_COLOR` to skip the questions.

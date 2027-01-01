@@ -1,7 +1,6 @@
 # The compilers read these files as they are, so keep their line endings fixed
 # in every checkout.
 /.gitattributes text eol=lf
-/BUILD.CMD text eol=crlf
 /src/otwin32/** text eol=lf
 /src/otdos/** text eol=lf
 /src/genus/** text eol=lf

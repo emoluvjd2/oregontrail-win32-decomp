@@ -1,7 +1,10 @@
 @echo off
 setlocal EnableExtensions EnableDelayedExpansion
-rem Make brings the configured tools back into the same guided run.
-if "%~1"=="configured" if defined OT_EDITION if defined OT_MAKE goto tools
+rem The top-level Makefile runs this script. It sets OT_MAKE, OT_FILE and the
+rem configured tools. "identify" stops after naming the edition.
+rem Settings typed after mingw32-make are in the environment already. Without
+rem this line they would also override the choices made here.
+set "MAKEFLAGS="
 echo.
 echo The Oregon Trail - guided build
 echo.
@@ -10,34 +13,19 @@ if not defined OT_FILE (
     call :read "Original file" || goto cancelled
     set "OT_FILE=!reply!"
 )
+rem FC takes a forward slash for an option.
+set "OT_FILE=!OT_FILE:/=\!"
 set "candidate=!OT_FILE!"
 call :identify || exit /b 2
 set "OT_EDITION=!found!"
 echo Found !description!  [!OT_EDITION!]
-echo All builds require GNU Make for Windows ^(mingw32-make.exe^).
 if "!OT_EDITION:~0,5!"=="win32" echo Tools: Visual C++ 4.0 and its original runtime.
 if "!OT_EDITION:~0,5!"=="win16" echo Tools: Visual C++ 4.0, Borland C++ 3.1 and 5, and gcc from MinGW-w64.
 if "!OT_EDITION:~0,3!"=="dos" echo Tools: Borland C++ 3.1 for DOS and gcc from MinGW-w64. Linking also needs the audio kit, Turbo Assembler 3.1 and Microsoft Macro Assembler 6.11c.
 if "!OT_EDITION!"=="dos301" if not "!DOS_C_COMPARE!"=="1" echo The retail DOS CD also needs Turbo Assembler 3.1 for the hunting sprites.
 if "!OT_EDITION:~0,3!"=="mac" echo Tools: MPW C 3.1 and 3.2.4, Asm, Rez, Link and Lib. Git for Windows runs the scripts, and gcc from MinGW-w64 compiles the simulated Mac.
-if defined OT_INSPECT exit /b 0
+if "%~1"=="identify" exit /b 0
 
-rem Identify the file even on a new machine with no developer tools.
-for %%F in (mingw32-make.exe) do set "OT_MAKE=%%~$PATH:F"
-if defined OT_MAKE goto ready
-echo This build also needs GNU Make for Windows. See tools\period\README.md.
-set "makeDir="
-call :locate makeDir "toolchains\mingw\bin" "mingw32-make.exe" "Folder containing mingw32-make.exe" || goto cancelled
-for %%F in ("!makeDir!\mingw32-make.exe") do set "OT_MAKE=%%~fF"
-:ready
-if "%~1"=="configured" goto tools
-if exist local\otwin.local.mk goto configure
-if not exist a\otwin.local.mk goto tools
-:configure
-"!OT_MAKE!" --no-print-directory -f MAKEFILE guide
-exit /b !errorlevel!
-
-:tools
 set "edition=!OT_EDITION!"
 set "COMPILER="
 set "CL="
@@ -318,7 +306,6 @@ for %%P in (local a) do (
 :ask
 call :read "%~4" || exit /b 1
 set "location=!reply!"
-if /i "%~3"=="mingw32-make.exe" for %%F in ("!location!") do if /i "%%~nxF"=="%~3" set "location=%%~dpF."
 if exist "!location!!suffix!" goto located
 if /i "%~3"=="TLINK.EXE" if exist "!location!!suffix!.dos" goto located
 if /i "%~3"=="TLINK.EXE" if exist "!location!\BIN\TLINK.EXE.dos" (

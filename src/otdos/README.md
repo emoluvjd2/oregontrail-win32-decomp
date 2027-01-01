@@ -31,7 +31,7 @@ The date on a disc can be later than the program it contains. The retail 3.0.1 e
 
 ## Compile and link
 
-For a guided build, double-click [BUILD.CMD](../../BUILD.CMD) and select the installed `OREGON.EXE`. The guide identifies the edition and asks for the compiler and, for the retail CD, Turbo Assembler if needed. If the [sound kit](#prepare-the-sound-interfaces) is configured, it also builds the [graphics libraries](#build-the-genus-libraries), links the game and compares the EXE with your copy. Without the sound kit, it stops after compilation.
+For a [guided build](../../tools/period/README.md#guided-build), run `mingw32-make` in the repository root and give it the installed `OREGON.EXE`. The guide identifies the edition and asks for the compiler and, for the retail CD, Turbo Assembler if needed. If the [sound kit](#prepare-the-sound-interfaces) is configured, it also builds the [graphics libraries](#build-the-genus-libraries), links the game and compares the EXE with your copy. Without the sound kit, it stops after compilation.
 
 For the manual commands below, open a Windows command prompt in the repository root. Set your paths in `local/otwin.local.mk`. Make reads the older `a/otwin.local.mk` only if the first file is absent. These are the defaults. Leave spaces unquoted.
 
@@ -55,7 +55,7 @@ The retail CD also uses **Turbo Assembler 3.1** for the [hunting sprites](sprite
 Replace `dos30` with `dos301` or `dosdemo` as needed.
 
 ```bat
-mingw32-make -f MAKEFILE objects TARGET=dos30
+mingw32-make objects TARGET=dos30
 ```
 
 This prepares the private data and compiles the game modules. A [small utility](../../tools/period/dos/text.c) built with Borland C checks the edition. It writes the text, names, starting scores, map coordinates, travel distances and hunting cursor from your copy as C literals in `a/inputs/dos30/ottext.h`. The retail headers also include the rafting courses. The installed game never runs.
@@ -63,8 +63,8 @@ This prepares the private data and compiles the game modules. A [small utility](
 To prepare the data once and build later without the disc, use these two steps in place of the `objects` command above.
 
 ```bat
-mingw32-make -f MAKEFILE prepare TARGET=dos30
-mingw32-make -f MAKEFILE objects TARGET=dos30 PREPARED=1
+mingw32-make prepare TARGET=dos30
+mingw32-make objects TARGET=dos30 PREPARED=1
 ```
 
 Choose a fresh `PERIOD_OUT` each time you repeat a stage. For example, add `PERIOD_OUT=a/second` to the next build. Keep `ASSET_DIR` unchanged to reuse the prepared header. Run preparation again if your header predates the hunting cursor or travel messages.
@@ -74,7 +74,7 @@ Choose a fresh `PERIOD_OUT` each time you repeat a stage. For example, add `PERI
 The CD and demo check whether Windows is running. The CD also has two separate routines for drawing animals. The default build reproduces these routines in [assembly](../../docs/decompilation.md#where-assembly-is-used). To see how Borland compiles the same behavior in C, use a separate output folder.
 
 ```bat
-mingw32-make -f MAKEFILE objects TARGET=dos301 DOS_C_COMPARE=1 PERIOD_OUT=local/c-test
+mingw32-make objects TARGET=dos301 DOS_C_COMPARE=1 PERIOD_OUT=local/c-test
 ```
 
 This selects the C branch of [WindowsActive](startup.c) and, for the CD, [sprite.c](sprite.c). Substitute `dosdemo` to test the demo. With `DOSCALLS_KIT` empty, neither C comparison needs a separate assembler. The diskette game uses neither of these paths.
@@ -110,20 +110,20 @@ The [preparation script](../../tools/period/dos/audio.sh) checks the four source
 
 The game draws with five graphics libraries by Genus Microprogramming. The [genus folder](../genus/README.md) has assembly source for the parts the game uses. We reconstructed it from compiled code and it has no license, so read the note there first.
 
-BUILD.CMD builds the libraries the first time you link a DOS game. To build them alone, set `DOS_MASM` to `ML.EXE` from Microsoft Macro Assembler 6.11c and run the following.
+The guided build makes the libraries the first time you link a DOS game. To build them alone, set `DOS_MASM` to `ML.EXE` from Microsoft Macro Assembler 6.11c and run the following.
 
 ```bat
-mingw32-make -f MAKEFILE genus
+mingw32-make genus
 ```
 
 The step also uses Turbo Assembler 3.1 and Borland's `TLIB.EXE`. Set `DOS_TASM` and `DOS_TLIB` if they are outside `DOS_KIT/BIN`. The libraries go to `local/genus/`, where the link looks for them.
 
 ### Link the game
 
-For an EXE, prepare the [sound interfaces](#prepare-the-sound-interfaces) and [build the Genus libraries](#build-the-genus-libraries). To use libraries from another folder, set `DOS_GX_KIT`. [BUILD.CMD](../../BUILD.CMD) handles the libraries and links the game if it finds the sound files. To run the same link from the command line, choose a fresh output folder.
+For an EXE, prepare the [sound interfaces](#prepare-the-sound-interfaces) and [build the Genus libraries](#build-the-genus-libraries). To use libraries from another folder, set `DOS_GX_KIT`. The [guided build](#compile-and-link) handles the libraries and links the game if it finds the sound files. To run the same link without the guide, choose a fresh output folder.
 
 ```bat
-mingw32-make -f MAKEFILE link TARGET=dos30 PERIOD_OUT=local/link-test
+mingw32-make link TARGET=dos30 PERIOD_OUT=local/link-test
 ```
 
 A successful link writes `local/link-test/dos30/OREGON.EXE`. [Compare it](../../tools/period/README.md#compare-the-results) with your original. A failed link leaves the missing names in `local/link-test/dos30/link/LINK.TXT`. That folder also holds the response file, map and any `PARTIAL.BIN` left by the linker.

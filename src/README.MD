@@ -16,7 +16,7 @@ Text and artwork are not here. The build reads them from your copy of the game. 
 
 ## Original inputs
 
-[BUILD.CMD](../BUILD.CMD) asks for the original file. The command-line build looks for the Windows games in this layout unless you set `WIN32_MEDIA` and `WIN16_MEDIA`.
+`mingw32-make` asks for the original file. With a `TARGET`, it looks for the Windows games in this layout unless you set `WIN32_MEDIA` and `WIN16_MEDIA`.
 
 ```text
 Sample/Oregon Trail CD/
