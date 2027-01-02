@@ -53,31 +53,56 @@ enum {
 };
 
 // The registers live in memory, so every addressing mode works the same way.
-enum {
-    D0 = REGISTERS, D1 = D0 + 4, D2 = D0 + 8,
-    A0 = D0 + 32, A1 = A0 + 4, A2 = A0 + 8, A5 = A0 + 20, SP = A0 + 28
-};
+enum { D0 = REGISTERS, D1 = D0 + 4, D2 = D0 + 8, A0 = D0 + 32, A1 = A0 + 4, A2 = A0 + 8, A5 = A0 + 20, SP = A0 + 28 };
 
 // Low-memory variables used by more than one file
 enum {
-    LM_THE_ZONE = 0x118, LM_SYS_ZONE = 0x2a6, LM_APPL_ZONE = 0x2aa,
-    LM_SYS_VERSION = 0x15a, LM_TICKS = 0x16a, LM_TIME = 0x20c, LM_MEM_ERR = 0x220,
-    LM_FCBS_PTR = 0x34e, LM_FCB_SIZE = 0x3f6,
-    LM_CUR_APP_REF = 0x900, LM_CUR_APP_NAME = 0x910,
-    LM_GRAY_RGN = 0x9ee, LM_SANE_STATE = 0xa4a, LM_SANE_HALT = 0xa4c,
-    LM_TOP_MAP = 0xa50, LM_SYS_MAP_HANDLE = 0xa54, LM_SYS_MAP = 0xa58,
-    LM_CUR_MAP = 0xa5a, LM_RES_LOAD = 0xa5e, LM_RES_ERR = 0xa60,
+    LM_THE_ZONE = 0x118,
+    LM_SYS_ZONE = 0x2a6,
+    LM_APPL_ZONE = 0x2aa,
+    LM_SYS_VERSION = 0x15a,
+    LM_TICKS = 0x16a,
+    LM_TIME = 0x20c,
+    LM_MEM_ERR = 0x220,
+    LM_FCBS_PTR = 0x34e,
+    LM_FCB_SIZE = 0x3f6,
+    LM_CUR_APP_REF = 0x900,
+    LM_CUR_APP_NAME = 0x910,
+    LM_GRAY_RGN = 0x9ee,
+    LM_SANE_STATE = 0xa4a,
+    LM_SANE_HALT = 0xa4c,
+    LM_TOP_MAP = 0xa50,
+    LM_SYS_MAP_HANDLE = 0xa54,
+    LM_SYS_MAP = 0xa58,
+    LM_CUR_MAP = 0xa5a,
+    LM_RES_LOAD = 0xa5e,
+    LM_RES_ERR = 0xa60,
     LM_APP_PARMS = 0xaec
 };
 
 // Mac OS error codes
 enum {
-    BAD_NAME = -37, FILE_NOT_OPEN = -38, END_OF_FILE = -39, BAD_POSITION = -40,
-    FILE_NOT_FOUND = -43, FILE_BUSY = -47, DUPLICATE_FILE = -48, BAD_PARAMETER = -50,
-    PERMISSION = -54, WRITE_PERMISSION = -61, NO_MEMORY = -108, NIL_HANDLE = -109,
-    WRONG_ZONE = -111, LOCKED_BLOCK = -112, NO_FOLDER = -120,
-    NO_RESOURCE = -192, NO_RESOURCE_FILE = -193, ADD_FAILED = -194,
-    REMOVE_FAILED = -196, RESOURCE_PROTECTED = -198, MAP_LOCKED = -199
+    BAD_NAME = -37,
+    FILE_NOT_OPEN = -38,
+    END_OF_FILE = -39,
+    BAD_POSITION = -40,
+    FILE_NOT_FOUND = -43,
+    FILE_BUSY = -47,
+    DUPLICATE_FILE = -48,
+    BAD_PARAMETER = -50,
+    PERMISSION = -54,
+    WRITE_PERMISSION = -61,
+    NO_MEMORY = -108,
+    NIL_HANDLE = -109,
+    WRONG_ZONE = -111,
+    LOCKED_BLOCK = -112,
+    NO_FOLDER = -120,
+    NO_RESOURCE = -192,
+    NO_RESOURCE_FILE = -193,
+    ADD_FAILED = -194,
+    REMOVE_FAILED = -196,
+    RESOURCE_PROTECTED = -198,
+    MAP_LOCKED = -199
 };
 
 #define TAG(a, b, c, d) ((uint32_t)(a) << 24 | (b) << 16 | (c) << 8 | (d))
@@ -105,9 +130,9 @@ void push32(uint32_t value);
 uint8_t pop8(void);
 uint16_t pop16(void);
 uint32_t pop32(void);
-void drop(uint32_t size);              // discard arguments
-uint32_t push_zeros(uint32_t size);    // returns the new stack pointer
-void result16(uint16_t value);         // fill the space left for a result
+void drop(uint32_t size);           // discard arguments
+uint32_t push_zeros(uint32_t size); // returns the new stack pointer
+void result16(uint16_t value);      // fill the space left for a result
 void result32(uint32_t value);
 
 void set_flags(uint16_t ccr);
@@ -149,7 +174,7 @@ typedef struct {
 
 // 0xa000 to 0xa0ff belong to the operating system, 0xa800 up to the Toolbox.
 void install_traps(const TrapEntry *entries, size_t count);
-void call_trap(uint16_t instruction);  // an A-line instruction
+void call_trap(uint16_t instruction);   // an A-line instruction
 void call_native(uint16_t instruction); // our own F-line instruction
 void install_standard_traps(void);
 void do_nothing(void);
@@ -160,17 +185,17 @@ void drop8(void);
 
 void install_memory_traps(void);
 uint32_t block_size(uint32_t address);
-uint32_t owner_of(uint32_t address);   // the handle of a block
+uint32_t owner_of(uint32_t address); // the handle of a block
 void replace_owner(uint32_t address, uint32_t handle);
 uint32_t next_free_address(void);
 uint32_t new_handle(const void *data, uint32_t size); // data may be 0
 uint32_t new_empty_handle(void);
 void dispose_handle(uint32_t handle);
 void set_handle(uint32_t handle, const void *data, uint32_t size);
-void use_slot(uint32_t address);       // a handle at a chosen address
+void use_slot(uint32_t address); // a handle at a chosen address
 void forget_slot(uint32_t address);
 bool is_used(uint32_t address);
-uint32_t flags_of(uint32_t handle);    // where a handle's flags are kept
+uint32_t flags_of(uint32_t handle); // where a handle's flags are kept
 
 // ----------------------------------------------------------- slots.c
 
@@ -197,11 +222,11 @@ const char *application_name(void);
 // Files on the Windows disk. Paths are UTF-8 with backslashes. An empty path
 // is the Mac disk itself, which holds the drive letters as folders.
 
-char *full_path(const char *path);     // the true long name, in full
+char *full_path(const char *path); // the true long name, in full
 char *path_folder(const char *path);
 char *path_name(const char *path);
 char *path_join(const char *folder, const char *name);
-char *mac_path(const char *path);      // FS:C:folder:file
+char *mac_path(const char *path);              // FS:C:folder:file
 bool true_name(const char *path, char **name); // false if there is no such item
 bool is_file(const char *path);
 bool is_folder(const char *path);
@@ -209,7 +234,7 @@ bool read_file(const char *path, Buffer *out);
 void write_file(const char *path, const void *data, uint32_t size);
 bool remove_file(const char *path, bool *refused);
 void make_folder(const char *path);
-void remove_folder(const char *path);  // and everything in it
+void remove_folder(const char *path); // and everything in it
 char *make_temporary_folder(void);
 typedef void EachFile(const char *name, void *context);
 void list_folder(const char *path, EachFile *each, void *context);
@@ -226,7 +251,7 @@ Buffer resource_fork(const char *path);
 void write_data_fork(const char *path, const Buffer *fork);
 void write_resource_fork(const char *path, const Buffer *fork);
 bool delete_forks(const char *path, bool *refused);
-uint32_t file_time(const char *path);  // in Mac seconds
+uint32_t file_time(const char *path); // in Mac seconds
 uint32_t folder_time(const char *path);
 void set_file_time(const char *path, uint32_t seconds);
 
@@ -288,11 +313,11 @@ void write_rez(const Buffer *fork, Buffer *source);
 
 // ----------------------------------------------------------- Programs
 
-void install_sane_trap(void);          // sane.c, Apple's floating point
-void install_console_traps(void);      // toolserver.c
+void install_sane_trap(void);     // sane.c, Apple's floating point
+void install_console_traps(void); // toolserver.c
 void patch_console(uint8_t *code, uint32_t size);
 void start_script(int count, char **arguments);
-void start_application(uint32_t jump_table);  // register.c
+void start_application(uint32_t jump_table);                                      // register.c
 void remove_resources(const char *file, const char *type, int count, char **ids); // edit.c
 void save_again(const char *file, const char *type, const char *id);
 

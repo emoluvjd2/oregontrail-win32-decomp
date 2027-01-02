@@ -10,23 +10,23 @@
 #include <stdio.h>
 #include <string.h>
 
-enum ProjectRecord {
-    Options = 50, Files = 53, End = 0xffff,
-    ProjectInput = 2, EndOfFiles = 0x8000
-};
+enum ProjectRecord { Options = 50, Files = 53, End = 0xffff, ProjectInput = 2, EndOfFiles = 0x8000 };
 
 enum CompilerSetting {
-    Target = 246, MemoryModel = 252, Processor = 253,
-    Alignment = 255, FloatingPoint = 256, DebugInfo = 270,
-    Optimize = 273, Prolog = 279, Includes = 302,
-    Libraries = 303, Browser = 4020
+    Target = 246,
+    MemoryModel = 252,
+    Processor = 253,
+    Alignment = 255,
+    FloatingPoint = 256,
+    DebugInfo = 270,
+    Optimize = 273,
+    Prolog = 279,
+    Includes = 302,
+    Libraries = 303,
+    Browser = 4020
 };
 
-enum CompilerChoice {
-    WindowsApp = 0x700, WindowsProlog = 0x100,
-    Large = 4, Intel386 = 3, ByteAligned = 0,
-    Off = 0, On = 1
-};
+enum CompilerChoice { WindowsApp = 0x700, WindowsProlog = 0x100, Large = 4, Intel386 = 3, ByteAligned = 0, Off = 0, On = 1 };
 
 static FILE *project;
 
@@ -40,7 +40,8 @@ static void fixed_text(const char *s, unsigned size)
 {
     while (size--) {
         putc(*s, project);
-        if (*s) ++s;
+        if (*s)
+            ++s;
     }
 }
 
@@ -72,8 +73,7 @@ static long begin_section(unsigned tag)
 static int end_section(long start)
 {
     long end = ftell(project);
-    if (start < 4 || end < start || end - start > 65535 ||
-        fseek(project, start - 2, SEEK_SET))
+    if (start < 4 || end < start || end - start > 65535 || fseek(project, start - 2, SEEK_SET))
         return 0;
     word((unsigned)(end - start));
     return !fseek(project, end, SEEK_SET);
@@ -102,9 +102,9 @@ static void dependency(const char *name)
 {
     int i;
     word(*name ? ProjectInput : EndOfFiles);
-    word(0);                     /* Select translator by extension */
+    word(0); /* Select translator by extension */
     for (i = 0; i < 6; ++i)
-        word(0xffff);            /* Unknown file dates and sizes */
+        word(0xffff); /* Unknown file dates and sizes */
     word(0);
     word(0);
     fixed_text(name, 88);
@@ -117,7 +117,8 @@ static int modules(FILE *list)
     unsigned count = 0;
     while (fgets(line, sizeof(line), list)) {
         char *unit = strtok(line, " \t\r\n");
-        if (!unit) continue;
+        if (!unit)
+            continue;
         if (strlen(unit) > 8 || strspn(unit, "ABCDEFGHIJKLMNOPQRSTUVWXYZ") != strlen(unit))
             return 0;
         sprintf(name, "%s.CPP", unit);
@@ -151,7 +152,8 @@ int main(int argc, char **argv)
 
     ok = settings() && modules(list);
     option(End, 0, 0);
-    if (fclose(list) || ferror(project)) ok = 0;
+    if (fclose(list) || ferror(project))
+        ok = 0;
     if (fclose(project) || !ok) {
         fprintf(stderr, "Failed to write OREGON.PRJ\n");
         return 1;

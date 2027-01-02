@@ -55,8 +55,7 @@ static const char *lookup(const Byte *names, Dword bytes, Word type, Word id)
 {
     Dword length;
     while (bytes >= 2 && (length = word(names)) != 0) {
-        require(length > 8 && length <= bytes && names[6] == 0 &&
-                names[length - 1] == 0, "Invalid Borland name table");
+        require(length > 8 && length <= bytes && names[6] == 0 && names[length - 1] == 0, "Invalid Borland name table");
         if (word(names + 2) == type && word(names + 4) == (id | 0x8000))
             return (const char *)names + 7;
         names += length;
@@ -78,8 +77,7 @@ static Dword unpadded(const Byte *data, Dword size, Word type, int dll)
             --n;
         n = (n + 3) & ~3UL;
     } else {
-        require(!dll && (type == 2002 || type == 2010),
-                "Unexpected preload type");
+        require(!dll && (type == 2002 || type == 2010), "Unexpected preload type");
         n = type == 2002 ? 10 : 8;
     }
     require(n <= size && n > size - 512, "Unexpected preload size");
@@ -105,16 +103,14 @@ int main(int argc, char **argv)
     image = (Byte *)malloc(bytes);
     require(image && fread(image, 1, bytes, in) == bytes, "Read failed");
     fclose(in);
-    require(checksum(image, bytes) == (dll ? 0xfc2f0168UL : 0x022b322dUL),
-            "Wrong Windows 3.1 CD edition");
+    require(checksum(image, bytes) == (dll ? 0xfc2f0168UL : 0x022b322dUL), "Wrong Windows 3.1 CD edition");
 
     header = dword(image + 60);
     require(header <= bytes - 65536 && word(image) == 0x5a4d, "Missing DOS header");
     ne = image + header;
     entry = ne + word(ne + 0x24);
     end = ne + word(ne + 0x26);
-    require(word(ne) == 0x454e && entry >= ne + 64 && entry + 4 <= end &&
-            word(entry) == 9 && word(ne + 0x32) == 9, "Expected 512-byte NE sectors");
+    require(word(ne) == 0x454e && entry >= ne + 64 && entry + 4 <= end && word(entry) == 9 && word(ne + 0x32) == 9, "Expected 512-byte NE sectors");
     entry += 2;
     out = fopen(argv[2], "wb");
     require(out != NULL, "Cannot create output");
@@ -129,8 +125,7 @@ int main(int argc, char **argv)
             size = word(entry + 2) * 512UL;
             flags = word(entry + 4) & 0x1070;
             id = word(entry + 6) & 0x7fff;
-            require(offset >= (Dword)(end - image) && offset <= bytes && size &&
-                    size <= bytes - offset && (word(entry + 6) & 0x8000), "Invalid entry");
+            require(offset >= (Dword)(end - image) && offset <= bytes && size && size <= bytes - offset && (word(entry + 6) & 0x8000), "Invalid entry");
 
             /* Reject overlap with any initialized segment or its fixups. */
             item = ne + word(ne + 0x22);
@@ -145,8 +140,7 @@ int main(int argc, char **argv)
                     require(limit + 2 <= bytes, "Missing fixups");
                     limit += 2 + 8UL * word(image + limit);
                 }
-                require(limit <= bytes && (limit <= offset || offset + size <= first),
-                        "Resource overlaps code or data");
+                require(limit <= bytes && (limit <= offset || offset + size <= first), "Resource overlaps code or data");
             }
             if (type == 15) {
                 require(!names && !total && id == 1, "Expected names first");

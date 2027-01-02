@@ -12,12 +12,23 @@
 #include <time.h>
 
 enum {
-    SECTOR = 512, NODE = 512, NODE_HEADER = 14,
-    INDEX_NODE = 0, HEADER_NODE = 1, LEAF_NODE = 0xff,
-    ABOVE_ROOT = 1, ROOT = 2, FIRST_ID = 16,
-    FOLDER_RECORD = 1, FILE_RECORD = 2, FOLDER_LINK = 3,
-    CATALOG_KEY = 37, EXTENT_KEY = 7,
-    EXTENT_NODES = 64, SPARE_NODES = 512, MAP_BITS = 2048,
+    SECTOR = 512,
+    NODE = 512,
+    NODE_HEADER = 14,
+    INDEX_NODE = 0,
+    HEADER_NODE = 1,
+    LEAF_NODE = 0xff,
+    ABOVE_ROOT = 1,
+    ROOT = 2,
+    FIRST_ID = 16,
+    FOLDER_RECORD = 1,
+    FILE_RECORD = 2,
+    FOLDER_LINK = 3,
+    CATALOG_KEY = 37,
+    EXTENT_KEY = 7,
+    EXTENT_NODES = 64,
+    SPARE_NODES = 512,
+    MAP_BITS = 2048,
     UNMOUNTED_CLEANLY = 0x100,
 };
 
@@ -33,13 +44,18 @@ typedef struct {
 static Item *items;
 static uint32_t item_count, item_room, next_id = FIRST_ID, block_bytes, now;
 
-static uint16_t blocks(uint32_t size) { return (uint16_t)((size + block_bytes - 1) / block_bytes); }
+static uint16_t blocks(uint32_t size)
+{
+    return (uint16_t)((size + block_bytes - 1) / block_bytes);
+}
 
-static Item *add_item(uint32_t parent, const char *name, bool folder) {
+static Item *add_item(uint32_t parent, const char *name, bool folder)
+{
     if (item_count == item_room) {
         item_room = item_room ? item_room * 2 : 256;
         items = realloc(items, item_room * sizeof *items);
-        if (!items) fail("not enough memory");
+        if (!items)
+            fail("not enough memory");
     }
     Item *item = items + item_count++;
     memset(item, 0, sizeof *item);
@@ -59,11 +75,14 @@ typedef struct {
 static void add_folder(const char *path, uint32_t id);
 
 // Windows keeps the second fork and the file type in these two folders.
-static void add_entry(const char *name, void *context) {
+static void add_entry(const char *name, void *context)
+{
     const Folder *folder = context;
-    if (!strcmp(name, ".") || !strcmp(name, "..") || !strcmp(name, "RESOURCE.FRK") || !strcmp(name, "FINDER.DAT")) return;
+    if (!strcmp(name, ".") || !strcmp(name, "..") || !strcmp(name, "RESOURCE.FRK") || !strcmp(name, "FINDER.DAT"))
+        return;
     size_t length = strlen(name);
-    if (length > 6 && (!strcmp(name + length - 6, ".rdump") || !strcmp(name + length - 6, ".idump"))) return;
+    if (length > 6 && (!strcmp(name + length - 6, ".rdump") || !strcmp(name + length - 6, ".idump")))
+        return;
     char *path = path_join(folder->path, name);
     if (is_folder(path)) {
         uint32_t id = next_id++;
@@ -81,8 +100,9 @@ static void add_entry(const char *name, void *context) {
     item->resources = resource_fork(path);
 }
 
-static void add_folder(const char *path, uint32_t id) {
-    Folder folder = {path, id};
+static void add_folder(const char *path, uint32_t id)
+{
+    Folder folder = { path, id };
     list_folder(path, add_entry, &folder);
 }
 
@@ -94,7 +114,8 @@ typedef struct {
     uint32_t size;
 } Record;
 
-static void set_key(uint8_t *key, uint32_t parent, MacString name) {
+static void set_key(uint8_t *key, uint32_t parent, MacString name)
+{
     memset(key, 0, 1 + CATALOG_KEY);
     key[0] = (uint8_t)(6 + name.size);
     put32(key + 2, parent);
@@ -102,24 +123,31 @@ static void set_key(uint8_t *key, uint32_t parent, MacString name) {
     memcpy(key + 7, name.data, name.size);
 }
 
-static int compare_records(const void *a, const void *b) {
+static int compare_records(const void *a, const void *b)
+{
     const uint8_t *x = ((const Record *)a)->key, *y = ((const Record *)b)->key;
     uint32_t p = get32(x + 2), q = get32(y + 2);
-    if (p != q) return p < q ? -1 : 1;
-    MacString m = {x[6], {0}}, n = {y[6], {0}};
+    if (p != q)
+        return p < q ? -1 : 1;
+    MacString m = { x[6], { 0 } }, n = { y[6], { 0 } };
     memcpy(m.data, x + 7, m.size);
     memcpy(n.data, y + 7, n.size);
     return compare_strings(m, n, false, true);
 }
 
-static uint8_t *node_at(Buffer *tree, uint32_t node) { return tree->data + (size_t)node * NODE; }
+static uint8_t *node_at(Buffer *tree, uint32_t node)
+{
+    return tree->data + (size_t)node * NODE;
+}
 
 // Add one record to a node. The offsets of the records run backwards from the
 // end of the node, and one more gives the start of the free space.
-static bool add_record(uint8_t *node, const uint8_t *bytes, uint32_t size) {
+static bool add_record(uint8_t *node, const uint8_t *bytes, uint32_t size)
+{
     uint32_t count = get16(node + 10);
     uint32_t start = count ? get16(node + NODE - 2 * (count + 1)) : NODE_HEADER;
-    if (start + size + 2 * (count + 2) > NODE) return false;
+    if (start + size + 2 * (count + 2) > NODE)
+        return false;
     memcpy(node + start, bytes, size);
     put16(node + NODE - 2 * (count + 1), (uint16_t)start);
     put16(node + NODE - 2 * (count + 2), (uint16_t)(start + size));
@@ -127,19 +155,22 @@ static bool add_record(uint8_t *node, const uint8_t *bytes, uint32_t size) {
     return true;
 }
 
-static void start_node(Buffer *tree, uint32_t node, uint8_t kind, uint8_t level, uint32_t previous) {
+static void start_node(Buffer *tree, uint32_t node, uint8_t kind, uint8_t level, uint32_t previous)
+{
     uint8_t *page = node_at(tree, node);
     put32(page + 4, previous);
     page[8] = kind;
     page[9] = level;
     put16(page + NODE - 2, NODE_HEADER);
-    if (previous) put32(node_at(tree, previous), node);
+    if (previous)
+        put32(node_at(tree, previous), node);
 }
 
 // Lay the sorted records out in leaves, then add a level of pointers above
 // each level until a single node is left at the top.
-static Buffer build_tree(const Record *records, uint32_t count, uint8_t key_length, uint32_t nodes) {
-    Buffer tree = {0};
+static Buffer build_tree(const Record *records, uint32_t count, uint8_t key_length, uint32_t nodes)
+{
+    Buffer tree = { 0 };
     resize(&tree, nodes * NODE);
     uint32_t used = 1, first = 0, last = 0, level = 0;
     uint32_t *lower = 0, lower_count = 0; // the nodes of the level below
@@ -155,10 +186,12 @@ static Buffer build_tree(const Record *records, uint32_t count, uint8_t key_leng
             memcpy(bytes, record->key, 1 + record->key[0]);
             memcpy(bytes + key, record->data, record->size);
             if (!last || !add_record(node_at(&tree, last), bytes, key + record->size)) {
-                if (used == nodes) fail("too many files for the disk image");
+                if (used == nodes)
+                    fail("too many files for the disk image");
                 start_node(&tree, used, LEAF_NODE, 1, last);
                 last = lower[lower_count++] = used++;
-                if (!first) first = last;
+                if (!first)
+                    first = last;
                 add_record(node_at(&tree, last), bytes, key + record->size);
             }
         }
@@ -169,13 +202,14 @@ static Buffer build_tree(const Record *records, uint32_t count, uint8_t key_leng
         level++;
         for (uint32_t i = 0; i < lower_count; i++) {
             // A pointer holds the first key of the node below, at full length.
-            uint8_t bytes[1 + CATALOG_KEY + 4] = {0};
+            uint8_t bytes[1 + CATALOG_KEY + 4] = { 0 };
             const uint8_t *below = node_at(&tree, lower[i]) + NODE_HEADER;
             memcpy(bytes, below, 1 + below[0]);
             bytes[0] = key_length;
             put32(bytes + 1 + key_length, lower[i]);
             if (!current || !add_record(node_at(&tree, current), bytes, 1u + key_length + 4)) {
-                if (used == nodes) fail("too many files for the disk image");
+                if (used == nodes)
+                    fail("too many files for the disk image");
                 start_node(&tree, used, INDEX_NODE, (uint8_t)level, current);
                 current = upper[upper_count++] = used++;
                 add_record(node_at(&tree, current), bytes, 1u + key_length + 4);
@@ -203,21 +237,26 @@ static Buffer build_tree(const Record *records, uint32_t count, uint8_t key_leng
     put16(header + NODE - 4, 0x78);
     put16(header + NODE - 6, 0xf8);
     put16(header + NODE - 8, 0x1f8);
-    for (uint32_t i = 0; i < used; i++) header[0xf8 + i / 8] |= (uint8_t)(0x80 >> i % 8);
+    for (uint32_t i = 0; i < used; i++)
+        header[0xf8 + i / 8] |= (uint8_t)(0x80 >> i % 8);
     return tree;
 }
 
-static void put_run(uint8_t *run, uint16_t start, uint32_t size) {
-    if (!size) return;
+static void put_run(uint8_t *run, uint16_t start, uint32_t size)
+{
+    if (!size)
+        return;
     put16(run, start);
     put16(run + 2, blocks(size));
 }
 
-static Buffer build_catalog(const char *volume) {
+static Buffer build_catalog(const char *volume)
+{
     uint32_t count = 2 + item_count, n = 0;
-    for (uint32_t i = 0; i < item_count; i++) count += items[i].folder;
+    for (uint32_t i = 0; i < item_count; i++)
+        count += items[i].folder;
     Record *records = allocate(count * sizeof *records);
-    MacString name = to_mac_string(volume), none = {0};
+    MacString name = to_mac_string(volume), none = { 0 };
 
     // Each folder has a record under its parent and a link back from its
     // own number to that record. The disk itself is folder 2.
@@ -231,7 +270,8 @@ static Buffer build_catalog(const char *volume) {
         uint8_t *data = record->data;
         if (root || item->folder) {
             uint32_t inside = 0;
-            for (uint32_t j = 0; j < item_count; j++) inside += items[j].parent == id;
+            for (uint32_t j = 0; j < item_count; j++)
+                inside += items[j].parent == id;
             record->size = 70;
             data[0] = FOLDER_RECORD;
             put16(data + 4, (uint16_t)inside);
@@ -266,22 +306,29 @@ static Buffer build_catalog(const char *volume) {
     // Leave room for the files the build creates. The first node can mark
     // 2,048 nodes as used, and the Mac enlarges the tree if it needs more.
     uint32_t nodes = SPARE_NODES + n / 2;
-    if (nodes > MAP_BITS) nodes = MAP_BITS;
+    if (nodes > MAP_BITS)
+        nodes = MAP_BITS;
     nodes -= nodes % (block_bytes / NODE);
     return build_tree(records, n, CATALOG_KEY, nodes);
 }
 
 // ------------------------------------------------------------------ The disk
 
-static void place(Buffer *image, uint32_t first, uint16_t block, const Buffer *fork) {
-    if (fork->size) memcpy(image->data + first + (size_t)block * block_bytes, fork->data, fork->size);
+static void place(Buffer *image, uint32_t first, uint16_t block, const Buffer *fork)
+{
+    if (fork->size)
+        memcpy(image->data + first + (size_t)block * block_bytes, fork->data, fork->size);
 }
 
-void write_volume(const char *folder, const char *output, const char *name, uint32_t sectors) {
-    if (!is_folder(folder)) fail("no folder %s", folder);
-    if (sectors < 1600 || sectors > 4 * 1024 * 2048) fail("choose a disk size from 800 KB to 2 GB");
+void write_volume(const char *folder, const char *output, const char *name, uint32_t sectors)
+{
+    if (!is_folder(folder))
+        fail("no folder %s", folder);
+    if (sectors < 1600 || sectors > 4 * 1024 * 2048)
+        fail("choose a disk size from 800 KB to 2 GB");
     MacString title = to_mac_string(name);
-    if (!title.size || title.size > 27) fail("a disk name has 1 to 27 characters");
+    if (!title.size || title.size > 27)
+        fail("a disk name has 1 to 27 characters");
     // Mac time counts seconds from 1904, in local time.
     time_t clock = time(0);
     struct tm local = *localtime(&clock), utc = *gmtime(&clock);
@@ -293,7 +340,8 @@ void write_volume(const char *folder, const char *output, const char *name, uint
     uint32_t map_sectors = 1, total;
     for (;;) {
         total = (sectors - 3 - map_sectors - 2) / (block_bytes / SECTOR);
-        if ((total + 4095) / 4096 <= map_sectors) break;
+        if ((total + 4095) / 4096 <= map_sectors)
+            break;
         map_sectors++;
     }
     uint32_t first = (3 + map_sectors) * SECTOR;
@@ -321,11 +369,12 @@ void write_volume(const char *folder, const char *output, const char *name, uint
         next += blocks(item->data.size);
         item->resource_start = (uint16_t)next;
         next += blocks(item->resources.size);
-        if (next > total) fail("the files need a larger disk image");
+        if (next > total)
+            fail("the files need a larger disk image");
     }
     Buffer catalog = build_catalog(name);
 
-    Buffer image = {0};
+    Buffer image = { 0 };
     resize(&image, sectors * SECTOR);
     place(&image, first, extents_start, &extents);
     place(&image, first, catalog_start, &catalog);
@@ -333,7 +382,8 @@ void write_volume(const char *folder, const char *output, const char *name, uint
         place(&image, first, items[i].data_start, &items[i].data);
         place(&image, first, items[i].resource_start, &items[i].resources);
     }
-    for (uint32_t i = 0; i < next; i++) image.data[3 * SECTOR + i / 8] |= (uint8_t)(0x80 >> i % 8);
+    for (uint32_t i = 0; i < next; i++)
+        image.data[3 * SECTOR + i / 8] |= (uint8_t)(0x80 >> i % 8);
 
     uint8_t *header = image.data + 2 * SECTOR;
     put16(header, 0x4244); // "BD", a classic HFS volume

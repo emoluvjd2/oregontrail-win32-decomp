@@ -26,7 +26,7 @@ typedef struct {
 } ClockData;
 
 /* VC4's headers predate this function. */
-typedef LPVOID (WINAPI *AllocateIn)(HANDLE, LPVOID, DWORD, DWORD, DWORD);
+typedef LPVOID(WINAPI *AllocateIn)(HANDLE, LPVOID, DWORD, DWORD, DWORD);
 
 typedef struct {
     DWORD id;
@@ -82,10 +82,7 @@ static void redirect(HANDLE process, const char *name, char *source, int size)
     static const char *libraries[] = { "kernel32.dll", "kernelbase.dll" };
     /* push esi / push edi / mov esi, source / mov edi, [esp+12]
      * mov ecx, size / rep movsb / pop edi / pop esi / xor eax, eax / ret 4 */
-    BYTE code[] = {
-        0x56, 0x57, 0xbe, 0, 0, 0, 0, 0x8b, 0x7c, 0x24, 0x0c,
-        0xb9, 0, 0, 0, 0, 0xf3, 0xa4, 0x5f, 0x5e, 0x33, 0xc0, 0xc2, 4, 0
-    };
+    BYTE code[] = { 0x56, 0x57, 0xbe, 0, 0, 0, 0, 0x8b, 0x7c, 0x24, 0x0c, 0xb9, 0, 0, 0, 0, 0xf3, 0xa4, 0x5f, 0x5e, 0x33, 0xc0, 0xc2, 4, 0 };
     BYTE jump[5] = { 0xe9 };
     char *copy = source + size;
     DWORD written;
@@ -102,8 +99,7 @@ static void redirect(HANDLE process, const char *name, char *source, int size)
         if (!function)
             fail(name);
         *(int *)(jump + 1) = copy - (function + sizeof jump);
-        if (!WriteProcessMemory(process, function, jump, sizeof jump, &written) ||
-            !FlushInstructionCache(process, function, sizeof jump))
+        if (!WriteProcessMemory(process, function, jump, sizeof jump, &written) || !FlushInstructionCache(process, function, sizeof jump))
             fail(name);
     }
 }
@@ -119,11 +115,10 @@ static void installClock(HANDLE process, ClockData *data)
     if (!allocate)
         fail("Finding VirtualAllocEx");
     memory = (char *)allocate(process, NULL, 4 * SLOT, MEM_COMMIT | MEM_RESERVE, PAGE_EXECUTE_READWRITE);
-    if (!memory ||
-        !WriteProcessMemory(process, memory, &data->time, sizeof data->time, &written) ||
-        !WriteProcessMemory(process, memory + SLOT, &data->time, sizeof data->time, &written) ||
-        !WriteProcessMemory(process, memory + 2 * SLOT, &data->fileTime, sizeof data->fileTime, &written) ||
-        !WriteProcessMemory(process, memory + 3 * SLOT, &data->utc, sizeof data->utc, &written))
+    if (!memory || !WriteProcessMemory(process, memory, &data->time, sizeof data->time, &written)
+        || !WriteProcessMemory(process, memory + SLOT, &data->time, sizeof data->time, &written)
+        || !WriteProcessMemory(process, memory + 2 * SLOT, &data->fileTime, sizeof data->fileTime, &written)
+        || !WriteProcessMemory(process, memory + 3 * SLOT, &data->utc, sizeof data->utc, &written))
         fail("Storing the time");
     redirect(process, "GetSystemTime", memory, sizeof data->time);
     redirect(process, "GetLocalTime", memory + SLOT, sizeof data->time);
@@ -209,8 +204,7 @@ int main(int argc, char **argv)
         case EXCEPTION_DEBUG_EVENT:
             /* The first breakpoint means that the libraries are in memory. */
             process = findProcess(event.dwProcessId);
-            if (!process->started &&
-                event.u.Exception.ExceptionRecord.ExceptionCode == EXCEPTION_BREAKPOINT) {
+            if (!process->started && event.u.Exception.ExceptionRecord.ExceptionCode == EXCEPTION_BREAKPOINT) {
                 process->started = TRUE;
                 installClock(process->handle, process == processes ? &primary : &child);
             } else {

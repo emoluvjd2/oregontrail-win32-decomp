@@ -49,8 +49,7 @@ static void readDirectory(DWORD offset, int level, DWORD type, DWORD name)
         if (level < 2) {
             if (!(child & 0x80000000UL))
                 fail("missing resource directory");
-            readDirectory(child & 0x7fffffffUL, level + 1,
-                          level ? type : id, level ? id : 0);
+            readDirectory(child & 0x7fffffffUL, level + 1, level ? type : id, level ? id : 0);
         } else {
             if (id > 65535 || count == sizeof(items) / sizeof(items[0]))
                 fail("unexpected language or extra resource");
@@ -114,12 +113,10 @@ static void pad(DWORD size)
 static void writeRecord(const Resource *item)
 {
     DWORD names = identifier(item->type, 0) + identifier(item->name, 0);
-    WORD flags = 0x0030;  /* movable, shareable */
+    WORD flags = 0x0030; /* movable, shareable */
     if (item->type >= 1 && item->type <= 3)
-        flags = 0x1010;   /* discardable cursor, bitmap or icon */
-    else if ((item->type >= 4 && item->type <= 6) ||
-             item->type == 8 || item->type == 9 || item->type == 11 ||
-             item->type == 12 || item->type == 14 || item->type == 16)
+        flags = 0x1010; /* discardable cursor, bitmap or icon */
+    else if ((item->type >= 4 && item->type <= 6) || item->type == 8 || item->type == 9 || item->type == 11 || item->type == 12 || item->type == 14 || item->type == 16)
         flags = 0x1030;
     writeLong(item->size);
     writeLong(24 + ((names + 3) & ~3UL));
@@ -154,11 +151,8 @@ static void saveTimes(FILE *input, const IMAGE_NT_HEADERS *pe, const char *path)
             offset = exports - header.VirtualAddress;
             if (exports < header.VirtualAddress || offset >= header.SizeOfRawData)
                 continue;
-            if (offset > 0x7fffffffUL ||
-                sizeof(directory) > header.SizeOfRawData - offset ||
-                header.PointerToRawData > 0x7fffffffUL - offset ||
-                fseek(input, header.PointerToRawData + offset, SEEK_SET) ||
-                !fread(&directory, sizeof(directory), 1, input))
+            if (offset > 0x7fffffffUL || sizeof(directory) > header.SizeOfRawData - offset || header.PointerToRawData > 0x7fffffffUL - offset
+                || fseek(input, header.PointerToRawData + offset, SEEK_SET) || !fread(&directory, sizeof(directory), 1, input))
                 fail("cannot read export date");
             libraryTime = directory.TimeDateStamp;
             break;
@@ -167,8 +161,7 @@ static void saveTimes(FILE *input, const IMAGE_NT_HEADERS *pe, const char *path)
             fail("missing export date");
     }
     times = fopen(path, "wb");
-    if (!times || fprintf(times, "%lu %lu\n", pe->FileHeader.TimeDateStamp, libraryTime) < 0 ||
-        fclose(times))
+    if (!times || fprintf(times, "%lu %lu\n", pe->FileHeader.TimeDateStamp, libraryTime) < 0 || fclose(times))
         fail("cannot save linker dates");
 }
 
@@ -185,12 +178,8 @@ int main(int argc, char **argv)
     if (argc != 3 && (argc != 5 || strcmp(argv[3], "-date")))
         fail("usage: resources input.exe output.res [-date output.utc]");
     input = fopen(argv[1], "rb");
-    if (!input || !fread(&dos, sizeof(dos), 1, input) ||
-        dos.e_magic != IMAGE_DOS_SIGNATURE ||
-        fseek(input, dos.e_lfanew, SEEK_SET) ||
-        !fread(&pe, sizeof(pe), 1, input) ||
-        pe.Signature != IMAGE_NT_SIGNATURE ||
-        pe.FileHeader.SizeOfOptionalHeader != sizeof(pe.OptionalHeader))
+    if (!input || !fread(&dos, sizeof(dos), 1, input) || dos.e_magic != IMAGE_DOS_SIGNATURE || fseek(input, dos.e_lfanew, SEEK_SET) || !fread(&pe, sizeof(pe), 1, input)
+        || pe.Signature != IMAGE_NT_SIGNATURE || pe.FileHeader.SizeOfOptionalHeader != sizeof(pe.OptionalHeader))
         fail("cannot read Win95 PE header");
     for (i = 0; i < pe.FileHeader.NumberOfSections; ++i) {
         if (!fread(&header, sizeof(header), 1, input))
@@ -203,8 +192,7 @@ int main(int argc, char **argv)
     base = header.VirtualAddress;
     length = header.SizeOfRawData;
     section = malloc(length);
-    if (!section || fseek(input, header.PointerToRawData, SEEK_SET) ||
-        !fread(section, length, 1, input))
+    if (!section || fseek(input, header.PointerToRawData, SEEK_SET) || !fread(section, length, 1, input))
         fail("cannot read resources");
     readDirectory(0, 0, 0, 0);
     expected = (pe.FileHeader.Characteristics & IMAGE_FILE_DLL) ? 521 : 422;

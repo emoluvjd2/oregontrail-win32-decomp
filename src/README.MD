@@ -10,7 +10,7 @@
 | [otmac10](otmac10/) | Macintosh diskette 1.0, C |
 | [otmac12](otmac12/) | Macintosh diskette 1.2 and the demo, C |
 
-**Layout.** The C and C++ files follow [.clang-format](../.clang-format), with lines up to 180 columns. After an edit, run `clang-format -i` on the file. The formatter only moves spaces and line breaks, so the builds still match. Three places keep a hand-made layout: [Windows 3.1](otwin16/), where the original [records the line of every statement](../docs/decompilation.md#windows-31), the assembly files, and the build helpers under `tools/period`.
+**Layout.** The C and C++ files, including the build tools under `tools/period`, follow [.clang-format](../.clang-format), with lines up to 180 columns. After an edit, run `clang-format -i` on the file. The formatter only moves spaces and line breaks, so the builds still match. Two places keep a hand-made layout: [Windows 3.1](otwin16/), where the original [records the line of every statement](../docs/decompilation.md#windows-31), and the assembly files.
 
 Text and artwork are not here. The build reads them from your copy of the game. To build, follow the [build guide](../tools/period/README.md). This page covers the settings that tell it where your files are.
 

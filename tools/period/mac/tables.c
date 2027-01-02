@@ -47,14 +47,10 @@ int main(void)
 {
     /* Only the CD has the wide row routines. */
 #ifndef DISKETTE
-    if (WriteTable("\pmaskRowOffsets.inc", maskRowOffsets, sizeof(maskRowOffsets)) ||
-        WriteTable("\pcopyRowOffsets.inc", copyRowOffsets, sizeof(copyRowOffsets)))
+    if (WriteTable("\pmaskRowOffsets.inc", maskRowOffsets, sizeof(maskRowOffsets)) || WriteTable("\pcopyRowOffsets.inc", copyRowOffsets, sizeof(copyRowOffsets)))
         return 1;
 #endif
-    return WriteTable("\ptransferEdges.inc", transferEdges, sizeof(transferEdges)) ||
-           WriteTable("\pbackgroundEdges.inc", backgroundEdges, sizeof(backgroundEdges)) ||
-           WriteTable("\punpackTables.inc", &unpackTables, sizeof(unpackTables)) ||
-           WriteTable("\pbuttonUp.inc", buttonUp, sizeof(buttonUp)) ||
-           WriteTable("\pbuttonDown.inc", buttonDown, sizeof(buttonDown)) ||
-           WriteTable("\pindexContinuation.inc", indexContinuation, sizeof(indexContinuation));
+    return WriteTable("\ptransferEdges.inc", transferEdges, sizeof(transferEdges)) || WriteTable("\pbackgroundEdges.inc", backgroundEdges, sizeof(backgroundEdges))
+        || WriteTable("\punpackTables.inc", &unpackTables, sizeof(unpackTables)) || WriteTable("\pbuttonUp.inc", buttonUp, sizeof(buttonUp))
+        || WriteTable("\pbuttonDown.inc", buttonDown, sizeof(buttonDown)) || WriteTable("\pindexContinuation.inc", indexContinuation, sizeof(indexContinuation));
 }

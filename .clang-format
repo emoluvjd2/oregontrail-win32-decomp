@@ -1,6 +1,6 @@
 # Layout for the C and C++ sources. Lines may be 180 columns wide.
 # The settings only move spaces and line breaks. The old compilers must see the same code.
-# Windows 3.1 and the build helpers keep their own layout. See the files in those folders.
+# Windows 3.1 keeps its own layout. See the file in that folder.
 BasedOnStyle: WebKit
 Standard: c++03
 ColumnLimit: 180

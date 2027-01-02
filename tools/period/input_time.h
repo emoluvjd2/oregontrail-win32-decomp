@@ -27,13 +27,10 @@ static int set_input_time(const char *path, DWORD seconds)
     modified.dwHighDateTime = ticks.HighPart;
 
     /* Leave any file shared through a hard link alone. */
-    file = CreateFile(path, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES,
-                      0, NULL, OPEN_EXISTING, 0, NULL);
+    file = CreateFile(path, FILE_READ_ATTRIBUTES | FILE_WRITE_ATTRIBUTES, 0, NULL, OPEN_EXISTING, 0, NULL);
     if (file == INVALID_HANDLE_VALUE)
         return 0;
-    ok = GetFileInformationByHandle(file, &info) &&
-         info.nNumberOfLinks == 1 &&
-         SetFileTime(file, NULL, NULL, &modified);
+    ok = GetFileInformationByHandle(file, &info) && info.nNumberOfLinks == 1 && SetFileTime(file, NULL, NULL, &modified);
     return CloseHandle(file) && ok;
 }
 

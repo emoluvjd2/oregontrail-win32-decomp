@@ -6,6 +6,7 @@
 #include <string.h>
 
 // The upper half of Mac Roman
+// clang-format off
 static const uint16_t unicode[128] = {
     0x00c4, 0x00c5, 0x00c7, 0x00c9, 0x00d1, 0x00d6, 0x00dc, 0x00e1,
     0x00e0, 0x00e2, 0x00e4, 0x00e3, 0x00e5, 0x00e7, 0x00e9, 0x00e8,
@@ -24,8 +25,10 @@ static const uint16_t unicode[128] = {
     0xf8ff, 0x00d2, 0x00da, 0x00db, 0x00d9, 0x0131, 0x02c6, 0x02dc,
     0x00af, 0x02d8, 0x02d9, 0x02da, 0x00b8, 0x02dd, 0x02db, 0x02c7,
 };
+// clang-format on
 
 // Letters sort with their accents
+// clang-format off
 static const uint8_t sort_order[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
     0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
@@ -60,8 +63,10 @@ static const uint8_t sort_order[256] = {
     0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7,
     0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
 };
+// clang-format on
 
 // Capital letters as the Mac makes them
+// clang-format off
 static const uint8_t upper_case[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
     0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
@@ -96,8 +101,10 @@ static const uint8_t upper_case[256] = {
     0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7,
     0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
 };
+// clang-format on
 
 // Letters without their accents
+// clang-format off
 static const uint8_t without_accents[256] = {
     0x00, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06, 0x07,
     0x08, 0x09, 0x0a, 0x0b, 0x0c, 0x0d, 0x0e, 0x0f,
@@ -132,78 +139,102 @@ static const uint8_t without_accents[256] = {
     0xf0, 0xf1, 0xf2, 0xf3, 0xf4, 0xf5, 0xf6, 0xf7,
     0xf8, 0xf9, 0xfa, 0xfb, 0xfc, 0xfd, 0xfe, 0xff,
 };
+// clang-format on
 
-MacString read_string(uint32_t address) {
-    MacString s = {.size = read8(address)};
+MacString read_string(uint32_t address)
+{
+    MacString s = { .size = read8(address) };
     memcpy(s.data, range(address + 1, s.size), s.size);
     return s;
 }
 
-void write_string(uint32_t address, MacString s) {
-    if (!address) return;
+void write_string(uint32_t address, MacString s)
+{
+    if (!address)
+        return;
     write8(address, s.size);
     memcpy(range(address + 1, s.size), s.data, s.size);
 }
 
-static MacString from_bytes(const void *data, size_t size) {
-    if (size > 255) fail("text is too long for the Mac");
-    MacString s = {.size = (uint8_t)size};
+static MacString from_bytes(const void *data, size_t size)
+{
+    if (size > 255)
+        fail("text is too long for the Mac");
+    MacString s = { .size = (uint8_t)size };
     memcpy(s.data, data, size);
     return s;
 }
 
-MacString mac_string(const char *ascii) { return from_bytes(ascii, strlen(ascii)); }
+MacString mac_string(const char *ascii)
+{
+    return from_bytes(ascii, strlen(ascii));
+}
 
 // Read one UTF-8 character. Returns its length, or 0 if it is not valid.
-static int decode(const uint8_t *p, size_t left, uint32_t *character) {
+static int decode(const uint8_t *p, size_t left, uint32_t *character)
+{
     uint8_t first = p[0];
     int length = first < 0x80 ? 1 : first >> 5 == 6 ? 2 : first >> 4 == 14 ? 3 : 0;
-    if (!length || (size_t)length > left) return 0;
+    if (!length || (size_t)length > left)
+        return 0;
     uint32_t c = length == 1 ? first : first & (0xff >> (length + 1));
     for (int i = 1; i < length; i++) {
-        if (p[i] >> 6 != 2) return 0;
+        if (p[i] >> 6 != 2)
+            return 0;
         c = c << 6 | (p[i] & 63);
     }
     *character = c;
     return length;
 }
 
-static int to_roman(uint32_t character) {
-    if (character < 0x80) return (int)character;
-    if (character == 0xa4) return 0xdb; // the currency sign became the euro sign
+static int to_roman(uint32_t character)
+{
+    if (character < 0x80)
+        return (int)character;
+    if (character == 0xa4)
+        return 0xdb; // the currency sign became the euro sign
     for (int i = 0; i < 128; i++)
-        if (unicode[i] == character) return 0x80 + i;
+        if (unicode[i] == character)
+            return 0x80 + i;
     return -1;
 }
 
-bool to_mac(const char *utf8, size_t size, Buffer *out) {
+bool to_mac(const char *utf8, size_t size, Buffer *out)
+{
     const uint8_t *p = (const uint8_t *)utf8;
     while (size) {
         uint32_t character;
         int length = decode(p, size, &character);
         int roman = length ? to_roman(character) : -1;
-        if (roman < 0) return false;
+        if (roman < 0)
+            return false;
         p += length;
         size -= (size_t)length;
-        if (roman == '\r') continue;
+        if (roman == '\r')
+            continue;
         uint8_t byte = roman == '\n' ? '\r' : (uint8_t)roman;
         append(out, &byte, 1);
     }
     return true;
 }
 
-MacString to_mac_string(const char *utf8) {
-    Buffer out = {0};
-    if (!to_mac(utf8, strlen(utf8), &out)) fail("not a Macintosh name: %s", utf8);
+MacString to_mac_string(const char *utf8)
+{
+    Buffer out = { 0 };
+    if (!to_mac(utf8, strlen(utf8), &out))
+        fail("not a Macintosh name: %s", utf8);
     return from_bytes(out.data, out.size);
 }
 
-char *from_mac(const uint8_t *data, uint32_t size) {
+char *from_mac(const uint8_t *data, uint32_t size)
+{
     char *out = allocate(3 * (size_t)size + 1), *p = out;
     for (uint32_t i = 0; i < size; i++) {
         uint32_t c = data[i] < 0x80 ? data[i] : unicode[data[i] - 0x80];
-        if (c == '\n' && i && data[i - 1] == '\r') continue;
-        if (c == '\r') c = '\n';
+        if (c == '\n' && i && data[i - 1] == '\r')
+            continue;
+        if (c == '\r')
+            c = '\n';
         if (c < 0x80) {
             *p++ = (char)c;
         } else if (c < 0x800) {
@@ -221,44 +252,61 @@ char *from_mac(const uint8_t *data, uint32_t size) {
 
 // Windows text has at least one line, no control characters but tabs, and
 // only characters that a Mac can show.
-bool convert_text(const Buffer *file, Buffer *out) {
+bool convert_text(const Buffer *file, Buffer *out)
+{
     bool any_line = false;
     for (uint32_t i = 0; i < file->size; i++) {
         uint8_t c = file->data[i];
-        if (c == '\n') any_line = true;
-        else if (c == '\r' && (i + 1 == file->size || file->data[i + 1] != '\n')) return false;
-        else if ((c < 0x20 && c != '\t' && c != '\r') || c == 0x7f) return false;
+        if (c == '\n')
+            any_line = true;
+        else if (c == '\r' && (i + 1 == file->size || file->data[i + 1] != '\n'))
+            return false;
+        else if ((c < 0x20 && c != '\t' && c != '\r') || c == 0x7f)
+            return false;
     }
     return any_line && to_mac((const char *)file->data, file->size, out);
 }
 
-int compare_strings(MacString a, MacString b, bool cases, bool accents) {
+int compare_strings(MacString a, MacString b, bool cases, bool accents)
+{
     for (int i = 0; i < a.size && i < b.size; i++) {
         uint8_t x = a.data[i], y = b.data[i];
-        if (!accents) x = without_accents[x], y = without_accents[y];
-        if (!cases) x = upper_case[x], y = upper_case[y];
-        if (sort_order[x] != sort_order[y]) return sort_order[x] < sort_order[y] ? -1 : 1;
+        if (!accents)
+            x = without_accents[x], y = without_accents[y];
+        if (!cases)
+            x = upper_case[x], y = upper_case[y];
+        if (sort_order[x] != sort_order[y])
+            return sort_order[x] < sort_order[y] ? -1 : 1;
     }
     return (a.size > b.size) - (a.size < b.size);
 }
 
 // Quote an argument the way MPW's command language expects it.
-void append_quoted(Buffer *out, const uint8_t *data, uint32_t size) {
+void append_quoted(Buffer *out, const uint8_t *data, uint32_t size)
+{
     static const char special[] = "# \t\r;&|()'\"/\\{}`?[]+*<>\xb6\xc5\xc7\xc8\xa8\xb3\xb7\xc9";
     bool quote = !size;
     for (uint32_t i = 0; i < size; i++)
-        if (memchr(special, data[i], sizeof special - 1)) quote = true;
-    if (quote) append(out, "'", 1);
+        if (memchr(special, data[i], sizeof special - 1))
+            quote = true;
+    if (quote)
+        append(out, "'", 1);
     for (uint32_t i = 0; i < size; i++) {
-        if (data[i] == 0xb6) append(out, "'\xb6\xb6'", 4);
-        else if (data[i] == '\r') append(out, "'\xb6n'", 4);
-        else if (data[i] == '\'') append(out, "'\xb6''", 4);
-        else append(out, data + i, 1);
+        if (data[i] == 0xb6)
+            append(out, "'\xb6\xb6'", 4);
+        else if (data[i] == '\r')
+            append(out, "'\xb6n'", 4);
+        else if (data[i] == '\'')
+            append(out, "'\xb6''", 4);
+        else
+            append(out, data + i, 1);
     }
-    if (quote) append(out, "'", 1);
+    if (quote)
+        append(out, "'", 1);
 }
 
-static void compare_string_trap(void) {
+static void compare_string_trap(void)
+{
     uint32_t sizes = read32(D0);
     uint16_t trap = read16(D1 + 2);
     MacString a = from_bytes(range(read32(A0), sizes >> 16), sizes >> 16);
@@ -266,16 +314,20 @@ static void compare_string_trap(void) {
     write32(D0, compare_strings(a, b, trap & 0x400, !(trap & 0x200)) != 0);
 }
 
-static void upper_string_trap(void) {
+static void upper_string_trap(void)
+{
     uint32_t size = read16(D0 + 2);
     uint8_t *p = range(read32(A0), size);
     bool strip = read16(D1 + 2) & 0x200;
-    for (uint32_t i = 0; i < size; i++) p[i] = upper_case[strip ? without_accents[p[i]] : p[i]];
+    for (uint32_t i = 0; i < size; i++)
+        p[i] = upper_case[strip ? without_accents[p[i]] : p[i]];
 }
 
-void install_text_traps(void) {
+void install_text_traps(void)
+{
     static const TrapEntry entries[] = {
-        {0xa03c, compare_string_trap}, {0xa054, upper_string_trap},
+        { 0xa03c, compare_string_trap },
+        { 0xa054,   upper_string_trap },
     };
     install_traps(entries, sizeof entries / sizeof *entries);
 }

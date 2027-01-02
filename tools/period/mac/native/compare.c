@@ -23,14 +23,18 @@ typedef struct {
     Resource *list;
 } Fork;
 
-static const uint8_t *part(const Fork *fork, uint64_t offset, uint32_t size, const char *path) {
-    if (offset > fork->fork.size || size > fork->fork.size - offset) fail("%s is not a resource fork", path);
+static const uint8_t *part(const Fork *fork, uint64_t offset, uint32_t size, const char *path)
+{
+    if (offset > fork->fork.size || size > fork->fork.size - offset)
+        fail("%s is not a resource fork", path);
     return fork->fork.data + offset;
 }
 
-static Fork read_resources(const char *path) {
-    Fork fork = {0};
-    if (!read_file(path, &fork.fork)) fail("cannot read %s", path);
+static Fork read_resources(const char *path)
+{
+    Fork fork = { 0 };
+    if (!read_file(path, &fork.fork))
+        fail("cannot read %s", path);
     const uint8_t *header = part(&fork, 0, 16, path);
     fork.data = get32(header);
     fork.map = get32(header + 4);
@@ -43,7 +47,8 @@ static Fork read_resources(const char *path) {
         for (uint32_t i = 0; i < kinds; i++) {
             const uint8_t *kind = part(&fork, types + 2 + 8 * i, 8, path);
             for (uint32_t j = 0; j <= get16(kind + 4); j++, n++) {
-                if (!pass) continue;
+                if (!pass)
+                    continue;
                 const uint8_t *entry = part(&fork, types + get16(kind + 6) + 12 * j, 12, path);
                 Resource *resource = fork.list + n;
                 uint32_t offset = fork.data + (get32(entry + 4) & 0xffffff);
@@ -60,35 +65,41 @@ static Fork read_resources(const char *path) {
             }
         }
         fork.count = n;
-        if (!pass) fork.list = allocate((n + 1) * sizeof *fork.list);
+        if (!pass)
+            fork.list = allocate((n + 1) * sizeof *fork.list);
     }
     return fork;
 }
 
-static const Resource *find(const Fork *fork, const Resource *like) {
+static const Resource *find(const Fork *fork, const Resource *like)
+{
     for (uint32_t i = 0; i < fork->count; i++)
-        if (fork->list[i].type == like->type && fork->list[i].id == like->id) return fork->list + i;
+        if (fork->list[i].type == like->type && fork->list[i].id == like->id)
+            return fork->list + i;
     return 0;
 }
 
-static void show(const char *problem, const Resource *resource) {
-    printf("  '%c%c%c%c' %d: %s\n", resource->type >> 24, resource->type >> 16 & 255,
-           resource->type >> 8 & 255, resource->type & 255, (int16_t)resource->id, problem);
+static void show(const char *problem, const Resource *resource)
+{
+    printf("  '%c%c%c%c' %d: %s\n", resource->type >> 24, resource->type >> 16 & 255, resource->type >> 8 & 255, resource->type & 255, (int16_t)resource->id, problem);
 }
 
 // Say how much of a resource differs when both copies have the same length.
-static void show_contents(const Resource *x, const Resource *y) {
+static void show_contents(const Resource *x, const Resource *y)
+{
     if (x->size != y->size) {
         show(text("%u bytes in the original, %u in the rebuilt file", (unsigned)x->size, (unsigned)y->size), x);
         return;
     }
     uint32_t count = 0;
-    for (uint32_t i = 0; i < x->size; i++) count += x->data[i] != y->data[i];
+    for (uint32_t i = 0; i < x->size; i++)
+        count += x->data[i] != y->data[i];
     show(text("%u of %u bytes differ", (unsigned)count, (unsigned)x->size), x);
 }
 
 // Returns 0 if every resource matches, even when other bytes differ.
-int compare_resource_forks(const char *original, const char *rebuilt) {
+int compare_resource_forks(const char *original, const char *rebuilt)
+{
     Fork a = read_resources(original), b = read_resources(rebuilt);
     uint32_t different = 0, listed = 0, placed = 0;
     for (uint32_t i = 0; i < a.count; i++) {
@@ -99,13 +110,14 @@ int compare_resource_forks(const char *original, const char *rebuilt) {
         } else if (x->size != y->size || memcmp(x->data, y->data, x->size)) {
             show_contents(x, y);
             different++;
-        } else if (x->attributes != y->attributes || x->name_size != y->name_size ||
-                   (x->name_size && memcmp(x->name, y->name, x->name_size))) {
+        } else if (x->attributes != y->attributes || x->name_size != y->name_size || (x->name_size && memcmp(x->name, y->name, x->name_size))) {
             show("different name or attributes", x);
             different++;
         } else {
-            if (i >= b.count || b.list[i].type != x->type || b.list[i].id != x->id) listed++;
-            if (x->data - a.fork.data != y->data - b.fork.data) placed++;
+            if (i >= b.count || b.list[i].type != x->type || b.list[i].id != x->id)
+                listed++;
+            if (x->data - a.fork.data != y->data - b.fork.data)
+                placed++;
         }
     }
     for (uint32_t i = 0; i < b.count; i++)
@@ -114,25 +126,33 @@ int compare_resource_forks(const char *original, const char *rebuilt) {
             different++;
         }
     printf("%u resources in the original, %u in the rebuilt file.\n", (unsigned)a.count, (unsigned)b.count);
-    if (different) printf("%u resource%s.\n", (unsigned)different, different == 1 ? " differs" : "s differ");
-    else printf("Every resource has the same type, number, name, attributes and contents.\n");
-    if (placed) printf("%u of them are stored at a different place in the file.\n", (unsigned)placed);
-    if (listed) printf("%u of them are listed in a different order.\n", (unsigned)listed);
+    if (different)
+        printf("%u resource%s.\n", (unsigned)different, different == 1 ? " differs" : "s differ");
+    else
+        printf("Every resource has the same type, number, name, attributes and contents.\n");
+    if (placed)
+        printf("%u of them are stored at a different place in the file.\n", (unsigned)placed);
+    if (listed)
+        printf("%u of them are listed in a different order.\n", (unsigned)listed);
 
     // Count the other differences by the part of the file they fall in.
     uint32_t header = 0, contents = 0, map = 0, size = a.fork.size < b.fork.size ? a.fork.size : b.fork.size;
     for (uint32_t i = 0; i < size; i++) {
-        if (a.fork.data[i] == b.fork.data[i]) continue;
-        if (i < 256) header++;
-        else if (i >= a.map) map++;
-        else contents++;
+        if (a.fork.data[i] == b.fork.data[i])
+            continue;
+        if (i < 256)
+            header++;
+        else if (i >= a.map)
+            map++;
+        else
+            contents++;
     }
     if (a.fork.size != b.fork.size)
         printf("The files have different lengths: %u and %u bytes.\n", (unsigned)a.fork.size, (unsigned)b.fork.size);
     else if (!header && !contents && !map)
         printf("The two files match byte for byte.\n");
     else
-        printf("%u bytes differ: %u in the header, %u among the resources, %u in the resource map.\n",
-               (unsigned)(header + contents + map), (unsigned)header, (unsigned)contents, (unsigned)map);
+        printf("%u bytes differ: %u in the header, %u among the resources, %u in the resource map.\n", (unsigned)(header + contents + map), (unsigned)header, (unsigned)contents,
+            (unsigned)map);
     return different ? 1 : 0;
 }

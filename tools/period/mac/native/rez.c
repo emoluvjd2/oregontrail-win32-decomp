@@ -15,20 +15,25 @@ typedef struct {
     char *error;
 } Reader;
 
-static bool problem(Reader *r, const char *message) {
+static bool problem(Reader *r, const char *message)
+{
     int line = 1;
     for (const char *p = r->start; p < r->at; p++)
-        if (*p == '\n' || (*p == '\r' && p[1] != '\n')) line++;
-    if (!r->error) r->error = text("line %d: expected %s", line, message);
+        if (*p == '\n' || (*p == '\r' && p[1] != '\n'))
+            line++;
+    if (!r->error)
+        r->error = text("line %d: expected %s", line, message);
     return false;
 }
 
-static void skip_space(Reader *r) {
+static void skip_space(Reader *r)
+{
     while (r->at < r->end) {
         if (memchr(" \t\r\n\v\f", *r->at, 6)) {
             r->at++;
         } else if (r->end - r->at > 1 && r->at[0] == '/' && r->at[1] == '/') {
-            while (r->at < r->end && *r->at != '\n' && *r->at != '\r') r->at++;
+            while (r->at < r->end && *r->at != '\n' && *r->at != '\r')
+                r->at++;
         } else if (r->end - r->at > 1 && r->at[0] == '/' && r->at[1] == '*') {
             const char *close = strstr(r->at + 2, "*/");
             r->at = close ? close + 2 : r->end;
@@ -38,23 +43,27 @@ static void skip_space(Reader *r) {
     }
 }
 
-static bool accept(Reader *r, const char *word) {
+static bool accept(Reader *r, const char *word)
+{
     skip_space(r);
     size_t size = strlen(word);
-    if ((size_t)(r->end - r->at) < size || memcmp(r->at, word, size)) return false;
+    if ((size_t)(r->end - r->at) < size || memcmp(r->at, word, size))
+        return false;
     r->at += size;
     return true;
 }
 
-static int hex_digit(int c) {
-    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 :
-           c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+static int hex_digit(int c)
+{
+    return c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
 }
 
-static bool read_quoted(Reader *r, char quote, MacString *out) {
+static bool read_quoted(Reader *r, char quote, MacString *out)
+{
     static const char from[] = "btrvfn?", to[] = "\b\t\n\v\f\r\x7f"; // Rez swaps \r and \n
-    *out = (MacString){0};
-    if (r->at == r->end || *r->at != quote) return false;
+    *out = (MacString) { 0 };
+    if (r->at == r->end || *r->at != quote)
+        return false;
     for (r->at++; r->at < r->end && *r->at != quote; r->at++) {
         uint8_t c = (uint8_t)*r->at;
         if (c == '\\' && r->end - r->at > 1) {
@@ -67,10 +76,12 @@ static bool read_quoted(Reader *r, char quote, MacString *out) {
                 r->at += 3;
             }
         }
-        if (out->size == 255) return false;
+        if (out->size == 255)
+            return false;
         out->data[out->size++] = c;
     }
-    if (r->at == r->end) return false;
+    if (r->at == r->end)
+        return false;
     r->at++;
     return true;
 }
@@ -84,31 +95,39 @@ typedef struct {
     Buffer data;
 } Resource;
 
-static bool read_flags(Reader *r, uint8_t *flags) {
-    static const char *const words[] = {"preload", "protected", "locked", "purgeable", "sysheap"};
+static bool read_flags(Reader *r, uint8_t *flags)
+{
+    static const char *const words[] = { "preload", "protected", "locked", "purgeable", "sysheap" };
     if (accept(r, "$")) {
-        if (r->end - r->at < 2 || hex_digit(r->at[0]) < 0 || hex_digit(r->at[1]) < 0) return problem(r, "hexadecimal flags");
+        if (r->end - r->at < 2 || hex_digit(r->at[0]) < 0 || hex_digit(r->at[1]) < 0)
+            return problem(r, "hexadecimal flags");
         *flags = (uint8_t)(hex_digit(r->at[0]) << 4 | hex_digit(r->at[1]));
         r->at += 2;
         return true;
     }
     do {
         int i = 0;
-        while (i < 5 && !accept(r, words[i])) i++;
-        if (i == 5) return problem(r, "preload, protected, locked, purgeable or sysheap");
+        while (i < 5 && !accept(r, words[i]))
+            i++;
+        if (i == 5)
+            return problem(r, "preload, protected, locked, purgeable or sysheap");
         *flags |= 4 << i;
     } while (accept(r, ","));
     return true;
 }
 
-static bool read_data(Reader *r, Buffer *data) {
+static bool read_data(Reader *r, Buffer *data)
+{
     while (!accept(r, "}")) {
-        if (!accept(r, "$\"")) return problem(r, "quoted hexadecimal data or a closing brace");
+        if (!accept(r, "$\""))
+            return problem(r, "quoted hexadecimal data or a closing brace");
         int upper = -1;
         for (; r->at < r->end && *r->at != '"'; r->at++) {
-            if (*r->at == ' ' || *r->at == '\t') continue;
+            if (*r->at == ' ' || *r->at == '\t')
+                continue;
             int digit = hex_digit(*r->at);
-            if (digit < 0) return problem(r, "a hexadecimal digit");
+            if (digit < 0)
+                return problem(r, "a hexadecimal digit");
             if (upper < 0) {
                 upper = digit;
             } else {
@@ -117,58 +136,72 @@ static bool read_data(Reader *r, Buffer *data) {
                 upper = -1;
             }
         }
-        if (r->at == r->end || upper >= 0) return problem(r, "pairs of digits and a closing quote");
+        if (r->at == r->end || upper >= 0)
+            return problem(r, "pairs of digits and a closing quote");
         r->at++;
     }
     return true;
 }
 
-static bool read_resource(Reader *r, Resource *out) {
+static bool read_resource(Reader *r, Resource *out)
+{
     MacString type;
-    if (!accept(r, "data")) return problem(r, "data");
+    if (!accept(r, "data"))
+        return problem(r, "data");
     skip_space(r);
-    if (!read_quoted(r, '\'', &type) || type.size != 4) return problem(r, "a resource type");
+    if (!read_quoted(r, '\'', &type) || type.size != 4)
+        return problem(r, "a resource type");
     out->type = get32(type.data);
-    if (!accept(r, "(")) return problem(r, "an opening parenthesis");
+    if (!accept(r, "("))
+        return problem(r, "an opening parenthesis");
     skip_space(r);
     char *end;
     long id = strtol(r->at, &end, 10);
-    if (end == r->at || id < -32768 || id > 32767) return problem(r, "a resource ID");
+    if (end == r->at || id < -32768 || id > 32767)
+        return problem(r, "a resource ID");
     out->id = (uint16_t)id;
     r->at = end;
     if (accept(r, ",")) {
         skip_space(r);
         bool more = true;
         if (r->at < r->end && *r->at == '"') {
-            if (!read_quoted(r, '"', &out->name)) return problem(r, "a resource name");
+            if (!read_quoted(r, '"', &out->name))
+                return problem(r, "a resource name");
             out->has_name = true;
             more = accept(r, ",");
         }
-        if (more && !read_flags(r, &out->flags)) return false;
+        if (more && !read_flags(r, &out->flags))
+            return false;
     }
-    if (!accept(r, ")")) return problem(r, "a closing parenthesis");
-    if (!accept(r, "{")) return problem(r, "an opening brace");
-    if (!read_data(r, &out->data)) return false;
+    if (!accept(r, ")"))
+        return problem(r, "a closing parenthesis");
+    if (!accept(r, "{"))
+        return problem(r, "an opening brace");
+    if (!read_data(r, &out->data))
+        return false;
     return accept(r, ";") || problem(r, "a semicolon");
 }
 
-static void append16(Buffer *out, uint32_t value) {
+static void append16(Buffer *out, uint32_t value)
+{
     uint8_t bytes[2];
     put16(bytes, (uint16_t)value);
     append(out, bytes, 2);
 }
 
-static void append32(Buffer *out, uint32_t value) {
+static void append32(Buffer *out, uint32_t value)
+{
     uint8_t bytes[4];
     put32(bytes, value);
     append(out, bytes, 4);
 }
 
-bool read_rez(const Buffer *source, Buffer *fork, char **error) {
-    Buffer copy = {0};
+bool read_rez(const Buffer *source, Buffer *fork, char **error)
+{
+    Buffer copy = { 0 };
     append(&copy, source->data, source->size);
     append(&copy, "", 1);
-    Reader r = {(char *)copy.data, (char *)copy.data, (char *)copy.data + source->size, 0};
+    Reader r = { (char *)copy.data, (char *)copy.data, (char *)copy.data + source->size, 0 };
 
     Resource *list = 0;
     size_t count = 0, room = 0;
@@ -176,9 +209,10 @@ bool read_rez(const Buffer *source, Buffer *fork, char **error) {
         if (count == room) {
             room = room ? room * 2 : 64;
             list = realloc(list, room * sizeof *list);
-            if (!list) fail("out of memory");
+            if (!list)
+                fail("out of memory");
         }
-        list[count] = (Resource){0};
+        list[count] = (Resource) { 0 };
         if (!read_resource(&r, &list[count++])) {
             *error = r.error;
             return false;
@@ -189,11 +223,13 @@ bool read_rez(const Buffer *source, Buffer *fork, char **error) {
     size_t *types = allocate((count + 1) * sizeof *types), type_count = 0;
     for (size_t i = 0; i < count; i++) {
         size_t t = 0;
-        while (t < type_count && list[types[t]].type != list[i].type) t++;
-        if (t == type_count) types[type_count++] = i;
+        while (t < type_count && list[types[t]].type != list[i].type)
+            t++;
+        if (t == type_count)
+            types[type_count++] = i;
     }
 
-    Buffer type_list = {0}, entries = {0}, names = {0};
+    Buffer type_list = { 0 }, entries = { 0 }, names = { 0 };
     resize(fork, FILE_HEADER);
     append16(&type_list, (uint32_t)type_count - 1);
     for (size_t t = 0; t < type_count; t++) {
@@ -201,7 +237,8 @@ bool read_rez(const Buffer *source, Buffer *fork, char **error) {
         uint32_t offset = 2 + TYPE_SIZE * (uint32_t)type_count + entries.size;
         for (size_t i = types[t]; i < count; i++) {
             Resource *each = &list[i];
-            if (each->type != type) continue;
+            if (each->type != type)
+                continue;
             members++;
             append16(&entries, each->id);
             append16(&entries, each->has_name ? names.size : 0xffff);
@@ -243,23 +280,29 @@ bool read_rez(const Buffer *source, Buffer *fork, char **error) {
 
 // ------------------------------------------------------------------ Writing
 
-static void write_quoted(Buffer *out, const uint8_t *data, uint32_t size, char quote) {
+static void write_quoted(Buffer *out, const uint8_t *data, uint32_t size, char quote)
+{
     static const char from[] = "\b\t\n\v\f\r\\\x7f", to[] = "btrvfn\\?";
     append(out, &quote, 1);
     for (uint32_t i = 0; i < size; i++) {
         uint8_t c = data[i];
         const char *escape = c ? strchr(from, c) : 0;
-        if (escape) append_text(out, "\\%c", to[escape - from]);
-        else if (c == quote) append_text(out, "\\%c", quote);
-        else if (c < 32 || c >= 128) append_text(out, "\\0x%02X", c);
-        else append(out, &c, 1);
+        if (escape)
+            append_text(out, "\\%c", to[escape - from]);
+        else if (c == quote)
+            append_text(out, "\\%c", quote);
+        else if (c < 32 || c >= 128)
+            append_text(out, "\\0x%02X", c);
+        else
+            append(out, &c, 1);
     }
     append(out, &quote, 1);
 }
 
 // Sixteen bytes to a line, with a comment that shows them as text. The
 // comment must not hold a star and a slash that would end it.
-static void write_line(Buffer *out, const uint8_t *data, uint32_t size) {
+static void write_line(Buffer *out, const uint8_t *data, uint32_t size)
+{
     static const char digits[] = "0123456789ABCDEF";
     char line[96];
     int n = 0;
@@ -267,25 +310,29 @@ static void write_line(Buffer *out, const uint8_t *data, uint32_t size) {
     line[n++] = '$';
     line[n++] = '"';
     for (uint32_t i = 0; i < size; i++) {
-        if (i && !(i & 1)) line[n++] = ' ';
+        if (i && !(i & 1))
+            line[n++] = ' ';
         line[n++] = digits[data[i] >> 4];
         line[n++] = digits[data[i] & 15];
     }
     line[n++] = '"';
-    while (n < 55) line[n++] = ' ';
+    while (n < 55)
+        line[n++] = ' ';
     memcpy(line + n, "/* ", 3);
     n += 3;
     bool after_star = false;
     for (uint32_t i = 0; i < size; i++) {
         uint8_t c = data[i];
         line[n++] = c < 32 || c >= 127 || (c == '/' && after_star) ? '.' : (char)c;
-        if (c >= 32) after_star = c == '*';
+        if (c >= 32)
+            after_star = c == '*';
     }
     memcpy(line + n, " */\n", 4);
     append(out, line, (uint32_t)n + 4);
 }
 
-void write_rez(const Buffer *fork, Buffer *out) {
+void write_rez(const Buffer *fork, Buffer *out)
+{
     const uint8_t *data = fork->data + get32(fork->data), *map = fork->data + get32(fork->data + 4);
     const uint8_t *types = map + get16(map + 24), *names = map + get16(map + 26);
     uint16_t type_count = get16(types) + 1;
@@ -301,13 +348,16 @@ void write_rez(const Buffer *fork, Buffer *out) {
                 append_text(out, ", ");
                 write_quoted(out, names + name + 1, names[name], '"');
             }
-            if (flags & 0x83) append_text(out, ", $%02X", flags);
-            else append_text(out, "%s%s%s%s%s", flags & 0x40 ? ", sysheap" : "", flags & 0x20 ? ", purgeable" : "",
-                             flags & 0x10 ? ", locked" : "", flags & 8 ? ", protected" : "", flags & 4 ? ", preload" : "");
+            if (flags & 0x83)
+                append_text(out, ", $%02X", flags);
+            else
+                append_text(out, "%s%s%s%s%s", flags & 0x40 ? ", sysheap" : "", flags & 0x20 ? ", purgeable" : "", flags & 0x10 ? ", locked" : "", flags & 8 ? ", protected" : "",
+                    flags & 4 ? ", preload" : "");
             append_text(out, ") {\n");
             const uint8_t *item = data + (get32(entry + 4) & 0xffffff);
             uint32_t size = get32(item);
-            for (uint32_t i = 0; i < size; i += 16) write_line(out, item + 4 + i, size - i < 16 ? size - i : 16);
+            for (uint32_t i = 0; i < size; i += 16)
+                write_line(out, item + 4 + i, size - i < 16 ? size - i : 16);
             append_text(out, "};\n\n");
         }
     }
